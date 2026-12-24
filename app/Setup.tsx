@@ -1,13 +1,15 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Check} from 'lucide-react';
-import {modules,planned,tradeIds,trades,type ModuleId,type Trade} from './trades';
+import {families,modules,planned,tradeIds,trades,type ModuleId,type Trade} from './trades';
 import {Sheet,useWork} from './ui';
 
+const inFamily=(family:string)=>tradeIds.filter(id=>trades[id].family===family);
+// À l'ouverture, tous les métiers sont visibles. Dans les réglages, une liste courte suffit.
 export function TradeChoice({trade,choose}:{trade:Trade|'';choose:(trade:Trade)=>void}){
- return <fieldset className="options"><legend>Métier</legend>
-  {tradeIds.map(id=><label key={id}><input type="radio" name="trade" value={id} required checked={id===trade} onChange={()=>choose(id)}/><b>{trades[id].name}</b></label>)}
- </fieldset>
+ return families.map(family=><fieldset key={family} className="options family"><legend>{family}</legend>
+  {inFamily(family).map(id=><label key={id}><input type="radio" name="trade" value={id} required checked={id===trade} onChange={()=>choose(id)}/><b>{trades[id].name}</b></label>)}
+ </fieldset>)
 }
 export function ModuleChoice({active,choose}:{active:ModuleId[];choose:(active:ModuleId[])=>void}){
  return <fieldset className="options"><legend>Modules</legend>
@@ -27,7 +29,9 @@ export function SetupEditor(){
   if(!problem)show(null);
  }
  return <Sheet title="Métier et modules"><form className="form" onSubmit={submit}>
-  <TradeChoice trade={trade} choose={setTrade}/>
+  <label>Métier<select value={trade} onChange={e=>setTrade(e.target.value as Trade)}>{families.map(family=><optgroup key={family} label={family}>
+   {inFamily(family).map(id=><option key={id} value={id}>{trades[id].name}</option>)}
+  </optgroup>)}</select></label>
   <small>Changer de métier ne modifie ni tes fiches, ni ton catalogue.</small>
   <ModuleChoice active={active} choose={setActive}/>
   <small>Désactiver un module masque ses fiches sans les effacer.</small>

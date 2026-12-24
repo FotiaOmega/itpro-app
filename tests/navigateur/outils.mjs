@@ -104,7 +104,7 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
     async close(){
       await browser.close();sqlite.close();stop();
       console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
-      process.exitCode=problems.length?1:0;
+      if(problems.length)process.exitCode=1;
     }
   };
 }

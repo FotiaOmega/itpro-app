@@ -5,7 +5,7 @@ import {renderToStaticMarkup as html} from 'react-dom/server';
 import {openBase,asD1} from './support/base.mjs';
 import {openSite} from './support/site.mjs';
 import {recordsRequest} from '../lib/records-service.ts';
-import {arrange,newPerson,newVisit,newTask,newDevice,newExpense} from '../app/model.ts';
+import {arrange,newPerson,newVisit,newTask,newDevice,newExpense,normalized,recordSchema} from '../app/model.ts';
 import {newCompany,suggestions,visible,visitFor} from '../app/company.ts';
 import {modules,trades} from '../app/trades.ts';
 import {Workspace,menuFor} from '../app/ui.tsx';
@@ -35,15 +35,36 @@ function render(company,{page='home',panel,view}={}){
 }
 
 test('Chaque métier prêt ouvre une entreprise avec ses prestations, sans prix inventé',async()=>{
-  const ids=Object.keys(trades),site=openSite(ids.map(id=>id+'@exemple.fr').join(' '));
-  for(const trade of ids){
-    const user=await site.enter(trade+'@exemple.fr'),company={...newCompany(),name:'Essai',contact:'Camille',trade};
+  for(const trade of Object.keys(trades)){
+    // Une base neuve par métier : la limite de connexions par adresse arrêterait la treizième.
+    const user=await openSite('artisan@exemple.fr').enter('artisan@exemple.fr'),company={...newCompany(),name:'Essai',contact:'Camille',trade};
     assert.equal((await user.company({...company,services:suggestions(company)})).status,200,trade);
     const saved=(await user.read()).company;
     assert.equal(saved.trade,trade);
     assert.ok(saved.services.length>=5,trade);
     assert.ok(saved.services.every(s=>s.price===null),trade);
+    // Ces noms arrivent tels quels sur les devis : ni doublon, ni chiffre, ni apostrophe droite.
+    const names=saved.services.map(s=>s.label);
+    assert.equal(new Set(names.map(normalized)).size,names.length,trade);
+    assert.ok(names.every(name=>!/[0-9€']/.test(name)),trade);
   }
+});
+
+test('La fiche matériel propose les types du métier, puis « Autre »',()=>{
+  for(const [trade,{devices}] of Object.entries(trades)){
+    const form=render({...plumber,trade},{panel:{type:'device',row:newDevice(client.id)}});
+    const [,list]=form.match(/<select name="family">(.*?)<\/select>/),types=[...list.matchAll(/<option[^>]*>([^<]*)</g)].map(m=>m[1]);
+    assert.deepEqual(types,devices,trade);
+    assert.ok(types.length>=4&&types.at(-1)==='Autre'&&new Set(types).size===types.length,trade);
+    for(const family of types)assert.ok(recordSchema.safeParse({...newDevice(client.id),label:'Essai',family}).success,trade+' : '+family);
+  }
+});
+
+test('Les écrans ne parlent pas d’informatique aux autres métiers',()=>{
+  const panels=[{type:'new'},{type:'more'},{type:'contact',id:client.id},{type:'device',row:newDevice(client.id)},
+    {type:'visit',row:visitFor(plumber,day,client.id)},{type:'expense',row:newExpense(day)}];
+  const seen=[...menuFor(plumber).map(m=>render(plumber,{page:m.id})),...panels.map(panel=>render(plumber,{panel}))].join('\n');
+  assert.doesNotMatch(seen,/Disque|SSD|Wi-Fi|\bPC\b|[Ii]mprimante|monitor-smartphone/);
 });
 
 test('Les prestations proposées complètent le catalogue, sans doublon ni remplacement',()=>{
@@ -108,13 +129,23 @@ test('Une entreprise enregistrée avant les métiers s’ouvre encore',async()=>
   assert.deepEqual((await answer.json()).company,newCompany());
 });
 
-test('À la création, aucun métier n’est choisi à la place de la personne, et le prévu est annoncé comme tel',()=>{
+test('Quinze métiers sont proposés à l’ouverture, par famille, sans en cocher un d’avance',()=>{
   const view=html(el(Welcome,{submit:async()=>''}));
-  for(const name of ['Électricien','Plombier','Chauffagiste'])assert.ok(view.includes(name),name);
+  const groups=[...view.matchAll(/<fieldset[^>]*><legend>([^<]*)<\/legend>(.*?)<\/fieldset>/g)];
+  assert.deepEqual(groups.map(([,family,list])=>[family,[...list.matchAll(/<b>([^<]*)<\/b>/g)].map(m=>m[1])]),[
+    ['Métiers du bâtiment',['Carreleur','Chauffagiste','Climaticien','Couvreur','Électricien','Menuisier','Peintre','Plombier','Serrurier','Vitrier']],
+    ['Services sur place',['Dépanneur informatique','Jardinier-paysagiste','Pisciniste','Ramoneur','Réparateur d’électroménager']]
+  ]);
   const radios=view.match(/<input[^>]*type="radio"[^>]*>/g);
-  assert.equal(radios.length,Object.keys(trades).length);
+  assert.equal(radios.length,15);
   assert.ok(radios.every(input=>!/checked/.test(input)&&/required/.test(input)));
+});
+
+test('Les réglages reprennent le métier actuel dans une liste courte, et annoncent le prévu comme tel',()=>{
   const settings=render(plumber,{panel:{type:'modules'}});
   assert.match(settings,/Prévu[^<]*appels ratés[^<]*cotisations/);
-  assert.match(settings,/<input[^>]*checked=""[^>]*value="plombier"|<input[^>]*value="plombier"[^>]*checked=""/);
+  assert.doesNotMatch(settings,/type="radio"/);
+  assert.equal(settings.match(/<optgroup/g)?.length,2);
+  assert.equal(settings.match(/<option /g)?.length,15);
+  assert.deepEqual(settings.match(/<option[^>]*selected=""[^>]*>[^<]*/g),['<option value="plombier" selected="">Plombier']);
 });

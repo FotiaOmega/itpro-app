@@ -1,7 +1,8 @@
 // Léa ouvre son entreprise : métier, modules, catalogue, premier client, premier devis, puis elle change de modules.
 import {journey,sizes} from './outils.mjs';
 
-for(const size of Object.keys(sizes)){
+// Les deux tailles, ou une seule : « node tests/navigateur/ouverture.mjs telephone ».
+for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nOuverture d’une entreprise, '+size);
   await journey({},async site=>{
     const {check}=site,{page,capture,open}=await site.visitor('lea@exemple.fr',{size});
@@ -12,7 +13,8 @@ for(const size of Object.keys(sizes)){
 
     await page.goto(site.base+'/');
     await title('Quel est ton métier ?');
-    check(await page.getByRole('radio',{checked:true}).count()===0,'aucun métier coché d’avance');
+    check(await page.getByRole('radio').count()===15&&await page.getByRole('radio',{checked:true}).count()===0,'quinze métiers proposés, aucun coché d’avance');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'la liste des métiers tient dans la largeur de l’écran');
     await capture('metier',full);
     await press('Continuer');
     check(await page.getByRole('heading',{name:'Quel est ton métier ?'}).isVisible(),'impossible de continuer sans métier');
@@ -95,5 +97,19 @@ for(const size of Object.keys(sizes)){
     await choose([/Devis/,true],[/Finances/,true]);
     await open('Devis');
     check(await page.getByText('Camille Durand').count()===1,'le devis masqué est revenu, rien n’a été effacé');
+
+    // Changer de métier : le catalogue garde ses prix et propose seulement ce qui manque.
+    await open('Réglages');
+    await press('Métier et modules');
+    const trade=page.getByRole('combobox',{name:'Métier',exact:true});
+    check(await trade.inputValue()==='plombier','le métier actuel est déjà sélectionné');
+    await trade.selectOption('Couvreur');
+    await capture('changer-metier');
+    await save();
+    await open('Catalogue');
+    await page.getByRole('button',{name:'Ajouter les prestations proposées · Couvreur (5)'}).click();
+    await page.getByRole('button',{name:/Nettoyage des gouttières/}).waitFor();
+    check(await page.getByRole('button',{name:/Recherche et réparation de fuite.*90,50/}).count()===1&&await page.getByText('Prix à définir').count()===10,'changement de métier : prix gardé, cinq prestations ajoutées sans doublon');
+    await capture('catalogue-couvreur',full);
   });
 }

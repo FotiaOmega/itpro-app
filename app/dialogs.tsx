@@ -11,7 +11,7 @@ import {CompanyForm} from './CompanyForm';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,MonitorSmartphone,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {AlarmClock,Wrench,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Empty,useModules,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
@@ -51,7 +51,7 @@ export function Dialogs({panel}:{panel:Panel}){
     <button onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
     {has('estimates')&&<button onClick={()=>show({type:'visit',row:{...visitFor(company,day),state:'devis'}})}><span className="tile purple"><FileText/></span>Devis</button>}
     {has('tasks')&&<button onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><MonitorSmartphone/></span>Appareil</button>}
+    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><Wrench/></span>Appareil</button>}
     {has('finance')&&<button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">

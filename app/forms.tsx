@@ -96,7 +96,7 @@ export function ExpenseForm({row}:{row:Expense}){
   if(await save({...row,label:stringValue(f,'label'),category:stringValue(f,'category') as Expense['category'],notes:stringValue(f,'notes'),amount,date:stringValue(f,'date')}))show(null)
  }
  return <Sheet title={row.rev?'Modifier la dépense':'Nouvelle dépense'}><form onSubmit={submit} className="form">
- <label>Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Disque SSD 1 To"/></label>
+ <label>Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Achat de fournitures"/></label>
  <div className="pair"><label>Montant (€)<input name="amount" required inputMode="decimal" placeholder="0,00" defaultValue={row.amount?centsText(row.amount):''}/></label>
  <label>Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
  <label>Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>

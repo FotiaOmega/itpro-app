@@ -15,6 +15,20 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-009 | Une sauvegarde d'une autre entreprise est refusée si l'espace contient déjà d'autres fiches | Les clients de deux entreprises ne se mélangent jamais | À valider |
 | D-010 | L'application tutoie l'artisan. Ses clients sont vouvoyés | Ton proche, documents professionnels | À valider |
 | D-011 | Envoi des codes par Brevo, base de données dans l'Union européenne | Brevo sert déjà pour itpro68.com, et les données des clients restent en Europe | À valider |
+| D-012 | 15 métiers prêts. Les onze nouveaux : carreleur, climaticien, couvreur, jardinier-paysagiste, menuisier, peintre, pisciniste, ramoneur, réparateur d'électroménager, serrurier, vitrier | Guillaume a demandé 15 métiers. Ces onze sont dans la liste des 50 déjà validée. Ils travaillent chez le client, comme les quatre premiers : planning, interventions et devis leur servent tels quels | Nombre validé, choix des onze à valider |
+
+## À faire relire par un artisan
+
+Les prestations proposées viennent de fiches métiers et de sites de professionnels. Aucun artisan ne les a encore relues. Une question par métier suffit : « Dans cette liste, qu'est-ce qui manque ou ne se dit pas comme ça ? »
+
+## Ce que l'application ne fait pas pour certains métiers
+
+L'artisan doit continuer à remettre ces documents lui-même. Les ajouter est une décision à prendre.
+
+| Métier | Document demandé par la loi | Texte |
+| --- | --- | --- |
+| Chauffagiste, climaticien | Attestation d'entretien, dans les quinze jours après la visite | [Décret n° 2020-912](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000042164734) |
+| Ramoneur | Attestation de ramonage, dans les quinze jours ouvrés | [Décret n° 2023-641](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000047867286) |
 
 ## Avant d'ouvrir au public
 

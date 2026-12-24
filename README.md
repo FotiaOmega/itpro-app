@@ -10,7 +10,9 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
-- choix du métier : électricien, plombier, chauffagiste ou dépanneur informatique ;
+- choix du métier, parmi 15 :
+  - bâtiment : carreleur, chauffagiste, climaticien, couvreur, électricien, menuisier, peintre, plombier, serrurier, vitrier ;
+  - services sur place : dépanneur informatique, jardinier-paysagiste, pisciniste, ramoneur, réparateur d'électroménager ;
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix ;
 - fiches clients, rappels et suivi du matériel ;
@@ -27,7 +29,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- plus de métiers, avec un objectif de 50 ;
+- les métiers suivants, avec un objectif de 50 ;
 - plusieurs personnes dans la même entreprise ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;

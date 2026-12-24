@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,MonitorSmartphone,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
+import {AlarmClock,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Wrench,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
 import {visitFor} from './company';
 import {trades} from './trades';
 import {useModules,useWork,Empty,SearchBox,Sheet} from './ui';
@@ -17,7 +17,7 @@ export function Shortcuts(){
  if(!company.modules.some(m=>['tasks','devices','estimates','finance'].includes(m)))return null;
  return <div className="card shortcuts">
   {has('tasks')&&<button onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>}
-  {has('devices')&&<button onClick={()=>go('devices')}><span className="tile mint"><MonitorSmartphone/>{servicing>0&&<b>{servicing}</b>}</span>Matériel</button>}
+  {has('devices')&&<button onClick={()=>go('devices')}><span className="tile mint"><Wrench/>{servicing>0&&<b>{servicing}</b>}</span>Matériel</button>}
   {has('estimates')&&<button onClick={()=>go('estimates')}><span className="tile purple"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>}
   {has('finance')&&<button onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile peach"><Wallet/></span>Bilan</button>}
  </div>
@@ -35,7 +35,7 @@ export function Focus(){
   {has('tasks')&&<button className="link" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {missed.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">Interventions passées à clôturer</span><strong>{missed.length}</strong></button>}
-  {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><MonitorSmartphone/></span><span className="grow">Maintenances à prévoir</span><strong>{alerts.length}</strong></button>}
+  {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><Wrench/></span><span className="grow">Maintenances à prévoir</span><strong>{alerts.length}</strong></button>}
   {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
  </section>
 }
@@ -112,7 +112,7 @@ export function TaskEditor({row:t}:{row:Task}){
 export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenance?:boolean}){
  const {day,getPerson,show}=useWork();
  return <button className="clientline device-line" onClick={()=>show({type:'device',row:d})}>
-  <span className="tile lightblue"><MonitorSmartphone/></span>
+  <span className="tile lightblue"><Wrench/></span>
   <span className="grow"><b>{d.label}</b><small>{getPerson(d.clientId)?.name} · {d.family}</small>
    {!maintenance&&d.serial&&<small>Nº {d.serial}</small>}
    {d.maintenance&&<small className={needsService(d,day)?'amber-text':''}>Maintenance · {relative(d.maintenance,day)}</small>}

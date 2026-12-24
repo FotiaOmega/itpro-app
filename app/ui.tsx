@@ -1,6 +1,6 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {ReceiptText,ListChecks,MonitorSmartphone,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Clock3,Receipt,FileCheck2,Play,CalendarCheck2,Ban} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Clock3,Receipt,FileCheck2,Play,CalendarCheck2,Ban} from 'lucide-react';
 import type {Entry,Visit,Expense,Person,Store,Task,Device} from './model';
 import type {Company,Service} from './company';
 import {modules,type ModuleId} from './trades';
@@ -16,7 +16,7 @@ export const menu=[
  {id:'finance',name:'Finances',icon:Wallet},
  {id:'billing',name:'Facturation',icon:ReceiptText},
  {id:'tasks',name:'Rappels',icon:ListChecks},
- {id:'devices',name:'Matériel',icon:MonitorSmartphone},
+ {id:'devices',name:'Matériel',icon:Wrench},
  {id:'estimates',name:'Devis',icon:FileText},
  {id:'rates',name:'Catalogue',icon:BookOpen},
  {id:'settings',name:'Réglages',icon:Settings2}
