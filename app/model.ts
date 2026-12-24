@@ -9,11 +9,9 @@ export const plans = ['Particulier','Professionnel'] as const;
 export const modes = ['Carte','Virement','Espèces','Chèque','Stripe','Autre'] as const;
 export const categories = ['Matériel','Déplacement','Logiciel','Assurance','Communication','Autre'] as const;
 export const states = ['devis','plan','actif','fini','annule'] as const;
-export const statusLabel = {devis:'Devis',plan:'Planifiée',actif:'En cours',fini:'Terminée',annule:'Annulée'};
-// Où se passe une intervention. Un trajet ne se compte que sur place, chez le client.
-export const placeLabel={onsite:'Sur place',remote:'À distance',workshop:'À l’atelier'} as const;
-export type Place=keyof typeof placeLabel;
-export const places=Object.keys(placeLabel) as [Place,...Place[]];
+// Où se passe le travail : chez le client, à distance, ou chez soi. Un trajet ne se compte que chez le client.
+export const places=['onsite','remote','workshop'] as const;
+export type Place=typeof places[number];
 // Avant « à l'atelier », une fiche ou une prestation disait seulement si elle était à distance. Elle s'ouvre encore.
 export function withPlace(row:unknown):unknown{
  if(!row||typeof row!=='object'||!('remote' in row)||typeof row.remote!=='boolean')return row;
@@ -49,8 +47,8 @@ const taskSchema=base.extend({
 }).strict();
 export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[personSchema,visitSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
   if(row.kind!=='visit')return;
-  if((row.paid||row.signature) && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord l’intervention.'});
-  if(row.place!=='onsite' && row.travel)ctx.addIssue({code:'custom',message:'Un trajet ne se compte que pour une intervention sur place.'});
+  if((row.paid||row.signature) && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord le travail.'});
+  if(row.place!=='onsite' && row.travel)ctx.addIssue({code:'custom',message:'Un trajet ne se compte que sur place.'});
   if(row.signature && (!row.signer.trim() || !row.work))ctx.addIssue({code:'custom',message:'Le rapport et le nom du signataire sont requis.'});
 }));
 export type Person=z.infer<typeof personSchema>;

@@ -52,8 +52,8 @@ test('Les écrans, les agendas et les pages d’erreur ne parlent pas d’une au
  const rows=[client,...visits,{...newTask(day,client.id),label:'Rappel'},{...newDevice(client.id),label:'Appareil'},{...newExpense(day),label:'Achat',amount:100}];
  for(const page of menu)assert.doesNotMatch(render(page.id,rows),others,page.id);
  for(const type of ['new','more','search','backup','restore'])assert.doesNotMatch(render('home',rows,{type}),others,type);
- for(const details of [true,false])assert.doesNotMatch(eventFile(visits,[client],0,details),others);
- assert.doesNotMatch(eventLink(visits[1]),others);
+ for(const details of [true,false])assert.doesNotMatch(eventFile(visits,[client],'plombier',0,details),others);
+ assert.doesNotMatch(eventLink(visits[1],'plombier'),others);
  assert.doesNotMatch(crashPage,others);
  for(const file of ['app/layout.tsx','app/not-found.tsx','app/global-error.tsx','public/manifest.webmanifest'])
   assert.doesNotMatch(readFileSync(file,'utf8').replace(/^import .*$/gm,''),others,file);

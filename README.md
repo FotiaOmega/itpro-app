@@ -10,11 +10,12 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
-- choix du métier, parmi 51 rangés en six familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
+- choix du métier, parmi 73 rangés en neuf familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix ;
-- fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule ou élément ;
-- planning et interventions, sur place, à distance ou à l'atelier, avec compte rendu et signature du client ;
+- fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
+- planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
+- trois lieux : sur place, à distance, et à l'atelier (« dans mes locaux » hors de l'artisanat) ;
 - estimations imprimables ;
 - factures et avoirs numérotés, avec PDF ;
 - dépenses, règlements et bilan annuel ;
@@ -35,7 +36,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 > **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
 
-## Les 51 métiers prêts
+## Les 73 métiers prêts
 
 | Famille | Nombre | Métiers |
 | --- | --- | --- |
@@ -45,8 +46,11 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 | Hygiène & Traitement | 6 | Déboucheur / Hydrocurage ; Dératiseur / Désinsectiseur (3D) ; Nettoyage pro & fin de chantier ; Nettoyeur textiles à domicile ; Nettoyeur toitures & façades ; Ramoneur |
 | Extérieurs & Espaces verts | 5 | Élagueur / Arboriste ; Installateur arrosage & robots tondeuses ; Jardinier-paysagiste ; Pisciniste ; Poseur pergolas, clôtures & terrasses |
 | Tech & Maintenance spécialisée | 7 | Dépanneur informatique ; Électromécanicien / Maintenance industrielle ; Frigoriste / Maintenance CHR ; Installateur audiovisuel & sono ; Réparateur d’électroménager ; Réparateur motoculture ; Réparateur smartphones & consoles |
+| Services sur place | 5 | Agent de ménage ; Débarras de maisons ; Déménageur ; Laveur de vitres ; Petits travaux |
+| Métiers à rendez-vous | 8 | Coach sportif ; Coiffeur à domicile ; Éducateur canin ; Esthéticienne ; Maquilleur ; Professeur particulier ; Prothésiste ongulaire ; Toiletteur |
+| Freelances de bureau | 9 | Consultant ; Développeur web ; Formateur ; Gestionnaire de réseaux sociaux ; Graphiste ; Photographe ; Rédacteur ; Traducteur ; Vidéaste |
 
-Chaque métier apporte six prestations sans prix et ses types de matériel. Aucun artisan ne les a encore relus : voir `docs/decisions.md`.
+Chaque métier apporte six prestations sans prix. 55 métiers suivent aussi du matériel, des véhicules ou des animaux, avec leurs propres types. Aucun professionnel n'a encore relu ces listes : voir `docs/decisions.md`.
 
 ## Lancer le projet
 

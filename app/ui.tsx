@@ -1,13 +1,14 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {ReceiptText,ListChecks,Wrench,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Clock3,Receipt,FileCheck2,Play,CalendarCheck2,Ban} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban} from 'lucide-react';
 import type {Entry,Visit,Expense,Person,Store,Task,Device} from './model';
-import type {Company,Service} from './company';
-import {modules,trades,type ModuleId,type Trade} from './trades';
+import {activeModules,modulesFor,type Company,type Service} from './company';
+import {device,modules,trades,type ModuleId} from './trades';
+import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
-import {initials,placeLabel,places,statusLabel} from './model';
+import {initials,places} from './model';
 
 export const menu=[
  {id:'home',name:'Accueil',icon:LayoutGrid},
@@ -22,11 +23,12 @@ export const menu=[
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
 export type Page=typeof menu[number]['id'];
-export const PlaceOptions=()=><>{places.map(place=><option key={place} value={place}>{placeLabel[place]}</option>)}</>;
-// Un garage suit des véhicules, pas du matériel.
-export const nameFor=({id,name}:{id:string;name:string},trade:Trade)=>id==='devices'?trades[trade].follow.module:name;
-// Le menu ne montre que les modules actifs.
-export const menuFor=({modules:active,trade}:Company)=>menu.filter(({id})=>!modules.some(m=>m.id===id)||active.some(m=>m===id)).map(m=>({...m,name:nameFor(m,trade)}));
+// Le menu ne montre que les modules actifs, avec les mots du métier : un garage suit des véhicules, pas du matériel.
+export function menuFor(company:Company){
+ const own=modulesFor(company.trade),active=activeModules(company),animals=trades[company.trade].follow?.object===false;
+ return menu.filter(({id})=>!modules.some(m=>m.id===id)||active.some(m=>m===id))
+  .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
+}
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person,back?:Visit}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -47,12 +49,19 @@ export type Work={
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);
-// Les mots du métier pour ce qu'il suit : appareil, véhicule ou élément.
-export const useWords=()=>trades[useWork().company.trade].follow;
+// Les mots du métier pour ce qu'il suit : appareil, véhicule, élément ou animal.
+export const useWords=()=>trades[useWork().company.trade].follow??device;
+// Et pour ce qu'il fait : intervention, rendez-vous ou mission.
+export const useJob=()=>jobFor(useWork().company.trade);
 export function useModules(){
- const {company}=useWork();
- return (id:ModuleId)=>company.modules.includes(id)
+ const active=activeModules(useWork().company);
+ return (id:ModuleId)=>active.includes(id)
 }
+export const PlaceOptions=()=>{
+ const {company}=useWork();
+ return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
+}
+export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
 export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>IT<span>PRO</span></span></div>}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
@@ -71,11 +80,10 @@ export function Avatar({name}:{name:string}){
 export function SearchBox({value,set,placeholder='Rechercher…'}:{value:string;set:(s:string)=>void;placeholder?:string}){
  return <label className="searchbox"><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>
 }
-export function Badge({v,finance=false}:{v:Visit,finance?:boolean}){
- const key=finance&&v.state==='fini'?(v.paid?'paid':'due'):v.state;
- const Icon={devis:FileText,plan:CalendarCheck2,actif:Play,fini:Check,annule:Ban,due:Clock3,paid:FileCheck2}[key];
- const label=key==='paid'?'Réglée':key==='due'?'À encaisser':statusLabel[key];
- return <span className={'badge '+key}><Icon size={13} strokeWidth={2.2}/>{label}</span>
+export function Badge({v}:{v:Visit}){
+ const {company}=useWork();
+ const Icon={devis:FileText,plan:CalendarCheck2,actif:Play,fini:Check,annule:Ban}[v.state];
+ return <span className={'badge '+v.state}><Icon size={13} strokeWidth={2.2}/>{stateNames(company.trade)[v.state]}</span>
 }
 export function Empty({title,children}:{title:string;children?:ReactNode}){
  return <div className="empty"><Inbox size={27} strokeWidth={1.6}/><strong>{title}</strong>{children}</div>

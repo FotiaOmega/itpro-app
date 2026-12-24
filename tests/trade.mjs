@@ -53,20 +53,25 @@ test('Chaque métier prêt ouvre une entreprise avec ses prestations, sans prix 
 });
 
 test('La fiche matériel propose les types du métier, puis « Autre »',()=>{
-  for(const [trade,{devices}] of Object.entries(trades)){
+  const followed=Object.entries(trades).filter(([,{follow}])=>follow);
+  assert.equal(followed.length,55);
+  for(const [trade,{devices}] of followed){
     const form=render({...plumber,trade},{panel:{type:'device',row:newDevice(client.id)}});
     const [,list]=form.match(/<select name="family">(.*?)<\/select>/),types=[...list.matchAll(/<option[^>]*>([^<]*)</g)].map(m=>m[1]);
     assert.deepEqual(types,devices,trade);
     assert.ok(types.length>=4&&types.at(-1)==='Autre'&&new Set(types).size===types.length,trade);
     for(const family of types)assert.ok(recordSchema.safeParse({...newDevice(client.id),label:'Essai',family}).success,trade+' : '+family);
   }
+  // Un métier sans rien à suivre n'annonce aucun type.
+  for(const [trade,{follow,devices}] of Object.entries(trades))assert.equal(!!follow,devices.length>0,trade);
 });
 
-test('Le module Matériel emploie les mots du métier : véhicule, élément ou appareil',()=>{
+test('Le module Matériel emploie les mots du métier : véhicule, élément, appareil ou animal',()=>{
   const expected={
     mecanicien:['Véhicules','Véhicule','Nouveau véhicule','Fiche véhicule','Aucun véhicule enregistré','Ajouter le premier véhicule','Marque et modèle','Immatriculation ou n° de série'],
     macon:['Matériel','Élément','Nouvel élément','Fiche élément','Aucun élément enregistré','Ajouter le premier élément','Désignation','Référence'],
-    plombier:['Matériel','Appareil','Nouvel appareil','Fiche appareil','Aucun appareil enregistré','Ajouter le premier appareil','Marque et modèle','Numéro de série']
+    plombier:['Matériel','Appareil','Nouvel appareil','Fiche appareil','Aucun appareil enregistré','Ajouter le premier appareil','Marque et modèle','Numéro de série'],
+    toiletteur:['Animaux','Animal','Nouvel animal','Fiche animal','Aucun animal enregistré','Ajouter le premier animal','Nom de l’animal','Numéro de puce ou de tatouage']
   };
   const all=Object.values(expected).flat();
   for(const [trade,words] of Object.entries(expected)){
@@ -165,7 +170,7 @@ test('Une entreprise enregistrée avant les métiers s’ouvre encore',async()=>
 
 const text=markup=>markup.replaceAll('&amp;','&');
 const radios=markup=>[...text(markup).matchAll(/<input[^>]*type="radio"[^>]*><b>([^<]*)<\/b>/g)].map(m=>m[1]);
-test('Cinquante et un métiers sont proposés à l’ouverture, par famille, sans en cocher un d’avance',()=>{
+test('Soixante-treize métiers sont proposés à l’ouverture, par famille, sans en cocher un d’avance',()=>{
   const view=html(el(Welcome,{submit:async()=>''}));
   const groups=[...text(view).matchAll(/<fieldset[^>]*><legend>([^<]*)<\/legend>(.*?)<\/fieldset>/g)].map(([,family,list])=>[family,radios(list)]);
   assert.deepEqual(groups,[
@@ -181,9 +186,12 @@ test('Cinquante et un métiers sont proposés à l’ouverture, par famille, san
     ['Extérieurs & Espaces verts',['Élagueur / Arboriste','Installateur arrosage & robots tondeuses','Jardinier-paysagiste','Pisciniste',
       'Poseur pergolas, clôtures & terrasses']],
     ['Tech & Maintenance spécialisée',['Dépanneur informatique','Électromécanicien / Maintenance industrielle','Frigoriste / Maintenance CHR',
-      'Installateur audiovisuel & sono','Réparateur d’électroménager','Réparateur motoculture','Réparateur smartphones & consoles']]
+      'Installateur audiovisuel & sono','Réparateur d’électroménager','Réparateur motoculture','Réparateur smartphones & consoles']],
+    ['Services sur place',['Agent de ménage','Débarras de maisons','Déménageur','Laveur de vitres','Petits travaux']],
+    ['Métiers à rendez-vous',['Coach sportif','Coiffeur à domicile','Éducateur canin','Esthéticienne','Maquilleur','Professeur particulier','Prothésiste ongulaire','Toiletteur']],
+    ['Freelances de bureau',['Consultant','Développeur web','Formateur','Gestionnaire de réseaux sociaux','Graphiste','Photographe','Rédacteur','Traducteur','Vidéaste']]
   ]);
-  assert.equal(groups.flatMap(([,names])=>names).length,51);
+  assert.equal(groups.flatMap(([,names])=>names).length,73);
   for(const [family,names] of groups)assert.deepEqual(names,names.toSorted((a,b)=>a.localeCompare(b,'fr')),family+' : ordre alphabétique');
   assert.doesNotMatch(view,/checked|Ton choix/);
 });
@@ -202,8 +210,11 @@ test('La recherche trouve un métier par son nom, son activité ou une prestatio
   for(const id of tradeIds)assert.equal(findTrades(trades[id].name)[0],id,id);
   const first={
     'électricité':'electricien','plomberie':'plombier','menuiserie':'menuisier','serrurerie':'serrurier','vitrerie':'vitrier','couverture':'couvreur',
-    'maçonnerie':'macon','placo':'plaquiste','garage':'mecanicien','garagiste':'mecanicien','jardinage':'jardinier','ménage':'nettoyage',
-    'rats':'nuisible','téléphone':'smartphone','ordinateur':'informatique','lave-linge':'electromenager','jardin':'jardinier','salle de bain':'plombier','gros oeuvre':'macon','caméra':'alarme','panneaux solaires':'photovoltaique','clim':'climaticien'
+    'maçonnerie':'macon','placo':'plaquiste','garage':'mecanicien','garagiste':'mecanicien','jardinage':'jardinier','ménage':'menage',
+    'rats':'nuisible','téléphone':'smartphone','ordinateur':'informatique','lave-linge':'electromenager','jardin':'jardinier','salle de bain':'plombier','gros oeuvre':'macon','caméra':'alarme','panneaux solaires':'photovoltaique','clim':'climaticien',
+    'coiffeuse':'coiffeur','coiffure':'coiffeur','beauté':'estheticienne','maquillage':'maquilleur','ongles':'ongles','coaching':'coach','soutien scolaire':'professeur','dressage':'educateurcanin','toilettage':'toiletteur',
+    'déménagement':'demenageur','encombrants':'debarras','bricolage':'bricolage','homme à tout faire':'bricolage','femme de ménage':'menage',
+    'site internet':'developpeur','logo':'graphiste','community manager':'reseaux','rédaction':'redacteur','traduction':'traducteur','formation':'formateur','conseil':'consultant','photographie':'photographe','tournage':'videaste'
   };
   for(const [typed,id] of Object.entries(first))assert.equal(findTrades(typed)[0],id,typed);
   // Sans accent, en majuscules, au pluriel, avec un petit mot ou un trait d'union.
@@ -219,16 +230,20 @@ test('La recherche trouve un métier par son nom, son activité ou une prestatio
   assert.deepEqual(findTrades('peintre en bâtiment'),['peintre']);
   // « Installateur » ou « réparateur » dit peu : le mot suivant décide.
   const said={'installateur de cuisine':'cuisiniste','réparateur de chaudière':'chauffagiste','poseur de parquet':'parqueteur','monteur de cuisine':'cuisiniste',
-    'dépanneur chauffage':'chauffagiste','artisan plombier':'plombier','laveur de vitres':'nettoyage','nettoyeur de vitres':'nettoyage','femme de ménage':'nettoyage'};
+    'dépanneur chauffage':'chauffagiste','artisan plombier':'plombier','laveur de vitres':'vitres','nettoyeur de vitres':'vitres','coiffeur à domicile':'coiffeur','professeur de musique':'professeur'};
   for(const [typed,id] of Object.entries(said))assert.equal(findTrades(typed)[0],id,typed);
   assert.equal(findTrades('installateur').length,7);
   // Deux métiers dans la même entreprise : les deux sont proposés.
   assert.deepEqual(findTrades('plombier chauffagiste'),['chauffagiste','plombier']);
   assert.equal(findTrades('fosse septique')[0],'terrassier');
+  // Un mot commun à plusieurs métiers les montre tous.
+  assert.deepEqual(findTrades('chien'),['educateurcanin','toiletteur']);
+  for(const [typed,ids] of [['ménage',['menage','nettoyage']],['vitre',['vitres','vitrier','vitrageauto']],['toilettes',['plombier','toiletteur']],['photo',['photographe']],['vidéo',['videaste','audiovisuel']]])
+    for(const id of ids)assert.ok(findTrades(typed).includes(id),typed+' : '+id);
   // Une ou deux lettres : les noms suffisent, sinon presque tout ressort.
   assert.ok(findTrades('p').includes('plombier')&&!findTrades('p').includes('vitrier'));
   assert.deepEqual([findTrades('TV')[0],findTrades('PC')[0],findTrades('WC')[0]],['antenniste','informatique','plombier']);
-  for(const typed of ['coiffeur','coiffeur à domicile'])assert.deepEqual(findTrades(typed),[],typed);
+  for(const typed of ['boulanger','boulanger à domicile'])assert.deepEqual(findTrades(typed),[],typed);
 });
 
 test('Pendant une recherche, seuls les métiers trouvés sont affichés, avec leur nombre',()=>{
@@ -237,8 +252,8 @@ test('Pendant une recherche, seuls les métiers trouvés sont affichés, avec le
   assert.match(search('vélo'),/role="status">1 métier trouvé</);
   assert.match(search('nettoyage'),/role="status">\d+ métiers trouvés</);
   assert.doesNotMatch(search('vélo'),/<details/);
-  assert.deepEqual(radios(search('coiffeur')),[]);
-  assert.match(search('coiffeur'),/role="status">Aucun métier trouvé/);
+  assert.deepEqual(radios(search('boulanger')),[]);
+  assert.match(search('boulanger'),/role="status">Aucun métier trouvé/);
   // Le métier déjà choisi reste écrit, même s'il n'est pas dans les résultats.
   assert.match(search('vélo','plombier'),/Ton choix[^<]*<b>Plombier<\/b>/);
   assert.equal(search('  ').match(/<details/g)?.length,families.length);

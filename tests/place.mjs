@@ -65,7 +65,7 @@ test('Le lieu est écrit sur la fiche, le planning, le document, le message et l
     assert.ok(render({type:'print',row:v},[v]).includes('<p>'+name+'</p>'),place+' : document');
     assert.ok(render(null,[v]).includes(place==='onsite'?'68100 Mulhouse':name),place+' : planning');
     assert.match(messageFor(v,garage).body,spoken[place]);
-    assert.match(eventFile([v],[client],0),located[place]);
+    assert.match(eventFile([v],[client],'plombier',0),located[place]);
   }
   // Sans adresse enregistrée, le message reste correct.
   assert.match(messageFor(at('workshop'),{...garage,address:''}).body,/ à l’atelier pour/);

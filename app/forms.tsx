@@ -4,8 +4,9 @@ import {Check,Trash2,Plus,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {parisStart} from './paris';
-import {PlaceOptions,useModules,useWork,Sheet} from './ui';
-import {type Expense,type Visit,type Person,type Place,type Entry,plans,statusLabel,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
+import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
+import {stateNames} from './words';
+import {type Expense,type Visit,type Person,type Place,type Entry,plans,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -14,7 +15,7 @@ export function Submit({row,label='Enregistrer',canRemove=false}:{row:Entry;labe
  return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" disabled={busy}><Check/>{label}</button></div>
 }
 export function PersonForm({row,back}:{row:Person;back?:Visit}){
- const {show,save,rows}=useWork();
+ const {show,save,rows}=useWork(),job=useJob();
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
  const existing=similarClient(rows.people,row.id,phone,email);
  const cancel=()=>row.rev?show({type:'contact',id:row.id}):back?show({type:'visit',row:back}):show(null);
@@ -31,12 +32,12 @@ export function PersonForm({row,back}:{row:Person;back?:Visit}){
  {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche « {existing.name} ». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
- <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder="Matériel, préférences… Aucun mot de passe."/></label>
- <Submit row={row} canRemove={![...rows.visits,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre l’intervention':'Enregistrer'}/>
+ <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
+ <Submit row={row} canRemove={![...rows.visits,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre '+job.the:'Enregistrer'}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
- const {getPerson,rows,show,save,selectDate,company,sources=emptySources()}=useWork(),has=useModules();
+ const {getPerson,rows,show,save,selectDate,company,sources=emptySources()}=useWork(),has=useModules(),job=useJob();
  const [v,setV]=useState(row);
  const [err,setErr]=useState(''),[edit,setEdit]=useState<Record<string,string>>({});
  const p=getPerson(v.clientId),isQuote=v.state==='devis';
@@ -65,7 +66,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   const result=await save(v);
   if(result){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
  }
- return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':'Nouvelle intervention'} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
+ return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
   <div className="tools bottom"><label className="grow">Client<select aria-label="Client" value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
@@ -73,18 +74,18 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {services.length>0&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
-  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(statusLabel).filter(([k])=>k!=='devis'||isQuote||has('estimates')).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote||has('estimates')).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label>Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
   <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
   <label>Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
   {external&&<p className="warning">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
   <section className="pricebox">
-    <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts','Pièces (€)')}</div>
+    <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts',job.parts+' (€)')}</div>
     <div className="billtotal"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>
   <label>{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
-  {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} label={isQuote?'Enregistrer le devis':'Enregistrer l’intervention'}/>
+  {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
  </form></Sheet>
 }
 export function ExpenseForm({row}:{row:Expense}){
@@ -119,7 +120,7 @@ export function Payment({row}:{row:Visit}){
  </form></Sheet>
 }
 export function Report({row}:{row:Visit}){
- const {show,save,getPerson}=useWork();
+ const {show,save,getPerson}=useWork(),job=useJob();
  const back=()=>show({type:'detail',id:row.id});
  const [ink,draw]=useState(''),writing=useRef<number|null>(null),[error,setError]=useState('');
  const point=(e:PointerEvent<SVGSVGElement>)=>{
@@ -156,5 +157,5 @@ export function Report({row}:{row:Visit}){
  <path d={ink||undefined} fill="none" stroke="#132551" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
  <small>Une signature fige le rapport dans cette fiche.</small>
  {error&&<p className="errorblock" role="alert">{error}</p>}
- <Submit row={row} label={row.state==='fini'?'Enregistrer le rapport':'Terminer l’intervention'}/></form></Sheet>
+ <Submit row={row} label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/></form></Sheet>
 }

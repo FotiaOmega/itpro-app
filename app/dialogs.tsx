@@ -11,14 +11,15 @@ import {CompanyForm} from './CompanyForm';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,Wrench,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Empty,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {newDevice,newTask,euros,total,placeLabel,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
+import {AlarmClock,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
+import {placeName} from './words';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
 
 export function Dialogs({panel}:{panel:Panel}){
- const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords();
+ const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob();
  const chosen=page==='calendar'?date:day;
  switch(panel.type){
   case 'diary':return <Diary id={panel.id}/>;
@@ -47,11 +48,11 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'restore':return <BackupRestore/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
-    <button onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>Intervention</button>
+    <button onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>
     <button onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
     {has('estimates')&&<button onClick={()=>show({type:'visit',row:{...visitFor(company,day),state:'devis'}})}><span className="tile purple"><FileText/></span>Devis</button>}
     {has('tasks')&&<button onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><Wrench/></span>{words.name}</button>}
+    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
     {has('finance')&&<button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
@@ -67,13 +68,13 @@ function CompanyEditor(){
  }}/></Sheet>
 }
 function SearchAll(){
- const {rows,getPerson}=useWork(),has=useModules(),words=useWords();const [q,setQ]=useState('');
+ const {rows,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();const [q,setQ]=useState('');
  const devices=rows.devices.filter(d=>matchesDevice(d,getPerson(d.clientId),q)).slice(0,8);
  const tasks=rows.tasks.filter(t=>normalized([t.label,t.notes,getPerson(t.clientId)?.name].join(' ')).includes(normalized(q))).slice(0,8);
  const people=filterPeople(rows,q).slice(0,8),visits=filterVisits(rows,q).reverse().slice(0,10),costs=rows.expenses.filter(e=>normalized(e.label).includes(normalized(q))).slice(0,5);
- return <Sheet title="Rechercher"><SearchBox placeholder="Nom, ville, intervention…" value={q} set={setQ}/>
+ return <Sheet title="Rechercher"><SearchBox placeholder={'Nom, ville, '+job.name+'…'} value={q} set={setQ}/>
  {people.length>0&&<h3>Clients</h3>}{people.map(p=><ClientLine key={p.id} p={p}/>)}
- {visits.length>0&&<h3>{has('estimates')?'Interventions et devis':'Interventions'}</h3>}{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}
+ {visits.length>0&&<h3>{cap(job.many)+(has('estimates')?' et devis':'')}</h3>}{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}
  {costs.length>0&&<h3>Dépenses</h3>}{costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
  {devices.length>0&&<h3>{words.module}</h3>}{devices.map(d=><DeviceLine key={d.id} device={d}/>)}
  {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
@@ -87,7 +88,7 @@ function Contacts({p,route=true}:{p:Person;route?:boolean}){
  </div>
 }
 function Contact({id}:{id:string}){
- const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords();const p=getPerson(id);
+ const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob();const p=getPerson(id);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>
  const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
@@ -97,38 +98,39 @@ function Contact({id}:{id:string}){
  <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
  {p.notes&&<p className="notes">{p.notes}</p>}
  <div className="totals"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
- <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>Intervention</button>{has('estimates')&&<button className="btn outline" onClick={()=>show({type:'visit',row:{...visitFor(company,day,id),state:'devis'}})}><Plus/>Devis</button>}</div>
+ <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>{has('estimates')&&<button className="btn outline" onClick={()=>show({type:'visit',row:{...visitFor(company,day,id),state:'devis'}})}><Plus/>Devis</button>}</div>
  {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3><button className="link" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button></div>}
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
- <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">Aucune intervention enregistrée.</p>}
+ <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
 }
 function Bill({v}:{v:Visit}){
- return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{v.place==='onsite'&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>Pièces et matériel</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
+ const job=useJob();
+ return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{v.place==='onsite'&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>{job.supplies}</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
 }
 function Signature({v}:{v:Visit}){
  if(!v.signature)return null;
  return <div className="signed"><small>Signature · {v.signer}</small><svg viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
 }
 function VisitDetail({id}:{id:string}){
- const {getPerson,rows,show,save,busy,book=emptyBook()}=useWork(),has=useModules();const v=rows.visits.find(r=>r.id===id);
+ const {getPerson,rows,show,save,busy,company,book=emptyBook()}=useWork(),has=useModules(),job=useJob();const v=rows.visits.find(r=>r.id===id);
  const p=getPerson(v?.clientId||'');
  if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
  const finished=v.state==='fini',approved=!!v.signature;
  const invoiced=currentBills(book).has(v.id);
  const editable=!approved&&!v.paid&&!invoiced;
- return <Sheet title={v.state==='devis'?'Devis':'Intervention'}>
+ return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
- <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.place==='onsite'&&[p.street,p.city].filter(Boolean).join(', ')||placeLabel[v.place]}</small></div><ChevronRight size={17}/></button>
+ <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.place==='onsite'&&[p.street,p.city].filter(Boolean).join(', ')||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} route={v.place==='onsite'}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
- {v.paid&&<div className="info ok"><Check/>Réglée le {pretty(v.paid)} · {v.method}</div>}
+ {v.paid&&<div className="info ok"><Check/>Réglé{job.e} le {pretty(v.paid)} · {v.method}</div>}
  <div className="stack">
- {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier l’intervention</button>}
+ {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
  {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {due(v)&&<button className="btn primary" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
@@ -143,17 +145,17 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show,company}=useWork();const p=getPerson(v.clientId);
+ const {getPerson,show,company}=useWork(),job=useJob();const p=getPerson(v.clientId);
  const finished=v.state==='fini';
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
  <div className="document">
  <h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
- <h2>{finished?'Rapport d’intervention':'Estimation de prestation'}</h2>
- <p>{finished?'Intervention du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
+ <h2>{finished?job.report:'Estimation de prestation'}</h2>
+ <p>{finished?cap(job.name)+' du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
  <h3>{v.signer||p?.name}</h3>
  {v.place!=='remote'&&<p>{p?.street} {p?.city}</p>}
  <h3>{v.label}</h3>
- <p>{placeLabel[v.place]}</p>
+ <p>{v.place==='workshop'?job.onPaper:placeName(v.place,company.trade)}</p>
  {v.work&&<p className="notes">{v.work}</p>}
  <Bill v={v}/><Signature v={v}/>
  <p className="muted">Document de suivi sans valeur de facture.</p>

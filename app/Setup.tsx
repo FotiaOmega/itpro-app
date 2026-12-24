@@ -2,8 +2,10 @@
 import {useId,useState,type FormEvent,type ReactNode} from 'react';
 import {Check,ChevronDown} from 'lucide-react';
 import {findTrades} from './findTrades';
+import {modulesFor} from './company';
 import {families,modules,planned,tradeIds,trades,type ModuleId,type Trade} from './trades';
-import {Sheet,nameFor,useWork} from './ui';
+import {Sheet,useWork} from './ui';
+import {jobFor} from './words';
 
 const inFamily=(family:string)=>tradeIds.filter(id=>trades[id].family===family);
 type Choice={trade:Trade|'';choose:(trade:Trade)=>void};
@@ -32,8 +34,8 @@ export function TradeChoice({trade,query,choose,children}:Choice&{query:string;c
 }
 export function ModuleChoice({trade,active,choose}:{trade:Trade;active:ModuleId[];choose:(active:ModuleId[])=>void}){
  return <fieldset className="options"><legend>Modules</legend>
-  {modules.map(m=>({...m,name:nameFor(m,trade)})).map(({id,name,text})=><label key={id}><input type="checkbox" checked={active.includes(id)} onChange={e=>choose(modules.map(m=>m.id).filter(m=>m===id?e.target.checked:active.includes(m)))}/><span><b>{name}</b><small>{text}</small></span></label>)}
-  <small>Le planning, les clients et les interventions sont toujours actifs. {planned}</small>
+  {modulesFor(trade).map(({id,name,text})=><label key={id}><input type="checkbox" checked={active.includes(id)} onChange={e=>choose(modules.map(m=>m.id).filter(m=>m===id?e.target.checked:active.includes(m)))}/><span><b>{name}</b><small>{text}</small></span></label>)}
+  <small>Le planning, les clients et les {jobFor(trade).many} sont toujours actifs. {planned}</small>
  </fieldset>
 }
 export function SetupEditor(){

@@ -132,8 +132,8 @@ main{margin-left:var(--side);min-height:100dvh}
 .annule .stripe{background:#a6aec1}
 .devis .stripe{background:#9062e7}
 .badge{font-size:.8rem;white-space:nowrap;padding:6px 10px;font-weight:560;border-radius:9px;gap:5px;color:#155dcd;background:#e9f1ff}
-.badge.fini,.badge.paid{color:#087958;background:#e0f8ef}
-.badge.actif,.badge.due{background:#fff1d9;color:#9a5502}
+.badge.fini{color:#087958;background:#e0f8ef}
+.badge.actif{background:#fff1d9;color:#9a5502}
 .badge.devis{background:#efe8ff;color:#6439ba}
 .badge.annule{background:#edf1f7;color:#667995}
 .pending .count{background:#fff1d7;color:#a45600}

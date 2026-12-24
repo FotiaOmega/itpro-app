@@ -88,15 +88,15 @@ test('Horaires de Paris, minuit et passage heure d’été / heure d’hiver',()
 });
 test('Export ICS limité aux rendez-vous ouverts, sans notes ou signature et en UTF-8',()=>{
  const planned={...job,label:'Révision spéciale éàç'.repeat(5)+'\nLieu; nord',time:'23:50'};
- const text=eventFile([planned,cash,{...newVisit(date),state:'devis'},{...newVisit(date),state:'annule'}],[p],0);
+ const text=eventFile([planned,cash,{...newVisit(date),state:'devis'},{...newVisit(date),state:'annule'}],[p],'plombier',0);
  assert.equal((text.match(/BEGIN:VEVENT/g)||[]).length,1);
  assert.match(text,/DTSTART:20261219T225000Z/);assert.match(text,/DTEND:20261219T235000Z/);
  assert.match(text,/TRIGGER:-PT30M/);assert.match(text,/CLASS:PRIVATE/);
  assert.ok(text.split('\r\n').every(l=>Buffer.byteLength(l)<=75));
  assert.ok(text.replaceAll('\r\n ','').includes('Lieu\\; nord'));
  assert.doesNotMatch(text,/NOTE RAPPORT|NE PAS EXPORTER|qa@example|M10,10/);
- assert.throws(()=>eventFile([cash],[p]));
- assert.throws(()=>eventFile([{...job,date:'2026-03-29',time:'02:10'}],[p]));
+ assert.throws(()=>eventFile([cash],[p],'plombier'));
+ assert.throws(()=>eventFile([{...job,date:'2026-03-29',time:'02:10'}],[p],'plombier'));
 });
 test('Une duplication ne conserve ni ID, ni règlement, ni rapport, ni signature',()=>{
  const copy=duplicate({...cash,rev:4,parts:546},'2027-01-01');

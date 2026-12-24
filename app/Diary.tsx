@@ -4,8 +4,8 @@ import {CalendarClock,CalendarPlus,Download} from 'lucide-react';
 import {download,eventFile,openVisit} from './activity';
 import {emptySources,eventLink,overlaps,period,slots,type Sources} from './agenda';
 import {visitFor} from './company';
-import {pretty,readable,type Visit} from './model';
-import {Notice,Sheet,useWork,type Message} from './ui';
+import {cap,pretty,readable,type Visit} from './model';
+import {Notice,Sheet,useJob,useWork,type Message} from './ui';
 
 export function CalendarExport({items,month}:{items:Visit[];month?:string}){
  const {show}=useWork();
@@ -14,7 +14,7 @@ export function CalendarExport({items,month}:{items:Visit[];month?:string}){
   <CalendarPlus/>{month?'Apple et Google Agenda':'Gérer dans mes agendas'}</button></div>
 }
 export function Suggestions(){
- const {date,show,rows,company,sources=emptySources()}=useWork();
+ const {date,show,rows,company,sources=emptySources()}=useWork(),{many,e}=useJob();
  const [duration,setDuration]=useState(60),[buffer,setBuffer]=useState(15);
  const available=slots(date,duration,buffer,rows.visits,sources);
  const all=[...sources.apple,...sources.google];
@@ -27,23 +27,23 @@ export function Suggestions(){
   {conflicts.map(v=><button className="warning full" key={v.id} onClick={()=>show({type:'detail',id:v.id})}>Conflit d’agenda à {v.time} · {v.label}</button>)}
   <div className="slots-grid">{available.map(time=><button key={time} onClick={()=>show({type:'visit',row:{...visitFor(company,date),time,minutes:duration}})}>{time}</button>)}</div>
   {!available.length&&<p>Aucun créneau disponible sur cette plage.</p>}
-  <small>{all.length?'Interventions ouvertes et horaires importés, séries non prises en charge exclues.':'Selon tes interventions ouvertes. Importe les plages occupées de tes agendas pour les prendre en compte.'}</small>
+  <small>{all.length?cap(many)+' ouvert'+e+'s et horaires importés, séries non prises en charge exclues.':'Selon tes '+many+' ouvert'+e+'s. Importe les plages occupées de tes agendas pour les prendre en compte.'}</small>
   <button className="link full" onClick={()=>show({type:'diary'})}>Gérer mes agendas</button>
  </section>
 }
 
 export function Diary({id}:{id?:string}){
- const {rows,date,day,sources=emptySources(),replaceSource,show}=useWork();
+ const {rows,date,day,company,sources=emptySources(),replaceSource,show}=useWork();
  const [details,include]=useState(false),[lead,alarm]=useState(30);
  const [info,notify]=useState<Message|null>(null),[loading,spin]=useState(false);
  const fail=(text:string)=>notify({text,error:true});
  const month=date.slice(0,7);
  const items=rows.visits.filter(v=>id?v.id===id:v.date.startsWith(month));
  const selected=items.filter(openVisit);
- const google=id&&selected.length?eventLink(selected[0]):'';
+ const google=id&&selected.length?eventLink(selected[0],company.trade):'';
  function exportFile(){
   try{
-   const data=eventFile(selected,rows.people,Date.now(),details,lead);
+   const data=eventFile(selected,rows.people,company.trade,Date.now(),details,lead);
    download('ITPRO-'+(id?selected[0].date+'-'+id.slice(0,6):month)+'.ics',data,'text/calendar;charset=utf-8');
    notify({text:'Export préparé. Un nouvel import manuel peut créer des doublons.'});
   }catch{fail('Vérifie les heures de tes rendez-vous.')}

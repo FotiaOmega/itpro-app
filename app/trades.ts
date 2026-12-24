@@ -8,12 +8,25 @@ const building='Métiers du bâtiment',
  hygiene='Hygiène & Traitement',
  outdoor='Extérieurs & Espaces verts',
  tech='Tech & Maintenance spécialisée';
-export const families=[building,motors,energy,hygiene,outdoor,tech] as const;
+export const household='Services sur place',
+ appointments='Métiers à rendez-vous',
+ desk='Freelances de bureau';
+export const families=[building,motors,energy,hygiene,outdoor,tech,household,appointments,desk] as const;
+export type Family=typeof families[number];
 // Ce que le module Matériel suit, avec les mots du métier : une chaudière, une voiture ou un mur ne se décrivent pas pareil.
 // « unique » : un numéro identifie un seul appareil. Une référence de carrelage ou de teinte, elle, sert chez plusieurs clients.
-const device={module:'Matériel',name:'Appareil',fresh:'Nouvel appareil',label:'Marque et modèle',hint:'Marque, modèle ou nom',serial:'Numéro de série',mark:'Nº ',unique:true};
-const vehicle={module:'Véhicules',name:'Véhicule',fresh:'Nouveau véhicule',label:'Marque et modèle',hint:'Marque, modèle ou nom',serial:'Immatriculation ou n° de série',mark:'',unique:true};
-const element={module:'Matériel',name:'Élément',fresh:'Nouvel élément',label:'Désignation',hint:'Nom et emplacement',serial:'Référence',mark:'Réf. ',unique:false};
+// « works » : après le travail, on demande au client si tout fonctionne. Un mur ou une coupe, eux, plaisent.
+// « object » : un objet s'entretient, a une garantie et peut passer à l'atelier. Un animal, lui, se revoit.
+const object={object:true,stock:'Parc client',about:'Ce que tu suis pour tes clients, avec la garantie et l’entretien.',
+ care:'Maintenance',due:'Maintenances à prévoir',none:'Aucune maintenance à prévoir',soon:'Maintenances à réaliser dans les 30 jours ou déjà échues.',
+ history:'Historique et notes techniques',example:'Diagnostic, pièces remplacées… Aucun mot de passe.'};
+export const device={...object,module:'Matériel',name:'Appareil',fresh:'Nouvel appareil',label:'Marque et modèle',hint:'Marque, modèle ou nom',serial:'Numéro de série',mark:'Nº ',unique:true,works:true};
+const vehicle={...object,module:'Véhicules',name:'Véhicule',fresh:'Nouveau véhicule',label:'Marque et modèle',hint:'Marque, modèle ou nom',serial:'Immatriculation ou n° de série',mark:'',unique:true,works:true};
+const element={...object,module:'Matériel',name:'Élément',fresh:'Nouvel élément',label:'Désignation',hint:'Nom et emplacement',serial:'Référence',mark:'Réf. ',unique:false,works:false};
+const animal={module:'Animaux',name:'Animal',fresh:'Nouvel animal',label:'Nom de l’animal',hint:'Nom',serial:'Numéro de puce ou de tatouage',mark:'Nº ',unique:true,works:false,
+ object:false,stock:'Animaux suivis',about:'Les animaux de tes clients, et quand les revoir.',
+ care:'À revoir',due:'Animaux à revoir',none:'Aucun animal à revoir',soon:'Animaux à revoir dans les 30 jours, ou dont la date est passée.',
+ history:'Historique et notes',example:'Race, âge, caractère, habitudes…'};
 // Métiers prêts, par ordre alphabétique dans leur famille : c'est l'ordre affiché.
 // « search » : les mots qu'un artisan peut taper et qui ne sont pas dans le nom du métier.
 // Les prestations sont des noms proposés, sans prix, au lieu le plus courant : chaque entreprise les ajuste.
@@ -60,7 +73,7 @@ export const trades={
  plaquiste:{name:'Plaquiste / Plâtrier',family:building,follow:element,search:'placoplâtre plâtre plâtrerie plaque isolation',
   services:onSite('Pose d’une cloison','Pose d’un faux plafond','Doublage et isolation des murs','Isolation phonique','Bandes et enduits','Réparation d’un mur ou d’un plafond'),
   devices:['Cloison','Faux plafond','Doublage','Isolation','Autre']},
- plombier:{name:'Plombier',family:building,follow:device,search:'plomberie sanitaire WC salle de bain',
+ plombier:{name:'Plombier',family:building,follow:device,search:'plomberie sanitaire WC toilettes salle de bain',
   services:onSite('Recherche et réparation de fuite','Débouchage','Remplacement d’un robinet','Réparation ou remplacement de WC','Remplacement d’un chauffe-eau','Pose d’un lavabo ou d’un évier'),
   devices:['Chauffe-eau','Robinetterie','WC','Douche ou baignoire','Adoucisseur','Pompe de relevage','Autre']},
  fenetre:{name:'Poseur fenêtres, stores & volets',family:building,follow:element,search:'fermeture menuiserie',
@@ -72,7 +85,7 @@ export const trades={
  terrassier:{name:'Terrassier / Assainissement',family:building,follow:element,search:'VRD fosse septique',
   services:onSite('Terrassement','Creusement de tranchées','Pose d’un assainissement individuel','Raccordement au tout-à-l’égout','Drainage','Aménagement d’une allée ou d’une cour'),
   devices:['Fosse toutes eaux','Micro-station','Poste de relevage','Drain','Raccordement au réseau','Autre']},
- vitrier:{name:'Vitrier',family:building,follow:element,search:'vitrerie verre',
+ vitrier:{name:'Vitrier',family:building,follow:element,search:'vitrerie vitre verre',
   services:onSite('Remplacement d’une vitre cassée','Remplacement d’un double vitrage','Mise en sécurité après un bris de vitre','Remplacement d’une vitrine','Pose d’un miroir ou d’une crédence','Pose d’une paroi de douche'),
   devices:['Simple vitrage','Double vitrage','Vitrine','Miroir','Paroi de douche','Autre']},
  carrossier:{name:'Carrossier / Débosseleur',family:motors,follow:vehicle,search:'carrosserie tôlier voiture auto',
@@ -123,7 +136,7 @@ export const trades={
  nuisible:{name:'Dératiseur / Désinsectiseur (3D)',family:hygiene,follow:element,search:'dératisation désinsectisation désinfection nuisibles rat souris insecte',
   services:onSite('Dératisation','Traitement des punaises de lit','Traitement des cafards','Destruction d’un nid de guêpes ou de frelons','Désinfection d’un local','Visite de contrôle'),
   devices:['Logement','Local professionnel','Immeuble','Poste d’appâtage','Piège','Autre']},
- nettoyage:{name:'Nettoyage pro & fin de chantier',family:hygiene,follow:element,search:'nettoyeur laveur vitres ménage propreté entretien',
+ nettoyage:{name:'Nettoyage pro & fin de chantier',family:hygiene,follow:element,search:'nettoyeur ménage propreté entretien',
   services:onSite('Nettoyage de fin de chantier','Entretien de bureaux','Entretien de parties communes','Nettoyage de vitres','Nettoyage d’un commerce','Remise en état d’un local'),
   devices:['Bureaux','Parties communes','Commerce','Chantier','Vitres','Autre']},
  textile:{name:'Nettoyeur textiles à domicile',family:hygiene,follow:element,search:'nettoyage canapé matelas tapis moquette',
@@ -170,17 +183,83 @@ export const trades={
   devices:['Tondeuse','Tracteur tondeuse','Tronçonneuse','Débroussailleuse','Taille-haie','Motoculteur','Robot tondeuse','Autre']},
  smartphone:{name:'Réparateur smartphones & consoles',family:tech,follow:device,search:'téléphone tablette jeu vidéo',
   services:inWorkshop('Remplacement d’un écran','Remplacement d’une batterie','Remplacement du connecteur de charge','Désoxydation','Réparation d’une console','Réparation d’une manette'),
-  devices:['Smartphone','Tablette','Console de salon','Console portable','Manette','Montre connectée','Autre']}
-} satisfies Record<string,{name:string;family:typeof families[number];follow:typeof device;search:string;services:{label:string;place:Place}[];devices:string[]}>;
+  devices:['Smartphone','Tablette','Console de salon','Console portable','Manette','Montre connectée','Autre']},
+ menage:{name:'Agent de ménage',family:household,follow:null,search:'femme aide ménagère nettoyage entretien maison repassage',
+  services:onSite('Ménage régulier','Grand ménage','Repassage','Nettoyage des vitres','Ménage après travaux','Ménage avant état des lieux'),
+  devices:[]},
+ debarras:{name:'Débarras de maisons',family:household,follow:null,search:'débarrasseur vide-maison vide-grenier encombrants déchets',
+  services:onSite('Débarras d’une maison ou d’un appartement','Débarras d’une cave ou d’un grenier','Débarras d’un garage ou d’un box','Débarras d’un local professionnel','Débarras après une succession','Tri et évacuation des encombrants'),
+  devices:[]},
+ demenageur:{name:'Déménageur',family:household,follow:null,search:'déménagement garde-meuble cartons transport',
+  services:onSite('Visite technique','Déménagement','Emballage et mise en cartons','Démontage et remontage de meubles','Installation d’un monte-meuble','Transport d’un piano ou d’un objet lourd'),
+  devices:[]},
+ vitres:{name:'Laveur de vitres',family:household,follow:element,search:'nettoyeur nettoyage lavage carreaux',
+  services:onSite('Lavage de fenêtres','Lavage de baies vitrées','Lavage d’une vitrine','Lavage d’une véranda','Lavage d’une verrière','Nettoyage de panneaux solaires'),
+  devices:['Fenêtres','Baie vitrée','Vitrine','Véranda','Verrière','Panneaux solaires','Autre']},
+ bricolage:{name:'Petits travaux',family:household,follow:element,search:'homme à tout faire toutes mains bricolage bricoleur multiservice',
+  services:onSite('Montage de meubles en kit','Pose d’étagères ou de cadres','Pose de tringles et de rideaux','Remplacement d’ampoules','Débouchage d’un évier','Petites réparations'),
+  devices:['Meuble','Étagère','Porte','Tringle à rideaux','Autre']},
+ coach:{name:'Coach sportif',family:appointments,follow:null,search:'coaching sport fitness musculation gym entraîneur',
+  services:[...onSite('Séance individuelle','Séance en duo','Séance en petit groupe','Cours en entreprise'),...byRemote('Séance en visio','Programme personnalisé')],
+  devices:[]},
+ coiffeur:{name:'Coiffeur à domicile',family:appointments,follow:null,search:'coiffeuse coiffure cheveux barbier',
+  services:onSite('Coupe femme','Coupe homme','Coupe enfant','Brushing','Coloration','Mèches'),
+  devices:[]},
+ educateurcanin:{name:'Éducateur canin',family:appointments,follow:animal,search:'éducatrice chien dressage dresseur comportementaliste',
+  services:onSite('Bilan de comportement','Cours individuel','Cours collectif','École du chiot','Promenade éducative','Rappel et marche en laisse'),
+  devices:['Chiot','Chien adulte','Chien âgé','Autre']},
+ estheticienne:{name:'Esthéticienne',family:appointments,follow:null,search:'esthéticien esthétique beauté institut épilation soin',
+  services:inWorkshop('Épilation','Soin du visage','Manucure','Beauté des pieds','Modelage du corps','Rehaussement de cils'),
+  devices:[]},
+ maquilleur:{name:'Maquilleur',family:appointments,follow:null,search:'maquilleuse maquillage beauté mariée',
+  services:onSite('Maquillage de mariée','Essai avant le mariage','Maquillage de soirée','Maquillage des invitées','Maquillage pour une photo ou un film','Cours d’auto-maquillage'),
+  devices:[]},
+ professeur:{name:'Professeur particulier',family:appointments,follow:null,search:'cours soutien scolaire enseignant enseignante devoirs langue musique',
+  services:[...onSite('Cours particulier','Aide aux devoirs','Préparation à un examen','Cours en petit groupe','Stage pendant les vacances'),...byRemote('Cours en visio')],
+  devices:[]},
+ ongles:{name:'Prothésiste ongulaire',family:appointments,follow:null,search:'ongles manucure vernis gel nail art beauté',
+  services:inWorkshop('Pose complète en gel','Remplissage','Vernis semi-permanent','Dépose','Décoration d’ongles (nail art)','Extension au chablon'),
+  devices:[]},
+ toiletteur:{name:'Toiletteur',family:appointments,follow:animal,search:'toiletteuse toilettage chien chat animaux',
+  services:inWorkshop('Bain et séchage','Tonte','Coupe aux ciseaux','Épilation du poil','Démêlage','Coupe des griffes'),
+  devices:['Chien','Chat','Lapin','Autre']},
+ consultant:{name:'Consultant',family:desk,follow:null,search:'consultante consulting conseil audit stratégie',
+  services:[...onSite('Diagnostic ou audit','Accompagnement de projet','Atelier de travail','Formation d’équipe'),...byRemote('Rapport et recommandations','Point de suivi')],
+  devices:[]},
+ developpeur:{name:'Développeur web',family:desk,follow:null,search:'développeuse développement site internet application programmeur webmaster',
+  services:byRemote('Création d’un site vitrine','Création d’une boutique en ligne','Refonte d’un site','Maintenance d’un site','Développement sur mesure','Référencement naturel'),
+  devices:[]},
+ formateur:{name:'Formateur',family:desk,follow:null,search:'formatrice formation pédagogie',
+  services:[...onSite('Formation en entreprise','Formation individuelle','Animation d’un atelier','Évaluation des acquis'),...byRemote('Formation à distance','Conception d’un programme')],
+  devices:[]},
+ reseaux:{name:'Gestionnaire de réseaux sociaux',family:desk,follow:null,search:'community manager social media communication',
+  services:byRemote('Audit des réseaux sociaux','Stratégie éditoriale','Calendrier de publication','Création de contenus','Animation et réponses aux messages','Rapport mensuel'),
+  devices:[]},
+ graphiste:{name:'Graphiste',family:desk,follow:null,search:'graphisme infographiste illustrateur design logo',
+  services:byRemote('Création d’un logo','Identité visuelle','Flyer ou affiche','Brochure ou catalogue','Emballage d’un produit','Illustration'),
+  devices:[]},
+ photographe:{name:'Photographe',family:desk,follow:null,search:'photo photographie portrait mariage',
+  services:[...onSite('Reportage de mariage','Séance portrait','Photos d’entreprise','Photos de produits','Photos d’un bien immobilier'),...byRemote('Retouche ou album')],
+  devices:[]},
+ redacteur:{name:'Rédacteur',family:desk,follow:null,search:'rédactrice rédaction correcteur texte écriture',
+  services:byRemote('Article de blog','Textes d’un site','Fiche produit','Lettre d’information','Livre blanc','Relecture et correction'),
+  devices:[]},
+ traducteur:{name:'Traducteur',family:desk,follow:null,search:'traductrice traduction langue sous-titres',
+  services:byRemote('Traduction d’un document','Traduction d’un site','Relecture d’une traduction','Correction d’une traduction automatique','Sous-titrage','Transcription'),
+  devices:[]},
+ videaste:{name:'Vidéaste',family:desk,follow:null,search:'vidéo film tournage montage cadreur drone',
+  services:[...onSite('Film d’entreprise','Captation d’un événement','Interview filmée','Prise de vue par drone'),...byRemote('Montage d’une vidéo','Animation graphique')],
+  devices:[]}
+} satisfies Record<string,{name:string;family:Family;follow:typeof device|null;search:string;services:{label:string;place:Place}[];devices:string[]}>;
 export type Trade=keyof typeof trades;
 export const tradeIds=Object.keys(trades) as [Trade,...Trade[]];
 
-// Modules au choix. « id » est aussi la page du menu. Planning, clients et interventions sont toujours là.
+// Modules au choix. « id » est aussi la page du menu. Planning, clients et fiches de travail sont toujours là.
 export const modules=[
- {id:'estimates',name:'Devis',text:'Prépare une estimation, imprime-la, puis planifie l’intervention.'},
+ {id:'estimates',name:'Devis',text:'Prépare une estimation, imprime-la, puis fixe la date avec ton client.'},
  {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.'},
  {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.'},
- {id:'devices',name:'Matériel',text:'Ce que tu suis pour tes clients, avec la garantie et l’entretien.'},
+ {id:'devices',name:'Matériel',text:device.about},
  {id:'finance',name:'Finances',text:'Tes encaissements, tes dépenses et ton bilan.'},
  {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.'}
 ] as const;

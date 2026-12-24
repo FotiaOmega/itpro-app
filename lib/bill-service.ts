@@ -40,7 +40,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
   const result=recordSchema.safeParse(records.find(r=>r.kind==='visit'&&r.id===vid));
   if(!result.success||result.data.kind!=='visit'||result.data.rev!==cmd.visitRev||!issuer)return stale;
   const visit=result.data;
-  if(visit.state!=='fini')return reject('Termine cette intervention avant de la facturer.');
+  if(visit.state!=='fini')return reject('Termine le travail avant de le facturer.');
   requireRev(vid,visit.rev);requireRev(draftId,draft?.rev??0);requireSeries();
   if(cmd.action==='draft'){
    if(current||cmd.value.rev!==(draft?.rev??0)||cmd.issuerRev!==issuer.rev||cmd.value.clientId!==visit.clientId)return stale;

@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,Plus,Printer,ReceiptText,Share2,Trash2} from 'lucide-react';
-import {useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
+import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
 import {amounts,bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,rateText,rates,reference,sellerSchema,sums,terms,type Bill,type Book,type Line} from './invoicing';
 import {euros,normalized,parseMoney,pretty,shortDate,total,type Visit} from './model';
 import {download} from './activity';
@@ -14,7 +14,7 @@ function status(b:Bill,v:Visit|undefined,cancelled:boolean,day:string){
  return b.draft.due<day?'En retard':'À encaisser';
 }
 export function Billing(){
- const {book=emptyBook(),rows,day,show,getPerson}=useWork();
+ const {book=emptyBook(),rows,day,show,getPerson}=useWork(),job=useJob();
  const [query,search]=useState(''),[filter,select]=useState('Toutes');
  const [period,choose]=useState('');
  const current=useMemo(()=>currentBills(book),[book]);
@@ -29,7 +29,7 @@ export function Billing(){
  const cleared=new Set(book.docs.filter(b=>b.kind==='invoice').map(b=>b.draft.visitId+':'+b.draft.rev));
  return <div className="billing-board">
   <section className="card bill-stats">
-    <button onClick={()=>document.getElementById('waiting-bills')?.scrollIntoView({block:'start'})}><span>À facturer</span><strong>{open.length}</strong><small>{open.length>1?'interventions terminées':'intervention terminée'}</small></button>
+    <button onClick={()=>document.getElementById('waiting-bills')?.scrollIntoView({block:'start'})}><span>À facturer</span><strong>{open.length}</strong><small>{open.length>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</small></button>
     <button onClick={()=>{choose('');search('');select('Impayées');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>À encaisser</span><strong>{euros(sum(unpaid))}</strong><small>{unpaid.length} {unpaid.length>1?'factures':'facture'}</small></button>
     <button onClick={()=>{choose('');search('');select('En retard');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>En retard</span><strong className={due.length?'alert-text':''}>{euros(sum(due))}</strong><small>{due.length} à relancer</small></button>
   </section>
@@ -42,13 +42,13 @@ export function Billing(){
    </section>
    <section id="waiting-bills" className="card pad">
     <div className="section-title"><h2>À facturer</h2><span className="count">{open.length}</span></div>
-    {!open.length&&<Empty title="Aucune intervention à facturer">Les interventions terminées avec un montant positif apparaissent ici.</Empty>}
+    {!open.length&&<Empty title={job.none+' à facturer'}>Les {job.many} terminé{job.e}s avec un montant positif apparaissent ici.</Empty>}
     {open.map(v=>{
      const draft=book.drafts.find(d=>d.visitId===v.id);
      return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',returnId:v.id})}>
       <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
-      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':v.paid?'Déjà réglée':'Préparer'}</small></span></button>
+      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':v.paid?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
     })}
    </section></div>
    <section id="ledger" className="card pad">
@@ -107,7 +107,7 @@ export function IssuerForm({returnId}:{returnId?:string}){
 type EditLine={label:string;qty:string;unit:string;rate:number};
 function parseLine(l:EditLine):Line{return {label:l.label,qty:Number(l.qty),unit:parseMoney(l.unit),rate:l.rate}}
 export function DraftForm({id}:{id:string}){
- const {book,rows,day,getPerson,show,busy,billAction}=useWork();
+ const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day);
@@ -126,7 +126,7 @@ export function DraftForm({id}:{id:string}){
   if(out)show({type:'issue',id});
  }
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit}>
-  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant de l’intervention · {euros(total(v))}{v.paid?' · Déjà réglée':''}</span></div>
+  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{v.paid?' · Déjà réglé'+job.e:''}</span></div>
   <label>Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
   <label>Adresse de facturation<textarea name="address" rows={2} maxLength={320} defaultValue={d.address}/></label>
   <label className="check"><input type="checkbox" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
@@ -144,7 +144,7 @@ export function DraftForm({id}:{id:string}){
   </div>)}
   <button className="btn outline" type="button" disabled={lines.length>=30} onClick={()=>edit([...lines,{label:'',qty:'1',unit:'',rate:s.tax==='tva'?2000:0}])}><Plus/>Ajouter une ligne</button>
   {Number.isFinite(t.gross)&&<div className="billtotal"><span>{euros(t.net)} HT · TVA {euros(t.tax)}</span><b>{euros(t.gross)} TTC</b></div>}
-  {t.gross!==total(v)&&<small>Le total devra correspondre à l’intervention avant émission.</small>}
+  {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
   <label>Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
   {error&&<p role="alert" className="errorblock">{error}</p>}
   <button disabled={busy} className="btn primary">Enregistrer et vérifier</button>
@@ -220,7 +220,7 @@ export function PDFButtons({bill}:{bill:Bill}){
  </div>
 }
 export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
- const {book,rows,show,busy,day,billAction,getPerson}=useWork();
+ const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
  const v=rows.visits.find(x=>x.id===b.draft.visitId);
@@ -246,7 +246,7 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
      <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
      <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>}</>)}
   {!live&&b.kind==='invoice'&&<p className="warning">Facture annulée par avoir.</p>}
-  {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir l’intervention</button>}
+  {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
   </div>}
  </Sheet>
 }

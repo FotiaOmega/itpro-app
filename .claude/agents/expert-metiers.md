@@ -12,8 +12,8 @@ Lis d'abord `app/trades.ts` : il fixe le format et le ton.
 ## Ce que tu prépares, pour chaque métier
 
 1. **Prestations** : six noms, du plus fréquent au plus rare, comme sur un vrai devis. Un nom d'action, au singulier : « Remplacement d’un robinet ». Assez précis pour être choisi, assez large pour servir souvent.
-2. **Matériel** : de quatre à neuf types d'appareils, de véhicules ou d'ouvrages que l'artisan suit chez ses clients (garantie, entretien, panne). Quarante caractères au plus. « Autre » termine toujours la liste. Choisis aussi le mot qui convient au métier (`follow`) : `device`, `vehicle` ou `element`.
-3. **Lieu** : `onSite` chez le client, `inWorkshop` dans les locaux de l'artisan, `byRemote` seulement si la prestation se fait vraiment sans se voir. Choisis le plus courant.
+2. **Matériel** : de quatre à neuf types d'appareils, de véhicules, d'ouvrages ou d'animaux que le professionnel suit pour ses clients (garantie, entretien, panne). Quarante caractères au plus. « Autre » termine toujours la liste. Choisis aussi le mot qui convient au métier (`follow`) : `device`, `vehicle`, `element` ou `animal`. S'il n'a rien à suivre, comme un coiffeur : `follow:null` et `devices:[]`.
+3. **Lieu** : `onSite` chez le client, `inWorkshop` chez le professionnel (atelier, salon, cabinet), `byRemote` seulement si la prestation se fait vraiment sans se voir. Choisis le plus courant.
 4. **Recherche** : les mots qu'un artisan taperait et qui ne sont pas dans le nom du métier (`search`).
 5. **Obligations** : ce que la loi impose sur le devis ou la facture de ce métier (assurance, qualification, attestation). Avec le lien officiel. C'est une information à transmettre, pas une fonction à coder.
 
@@ -22,7 +22,7 @@ Lis d'abord `app/trades.ts` : il fixe le format et le ton.
 - Croise au moins deux sources françaises par métier : organisation professionnelle, chambre de métiers, fiche officielle, ou plusieurs artisans indépendants. Donne les liens.
 - Aucun prix, aucune durée présentée comme un fait, aucune marque.
 - Un doute reste un doute : écris « À demander à un artisan », avec la question exacte.
-- Les métiers de la santé et du droit sont hors du projet.
+- Les métiers de la santé et du droit sont hors du projet. Pour un métier de la beauté ou du sport, ne propose aucun champ sur la santé du client.
 
 ## Compte rendu
 

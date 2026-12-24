@@ -7,7 +7,7 @@ import {SearchBox} from './ui';
 import type {Trade} from './trades';
 
 const titles=['Quel est ton métier\u00a0?','Quels modules veux-tu utiliser\u00a0?','Ton entreprise'];
-const texts=['Tes premières prestations et tes types de matériel en dépendent.','Tu pourras changer d’avis dans les réglages.','Ces informations signent tes devis, tes rapports et tes messages.'];
+const texts=['Tes premières prestations et les mots de l’application en dépendent.','Tu pourras changer d’avis dans les réglages.','Ces informations signent tes devis, tes rapports et tes messages.'];
 // Premier réglage : le métier, les modules utiles, puis l'entreprise. Les réponses restent en place si on revient en arrière.
 export function Welcome({submit}:{submit:(next:Company)=>Promise<string>}){
  const [step,go]=useState(0),[trade,setTrade]=useState<Trade|''>(''),[query,search]=useState(''),[error,warn]=useState(''),[active,setActive]=useState(()=>newCompany().modules);

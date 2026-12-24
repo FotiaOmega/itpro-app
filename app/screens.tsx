@@ -3,15 +3,16 @@ import {useState,useMemo,useEffect} from 'react';
 import {Building2,LockKeyhole,LogOut,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
-import {chartPick,daysApart,download,movements} from './activity';
+import {chartPick,daysApart,download,movements,openVisit} from './activity';
 import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Empty,SearchBox,useModules,useWork} from './ui';
-import {due,total,euros,placeLabel,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
+import {Avatar,Badge,Empty,SearchBox,useJob,useModules,useWork} from './ui';
+import {due,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {trades} from './trades';
+import {placeName} from './words';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
@@ -31,7 +32,7 @@ export function Screens(){
  }
 }
 function Home(){
- const {rows,day,go}=useWork(),has=useModules(),month=day.slice(0,7);
+ const {rows,day,go}=useWork(),has=useModules(),job=useJob(),month=day.slice(0,7);
  const waiting=rows.visits.filter(due),amount=waiting.reduce((a,v)=>a+total(v),0);
  const stats=monthStats(rows,month);
  return <div className="dashboard">
@@ -39,7 +40,7 @@ function Home(){
  <section className="card monthly">
   <h2>Ce mois-ci</h2>
   <div className="measures">
-    <button onClick={()=>go('calendar')}><span className="tile lightblue"><CalendarCheck2/></span><span className="measure-title">Interventions<span className="desk-only"> terminées</span></span><b>{stats.count}</b></button>
+    <button onClick={()=>go('calendar')}><span className="tile lightblue"><CalendarCheck2/></span><span className="measure-title">{cap(job.many)}<span className="desk-only"> terminé{job.e}s</span></span><b>{stats.count}</b></button>
     <button onClick={()=>go('finance',{month,tab:2})}><span className="tile purple"><Receipt/></span><span className="measure-title">Dépenses</span><b>{euros(stats.spend)}</b></button>
     <button onClick={()=>go('finance',{month,tab:1})}><span className="tile mint"><Wallet/></span><span className="measure-title">Solde<span className="desk-only"> du mois</span></span><b>{euros(stats.net)}</b></button>
   </div>
@@ -57,8 +58,8 @@ function Home(){
  </div>
 }
 function FirstClient(){
- const {show}=useWork(),has=useModules();
- return <><p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier une intervention.</p>
+ const {show}=useWork(),has=useModules(),job=useJob();
+ return <><p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
   <button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button></>
 }
 function Revenue(){
@@ -98,12 +99,12 @@ function Revenue(){
  </section>
 }
 function DueLine({v}:{v:Visit}){
- const {day,getPerson,show}=useWork();const name=getPerson(v.clientId)?.name||'Client';
- return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis l’intervention'}</small></div><strong>{euros(total(v))}</strong></button>
+ const {day,getPerson,show}=useWork(),job=useJob();const name=getPerson(v.clientId)?.name||'Client';
+ return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis '+job.the}</small></div><strong>{euros(total(v))}</strong></button>
 }
 export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:boolean;finance?:boolean}){
- const {getPerson,show}=useWork();
- const p=getPerson(v.clientId),where=v.place==='onsite'?p?.city:placeLabel[v.place];
+ const {getPerson,show,company}=useWork();
+ const p=getPerson(v.clientId),where=v.place==='onsite'?p?.city:placeName(v.place,company.trade);
  return <button className={'vline '+v.state} onClick={()=>show({type:'detail',id:v.id})}>
   <span className="timecell"><b>{withDate?shortDate(v.date):v.time}</b><small>{withDate?v.time:readable(v.minutes)}</small></span>
   <span className="stripe"/>
@@ -112,7 +113,7 @@ export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:bo
  </button>
 }
 function Calendar({monthly=false}:{monthly?:boolean}){
- const {day,date,selectDate,rows,show,company}=useWork();
+ const {day,date,selectDate,rows,show,company}=useWork(),job=useJob();
  const slots=rows.visits.filter(v=>v.state!=='devis'&&v.state!=='annule');
  const dates=week(date),visits=slots.filter(v=>v.date===date);
  return <>
@@ -124,26 +125,26 @@ function Calendar({monthly=false}:{monthly?:boolean}){
   {!monthly&&date!==day&&<div className="daybar">{cap(pretty(date,{weekday:'long',day:'numeric', month:'long'}))}<button className="link" onClick={()=>selectDate(day)}>Aujourd’hui</button></div>}
   {!monthly&&<div className="inline-reminders">{rows.tasks.filter(t=>!t.completed&&t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><Clock3 size={16}/>{t.label}</button>)}</div>}
   {visits.map(v=><VisitLine key={v.id} v={v}/>)}
-  {!visits.length&&<Empty title={day===date?'Aucune intervention aujourd’hui':'Aucun rendez-vous ce jour'}><button className="link" onClick={()=>show({type:'visit',row:visitFor(company,date)})}>Planifier une intervention</button></Empty>}
+  {!visits.length&&<Empty title={day===date?job.none+' aujourd’hui':'Aucun rendez-vous ce jour'}><button className="link" onClick={()=>show({type:'visit',row:visitFor(company,date)})}>Planifier {job.a}</button></Empty>}
  </>
 }
 function Schedule(){
- const {date,selectDate,day,rows,show,company}=useWork();
- const [q,setQ]=useState(''),[group,setGroup]=useState('À venir'),[monthly,setMonthly]=useState(false);
- const groups=['À venir','Terminées','Annulées','Toutes'];
- const matches=filterVisits(rows,q).filter(v=>group==='Toutes'||group==='À venir'&&['plan','actif'].includes(v.state)||group==='Terminées'&&v.state==='fini'||group==='Annulées'&&v.state==='annule');
- if(group!=='À venir')matches.reverse();
+ const {date,selectDate,day,rows,show,company}=useWork(),job=useJob();
+ const [q,setQ]=useState(''),[group,setGroup]=useState(0),[monthly,setMonthly]=useState(false);
+ const groups:[string,(v:Visit)=>boolean][]=[['À venir',openVisit],['Terminé'+job.e+'s',v=>v.state==='fini'],['Annulé'+job.e+'s',v=>v.state==='annule'],[job.all,()=>true]];
+ const matches=filterVisits(rows,q).filter(groups[group][1]);
+ if(group)matches.reverse();
  return <div className="board">
  <div className="bill-stack"><section className="card agenda"><div className="section-title"><h2>{monthName(date.slice(0,7))}</h2><div className="tools"><label className="datepick"><CalendarDays size={20}/><input aria-label="Choisir une date" type="date" min="2000-01-01" max="2099-12-31" value={date} onChange={e=>e.target.value&&selectDate(e.target.value)}/></label>
- <button className="btn primary compact" onClick={()=>show({type:'visit',row:visitFor(company,date)})}><Plus/>Intervention</button></div></div>
+ <button className="btn primary compact" onClick={()=>show({type:'visit',row:visitFor(company,date)})}><Plus/>{cap(job.name)}</button></div></div>
  <div className="tabs cal-switch">{['Semaine','Mois'].map((l,i)=><button key={l} className={monthly===!!i?'on':''} aria-pressed={monthly===!!i} onClick={()=>setMonthly(!!i)}>{l}</button>)}</div>
  <Calendar monthly={monthly}/>
  <CalendarExport month={date.slice(0,7)} items={rows.visits.filter(v=>v.date.startsWith(date.slice(0,7)))}/></section><Suggestions/></div>
- <section className="card pad"><div className="section-title"><h2>Interventions</h2><select className="select-small" value={group} aria-label="Filtrer les interventions" onChange={e=>setGroup(e.target.value)}>{groups.map(g=><option key={g}>{g}</option>)}</select></div>
- <SearchBox value={q} set={setQ} placeholder="Client, ville, intervention…"/>
- {matches.some(v=>v.date<day&&['plan','actif'].includes(v.state))&&<p className="hint">Les rendez-vous passés encore ouverts restent à traiter.</p>}
+ <section className="card pad"><div className="section-title"><h2>{cap(job.many)}</h2><select className="select-small" value={group} aria-label={'Filtrer les '+job.many} onChange={e=>setGroup(Number(e.target.value))}>{groups.map(([name],i)=><option key={name} value={i}>{name}</option>)}</select></div>
+ <SearchBox value={q} set={setQ} placeholder={'Client, ville, '+job.name+'…'}/>
+ {matches.some(v=>v.date<day&&openVisit(v))&&<p className="hint">Les rendez-vous passés encore ouverts restent à traiter.</p>}
  {matches.map(v=><VisitLine key={v.id} v={v} withDate/>)}
- {!matches.length&&<Empty title="Aucune intervention correspondante"/>}</section></div>
+ {!matches.length&&<Empty title={job.none+' correspondant'+job.e}/>}</section></div>
 }
 export function filterPeople(rows:Store,q:string){return rows.people.filter(p=>normalized([p.name,p.city,p.phone,p.email,p.plan].join(' ')).includes(normalized(q)))}
 export function filterVisits(rows:Store,q:string){
@@ -177,7 +178,7 @@ export function ExpenseLine({e}:{e:Expense}){
  return <button className="clientline" onClick={()=>show({type:'expense',row:e})}><span className="tile purple"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
 }
 function Finance(){
- const {rows,day,show,getPerson,financeView,go}=useWork(),has=useModules();
+ const {rows,day,show,getPerson,financeView,go}=useWork(),has=useModules(),job=useJob();
  const [m,select]=useState(financeView?.month||day.slice(0,7)),[tab,setTab]=useState(financeView?.tab??0);
  const [older,setOlder]=useState(false);
  useEffect(()=>{if(financeView){select(financeView.month);setTab(financeView.tab)}},[financeView]);
@@ -196,12 +197,12 @@ function Finance(){
  </section>
  <section className="card pad"><div className="tabs">{options.map((l,i)=><button key={l} className={tab===i?'on':''} onClick={()=>setTab(i)}>{l}</button>)}</div>
  <div className="section-title"><h2>{tab===0?'À encaisser':tab===1?'Règlements':'Dépenses'}</h2><b>{euros([netPending,stats.income,stats.spend][tab])}</b></div>
- <p className="hint">{tab===0?'Toutes périodes, interventions terminées uniquement.':monthName(m)+' · Date du mouvement'}</p>
- {tab===0&&<div className="choices aging"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>Toutes</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
+ <p className="hint">{tab===0?'Toutes périodes, '+job.many+' terminé'+job.e+'s uniquement.':monthName(m)+' · Date du mouvement'}</p>
+ {tab===0&&<div className="choices aging"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>{job.all}</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
  {tab===0&&unpaid.map(v=><DueLine v={v} key={v.id}/>)}
  {tab===1&&payments.map(v=><button className="dueline" key={v.id} onClick={()=>show({type:'detail',id:v.id})}><span className="tile mint"><Check/></span><div className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.paid)}<em>·</em>{v.method}<em>·</em>{v.label}</small></div><strong>{euros(total(v))}</strong></button>)}
  {tab===2&&costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
- {![unpaid,payments,costs][tab].length&&<Empty title={tab===0&&older?'Aucune intervention en attente depuis 30 jours':'Aucun mouvement'}/>}
+ {![unpaid,payments,costs][tab].length&&<Empty title={tab===0&&older?job.none+' en attente depuis 30 jours':'Aucun mouvement'}/>}
  </section></div>
 }
 function Settings(){

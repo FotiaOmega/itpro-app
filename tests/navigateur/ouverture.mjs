@@ -18,7 +18,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     // Visible sans faire défiler la page.
     const near=place=>place.evaluate(element=>{const {top,bottom}=element.getBoundingClientRect();return top>=0&&bottom<=innerHeight});
     const further=page.getByRole('button',{name:'Continuer'}),stays=()=>page.getByRole('heading',{name:'Quel est ton métier ?'}).isVisible();
-    check(await page.locator('summary').count()===6&&await radios.count()===0&&await page.locator(':checked').count()===0,'six familles repliées, aucun métier coché d’avance');
+    check(await page.locator('summary').count()===9&&await radios.count()===0&&await page.locator(':checked').count()===0,'neuf familles repliées, aucun métier coché d’avance');
     check(await wide()&&await near(further),'l’écran tient en largeur, « Continuer » est visible sans défiler');
     await capture('metier');
     await press('Continuer');
@@ -168,5 +168,32 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await title('Fiche client');
     check(await dialog.getByRole('button',{name:/Renault Clio.*Voiture.*AB-123-CD/}).count()===1,'le véhicule est enregistré avec son immatriculation');
     await capture('fiche-client-vehicule');
+    await press('Fermer');
+
+    // Un coiffeur n'a pas de matériel à suivre. Il donne des rendez-vous, chez le client ou dans ses locaux.
+    await become('Coiffeur à domicile');
+    await open('Accueil');
+    check(await page.getByRole('button',{name:/^(Véhicules|Matériel)$/}).count()===0,'coiffeur : plus de module Véhicules ni Matériel');
+    await open('Planning');
+    await page.getByRole('main').getByRole('button',{name:'Rendez-vous',exact:true}).click();
+    await title('Nouveau rendez-vous');
+    await page.getByRole('combobox',{name:'Client',exact:true}).selectOption({label:'Camille Durand · 68100 Mulhouse'});
+    await page.getByLabel('Intitulé').fill('Coupe femme');
+    await page.getByLabel('Service (€)').fill('35');
+    await where.selectOption('Dans mes locaux');
+    check(await page.getByLabel('Fournitures (€)').count()===1&&await travel.count()===0,'coiffeur : des fournitures, et aucun trajet dans ses locaux');
+    await capture('rendez-vous');
+    await press('Enregistrer le rendez-vous');
+    await dialog.getByRole('heading',{name:'Rendez-vous'}).waitFor();
+    check(await dialog.getByText('Dans mes locaux').count()===1&&await dialog.getByText('Planifié',{exact:true}).count()===1,'coiffeur : le rendez-vous est planifié dans ses locaux');
+    await capture('fiche-rendez-vous');
+    await press('Fermer');
+    check(!/intervention/i.test(await page.getByRole('main').innerText()),'coiffeur : le planning ne parle pas d’intervention');
+    await capture('planning-coiffeur',full);
+
+    // Retour au garage : le véhicule masqué est toujours là.
+    await become('Mécanicien automobile');
+    await open('Véhicules');
+    check(await page.getByRole('button',{name:/Renault Clio.*AB-123-CD/}).count()===1,'retour au garage : le véhicule est revenu');
   });
 }

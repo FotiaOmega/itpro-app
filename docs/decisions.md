@@ -22,12 +22,17 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-016 | Trois prestations ne sont pas proposées : supprimer un dispositif antipollution, teinter les vitres avant, vidanger une fosse septique | La première est interdite ([Code de la route, L318-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047053619)). La deuxième l'est quand la vitre laisse passer moins de 70 % de la lumière ([R316-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032401379)). La troisième demande un agrément du préfet : un artisan agréé peut l'ajouter à son catalogue | À valider |
 | D-017 | Une intervention se passe sur place, à distance ou à l'atelier. Seul « sur place » compte un trajet. À l'atelier, le message de rendez-vous donne l'adresse de l'entreprise | Demande de Guillaume du 24 décembre 2026 | Validée |
 | D-018 | Neuf métiers démarrent « à l'atelier » : ceux de l'automobile et du cycle, sauf le monteur de pneus à domicile, puis la motoculture, les smartphones et les consoles. Les autres démarrent « sur place » | C'est le lieu le plus courant. L'artisan le change en un choix, pour une fiche ou pour toute une prestation | À valider |
+| D-019 | 73 métiers prêts, en neuf familles. Les 22 nouveaux sont ceux de la première liste de 50 qui n'étaient pas encore dans l'application, avec les noms de familles de cette liste : « Services sur place », « Métiers à rendez-vous », « Freelances de bureau ». Le « mécanicien à domicile » n'est pas ajouté à part : c'est le « Mécanicien automobile », qui peut mettre ses prestations « sur place » | Demande de Guillaume du 24 décembre 2026 | Liste validée, mécanicien à domicile à valider |
+| D-020 | L'application change de mots avec la famille. Les métiers à rendez-vous ont des « rendez-vous », les freelances des « missions », les autres des « interventions ». Dans les trois nouvelles familles, « à l'atelier » devient « dans mes locaux » et « pièces » devient « fournitures » | Un coiffeur ne fait pas d'intervention, et son client lit ces mots dans les messages et les documents | À valider |
+| D-021 | Dix-huit métiers n'ont pas de module Matériel : ils n'ont rien à suivre chez leurs clients. Le toiletteur et l'éducateur canin suivent des animaux, avec une date « à revoir », sans garantie. Un changement de métier ne fait rien perdre | Une case inutile complique l'outil | À valider |
+| D-022 | Aucun champ sur la santé pour le coach, l'esthéticienne, le coiffeur, le maquilleur et la prothésiste ongulaire. Les notes du client rappellent de ne rien écrire de ce genre | Une allergie ou une blessure est une donnée de santé. La loi la protège davantage, et la santé est hors du projet (D-002) | À valider |
+| D-023 | L'esthéticienne, la prothésiste ongulaire et le toiletteur démarrent « dans mes locaux ». Les métiers du web, du texte et de l'image démarrent « à distance », les autres nouveaux métiers « sur place » | Aucun chiffre fiable trouvé sur la part des soins faits à domicile. Le lieu se change en un choix | À valider |
 
 ## À faire relire par un artisan
 
 Les prestations proposées viennent de fiches métiers et de sites de professionnels. Aucun artisan ne les a encore relues. Une question par métier suffit : « Dans cette liste, qu'est-ce qui manque ou ne se dit pas comme ça ? »
 
-À relire en premier : l'arrosage automatique et la réparation de consoles. Leurs prestations n'ont pas de source solide.
+À relire en premier : l'arrosage automatique et la réparation de consoles, dont les prestations n'ont pas de source solide, puis les 22 métiers ajoutés le 24 décembre 2026.
 
 ## Ce que l'application ne fait pas pour certains métiers
 
@@ -43,10 +48,21 @@ L'artisan doit continuer à remettre ces documents lui-même. Les ajouter est un
 | Réparation de voitures et de motos | Pièces d'occasion ou remises en état proposées à la place du neuf, avec le choix du client gardé par écrit | [Code de la consommation, L224-67](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041598772) et [décret n° 2024-823](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050000979) |
 | Réparation d'électroménager, d'informatique, de smartphones, de motoculture, de vélos et de trottinettes | Même proposition de pièces d'occasion | [Code de la consommation, L224-109](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041556143) et [décret n° 2023-295](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000047476672) |
 | Vidange de fosses septiques, sur agrément | Bordereau de suivi en trois volets à chaque vidange | [Arrêté du 7 septembre 2009](https://www.legifrance.gouv.fr/loda/id/LEGITEXT000021127071) |
+| Déménageur | Lettre de voiture à chaque déménagement, et déclaration de valeur signée avant le départ | [Fiche de la DGCCRF](https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/demenagement) et [arrêté du 9 novembre 1999, article 6](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036257256) |
+| Formateur | Convention avec l'acheteur, et numéro de déclaration d'activité sur les devis et les factures | [Code du travail, L6353-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037386198/2019-01-01) et [ses textes d'application](https://legifrance.gouv.fr/codes/section_lc/LEGITEXT000006072050/LEGISCTA000018498940/2026-10-27/) |
+| Ménage, petits travaux et cours à domicile, quand l'entreprise est déclarée « services à la personne » | Facture avec des mentions propres (numéro de déclaration, temps passé), et attestation fiscale chaque année | [Code du travail, D7233-1 à D7233-4](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006072050/LEGISCTA000018500094/) |
+| Graphiste, photographe, vidéaste, rédacteur, traducteur | Cession des droits d'auteur : chaque droit cédé est écrit à part, avec son étendue, son usage, son lieu et sa durée | [Code de la propriété intellectuelle, L131-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006278958) |
 
 Pour l'assurance, la facture a un champ libre : « Mentions complémentaires ». L'estimation imprimée n'a encore rien de prévu. C'est à régler avec les devis.
 
-L'application ne vérifie aucune qualification. Trois exemples où la loi en demande une : la pose de certaines bornes de recharge ([décret n° 2017-26](https://www.legifrance.gouv.fr/jorf/id/JORFSCTA000033860627)), les produits contre les nuisibles ([arrêté du 9 octobre 2013](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000028214219)) et les fluides frigorigènes.
+L'application ne vérifie aucune qualification et aucune déclaration. Exemples où la loi en demande une :
+
+- la pose de certaines bornes de recharge ([décret n° 2017-26](https://www.legifrance.gouv.fr/jorf/id/JORFSCTA000033860627)), les produits contre les nuisibles ([arrêté du 9 octobre 2013](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000028214219)) et les fluides frigorigènes ;
+- la coiffure et l'esthétique : un diplôme ou une expérience reconnue ([Code de l'artisanat, R121-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047724794)) ;
+- le coach sportif : une déclaration et une carte professionnelle, à renouveler tous les cinq ans ([Code du sport](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006071318/LEGISCTA000006167076/)) ;
+- l'éducateur canin : une déclaration au moins trente jours avant de commencer, avec un justificatif de connaissances ([ministère de l'Agriculture](https://mesdemarches.agriculture.gouv.fr/demarches/particulier/vivre-avec-un-animal-de-compagnie/article/declarer-une-activite?id_rubrique=54)) ;
+- le débarras : une déclaration au préfet pour transporter plus de 0,5 tonne de déchets par chargement, ou 0,1 tonne s'ils sont dangereux ([Code de l'environnement](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046669839)) ;
+- les petits travaux : l'électricité, la plomberie et la maçonnerie demandent une qualification ([fiche de l'Adie](https://www.adie.org/fiches-pratiques/quelle-est-la-reglementation-pour-lactivite-homme-toutes-mains)). Les prestations proposées s'arrêtent avant.
 
 ## Avant d'ouvrir au public
 

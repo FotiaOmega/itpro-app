@@ -85,7 +85,7 @@ export function newDraft(v:Visit,p:Person,s:Seller,day:string):Draft{
  due:shift(day,s.delay),note:'',lines:[line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0)};
 }
 export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){
- if(v.state!=='fini'||d.visitId!==v.id||d.clientId!==v.clientId||!total(v))return 'Vérifie le client et l’intervention terminée.';
+ if(v.state!=='fini'||d.visitId!==v.id||d.clientId!==v.clientId||!total(v))return 'Vérifie le client. Le travail doit être terminé.';
  if(v.date>day)return 'La date de prestation est dans le futur.';
  if(!d.address)return 'Renseigne l’adresse de facturation du client.';
  if(d.due<day||d.due>shift(day,60))return 'Choisis une échéance entre aujourd’hui et 60 jours.';
@@ -93,8 +93,8 @@ export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){
  if(d.business&&((s.tax==='tva'&&sums(d.lines).net>15000)||d.buyerVat)&&(!vat.test(d.buyerVat)||!d.buyerVat.endsWith(d.buyerSiren)))
   return 'Vérifie la TVA du client professionnel. Ce modèle est réservé aux opérations françaises prises en charge.';
  if(d.lines.some(l=>s.tax==='franchise'?l.rate!==0:l.rate===0))return 'Les taux des lignes ne correspondent pas au régime de TVA.';
- if(sums(d.lines).gross!==total(v))return 'Le total TTC doit correspondre au montant de l’intervention.';
- if(d.lines.some(l=>l.label==='Pièces et matériel'))return 'Précise la référence et la nature des pièces facturées.';
+ if(sums(d.lines).gross!==total(v))return 'Le total TTC doit correspondre au montant de la fiche.';
+ if(d.lines.some(l=>l.label==='Pièces et matériel'))return 'Remplace « Pièces et matériel » par la référence et la nature de ce que tu factures.';
  return '';
 }
 export function makeInvoice(issuer:Seller,draft:Draft,serviceDay:string,day:string,seq:number):Bill{

@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
-import {Notice,Sheet,useModules,useWork,type Message} from './ui';
+import {Notice,Sheet,useJob,useModules,useWork,type Message} from './ui';
 import {cap,due,euros,newTask,pretty,shift,type Visit} from './model';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
@@ -48,7 +48,7 @@ export function DraftMessage({id}:{id:string}){
 }
 
 export function MonthCalendar(){
- const {rows,day,date,selectDate,show}=useWork(),has=useModules();
+ const {rows,day,date,selectDate,show}=useWork(),has=useModules(),job=useJob();
  const m=date.slice(0,7);
  const list=rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis');
  const chosen=list.filter(v=>v.date===date);
@@ -63,19 +63,19 @@ export function MonthCalendar(){
    {keys.map(key=>{
     const n=list.filter(v=>v.date===key).length, reminders=tasks.filter(t=>t.date===key).length;
     return <button key={key} className={(key===date?'picked ':'')+(key===day?'current ':'')+(key.startsWith(m)?'':'outside')} aria-pressed={key===date}
-     aria-label={pretty(key)+', '+n+' intervention'+(n>1?'s':'')+(has('tasks')?', '+reminders+' rappel'+(reminders>1?'s':''):'')} onClick={()=>selectDate(key)}>
+     aria-label={pretty(key)+', '+n+' '+(n>1?job.many:job.name)+(has('tasks')?', '+reminders+' rappel'+(reminders>1?'s':''):'')} onClick={()=>selectDate(key)}>
      {Number(key.slice(8))}<span>{n>0&&<i/>}{reminders>0&&<i className="for-task"/>}</span>
     </button>
    })}
   </div>
-  <div className="calendar-key"><span><i/> Intervention</span>{has('tasks')&&<span><i className="for-task"/> Rappel</span>}</div>
+  <div className="calendar-key"><span><i/> {cap(job.name)}</span>{has('tasks')&&<span><i className="for-task"/> Rappel</span>}</div>
   <div className="daybar"><b>{cap(pretty(date,{weekday:'long',day:'numeric',month:'long'}))}</b><span>{chosen.length} RDV</span></div>
   <div className="inline-reminders">{tasks.filter(t=>t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><AlarmClock size={17}/>{t.label}</button>)}</div>
  </>
 }
 
 export function YearReport({year}:{year:string}){
- const {rows,day,go}=useWork();
+ const {rows,day,go}=useWork(),job=useJob();
  const [current,select]=useState(year);
  const {months,summary,costs}=reportYear(rows,current);
  const top=Math.max(1,...months.map(m=>Math.max(m.income,m.spend)));
@@ -89,7 +89,7 @@ export function YearReport({year}:{year:string}){
    <button aria-label="Année suivante" disabled={Number(current)>=2099} className="iconbtn outline" onClick={()=>select(String(Number(current)+1))}><ChevronRight/></button>
   </div>
   <div className="totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([summary.income,summary.spend,summary.net][i])}</b></div>)}</div>
-  <div className="report-facts"><span>{summary.count} interventions terminées</span><span>{euros(average)} par règlement en moyenne</span></div>
+  <div className="report-facts"><span>{summary.count} {summary.count>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</span><span>{euros(average)} par règlement en moyenne</span></div>
   <p className="hint">Mouvements enregistrés avant cotisations et impôts. Touche un mois pour voir le détail.</p>
   <div className="calendar-key year-key"><span><i/> Recettes</span><span><i className="for-task"/> Dépenses</span></div>
   <div className="month-bars">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}

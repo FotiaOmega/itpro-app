@@ -144,14 +144,14 @@ import {eventFile} from '../app/activity.ts';
 import {readAvailability} from '../app/readAgenda.ts';
 const open={...visit,state:'plan',rev:4,date:'2027-01-08',time:'09:00'};
 test('Lien Google et fichier d’agenda : aucun nom, aucune note, aucun prix',()=>{
- const google=new URL(eventLink(open));
+ const google=new URL(eventLink(open,'plombier'));
  assert.equal(google.searchParams.get('dates'),'20270108T080000Z/20270108T090000Z');
- const ics=eventFile([open],[p],0,false,0);
+ const ics=eventFile([open],[p],'plombier',0,false,0);
  assert.doesNotMatch(ics,/VALARM/);
  for(const text of [google.href,ics]){
   assert.doesNotMatch(text,/Note privée|Client fictif|Information interne|12000|Box Internet/);
  }
- assert.equal(eventLink(visit),'');
+ assert.equal(eventLink(visit,'plombier'),'');
 });
 test('Import iCalendar, plages françaises, indisponibilité, récurrence et filtre privé',()=>{
  const file=['BEGIN:VCALENDAR','VERSION:2.0',
@@ -171,7 +171,7 @@ test('Import iCalendar, plages françaises, indisponibilité, récurrence et fil
  for(const time of ['09:00','11:30','13:30'])assert.ok(!free.includes(time));
  assert.equal(slots('2027-01-10',60,0,[],src,0).length,0);
  assert.ok(!slots(open.date,60,15,[open],emptySources(),0).includes('10:00'));
- assert.equal(readAvailability(eventFile([open],[p]),open.date).blocks.length,0);
+ assert.equal(readAvailability(eventFile([open],[p],'plombier'),open.date).blocks.length,0);
  assert.throws(()=>readAvailability('fichier invalide',open.date));
 });
 test('Rendu de la facturation, de la connexion des agendas et des aperçus sans notes privées',async()=>{

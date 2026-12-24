@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {required,text} from './invoicing';
 import {newVisit,normalized,places,withPlace,type Place,type Store,type Visit} from './model';
-import {modules,tradeIds,trades,type ModuleId} from './trades';
+import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
 
 const cents=z.number().int().min(0).max(99999999);
 // « price » vide : l'entreprise n'a pas encore fixé ce prix.
@@ -40,9 +40,16 @@ export function visitFor(company:Company,date:string,clientId='',service?:Servic
  const {id,label,price,minutes,place}=service??{...newService(usualPlace(company)),id:'custom'};
  return {...newVisit(date,clientId),service:id,label,price:price??0,minutes,place,travel:place==='onsite'?company.travel:0};
 }
+// Les modules d'un métier, avec ses mots. Un coiffeur n'a rien à suivre chez ses clients : il n'a pas ce module-là.
+export function modulesFor(trade:Trade){
+ const {follow}=trades[trade],all:readonly {id:ModuleId;name:string;text:string}[]=modules;
+ return follow?all.map(m=>m.id==='devices'?{...m,name:follow.module,text:follow.about}:m):all.filter(m=>m.id!=='devices');
+}
+// Un module coché que le métier n'a pas reste enregistré : il revient avec un autre métier.
+export const activeModules=(company:Company)=>modulesFor(company.trade).filter(m=>company.modules.includes(m.id)).map(m=>m.id);
 // Un module désactivé masque ses fiches. Elles restent en base et dans les sauvegardes.
-export function visible(rows:Store,{modules}:Company):Store{
- const has=(id:ModuleId)=>modules.includes(id);
+export function visible(rows:Store,company:Company):Store{
+ const active=activeModules(company),has=(id:ModuleId)=>active.includes(id);
  return {...rows,
   visits:has('estimates')?rows.visits:rows.visits.filter(v=>v.state!=='devis'),
   tasks:has('tasks')?rows.tasks:[],devices:has('devices')?rows.devices:[],expenses:has('finance')?rows.expenses:[]};

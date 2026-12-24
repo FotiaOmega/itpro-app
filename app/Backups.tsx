@@ -2,7 +2,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {Building2,Download,FileCheck2,LockKeyhole,ShieldCheck,Upload} from 'lucide-react';
 import {Notice,Sheet,useWork,type Message} from './ui';
-import {pretty,type Entry} from './model';
+import {cap,pretty,type Entry} from './model';
+import {device,trades,type Trade} from './trades';
+import {jobFor} from './words';
 import {BackupError,fileLimit,minPass,openBackup,restorePlan,sealBackup} from './backup';
 import {excludedText,markDay} from './retention';
 
@@ -63,8 +65,10 @@ export function BackupExport(){
   </Sheet>
 }
 
-const kinds={person:'Client',expense:'Dépense',visit:'Intervention',device:'Matériel',task:'Rappel'};
+// Une fiche de matériel peut rester dans une sauvegarde après un changement de métier : elle garde un nom.
+export const kindNames=(trade:Trade)=>({person:'Client',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel'});
 function Details({rows,label}:{rows:Entry[];label:string}){
+  const kinds=kindNames(useWork().company.trade);
   const [limit,more]=useState(40);
   if(!rows.length)return null;
   return <details className="restore-list">
