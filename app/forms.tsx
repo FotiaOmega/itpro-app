@@ -1,12 +1,11 @@
 'use client';
 import {useState,useRef,type FormEvent,type PointerEvent} from 'react';
-import {Check,Trash2,Plus,Calculator,Info,Undo2,PenLine} from 'lucide-react';
+import {Check,Trash2,Plus,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {parisStart} from './paris';
-import {useWork,Sheet} from './ui';
-import {catalog,short,localPrice,communes,townFor,prices} from './catalog';
-import {type Expense,type Visit,type Person,type Entry,plans,statusLabel,categories,modes,newPerson,conflict,parseMoney,euros,total,normalized,readable} from './model';
+import {useModules,useWork,Sheet} from './ui';
+import {type Expense,type Visit,type Person,type Entry,plans,statusLabel,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -14,58 +13,45 @@ export function Submit({row,label='Enregistrer',canRemove=false}:{row:Entry;labe
  const {busy,show}=useWork();
  return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" disabled={busy}><Check/>{label}</button></div>
 }
-function autoPrice(v:Visit,p?:Person,urgent=false,remote?:boolean){
- const item=catalog.find(c=>c.id===v.service);
- const distant=remote??item?.remote??v.remote;
- const calc=localPrice(v.service,p,urgent,distant);
- return {...v,price:item&&!item.quote?calc.price*100:v.price,remote:distant,travel:calc.fee*100}
-}
 export function PersonForm({row,back}:{row:Person;back?:Visit}){
  const {show,save,rows}=useWork();
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
  const existing=similarClient(rows.people,row.id,phone,email);
- const [city,setCity]=useState(row.city),[type,setType]=useState(row.plan);
- const list=normalized(city).length>=2?communes.filter(c=>c.key.startsWith(normalized(city))||c.cp.startsWith(city)).slice(0,6):[];
  const cancel=()=>row.rev?show({type:'contact',id:row.id}):back?show({type:'visit',row:back}):show(null);
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const f=new FormData(e.currentTarget);
-  const p={...row,city:townFor(city)?.label||city,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:type,street:stringValue(f,'street'),notes:stringValue(f,'notes')};
-  if(await save(p))show(back?{type:'visit',row:autoPrice({...back,clientId:row.id},p,false,back.remote)}:{type:'contact',id:row.id})
+  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes')};
+  if(await save(p))show(back?{type:'visit',row:{...back,clientId:row.id}}:{type:'contact',id:row.id})
  };
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={back||row.rev?cancel:undefined}>
  <form onSubmit={submit} className="form">
  <label>Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
- <label>Offre<select value={type} onChange={e=>setType(e.target.value as Person['plan'])}>{plans.map((p,i)=><option key={p} value={p}>{p}{prices[i]?' · '+prices[i]+' €/mois':''}</option>)}</select></label>
+ <label>Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
  <div className="pair contactfields"><label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label>E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
  {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche « {existing.name} ». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
- <label>Commune<input name="city" value={city} placeholder="Ville ou code postal" onChange={e=>setCity(e.target.value)} maxLength={100} autoComplete="off"/></label>
- {list.length>0&&<div className="suggestions">{list.map(c=><button type="button" key={c.label} onClick={()=>setCity(c.label)}>{c.label}</button>)}</div>}
+ <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder="Matériel, préférences… Aucun mot de passe."/></label>
  <Submit row={row} canRemove={![...rows.visits,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre l’intervention':'Enregistrer'}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
- const {getPerson,rows,show,save,selectDate,day,sources=emptySources()}=useWork();
- const [v,setV]=useState(()=>keepPrice||row.rev||!row.clientId?row:autoPrice(row,getPerson(row.clientId)));
- const [urgent,setUrgent]=useState(()=>!!v.clientId&&v.travel>localPrice(v.service,getPerson(v.clientId)).fee*100);
+ const {getPerson,rows,show,save,selectDate,company,sources=emptySources()}=useWork(),has=useModules();
+ const [v,setV]=useState(row);
  const [err,setErr]=useState(''),[edit,setEdit]=useState<Record<string,string>>({});
  const p=getPerson(v.clientId),isQuote=v.state==='devis';
- const item=catalog.find(c=>c.id===v.service);
- const suggestion=localPrice(v.service,p,urgent,v.remote);
+ const services=has('rates')?company.services:[];
  const overlap=rows.visits.find(a=>conflict(a,v));
  const scheduled=v.state==='plan'||v.state==='actif';
  const range=period(v);
  const external=scheduled&&[...sources.apple,...sources.google].some(b=>overlaps(b,range));
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
- function reprice(patch:Partial<Visit>,nextUrgent=urgent){
-  const next={...v,...patch};
-  setV(autoPrice(next,getPerson(next.clientId),nextUrgent,next.remote));setErr('');
-  setEdit((prev):Record<string,string>=>prev.parts!==undefined?{parts:prev.parts}:{})
- }
+ // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
+ function reprice(next:Partial<Visit>){update(next);setEdit((prev):Record<string,string>=>prev.parts===undefined?{}:{parts:prev.parts})}
+ const travelFor=(remote:boolean)=>remote===v.remote?v.travel:remote?0:company.travel;
  function choose(id:string){
-  const service=catalog.find(s=>s.id===id);
-  reprice({service:id,label:service?short(service.name):'',remote:!!service?.remote,price:0})
+  const s=services.find(s=>s.id===id);
+  reprice(s?{service:id,label:s.label,price:s.price??0,minutes:s.minutes,remote:s.remote,travel:travelFor(s.remote)}:{service:'custom'})
  }
  function money(key:'price'|'travel'|'parts',label:string){
   return <label>{label}<input required inputMode="decimal" maxLength={9} value={edit[key]??centsText(v[key])} onChange={e=>{setEdit({...edit,[key]:e.target.value});update({[key]:parseMoney(e.target.value)})}}/></label>
@@ -75,29 +61,27 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   if(!p){setErr('Sélectionne un client ou crée sa fiche.');return}
   if(!Number.isFinite(parisStart(v))){setErr('Cette heure n’existe pas à Paris. Choisis une autre heure.');return}
   if(!Number.isFinite(total(v))){setErr('Renseigne des prix positifs avec au plus deux décimales.');return}
-  if(!v.price&&item?.quote){setErr('Indique le montant convenu pour cette prestation sur devis.');return}
+  if(isQuote&&!total(v)){setErr('Indique au moins un montant pour ce devis.');return}
   const result=await save(v);
   if(result){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
  }
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':'Nouvelle intervention'} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
-  <div className="tools bottom"><label className="grow">Client<select aria-label="Client" value={v.clientId} onChange={e=>reprice({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
+  <div className="tools bottom"><label className="grow">Client<select aria-label="Client" value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
   <button type="button" className="btn outline" onClick={()=>show({type:'person',row:newPerson(),back:v})}><Plus/>Client</button></div>
-  <label>Prestation<select value={v.service} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
-  {[false,true].map(pro=><optgroup key={String(pro)} label={pro?'Professionnels':'Particuliers'}>{catalog.filter(i=>i.pro===pro).map(i=><option key={i.id} value={i.id}>{short(i.name)} · {i.quote?'Sur devis':euros(i.price*100)}</option>)}</optgroup>)}</select></label>
+  {services.length>0&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
+  {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
-  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(statusLabel).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-  <label>Intervention<select value={v.remote?'remote':'onsite'} onChange={e=>reprice({remote:e.target.value==='remote'})}><option value="onsite">Sur place</option><option value="remote">À distance</option></select></label></div>
+  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(statusLabel).filter(([k])=>k!=='devis'||isQuote||has('estimates')).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+  <label>Intervention<select value={v.remote?'remote':'onsite'} onChange={e=>{const remote=e.target.value==='remote';reprice({remote,travel:travelFor(remote)})}}><option value="onsite">Sur place</option><option value="remote">À distance</option></select></label></div>
   <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
   <label>Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
   {external&&<p className="warning">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
-  {p&&!v.remote&&suggestion.tour&&<label className="check"><input type="checkbox" checked={urgent} onChange={e=>{setUrgent(e.target.checked);reprice({},e.target.checked)}}/>Intervention urgente hors tournée</label>}
   <section className="pricebox">
-    {p&&<p className="hint">{v.remote?'À distance · trajet gratuit':suggestion.known?(p.city+' · '+suggestion.km+' km estimés'):'Commune hors barème · saisis le déplacement.'}{p.plan==='Club ITPRO'&&!item?.pro&&!item?.quote&&item?' · Tarif Club':''}</p>}
     <div className="prices">{money('price','Service (€)')}{!v.remote&&money('travel','Trajet (€)')}{money('parts','Pièces (€)')}</div>
-    <div className="billtotal"><button type="button" className="link" onClick={()=>reprice({})}><Calculator size={16}/>Recalculer</button><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
+    <div className="billtotal"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>
   <label>{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} label={isQuote?'Enregistrer le devis':'Enregistrer l’intervention'}/>

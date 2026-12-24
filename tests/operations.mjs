@@ -16,7 +16,7 @@ import {newCompany} from '../app/company.ts';
 const date='2026-12-19';
 const company={...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'};
 const p={...newPerson(),name:'Établissements Test',notes:'NE PAS EXPORTER',street:'2, rue A',city:'Altkirch',email:'qa@example.com'};
-const job={...newVisit(date,p.id),label:'Contrôle Wi-Fi',travel:1000,work:'NOTE RAPPORT'};
+const job={...newVisit(date,p.id),label:'Contrôle Wi-Fi',price:6500,travel:1000,work:'NOTE RAPPORT'};
 const asset={...newDevice(p.id),label:'Portable',serial:'PC-243',maintenance:date,warranty:shift(date,30),notes:'NOTE TECHNIQUE'};
 const task={...newTask(date,p.id,'Relancer le fournisseur'),important:true};
 const cash={...job,state:'fini',paid:date,signature:'M10,10L30,30',signer:'Client'};
@@ -107,7 +107,7 @@ test('Une duplication ne conserve ni ID, ni règlement, ni rapport, ni signature
 });
 test('Bilan et CSV annuels ventilés sur les bonnes dates de mouvement',()=>{
  const cost={...newExpense(date),amount:725,label:'=test'};
- const entries=arrange([p,cash,cost,{...newExpense('2027-01-01'),label:'Autre',amount:900},{...newVisit(date,p.id),state:'fini',paid:'2027-01-02'},asset,task]);
+ const entries=arrange([p,cash,cost,{...newExpense('2027-01-01'),label:'Autre',amount:900},{...newVisit(date,p.id),price:6500,state:'fini',paid:'2027-01-02'},asset,task]);
  const data=reportYear(entries,'2026');
  assert.equal(data.months.length,12);assert.deepEqual(data.summary,{income:7500,spend:725,net:6775,count:2});
  assert.equal(data.costs[0].amount,725);assert.equal(data.months[11].net,6775);

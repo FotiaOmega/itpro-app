@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+ITPRO est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu. Mets-le à jour dans le même envoi que le code.
+
+## Commandes
+
+| Besoin | Commande |
+| --- | --- |
+| Lancer l'application | `npm run dev`, puis http://localhost:5173. Le code de connexion s'affiche dans le terminal |
+| Tous les tests | `npm test` |
+| Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
+| Autres contrôles avant un envoi | `npm run typecheck`, `npm run build`, `npm audit --omit=dev` |
+| Essai dans un vrai navigateur | `npm run essai` |
+| Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
+| Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
+
+GitHub relance les types, les tests, la construction et l'audit à chaque envoi. `npm run lint` signale encore d'anciens problèmes : n'en ajoute pas.
+
+## Comment l'application est faite
+
+Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Drizzle ne sert qu'à produire les migrations.
+
+**Serveur.** Une route de `app/api` ne contient pas de logique. Elle passe la demande, la base et les secrets à un service de `lib/`. Les tests appellent ces mêmes services avec une base SQLite en mémoire, construite par les vraies migrations. `tests/support/site.mjs` ouvre plusieurs navigateurs, donc plusieurs entreprises. `worker/index.ts` fait passer toutes les réponses par `lib/private-response.ts` : rien de privé ne reste dans un cache.
+
+**Données.** La table `records` contient toutes les fiches et les factures en JSON, avec `owner` (l'entreprise) et `id` pour clé. Le profil, le métier, les modules et le catalogue sont dans `companies.payload`. Les formes sont définies avec zod dans `app/model.ts`, `app/invoicing.ts` et `app/company.ts`. Un champ ajouté au profil prend sa valeur de départ dans `newCompany()`, sans migration.
+
+**Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps.
+
+**Navigateur.** Une seule page, `app/page.tsx`, charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`.
+
+**Métiers et modules.** `app/trades.ts` ne contient que des données. L'identifiant d'un module est celui de sa page dans le menu. Un module désactivé est masqué par `visible()`, `menuFor()` et `useModules()`. Ses fiches restent en base et dans les sauvegardes.
+
+## Règles
+
+- Seule la session désigne l'entreprise. Un identifiant envoyé par le navigateur ne choisit jamais `owner`. L'en-tête `X-ITPRO-Space` détecte un changement de compte, il ne donne aucun droit.
+- Une facture émise ne change plus et ne s'efface pas. Le serveur recalcule les montants.
+- Montants en centimes, journées `AAAA-MM-JJ` à l'heure de Paris (`app/paris.ts`).
+- Un client effacé ne revient pas, même avec une ancienne sauvegarde (`app/retention.ts`).
+- Aucune adresse, aucun nom et aucun code dans les journaux. Seule exception : le code de connexion dans le terminal de développement.
+- Le test d'abord. Il doit échouer pour la bonne raison avant d'écrire le code. Un test ne se désactive pas pour passer.
+- N'invente jamais un chiffre, un prix, un avis ou une fonction. Un prix inconnu reste vide.
+- Une décision qui engage le produit, la sécurité ou l'argent se note dans `docs/decisions.md`, puis Guillaume la valide.
+- Ne déploie rien et ne crée aucun service sans l'accord de Guillaume.
+
+## Écrans et textes
+
+- En français clair, avec le tutoiement. Ce que reçoit le client de l'artisan (devis, facture, message) le vouvoie.
+- Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.
+- Champs d'au moins `1rem`, sinon l'iPhone zoome. Contour visible au clavier. Toute erreur est dans un `role="alert"`. `tests/ergonomics.mjs` le vérifie.
+- Styles écrits à la main dans `app/globals.css` et `app/manager.css`, avec les variables de `:root`.
+- Interdits, repris des règles d'itpro68.com : flèches et points décoratifs, petit titre au-dessus du titre, fond crème, halo, bordure gauche colorée, blocs identiques par réflexe, animation au défilement, chiffre inventé.
+
+## Agents
+
+Ils sont dans `.claude/agents`. Ils rendent un compte rendu, la correction se fait ensuite dans la conversation principale.
+
+| Agent | Quand le lancer |
+| --- | --- |
+| `gardien-donnees` | avant d'envoyer un changement du serveur, de la connexion, des sauvegardes ou des documents |
+| `testeur-navigateur` | après un changement visible, ou pour prouver un parcours complet |
+| `relecteur-ecrans` | quand un écran, un message ou un document change |
+| `controle-tests` | après une règle qui touche à l'argent, aux accès, aux sauvegardes ou aux calculs |
+| `expert-metiers` | pour ajouter ou relire des métiers |
+| `regles-francaises` | avant d'écrire un calcul, une mention obligatoire ou une durée de conservation |
+
+Plusieurs agents peuvent travailler en même temps sur le même état du code. Enregistre cet état dans git avant de les lancer, et ne modifie pas `app/` pendant qu'ils lisent. Chaque lancement consomme le forfait de Guillaume : lance ceux qui servent, pas tous par habitude.

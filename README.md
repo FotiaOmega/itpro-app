@@ -10,6 +10,9 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
+- choix du métier : électricien, plombier, chauffagiste ou dépanneur informatique ;
+- choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
+- catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix ;
 - fiches clients, rappels et suivi du matériel ;
 - planning, interventions, compte rendu avec signature du client ;
 - estimations imprimables ;
@@ -24,14 +27,14 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
+- plus de métiers, avec un objectif de 50 ;
 - plusieurs personnes dans la même entreprise ;
-- le choix du métier et des modules. Premiers métiers : électricien, plombier, chauffagiste ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
 - l'usage sans réseau, puis la synchronisation ;
 - la facture électronique, par une plateforme agréée.
 
-> **Pas encore en ligne.** Le catalogue contient toujours les prix d'ITPRO68, et aucune vraie base n'est créée.
+> **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
 
 ## Lancer le projet
 
@@ -65,6 +68,18 @@ npm audit --omit=dev
 ```
 
 GitHub relance ces contrôles à chaque envoi, avec une recherche de mots de passe oubliés dans le code.
+
+Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur téléphone :
+
+```sh
+npm run essai
+```
+
+L'essai crée sa propre base, puis l'efface. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+
+## Agents de Claude Code
+
+Le dossier `.claude/agents` contient six aides spécialisées : sécurité des données, essai dans le navigateur, relecture des écrans, contrôle des tests, préparation des métiers et règles françaises. `CLAUDE.md` dit quand les lancer.
 
 ## Règles du projet
 

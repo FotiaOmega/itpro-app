@@ -4,21 +4,9 @@ import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
 import {change} from '../db/queries.ts';
 import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,due,week,parseMoney,slide,shift,today,csvCell} from '../app/model.ts';
-import {localPrice,catalog} from '../app/catalog.ts';
 
-const day='2026-12-18',p={...newPerson(),city:'Mulhouse (68100)',name:'Client test'};
-const job={...newVisit(day,p.id),travel:1000};
-test('Pack Wi-Fi, trajet, Club, urgence, prestation à distance et catalogue',()=>{
- assert.equal(catalog.length,25);
- const normal=localPrice('wifi',p);
- assert.equal(normal.price+normal.fee,75);
- const club=localPrice('wifi',{...p,plan:'Club ITPRO'});
- assert.deepEqual([club.price,club.fee],[46,0]);
- assert.equal(localPrice('distance',p).fee,0);
- assert.equal(localPrice('wifi',{...p,city:'Belfort'},true).fee,35);
- assert.equal(localPrice('wifi',{...p,city:'Strasbourg'}).fee,20);
- assert.equal(localPrice('wifi',{...p,city:'Inconnue'}).known,false);
-});
+const day='2026-12-18',p={...newPerson(),city:'Mulhouse',name:'Client test'};
+const job={...newVisit(day,p.id),label:'Contrôle',price:6500,travel:1000};
 test('Un règlement vaut une seule recette et aucune avance fictive',()=>{
  let v={...job,state:'fini'};
  assert.ok(due(v));assert.equal(total(v),7500);

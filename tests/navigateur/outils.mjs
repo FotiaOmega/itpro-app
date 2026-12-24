@@ -1,0 +1,117 @@
+// Essais dans un vrai navigateur : l'application construite, un vrai serveur local et une base neuve à chaque essai.
+// Rien ne touche ta base de développement. Plusieurs essais peuvent tourner en même temps.
+// Playwright n'est pas une dépendance du projet : il doit être installé sur la machine.
+import {execFile,spawn} from 'node:child_process';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:net';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
+
+const root=fileURLToPath(new URL('../../',import.meta.url)),wrangler=join(root,'node_modules/.bin/wrangler');
+const run=promisify(execFile),digest=text=>createHash('sha256').update(text).digest('hex');
+export const captures=join(root,'outputs/navigateur');
+export const sizes={
+  ordinateur:{viewport:{width:1280,height:900}},
+  telephone:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
+};
+
+export async function until(read,what,ms=20_000){
+  for(const end=Date.now()+ms;;await new Promise(next=>setTimeout(next,80))){
+    const value=await read();
+    if(value)return value;
+    if(Date.now()>end)throw Error('Attente dépassée : '+what);
+  }
+}
+const freePort=()=>new Promise((found,failed)=>{
+  const probe=createServer().once('error',failed).listen(0,'127.0.0.1',()=>{const {port}=probe.address();probe.close(()=>found(port))});
+});
+function localBase(folder){
+  const place=join(folder,'v3/d1/miniflare-D1DatabaseObject');
+  const file=existsSync(place)&&readdirSync(place).find(name=>/^[0-9a-f]{64}\.sqlite$/.test(name));
+  if(!file)throw Error('Base locale absente. Lance « npm run db:local ».');
+  return new DatabaseSync(join(place,file),{timeout:5000});
+}
+// Une base vide et les deux comptes d'essai invités, dans un dossier temporaire.
+async function builtApp(folder,accounts){
+  if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
+  cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
+  cpSync(join(root,'drizzle'),join(folder,'dist/server/drizzle'),{recursive:true});
+  writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n');
+  const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
+  await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
+  const [port,inspector]=[await freePort(),await freePort()];
+  return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false']]};
+}
+// Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion. Il utilise ta base locale.
+export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
+  const {chromium}=createRequire(import.meta.url)('playwright');
+  const folder=mkdtempSync(join(tmpdir(),'itpro-essai-')),problems=[],port=dev?await freePort():0;
+  const app=dev?{state:join(root,'.wrangler/state'),port,command:[join(root,'node_modules/.bin/vinext'),['dev','--port',String(port)]]}:await builtApp(folder,accounts);
+  const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true});
+  let journal='';
+  for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
+  const stop=()=>{try{process.kill(-server.pid)}catch{}rmSync(folder,{recursive:true,force:true})};
+  let browser;
+  try{
+    await until(()=>{
+      if(server.exitCode!==null)throw Error('Le serveur s’est arrêté.\n'+journal.slice(-1500));
+      return fetch(base+'/').then(answer=>answer.ok,()=>false);
+    },'démarrage du serveur',60_000);
+    // En français, les champs de date s'affichent comme chez l'artisan.
+    browser=await chromium.launch({args:['--lang=fr-FR'],env:{...process.env,LANGUAGE:'fr_FR'}});
+  }catch(error){stop();throw error}
+  const sqlite=localBase(app.state);
+  mkdirSync(captures,{recursive:true});
+  return {
+    base,problems,sqlite,
+    journal:()=>journal,
+    // Codes affichés par le serveur de développement.
+    codes:email=>[...journal.matchAll(/Code de connexion pour (\S+) : (\d{8})/g)].filter(m=>m[1]===email).map(m=>m[2]),
+    check(condition,text){console.log((condition?'  ok    ':'  RATÉ  ')+text);if(!condition)problems.push(text)},
+    // Ouvre un navigateur neuf. Avec une adresse, la session est déjà ouverte : le code reçu par e-mail n'est pas rejoué.
+    async visitor(email,{size='ordinateur',name=email?.split('@')[0]??'visiteur'}={}){
+      const context=await browser.newContext({...sizes[size],locale:'fr-FR',timezoneId:'Europe/Paris',acceptDownloads:true});
+      if(email){
+        const token=randomBytes(32).toString('hex');
+        sqlite.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING').run(randomUUID(),email,Date.now());
+        sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
+        await context.addCookies([{name:'__Host-itpro-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
+      }
+      const page=await context.newPage();
+      page.setDefaultTimeout(15_000);
+      page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));
+      // Les refus attendus (connexion, conflit, champ invalide) ne sont pas des pannes.
+      page.on('console',line=>{if(line.type()==='error'&&!/status of (401|409|412|422|429)/.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
+      let shots=0;
+      return {
+        context,page,
+        capture:(label,options={})=>page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options}),
+        // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone.
+        async open(label){
+          if(size==='ordinateur')return page.locator('.side').getByRole('button',{name:label,exact:true}).click();
+          const bar=page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:label,exact:true});
+          if(await bar.count())return bar.click();
+          await page.getByRole('button',{name:'Plus d’options'}).click();
+          await page.getByRole('dialog').getByRole('button',{name:label,exact:true}).click();
+        }
+      };
+    },
+    async close(){
+      await browser.close();sqlite.close();stop();
+      console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
+      process.exitCode=problems.length?1:0;
+    }
+  };
+}
+// Un parcours raté laisse une trace claire et ferme toujours le serveur.
+export async function journey(options,steps){
+  const site=await launch(options);
+  try{await steps(site)}
+  catch(error){site.problems.push(String(error.message).split('\n').slice(0,5).join(' '))}
+  finally{await site.close()}
+}

@@ -50,7 +50,7 @@ test('Les documents et les messages portent le nom de l’entreprise connectée,
 });
 test('Les écrans, les agendas et les pages d’erreur ne parlent pas d’une autre entreprise',()=>{
  const rows=[client,...visits,{...newTask(day,client.id),label:'Rappel'},{...newDevice(client.id),label:'Appareil'},{...newExpense(day),label:'Achat',amount:100}];
- for(const page of menu.filter(page=>page.id!=='rates'))assert.doesNotMatch(render(page.id,rows),others,page.id);
+ for(const page of menu)assert.doesNotMatch(render(page.id,rows),others,page.id);
  for(const type of ['new','more','search','backup','restore'])assert.doesNotMatch(render('home',rows,{type}),others,type);
  for(const details of [true,false])assert.doesNotMatch(eventFile(visits,[client],0,details),others);
  assert.doesNotMatch(eventLink(visits[1]),others);

@@ -5,7 +5,7 @@ const day = z.string().date();
 const cents = z.number().int().min(0).max(99999999);
 const title = z.string().trim().min(1).max(120);
 const base = z.object({id:z.string().guid(), rev:z.number().int().min(0).max(2147483646)});
-export const plans = ['Particulier','Club ITPRO','Professionnel','Pro Essentiel','Pro Sérénité'] as const;
+export const plans = ['Particulier','Professionnel'] as const;
 export const modes = ['Carte','Virement','Espèces','Chèque','Stripe','Autre'] as const;
 export const categories = ['Matériel','Déplacement','Logiciel','Assurance','Communication','Autre'] as const;
 export const states = ['devis','plan','actif','fini','annule'] as const;
@@ -27,11 +27,10 @@ const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500)
 }).strict();
 const optionalDay=z.union([z.literal(''),day]);
-export const deviceTypes=['PC portable','PC fixe','Mac','Téléphone','Tablette','Imprimante','Réseau','Serveur / NAS','Autre'] as const;
 export const custody=['Chez le client','À l’atelier','En attente de pièce','Prêt à rendre'] as const;
 const deviceSchema=base.extend({
   kind:z.literal('device'),clientId:z.string().guid(),label:title,
-  family:z.enum(deviceTypes),serial:z.string().trim().max(100),status:z.enum(custody),
+  family:z.string().trim().min(1).max(40),serial:z.string().trim().max(100),status:z.enum(custody),
   warranty:optionalDay,maintenance:optionalDay,notes:z.string().max(2000)
 }).strict();
 const taskSchema=base.extend({
@@ -92,8 +91,8 @@ export const normalized=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\
 export const initials=(s:string)=>s.split(' ').map(part=>part.charAt(0)).slice(0,2).join('').toUpperCase();
 export const blankId=()=>({id:crypto.randomUUID(),rev:0});
 export const newPerson=():Person=>({...blankId(),kind:'person',name:'',phone:'',email:'',plan:'Particulier',street:'',city:'',notes:''});
-export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'wifi',label:'Box Internet, Wi-Fi & Imprimante',date:d,time:'09:00',minutes:60,state:'plan',remote:false,price:6500,travel:0,parts:0,work:'',paid:'',method:'Carte',signature:'',signer:''});
+export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'custom',label:'',date:d,time:'09:00',minutes:60,state:'plan',remote:false,price:0,travel:0,parts:0,work:'',paid:'',method:'Carte',signature:'',signer:''});
 export const newExpense=(d:string):Expense=>({...blankId(),kind:'expense',date:d,category:'Matériel',amount:0,label:'',notes:''});
-export const newDevice=(clientId=''):Device=>({...blankId(),kind:'device',clientId,label:'',family:'PC portable',serial:'',status:'Chez le client',warranty:'',maintenance:'',notes:''});
+export const newDevice=(clientId=''):Device=>({...blankId(),kind:'device',clientId,label:'',family:'Autre',serial:'',status:'Chez le client',warranty:'',maintenance:'',notes:''});
 export const newTask=(date:string,clientId='',label=''):Task=>({...blankId(),kind:'task',clientId,label:label.slice(0,120),date,important:false,completed:'',notes:''});
 export const csvCell=(s:string)=>'"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';

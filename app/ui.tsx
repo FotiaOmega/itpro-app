@@ -2,7 +2,8 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ReceiptText,ListChecks,MonitorSmartphone,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Clock3,Receipt,FileCheck2,Play,CalendarCheck2,Ban} from 'lucide-react';
 import type {Entry,Visit,Expense,Person,Store,Task,Device} from './model';
-import type {Company} from './company';
+import type {Company,Service} from './company';
+import {modules,type ModuleId} from './trades';
 import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
@@ -21,26 +22,32 @@ export const menu=[
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
 export type Page=typeof menu[number]['id'];
+// Le menu ne montre que les modules actifs.
+export const menuFor=({modules:active}:Company)=>menu.filter(({id})=>!modules.some(m=>m.id===id)||active.some(m=>m===id));
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person,back?:Visit}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'issuer',returnId?:string}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
- |{type:'new'|'search'|'more'|'backup'|'restore'|'company'};
+ |{type:'service',row:Service}|{type:'new'|'search'|'more'|'backup'|'restore'|'company'|'modules'|'travel'};
 export type Work={
- space:string;company:Company;saveCompany:(next:Company)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
+ space:string;company:Company;saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:{month:string,tab:number})=>void;financeView?:{month:string,tab:number};
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;
- snapshot:()=>Promise<{space:string,rows:Store,day:string,book:Book,erased?:string[]}>;
+ snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);
+export function useModules(){
+ const {company}=useWork();
+ return (id:ModuleId)=>company.modules.includes(id)
+}
 export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>IT<span>PRO</span></span></div>}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();

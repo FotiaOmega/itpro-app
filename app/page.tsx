@@ -2,10 +2,10 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {RefreshCw,Search,CloudCheck,CloudOff,Plus,Menu,LockKeyhole,LogOut} from 'lucide-react';
 import {arrange,initials,recordSchema,today,type Entry} from './model';
-import {firstName,newCompany,type Company} from './company';
-import {CompanyForm} from './CompanyForm';
+import {firstName,newCompany,visible,type Company} from './company';
+import {Welcome} from './Welcome';
 import {Login} from './Login';
-import {Brand,HomeButton,Workspace,menu,type Page,type Panel} from './ui';
+import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';
 import {Dialogs} from './dialogs';
@@ -53,7 +53,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
    setLive(data.rows);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);setOnline(true);
-   return {space:expected,rows:arrange(data.rows),day:today(),book:data.book,erased:data.marks?.erased};
+   return {space:expected,rows:arrange(data.rows),day:today(),company:data.company,book:data.book,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -76,7 +76,6 @@ export default function App(){
  }
  useEffect(()=>{
   const now=today();setDay(now);selectDate(now);
-  if(window.location.hash==='#facturation')setPage('billing');
   void load();
   let previous=now;
   const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(!editing.current)void load()}};
@@ -127,9 +126,10 @@ export default function App(){
   }catch{return false}
  }
  // Crée l'entreprise ou modifie son profil. Renvoie le problème à afficher, ou un texte vide.
- async function saveCompany(next:Company):Promise<string>{
+ async function saveCompany(next:Company,done='Profil enregistré'):Promise<string>{
   const expected=activeSpace;
-  if(writing.current||space.current!==expected)return '';
+  if(writing.current)return 'Un enregistrement est déjà en cours. Réessaie dans un instant.';
+  if(space.current!==expected)return '';
   writing.current=true;setBusy(true);++sequence.current;
   try{
    const {ok,status,data}=await send<{company:Company}>('/api/company',{company:next},expected);
@@ -137,7 +137,7 @@ export default function App(){
    // 409 à la création : un double clic ou un autre onglet l'a déjà créée. Il suffit de l'ouvrir.
    if(!expected&&(ok||status===409)){writing.current=false;await load();return ''}
    if(!ok||!data.company)return data.message||'Le profil n’a pas pu être enregistré.';
-   setCompany(data.company);setOnline(true);msg('Profil enregistré');return '';
+   setCompany(data.company);setOnline(true);msg(done);return '';
   }catch{return 'Enregistrement non confirmé. Vérifie ta connexion et réessaie.'}
   finally{writing.current=false;setBusy(false)}
  }
@@ -171,7 +171,8 @@ export default function App(){
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');return null}
   finally{writing.current=false;setBusy(false)}
  }
- const rows=useMemo(()=>arrange(live),[live]);
+ const rows=useMemo(()=>visible(arrange(live),company),[live,company]);
+ const entries=useMemo(()=>menuFor(company),[company]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
  const late=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
  const getPerson=(id:string)=>clients.get(id);
@@ -185,23 +186,22 @@ export default function App(){
       <button className="btn outline full" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
       {notice&&<p role="alert">{notice}</p>}
      </>:access==='company'?<>
-      <h1>Ton entreprise</h1>
-      <p>Ces informations signent tes devis, tes rapports et tes messages.</p>
-      <CompanyForm company={company} label="Ouvrir mon espace" submit={saveCompany}/>
+      <Welcome submit={saveCompany}/>
       {issue&&<p className="errorblock" role="alert">{issue}</p>}
       <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
      </>:<Login step={access} go={setAccess} enter={()=>load()}/>}
    </section>
  </main>;
- const onHome=page==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ // Un module désactivé sur un autre appareil ramène à l'accueil.
+ const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>
-   <div className="navgroup">{menu.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===page?'active':'')} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/>{id==='home'?'Tableau de bord':name}{id==='tasks'&&late>0&&<b className="nav-count">{late}</b>}</button>)}</div>
+   <div className="navgroup">{entries.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} aria-current={id===current.id?'page':undefined} onClick={()=>go(id)}><Icon/>{id==='home'?'Tableau de bord':name}{id==='tasks'&&late>0&&<b className="nav-count">{late}</b>}</button>)}</div>
    <div className="navbottom">
     <button className="navbtn sync" aria-label="Actualiser les données" onClick={()=>load(true)} disabled={refreshing}>{online?<CloudCheck/>:<CloudOff/>}{online?'Synchronisé':'Hors connexion'}<RefreshCw size={15} className={refreshing?'spin':''}/></button>
-    {menu.slice(-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===page?'active':'')} onClick={()=>go(id)}><Icon/>{name}</button>)}
+    {entries.slice(-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} onClick={()=>go(id)}><Icon/>{name}</button>)}
     <button className="profile" onClick={()=>go('settings')}><span className="avatar">{initials(company.contact)}</span><span>{company.contact}<small>{company.name}</small></span></button>
    </div>
   </aside>
@@ -212,7 +212,7 @@ export default function App(){
      <button className="avatar menu-toggle" aria-label="Plus d’options" onClick={()=>show({type:'more'})}><Menu size={19}/>{late>0&&<i/>}</button>
     </div>
     <div className="headline">
-     <div className="grow"><h1>{onHome?'Bonjour '+firstName(company):menu.find(m=>m.id===page)?.name}</h1>
+     <div className="grow"><h1>{onHome?'Bonjour '+firstName(company):current.name}</h1>
      <div className="date">{new Date(day+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</div></div>
      <div className="desktop-actions">
 
@@ -221,10 +221,10 @@ export default function App(){
      </div>
     </div>
     <div role="alert">{!online&&<button className="errorblock" onClick={()=>load(true)}>Connexion interrompue. Appuie ici pour actualiser.</button>}</div>
-    <Screens key={page}/>
+    <Screens key={current.id}/>
 
   </div></main>
-  <nav className="mobile-nav" aria-label="Navigation principale">{menu.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button className={id===page?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}
+  <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}
   <button className="float" aria-label="Ajouter" onClick={()=>show({type:'new'})}><Plus size={27}/></button>
   </nav>
  </div>

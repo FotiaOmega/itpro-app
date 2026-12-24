@@ -28,6 +28,20 @@ export function openSite(allowed){
       return response;
     };
   }
-  return {browser,mail,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
+  // Parcours réel : code reçu par e-mail, cookie de session, puis les routes de l'application.
+  async function enter(email){
+    const call=browser();
+    await call('/api/login/code',post({email}));
+    await call('/api/login/verify',post({code:mail.get(email)}));
+    const inSpace=space=>space?{'X-ITPRO-Space':space}:{};
+    return {
+      call,
+      records:()=>call('/api/records'),
+      read:async()=>(await call('/api/records')).json(),
+      company:(company,space)=>call('/api/company',post({company},inSpace(space))),
+      write:(row,space,remove=false)=>call('/api/records',post({row,remove},inSpace(space)))
+    };
+  }
+  return {browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
 }
 export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...headers}});

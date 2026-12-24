@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,Plus,Printer,ReceiptText,Share2,Trash2} from 'lucide-react';
-import {useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
-import {amounts,bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,rateText,rates,reference,sellerSchema,sums,terms,type Bill,type Book,type Line,type Seller} from './invoicing';
+import {useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
+import {amounts,bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,rateText,rates,reference,sellerSchema,sums,terms,type Bill,type Book,type Line} from './invoicing';
 import {euros,normalized,parseMoney,pretty,shortDate,total,type Visit} from './model';
 import {download} from './activity';
 
@@ -251,8 +251,9 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
  </Sheet>
 }
 export function BillLink({v}:{v:Visit}){
- const {book=emptyBook(),show}=useWork();
+ const {book=emptyBook(),show}=useWork(),has=useModules();
  const b=active(book,v);
- if(v.state!=='fini'||total(v)===0)return null;
+ // Une facture déjà émise reste accessible même si le module est désactivé.
+ if(v.state!=='fini'||total(v)===0||!b&&!has('billing'))return null;
  return <button className="btn outline" onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',returnId:v.id})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
 }

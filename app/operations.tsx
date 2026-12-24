@@ -1,13 +1,13 @@
 'use client';
 import {useState} from 'react';
 import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
-import {Notice,Sheet,useWork,type Message} from './ui';
+import {Notice,Sheet,useModules,useWork,type Message} from './ui';
 import {cap,due,euros,newTask,pretty,shift,type Visit} from './model';
-import {download,duplicate,messageFor,monthGrid,movements,openVisit,reportYear,shiftMonth} from './activity';
+import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
 export function VisitTools({v}:{v:Visit}){
- const {day,show}=useWork();
+ const {day,show}=useWork(),has=useModules();
  const title=due(v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
  const duplicateDate=v.date>day?v.date:day;
  return <div className="visit-extras">
@@ -15,7 +15,7 @@ export function VisitTools({v}:{v:Visit}){
   {v.state!=='annule'&&<button className="btn outline" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
   <div className="tools split">
   <button className="btn outline" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>
-  <button className="btn outline" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>
+  {has('tasks')&&<button className="btn outline" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>}
   </div>
  </div>
 }
@@ -48,7 +48,7 @@ export function DraftMessage({id}:{id:string}){
 }
 
 export function MonthCalendar(){
- const {rows,day,date,selectDate,show}=useWork();
+ const {rows,day,date,selectDate,show}=useWork(),has=useModules();
  const m=date.slice(0,7);
  const list=rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis');
  const chosen=list.filter(v=>v.date===date);
@@ -63,12 +63,12 @@ export function MonthCalendar(){
    {keys.map(key=>{
     const n=list.filter(v=>v.date===key).length, reminders=tasks.filter(t=>t.date===key).length;
     return <button key={key} className={(key===date?'picked ':'')+(key===day?'current ':'')+(key.startsWith(m)?'':'outside')} aria-pressed={key===date}
-     aria-label={pretty(key)+', '+n+' intervention'+(n>1?'s':'')+', '+reminders+' rappel'+(reminders>1?'s':'')} onClick={()=>selectDate(key)}>
+     aria-label={pretty(key)+', '+n+' intervention'+(n>1?'s':'')+(has('tasks')?', '+reminders+' rappel'+(reminders>1?'s':''):'')} onClick={()=>selectDate(key)}>
      {Number(key.slice(8))}<span>{n>0&&<i/>}{reminders>0&&<i className="for-task"/>}</span>
     </button>
    })}
   </div>
-  <div className="calendar-key"><span><i/> Intervention</span><span><i className="for-task"/> Rappel</span></div>
+  <div className="calendar-key"><span><i/> Intervention</span>{has('tasks')&&<span><i className="for-task"/> Rappel</span>}</div>
   <div className="daybar"><b>{cap(pretty(date,{weekday:'long',day:'numeric',month:'long'}))}</b><span>{chosen.length} RDV</span></div>
   <div className="inline-reminders">{tasks.filter(t=>t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><AlarmClock size={17}/>{t.label}</button>)}</div>
  </>

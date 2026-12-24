@@ -81,7 +81,7 @@ export function newDraft(v:Visit,p:Person,s:Seller,day:string):Draft{
  const rate=s.tax==='tva'?2000:0;
  const line=(label:string,unit:number)=>({label,qty:1,unit,rate});
  return {kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
- business:p.plan.startsWith('Pro'),buyerSiren:'',buyerVat:'',delivery:'',purchase:'',operation:v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
+ business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:'',purchase:'',operation:v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
  due:shift(day,s.delay),note:'',lines:[line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0)};
 }
 export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){

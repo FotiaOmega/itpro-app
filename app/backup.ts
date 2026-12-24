@@ -1,9 +1,10 @@
 import {z} from 'zod';
+import {companySchema,type Company} from './company';
 import {bookSchema,type Book} from './invoicing';
 import {recordSchema, type Entry, type Store} from './model';
 
 // « erased » vient du registre du serveur et ne va jamais dans le fichier.
-export type Snapshot={space:string;day:string;rows:Store;book?:Book;erased?:string[]};
+export type Snapshot={space:string;day:string;rows:Store;company?:Company;book?:Book;erased?:string[]};
 export const fileLimit=32_000_000;
 export const minPass=14;
 export class BackupError extends Error {}
@@ -16,7 +17,7 @@ const headerSize=magic.length+16+12;
 const lists={people:'person',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
 const layout=z.object({
   space:z.string().regex(/^[a-f0-9]{64}$/),day:z.string().date(),
-  book:bookSchema.optional(),
+  company:companySchema.optional(),book:bookSchema.optional(),
   rows:z.object({
     people:z.array(z.unknown()),visits:z.array(z.unknown()),expenses:z.array(z.unknown()),
     devices:z.array(z.unknown()),tasks:z.array(z.unknown())
@@ -24,7 +25,7 @@ const layout=z.object({
 }).strict();
 
 function checked(value:unknown):Snapshot {
-  const {space,day,rows,book}=layout.parse(value);
+  const {space,day,rows,company,book}=layout.parse(value);
   const known=new Set<string>(), people=new Set<string>();
   const result:Store={people:[],visits:[],expenses:[],devices:[],tasks:[]};
   for(const name of Object.keys(lists) as (keyof Store)[]){
@@ -38,7 +39,7 @@ function checked(value:unknown):Snapshot {
       output.push(row);
     }
   }
-  return {space,day,rows:result,...(book?{book}:{})};
+  return {space,day,rows:result,...(company?{company}:{}),...(book?{book}:{})};
 }
 
 async function derive(password:string,salt:Uint8Array<ArrayBuffer>,usage:'encrypt'|'decrypt') {
@@ -56,11 +57,11 @@ async function derive(password:string,salt:Uint8Array<ArrayBuffer>,usage:'encryp
   }finally{bytes.fill(0)}
 }
 
-export async function sealBackup({space,day,rows,book}:Snapshot,password:string) {
+export async function sealBackup({space,day,rows,company,book}:Snapshot,password:string) {
   const header=crypto.getRandomValues(new Uint8Array(headerSize));
   header.set(magic);
   const key=await derive(password,header.subarray(magic.length,magic.length+16),'encrypt');
-  const bytes=encoder.encode(JSON.stringify(checked({space,day,rows,book})));
+  const bytes=encoder.encode(JSON.stringify(checked({space,day,rows,company,book})));
   try{
     if(bytes.length+headerSize+16>fileLimit)throw new BackupError('La sauvegarde dépasse la limite de 32 Mo.');
     const data=await crypto.subtle.encrypt({
@@ -118,5 +119,8 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
       conflicts.push(row);
     }else pending.push({...row,rev:0});
   }
-  return {day:backup.day,total:incoming.length,pending,conflicts,identical,excluded,archive:backup.book};
+  // Profil, métier, modules et catalogue : proposés s'ils diffèrent, avec la révision actuelle pour pouvoir être enregistrés.
+  const kept=backup.company&&current.company?{...backup.company,rev:current.company.rev}:undefined;
+  const profile=JSON.stringify(kept)===JSON.stringify(current.company)?undefined:kept;
+  return {day:backup.day,total:incoming.length,pending,conflicts,identical,excluded,profile,archive:backup.book};
 }

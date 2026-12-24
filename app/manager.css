@@ -4,13 +4,13 @@
 .nav-count{margin-left:auto}
 .menu-toggle,.shortcuts .tile{position:relative}
 .menu-toggle i{position:absolute;background:#d1304c;width:11px;height:11px;border:2px solid white;right:0;top:0;border-radius:50%}
-.shortcuts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;padding:9px}
+.shortcuts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;padding:9px}
 .shortcuts button{display:flex;align-items:center;justify-content:center;min-height:54px;font-size:.98rem;font-weight:600;gap:14px;min-width:0;border-radius:14px;position:relative}
 .shortcuts button+button:before{content:'';position:absolute;left:0;top:16%;bottom:16%;width:1px;background:var(--stroke)}
 .shortcuts .tile{width:37px;height:37px}
 .shortcuts .tile b{position:absolute;top:-6px;right:-11px;box-shadow:0 0 0 2px var(--surface)}
-.shortcuts button:nth-child(2) .tile b{background:#08775e}
-.shortcuts button:nth-child(3) .tile b{background:#774fc2}
+.shortcuts .mint b{background:#08775e}
+.shortcuts .purple b{background:#774fc2}
 .today-panel .section-title{margin-bottom:2px}
 .today-panel .clientline{gap:9px}
 .subsection{border-top:1px solid var(--stroke);margin:16px 0 0;padding-top:10px}
@@ -197,4 +197,18 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .source-row .link{min-height:42px}
 .export-cal .btn{width:100%;white-space:normal;text-align:center}
 .not-paper .btn,.sheet-body>.btn{white-space:normal;text-align:center}
-
+/* Choix du métier et des modules */
+.options{border:0;padding:0;margin:0;min-width:0;display:grid;gap:9px}
+.options legend{font-weight:650;margin-bottom:9px;padding:0}
+.form .options label{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;min-height:52px;border:1px solid var(--stroke);border-radius:14px;cursor:pointer;color:var(--text);font-size:1rem}
+.form .options label:has(:checked){border-color:var(--blue);background:#f2f7ff}
+.form .options input{flex-shrink:0;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
+.options label b,.options label small{display:block}
+.options label b{font-weight:630}
+.options label small{margin-top:2px;font-weight:450}
+.access-card .options legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.steps{display:block;text-align:center;margin-top:14px}
+.rate small{display:block;margin-top:3px}
+.first-client{grid-column:1/-1}
+.rightcol:empty{display:none}
+.agenda:has(+.rightcol:empty){grid-column:1/-1}

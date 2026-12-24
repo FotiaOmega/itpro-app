@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {newCompany} from '../app/company';
 import {recordSchema, today} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
 import {change,markBackup} from '../db/queries';
@@ -30,7 +31,8 @@ export async function recordsRequest(
         db.prepare('SELECT payload FROM companies WHERE id=?').bind(owner)
       ]);
       const all=records.results.map(r=>JSON.parse(r.payload));
-      return reply({space,company:JSON.parse(companies.results[0].payload),rows:all.filter(r=>!isBilling(r)&&!isMark(r)),book:bookOf(all.filter(isBilling)),marks:marksOf(all)});
+      // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
+      return reply({space,company:{...newCompany(),...JSON.parse(companies.results[0].payload)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)),book:bookOf(all.filter(isBilling)),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-itpro-request')!=='manager') return error('Requête refusée.',403);

@@ -11,7 +11,7 @@ export function privacyHeaders(api: boolean) {
   });
   headers.set('Content-Security-Policy', api
     ? "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    : "object-src 'none'; base-uri 'self'; form-action 'self'");
+    : "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   return headers;
 }
 

@@ -16,7 +16,7 @@ import {newCompany} from '../app/company.ts';
 
 const date='2025-08-29';
 const person={...newPerson(),name:'Cliente de contrôle',notes:'Note strictement privée',rev:7};
-const visit={...newVisit(date,person.id),state:'fini',paid:date,rev:4,signature:'M10,10L50,50',work:'Entretien',signer:'Cliente'};
+const visit={...newVisit(date,person.id),label:'Entretien annuel',price:6500,state:'fini',paid:date,rev:4,signature:'M10,10L50,50',work:'Entretien',signer:'Cliente'};
 const device={...newDevice(person.id),label:'Ordinateur',rev:1};
 const task={...newTask(date,person.id,'À rappeler'),rev:2};
 const cost={...newExpense(date),label:'Batterie',amount:501,rev:2};
@@ -48,6 +48,8 @@ test('Pages privées et réponses API sans cache, y compris les refus et pannes'
   noCache(page);
   assert.match(page.headers.get('content-security-policy'),/font-src/);
   assert.match(page.headers.get('content-security-policy'),/object-src 'none'/);
+  // Aucun autre site ne peut afficher l'application dans un cadre pour détourner un clic.
+  assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
   assert.equal(await page.text(),'Contenu');
   const asset=new Response('css',{headers:{'content-type':'text/css'}});
   assert.equal(protectPage(asset),asset);
@@ -150,6 +152,18 @@ test('Sauvegarde d’un autre espace : refusée à côté d’autres fiches, acc
   assert.equal(restorePlan(snapshot,other([])).pending.length,5);
   // Reprise après une interruption : seules des fiches de cette sauvegarde sont déjà là.
   assert.equal(restorePlan(snapshot,other([{...person,rev:1}])).pending.length,4);
+});
+test('Sauvegarde du profil et du catalogue, proposés seulement s’ils sont différents',async()=>{
+  const company={...newCompany(),rev:4,name:'Dupont Électricité',contact:'Paul Dupont',travel:2500,
+    services:[{id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,remote:false}]};
+  const file=await openBackup(await sealBackup({...snapshot,company},pass),pass);
+  assert.deepEqual(file.company,company);
+  const profile=current=>restorePlan(file,{...snapshot,company:current}).profile;
+  // Entreprise recréée : la révision actuelle est gardée, sinon le serveur refuserait l'enregistrement.
+  assert.deepEqual(profile({...newCompany(),rev:1}),{...company,rev:1});
+  assert.equal(profile({...company,rev:9}),undefined);
+  // Fichier fait avant l'ajout du profil.
+  assert.equal(restorePlan(snapshot,{...snapshot,company}).profile,undefined);
 });
 test('Clients modifiés et dossiers associés ignorés',()=>{
   const plan=restorePlan(snapshot,{...snapshot,rows:arrange([{...person,name:'Modifié'}])});

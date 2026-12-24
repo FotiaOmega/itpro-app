@@ -3,7 +3,8 @@ import {useState} from 'react';
 import {CalendarClock,CalendarPlus,Download} from 'lucide-react';
 import {download,eventFile,openVisit} from './activity';
 import {emptySources,eventLink,overlaps,period,slots,type Sources} from './agenda';
-import {newVisit,pretty,readable,type Visit} from './model';
+import {visitFor} from './company';
+import {pretty,readable,type Visit} from './model';
 import {Notice,Sheet,useWork,type Message} from './ui';
 
 export function CalendarExport({items,month}:{items:Visit[];month?:string}){
@@ -13,7 +14,7 @@ export function CalendarExport({items,month}:{items:Visit[];month?:string}){
   <CalendarPlus/>{month?'Apple et Google Agenda':'Gérer dans mes agendas'}</button></div>
 }
 export function Suggestions(){
- const {date,show,rows,sources=emptySources()}=useWork();
+ const {date,show,rows,company,sources=emptySources()}=useWork();
  const [duration,setDuration]=useState(60),[buffer,setBuffer]=useState(15);
  const available=slots(date,duration,buffer,rows.visits,sources);
  const all=[...sources.apple,...sources.google];
@@ -24,7 +25,7 @@ export function Suggestions(){
   <div className="bill-filters"><label>Durée<select value={duration} onChange={e=>setDuration(+e.target.value)}>{[30,60,90,120,180].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label>
   <label>Marge avant et après<select value={buffer} onChange={e=>setBuffer(+e.target.value)}>{[0,15,30,45,60].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label></div>
   {conflicts.map(v=><button className="warning full" key={v.id} onClick={()=>show({type:'detail',id:v.id})}>Conflit d’agenda à {v.time} · {v.label}</button>)}
-  <div className="slots-grid">{available.map(time=><button key={time} onClick={()=>show({type:'visit',row:{...newVisit(date),time,minutes:duration}})}>{time}</button>)}</div>
+  <div className="slots-grid">{available.map(time=><button key={time} onClick={()=>show({type:'visit',row:{...visitFor(company,date),time,minutes:duration}})}>{time}</button>)}</div>
   {!available.length&&<p>Aucun créneau disponible sur cette plage.</p>}
   <small>{all.length?'Interventions ouvertes et horaires importés, séries non prises en charge exclues.':'Selon tes interventions ouvertes. Importe les plages occupées de tes agendas pour les prendre en compte.'}</small>
   <button className="link full" onClick={()=>show({type:'diary'})}>Gérer mes agendas</button>

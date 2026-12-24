@@ -7,7 +7,7 @@ import {sums,issueProblem,newDraft,bookCsv,validSiren,currentBills,terms} from '
 import * as invoicing from '../app/invoicing.ts';
 import {openBackup,sealBackup} from '../app/backup.ts';
 const day=today(),p={...newPerson(),name:'Client fictif',street:'Exemple',city:'Ville',notes:'Note privée'};
-const visit={...newVisit(day,p.id),state:'fini',price:12000,work:'Information interne'};
+const visit={...newVisit(day,p.id),label:'Contrôle du tableau',state:'fini',price:12000,work:'Information interne'};
 const seller={kind:'issuer',rev:0,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'tva',vatId:'FR00123456782',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:43,delay:30};
 const draft=newDraft(visit,p,seller,day);
 const profile={action:'seller',value:seller};

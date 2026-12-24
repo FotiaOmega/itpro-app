@@ -1,0 +1,99 @@
+// Léa ouvre son entreprise : métier, modules, catalogue, premier client, premier devis, puis elle change de modules.
+import {journey,sizes} from './outils.mjs';
+
+for(const size of Object.keys(sizes)){
+  console.log('\nOuverture d’une entreprise, '+size);
+  await journey({},async site=>{
+    const {check}=site,{page,capture,open}=await site.visitor('lea@exemple.fr',{size});
+    const title=name=>page.getByRole('heading',{name}).waitFor(),press=name=>page.getByRole('button',{name,exact:true}).click();
+    const dialog=page.getByRole('dialog'),full={fullPage:true};
+    const save=async()=>{await dialog.getByRole('button',{name:'Enregistrer'}).click();await dialog.waitFor({state:'detached'})};
+    const focused=place=>place.evaluate(element=>element===document.activeElement);
+
+    await page.goto(site.base+'/');
+    await title('Quel est ton métier ?');
+    check(await page.getByRole('radio',{checked:true}).count()===0,'aucun métier coché d’avance');
+    await capture('metier',full);
+    await press('Continuer');
+    check(await page.getByRole('heading',{name:'Quel est ton métier ?'}).isVisible(),'impossible de continuer sans métier');
+    await page.getByRole('radio',{name:'Plombier'}).check();
+    await press('Continuer');
+    await title(/Quels modules/);
+    check(await focused(page.getByRole('heading',{level:1})),'la nouvelle question a le focus');
+    const devices=page.getByRole('checkbox',{name:/Matériel/});
+    await devices.uncheck();
+    check(await focused(devices),'le focus reste sur la case décochée');
+    await capture('modules',full);
+    await press('Continuer');
+    const company=page.getByLabel('Nom de l’entreprise');
+    await company.fill('Martin Plomberie');
+    await press('Revenir à l’étape précédente');
+    check(!await devices.isChecked(),'le choix des modules est gardé en revenant en arrière');
+    await press('Continuer');
+    check(await company.inputValue()==='Martin Plomberie','le nom saisi est gardé aussi');
+    await page.getByLabel('Ton prénom et ton nom').fill('Léa Martin');
+    await capture('entreprise',full);
+    await press('Ouvrir mon espace');
+    await title('Bonjour Léa');
+    await capture('accueil',full);
+
+    if(size==='telephone')await press('Plus d’options');
+    check(await page.getByRole('button',{name:'Matériel'}).count()===0,'le module Matériel n’apparaît nulle part');
+    if(size==='telephone')await press('Fermer');
+    await open('Catalogue');
+    await title(/Mes prestations/);
+    check(await page.getByText('Prix à définir').count()===6,'six prestations proposées, aucune avec un prix');
+    await capture('catalogue',full);
+    await page.getByRole('button',{name:/Recherche et réparation de fuite/}).click();
+    await page.getByLabel('Prix TTC (€)').fill('90,50');
+    await page.getByLabel('Durée en minutes').fill('90');
+    await capture('prestation');
+    await save();
+    check(await page.getByRole('button',{name:/Recherche et réparation de fuite.*90,50/}).count()===1,'le prix est enregistré');
+    await page.getByRole('button',{name:/^Déplacement/}).click();
+    await page.getByLabel('Prix TTC (€)').fill('25');
+    await save();
+
+    await open('Clients');
+    await press('Client');
+    await page.getByLabel('Nom ou raison sociale').fill('Camille Durand');
+    await page.getByLabel('Adresse',{exact:true}).fill('3 rue des Lilas');
+    await page.getByLabel('Code postal et ville').fill('68100 Mulhouse');
+    await dialog.getByRole('button',{name:'Enregistrer'}).click();
+    await title('Fiche client');
+    await dialog.getByRole('button',{name:'Devis'}).click();
+    await title('Nouveau devis');
+    const travel=page.getByLabel('Trajet (€)'),value=label=>page.getByLabel(label).inputValue();
+    check(await travel.inputValue()==='25','le déplacement par défaut est repris');
+    await page.getByLabel('Prestation').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
+    check(await value('Intitulé')==='Recherche et réparation de fuite'&&await value('Service (€)')==='90,5'&&await value('Durée en minutes')==='90','la prestation remplit l’intitulé, le prix et la durée');
+    await page.getByLabel('Intervention').selectOption('remote');
+    check(await travel.count()===0,'à distance : aucun trajet');
+    await page.getByLabel('Intervention').selectOption('onsite');
+    check(await travel.inputValue()==='25','retour sur place : le trajet revient');
+    await capture('devis');
+    await press('Enregistrer le devis');
+    await page.getByRole('button',{name:'Estimation'}).waitFor();
+    check(await page.getByText('115,50 €').count()>0,'total du devis : 115,50 €');
+    await press('Estimation');
+    await title('Aperçu du document');
+    await capture('document');
+    check(await page.locator('.document').getByRole('heading',{name:'Martin Plomberie'}).count()===1,'le document porte le nom de l’entreprise');
+    await press('Fermer');
+
+    const choose=async(...changes)=>{
+      await open('Réglages');
+      await press('Métier et modules');
+      for(const [name,wanted] of changes)await page.getByRole('checkbox',{name}).setChecked(wanted);
+      await capture('choix');
+      await save();
+    };
+    await choose([/Devis/,false],[/Finances/,false],[/Matériel/,true]);
+    await open('Accueil');
+    await capture('accueil-reduit',full);
+    check(await page.getByRole('button',{name:/^(Devis|Finances|Bilan)$/}).count()===0,'Devis et Finances ont disparu');
+    await choose([/Devis/,true],[/Finances/,true]);
+    await open('Devis');
+    check(await page.getByText('Camille Durand').count()===1,'le devis masqué est revenu, rien n’a été effacé');
+  });
+}

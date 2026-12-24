@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Download,FileCheck2,LockKeyhole,ShieldCheck,Upload} from 'lucide-react';
+import {Building2,Download,FileCheck2,LockKeyhole,ShieldCheck,Upload} from 'lucide-react';
 import {Notice,Sheet,useWork,type Message} from './ui';
 import {pretty,type Entry} from './model';
 import {BackupError,fileLimit,minPass,openBackup,restorePlan,sealBackup} from './backup';
@@ -78,7 +78,7 @@ function Details({rows,label}:{rows:Entry[];label:string}){
 }
 
 export function BackupRestore(){
-  const {snapshot,save,show,busy}=useWork();
+  const {snapshot,save,saveCompany,show,busy}=useWork();
   const pass=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null);
   const [plan,preview]=useState<ReturnType<typeof restorePlan>|null>(null);
   const [running,mark]=useState(false),[finished,finish]=useState(false);
@@ -111,6 +111,14 @@ export function BackupRestore(){
       fail('Restauration interrompue. Les ajouts confirmés sont conservés. Rouvre le fichier pour vérifier les fiches restantes.');
     }finally{mark(false);finish(true)}
   }
+  async function restoreProfile(){
+    if(!plan?.profile||running||busy)return;
+    mark(true);
+    const problem=await saveCompany(plan.profile,'Profil et catalogue repris');
+    mark(false);
+    if(problem)fail(problem);
+    else{preview({...plan,profile:undefined});notify({text:'Profil et catalogue repris.'})}
+  }
   return <Sheet title="Vérifier ou restaurer" blocked={running}>
     {!plan?<div className="form">
       <div className="info"><ShieldCheck/><span>Le fichier est déchiffré sur ton appareil. La vérification ne modifie aucune fiche.</span></div>
@@ -119,6 +127,9 @@ export function BackupRestore(){
       <button className="btn primary" disabled={running} onClick={inspect}><FileCheck2/>{running?'Vérification…':'Vérifier le fichier'}</button>
     </div>:<>
       <div className="info"><FileCheck2/><span>Sauvegarde du {pretty(plan.day)} vérifiée<br/>{plan.total} fiches · {plan.identical} identiques</span></div>
+      {plan.profile&&<div className="subsection"><h3>Profil et catalogue</h3>
+       <p className="hint">Ceux de la sauvegarde sont différents : {plan.profile.name}, {plan.profile.services.length} {plan.profile.services.length>1?'prestations':'prestation'}. Les reprendre remplace ton profil, ton métier, tes modules et tes prix actuels.</p>
+       <button className="btn outline full" disabled={running||busy} onClick={restoreProfile}><Building2/>Reprendre le profil et le catalogue</button></div>}
       {!!plan.archive?.docs.length&&<details className="restore-list">
        <summary>Archives de facturation ({plan.archive.docs.length})</summary>
        <p className="hint">Les factures et avoirs sont accessibles en lecture seule. La restauration ne modifie ni le registre, ni la série, ni les brouillons. Ouvrir une copie ferme cet aperçu.</p>

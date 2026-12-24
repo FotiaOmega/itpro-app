@@ -6,25 +6,8 @@ import {newPerson,newVisit,newTask} from '../app/model.ts';
 
 const day='2026-12-24';
 const profile={...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'};
-
-// Parcours réel : code par e-mail, cookie de session, puis les routes de l'application.
-function bench(){
-  const site=openSite('paul@exemple.fr lea@exemple.fr');
-  async function enter(email){
-    const call=site.browser();
-    await call('/api/login/code',post({email}));
-    assert.equal((await call('/api/login/verify',post({code:site.mail.get(email)}))).status,200);
-    const inSpace=space=>space?{'X-ITPRO-Space':space}:{};
-    return {
-      call,
-      records:()=>call('/api/records'),
-      read:async()=>(await call('/api/records')).json(),
-      company:(company,space)=>call('/api/company',post({company},inSpace(space))),
-      write:(row,space,remove=false)=>call('/api/records',post({row,remove},inSpace(space)))
-    };
-  }
-  return {...site,enter};
-}
+const service={id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,remote:false};
+const bench=()=>openSite('paul@exemple.fr lea@exemple.fr');
 
 test('Un nouveau compte crée son entreprise avant tout, puis retrouve son profil',async()=>{
   const paul=await bench().enter('paul@exemple.fr');
@@ -47,7 +30,7 @@ test('Double clic sur « Créer » : une seule entreprise',async()=>{
 
 test('Deux entreprises : aucune ne lit, ne modifie ni ne supprime les fiches de l’autre',async()=>{
   const {enter}=bench(),paul=await enter('paul@exemple.fr'),lea=await enter('lea@exemple.fr');
-  await paul.company(profile);await lea.company({...profile,name:'Léa Plomberie',contact:'Léa Martin'});
+  await paul.company({...profile,services:[{...service,label:'Tarif de Paul'}]});await lea.company({...profile,name:'Léa Plomberie',contact:'Léa Martin'});
   const a=(await paul.read()).space,b=(await lea.read()).space;
   assert.notEqual(a,b);
   const client={...newPerson(),name:'Client de Paul',phone:'0600000001'},visit={...newVisit(day,client.id),label:'Tableau',price:12000};
@@ -86,7 +69,10 @@ test('Le profil se modifie sans écraser une version plus récente, et jamais ce
 
 test('Profil mal rempli, demande étrangère ou visiteur non connecté : rien n’est enregistré',async()=>{
   const {enter,count}=bench(),paul=await enter('paul@exemple.fr');
-  for(const bad of [{name:' '},{contact:''},{name:'x'.repeat(121)},{email:'paul@'},{phone:'<script>'},{rev:-1},{owner:'autre'},{address:'x'.repeat(321)}])
+  for(const bad of [{name:' '},{contact:''},{name:'x'.repeat(121)},{email:'paul@'},{phone:'<script>'},{rev:-1},{owner:'autre'},{address:'x'.repeat(321)},
+    {trade:'inconnu'},{trade:''},{modules:['inconnu']},{modules:['tasks','tasks']},{travel:-1},{travel:10.5},
+    {services:[service,service]},{services:Array.from({length:151},()=>({...service,id:crypto.randomUUID()}))},
+    ...[{label:' '},{price:-1},{price:10.5},{price:'90'},{minutes:0},{remote:1},{id:'wifi'},{cost:1}].map(wrong=>({services:[{...service,...wrong}]}))])
     assert.equal((await paul.company({...profile,...bad})).status,422,JSON.stringify(bad));
   assert.equal((await paul.call('/api/company',post({company:profile},{'Sec-Fetch-Site':'cross-site'}))).status,403);
   assert.equal((await paul.call('/api/company',post({company:profile},{'X-ITPRO-Request':''}))).status,403);
