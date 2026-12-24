@@ -13,6 +13,7 @@ import {due,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDa
 import {signature,visitFor} from './company';
 import {trades} from './trades';
 import {placeName} from './words';
+import {InstallGuide} from './Install';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
@@ -222,8 +223,8 @@ function Settings(){
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO sur iPhone</h2><small>Accès à la version web</small></div></div>
- <ol className="installation"><li>Ouvre cette page dans Safari et connecte-toi.</li><li>Touche Partager, puis « Sur l’écran d’accueil ».</li><li>Active « Ouvrir comme app web » et touche Ajouter.</li></ol>
+ <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
+ <InstallGuide/>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les estimations et rapports ne sont pas des factures.</p>

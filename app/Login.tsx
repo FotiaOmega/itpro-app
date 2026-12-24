@@ -1,6 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {KeyRound,Mail} from 'lucide-react';
+import {InstallFold} from './Install';
 import {send} from './session';
 
 type LoginStep='email'|'code';
@@ -32,5 +33,6 @@ export function Login({step,go,enter}:{step:LoginStep;go:(step:LoginStep)=>void;
   <button className="btn primary full" disabled={busy}>{asking?<><Mail/>Recevoir mon code</>:<><KeyRound/>Se connecter</>}</button>
   {asking?<small>ITPRO est en construction. L’accès se fait sur invitation.</small>
    :<button type="button" className="link full" onClick={()=>move('email')}>Demander un nouveau code</button>}
- </form></>
+ </form>
+ {asking&&<InstallFold/>}</>
 }

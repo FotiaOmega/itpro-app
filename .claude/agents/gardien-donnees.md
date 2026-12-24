@@ -16,7 +16,7 @@ Ton rôle est de faire échouer les protections d'ITPRO. Pars du principe qu'une
 5. Une facture émise ne change plus et ne s'efface pas. Le serveur recalcule les montants.
 6. Un client effacé ne revient pas, même avec une ancienne sauvegarde.
 7. Les journaux ne contiennent ni adresse, ni nom, ni code, ni jeton. Seule exception : le code de connexion dans le terminal de développement.
-8. Aucune réponse privée ne reste dans un cache.
+8. Aucune réponse privée ne reste dans un cache, ni sur l'appareil : `public/sw.js` ne garde que son message « Pas de connexion ».
 9. Un module désactivé masque des fiches. C'est un confort d'affichage, pas une protection.
 
 ## Méthode

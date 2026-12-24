@@ -11,15 +11,17 @@ import {CompanyForm} from './CompanyForm';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {AlarmClock,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
 import {placeName} from './words';
+import {useInstall} from './device';
+import {InstallGuide} from './Install';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
 
 export function Dialogs({panel}:{panel:Panel}){
- const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
  switch(panel.type){
   case 'diary':return <Diary id={panel.id}/>;
@@ -57,8 +59,10 @@ export function Dialogs({panel}:{panel:Panel}){
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
+   {!installed&&<button onClick={()=>show({type:'install'})}><Download/>Installer ITPRO</button>}
    <button onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
-  </div></Sheet>
+  </div></Sheet>;
+  case 'install':return <Sheet title="Installer ITPRO"><InstallGuide/></Sheet>
  }
 }
 function CompanyEditor(){

@@ -1,0 +1,46 @@
+import {useSyncExternalStore} from 'react';
+
+export type Device='ios'|'android'|'mac'|'windows';
+export type Install={device:Device;installed:boolean;ready:boolean};
+type Offer=Event&{prompt:()=>Promise<unknown>};
+type View=EventTarget&{navigator:Pick<Navigator,'userAgent'|'maxTouchPoints'>&{standalone?:boolean};matchMedia:(query:string)=>{matches:boolean}};
+
+// Un iPad se présente comme un Mac : seul l'écran tactile les distingue.
+export function deviceOf({userAgent,maxTouchPoints}:Pick<Navigator,'userAgent'|'maxTouchPoints'>):Device{
+ const mac=userAgent.includes('Macintosh');
+ if(/iPhone|iPad|iPod/.test(userAgent)||mac&&maxTouchPoints>1)return 'ios';
+ return userAgent.includes('Android')?'android':mac?'mac':'windows';
+}
+// Chrome et Edge préviennent quand ils savent installer l'application (« ready »). Safari ne le fait pas : les étapes le remplacent.
+export function watchInstall(view:View){
+ let offer:Offer|null=null;
+ // « standalone » sur navigator est propre à l'iPhone et à l'iPad.
+ let state:Install={device:deviceOf(view.navigator),installed:view.matchMedia('(display-mode: standalone)').matches||view.navigator.standalone===true,ready:false};
+ const listeners=new Set<()=>void>();
+ const change=(next:Partial<Install>)=>{state={...state,...next};listeners.forEach(run=>run())};
+ view.addEventListener('beforeinstallprompt',event=>{event.preventDefault();offer=event as Offer;change({ready:true})});
+ view.addEventListener('appinstalled',()=>{offer=null;change({installed:true,ready:false})});
+ return {
+  read:()=>state,
+  subscribe(run:()=>void){listeners.add(run);return ()=>{listeners.delete(run)}},
+  // Une proposition ne s'ouvre qu'une fois.
+  async install(){
+   const current=offer;
+   if(!current)return;
+   offer=null;change({ready:false});
+   await current.prompt();
+  }
+ };
+}
+
+// Dès le chargement du fichier : la proposition du navigateur peut arriver avant le premier affichage.
+const store=typeof window==='undefined'?null:watchInstall(window);
+const unknown:Install={device:'ios',installed:false,ready:false},never=()=>()=>{};
+export function useInstall(){
+ const state=useSyncExternalStore(store?.subscribe??never,store?.read??(()=>unknown),()=>unknown);
+ return {...state,install:()=>{void store?.install()}};
+}
+// Garde le message « Pas de connexion » sur l'appareil. Un navigateur qui ne sait pas le faire s'en passe.
+export function keepOfflinePage(){
+ if(process.env.NODE_ENV==='production')navigator.serviceWorker?.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+}

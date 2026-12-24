@@ -13,6 +13,7 @@ import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
 import {emptyBook,updateBook,type BillingRow,type BillingCommand} from './invoicing';
 import {SessionGuard} from './SessionGuard';
+import {keepOfflinePage} from './device';
 
 export default function App(){
  const [day,setDay]=useState(''),[date,selectDate]=useState(''),[page,setPage]=useState<Page>('home');
@@ -76,6 +77,7 @@ export default function App(){
  }
  useEffect(()=>{
   const now=today();setDay(now);selectDate(now);
+  keepOfflinePage();
   void load();
   let previous=now;
   const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(!editing.current)void load()}};

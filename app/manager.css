@@ -215,6 +215,10 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .family summary svg{flex-shrink:0;color:var(--muted)}
 .family[open] summary svg{transform:rotate(180deg)}
 .family .options{padding:2px 8px 8px}
+.install>*+*{margin-top:14px}
+.install-fold{margin-top:20px}
+.install-fold summary svg{margin-left:auto}
+.install-fold .install{padding:4px 14px 14px}
 .form .family label{min-height:46px;padding-block:9px;gap:10px}
 /* Le métier choisi et « Continuer » restent à l'écran, même au milieu d'une longue famille. */
 .form:has(>.advance){display:flex;flex-direction:column}

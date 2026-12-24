@@ -27,6 +27,9 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-021 | Dix-huit métiers n'ont pas de module Matériel : ils n'ont rien à suivre chez leurs clients. Le toiletteur et l'éducateur canin suivent des animaux, avec une date « à revoir », sans garantie. Un changement de métier ne fait rien perdre | Une case inutile complique l'outil | À valider |
 | D-022 | Aucun champ sur la santé pour le coach, l'esthéticienne, le coiffeur, le maquilleur et la prothésiste ongulaire. Les notes du client rappellent de ne rien écrire de ce genre | Une allergie ou une blessure est une donnée de santé. La loi la protège davantage, et la santé est hors du projet (D-002) | À valider |
 | D-023 | L'esthéticienne, la prothésiste ongulaire et le toiletteur démarrent « dans mes locaux ». Les métiers du web, du texte et de l'image démarrent « à distance », les autres nouveaux métiers « sur place » | Aucun chiffre fiable trouvé sur la part des soins faits à domicile. Le lieu se change en un choix | À valider |
+| D-024 | Une seule application web, installée depuis le navigateur sur iPhone, iPad, Android, Mac et Windows, avec son icône et sa propre fenêtre | Demande de Guillaume du 24 décembre 2026. Un seul code, aucune inscription payante, et une correction arrive partout en même temps | Appareils validés, méthode à valider |
+| D-025 | L'appareil ne garde aucune fiche. Sans réseau, l'application affiche seulement un message et se rouvre au retour de la connexion | Un téléphone perdu ne doit pas livrer les clients. Le travail sans réseau (prévu) demandera de décider quoi garder, et comment le protéger | À valider |
+| D-026 | Les magasins d'applications viennent après la mise en ligne. [Apple](https://developer.apple.com/programs/enroll/) : 99 USD par an. [Google Play](https://support.google.com/googleplay/android-developer/answer/6112435) : 25 USD une fois, et [douze testeurs pendant quatorze jours](https://support.google.com/googleplay/android-developer/answer/14151465) pour un compte personnel. [Microsoft](https://blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/) : inscription gratuite | Il faut l'adresse définitive et un compte au nom de Guillaume. Apple peut refuser une application qui ne fait qu'afficher un site ([règle 4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)) | À valider |
 
 ## À faire relire par un artisan
 
@@ -73,3 +76,4 @@ Rien de cette liste n'est fait. Sur invitation, avec quelques artisans, on peut 
 - Protection contre les robots sur la page de connexion.
 - Sauvegarde automatique de la base, et une restauration réellement essayée.
 - Adresse de contact pour l'aide et pour les demandes sur les données personnelles.
+- Installation, impression, PDF et partage essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC.

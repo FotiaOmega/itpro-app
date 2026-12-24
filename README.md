@@ -19,7 +19,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - estimations imprimables ;
 - factures et avoirs numérotés, avec PDF ;
 - dépenses, règlements et bilan annuel ;
-- export et import d'agenda, sauvegarde chiffrée.
+- export et import d'agenda, sauvegarde chiffrée ;
+- installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur.
 
 **En cours** :
 
@@ -31,10 +32,27 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - plusieurs personnes dans la même entreprise ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
-- l'usage sans réseau, puis la synchronisation ;
-- la facture électronique, par une plateforme agréée.
+- l'usage sans réseau, puis la synchronisation. Aujourd'hui, il faut internet pour lire et enregistrer ;
+- la facture électronique, par une plateforme agréée ;
+- l'App Store, Google Play et le Microsoft Store.
 
 > **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
+
+## Sur quels appareils
+
+C'est la même application partout. Elle s'installe depuis le navigateur, avec son icône et sa propre fenêtre. L'écran de connexion, les réglages et le menu du téléphone donnent les étapes de l'appareil utilisé.
+
+| Appareil | Installation | Essai |
+| --- | --- | --- |
+| iPhone et iPad | Safari, puis « Sur l'écran d'accueil » | À faire sur un vrai appareil |
+| Android | Chrome, avec le bouton « Installer ITPRO » | À faire sur un vrai téléphone |
+| Mac | Safari sur macOS Sonoma ou plus récent, ou Chrome | À faire sur un vrai Mac |
+| Windows | Edge ou Chrome, avec le bouton « Installer ITPRO » | À faire sur un vrai PC |
+| Navigateur | Rien à installer | Fait dans Chromium, aux tailles d'un ordinateur et d'un téléphone |
+
+L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrome et d'Edge. Elle demande une adresse sécurisée : les appareils pourront l'utiliser quand l'application sera en ligne.
+
+L'appareil ne garde aucune fiche. Seul le message « Pas de connexion » y reste, dans `public/sw.js`.
 
 ## Les 73 métiers prêts
 
@@ -94,7 +112,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai crée sa propre base, puis l'efface. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre une entreprise, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 ## Mise en ligne
 
@@ -115,7 +133,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
    npx wrangler secret put EMAIL_EXPEDITEUR
    ```
 
-3. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part.
+3. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
 4. Lance `npm run build`, puis `npx wrangler deploy`.
 
 La liste de ce qui manque avant une ouverture au public est dans `docs/decisions.md`.

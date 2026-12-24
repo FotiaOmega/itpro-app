@@ -57,7 +57,7 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
   const stop=()=>{try{process.kill(-server.pid)}catch{}rmSync(folder,{recursive:true,force:true})};
-  let browser;
+  let browser,full;
   try{
     await until(()=>{
       if(server.exitCode!==null)throw Error('Le serveur s’est arrêté.\n'+journal.slice(-1500));
@@ -73,10 +73,14 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
     journal:()=>journal,
     // Codes affichés par le serveur de développement.
     codes:email=>[...journal.matchAll(/Code de connexion pour (\S+) : (\d{8})/g)].filter(m=>m[1]===email).map(m=>m[2]),
+    // Chromium complet, avec un profil normal : le seul qui sait installer une application.
+    // Le navigateur léger de « visitor » répond toujours oui, même quand il manque les icônes.
+    async fullBrowser(){return full=await chromium.launchPersistentContext(join(folder,'profil'),{channel:'chromium',locale:'fr-FR',args:['--lang=fr-FR','--enable-devtools-pwa-handler']})},
     check(condition,text){console.log((condition?'  ok    ':'  RATÉ  ')+text);if(!condition)problems.push(text)},
     // Ouvre un navigateur neuf. Avec une adresse, la session est déjà ouverte : le code reçu par e-mail n'est pas rejoué.
-    async visitor(email,{size='ordinateur',name=email?.split('@')[0]??'visiteur'}={}){
-      const context=await browser.newContext({...sizes[size],locale:'fr-FR',timezoneId:'Europe/Paris',acceptDownloads:true});
+    // « expected » : message d'erreur attendu par l'essai. Le reste (« userAgent », par exemple) passe tel quel au navigateur.
+    async visitor(email,{size='ordinateur',name=email?.split('@')[0]??'visiteur',expected,...more}={}){
+      const context=await browser.newContext({...sizes[size],locale:'fr-FR',timezoneId:'Europe/Paris',acceptDownloads:true,...more});
       if(email){
         const token=randomBytes(32).toString('hex');
         sqlite.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING').run(randomUUID(),email,Date.now());
@@ -87,7 +91,7 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
       page.setDefaultTimeout(15_000);
       page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));
       // Les refus attendus (connexion, conflit, champ invalide) ne sont pas des pannes.
-      page.on('console',line=>{if(line.type()==='error'&&!/status of (401|409|412|422|429)/.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
+      page.on('console',line=>{if(line.type()==='error'&&!/status of (401|409|412|422|429)/.test(line.text())&&!expected?.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
       let shots=0;
       return {
         context,page,
@@ -103,7 +107,7 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
       };
     },
     async close(){
-      await browser.close();sqlite.close();stop();
+      await full?.close();await browser.close();sqlite.close();stop();
       console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
       if(problems.length)process.exitCode=1;
     }

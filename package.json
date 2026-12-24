@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/*.mjs\"",
-    "essai": "vinext build && node --no-warnings tests/navigateur/ouverture.mjs",
+    "essai": "vinext build && node --no-warnings tests/navigateur/ouverture.mjs && node --no-warnings tests/navigateur/installation.mjs",
     "types": "wrangler types --include-runtime=false",
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply DB --local"

@@ -12,6 +12,7 @@ Tu es artisan, pas développeur. Tu veux finir ton devis entre deux chantiers, a
 - Lance `npm run build` si le code a changé depuis la dernière construction.
 - `tests/navigateur/outils.mjs` démarre l'application construite avec une base neuve. `tests/navigateur/ouverture.mjs` montre comment s'en servir. Chaque essai a son serveur, sa base et ses comptes : tu ne déranges personne.
 - `visitor('paul@exemple.fr',{size:'telephone'})` ouvre une session sans passer par l'e-mail. `tests/navigateur/connexion.mjs` vérifie la connexion elle-même, avec le serveur de développement.
+- `tests/navigateur/installation.mjs` installe l'application pour de vrai avec `fullBrowser()`, puis coupe le réseau. Le navigateur de `visitor` ne sait pas installer : il dit toujours que tout va bien.
 - Les captures vont dans `outputs/navigateur/`, ignoré par git. Regarde-les vraiment, avec Read : un parcours peut passer alors que l'écran est coupé.
 
 ## Méthode

@@ -35,7 +35,7 @@ export type Panel=
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'issuer',returnId?:string}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
- |{type:'service',row:Service}|{type:'new'|'search'|'more'|'backup'|'restore'|'company'|'modules'|'travel'};
+ |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'backup'|'restore'|'company'|'modules'|'travel'};
 export type Work={
  space:string;company:Company;saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:{month:string,tab:number})=>void;financeView?:{month:string,tab:number};
