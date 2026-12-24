@@ -6,7 +6,7 @@ import {newPerson,newVisit,newTask} from '../app/model.ts';
 
 const day='2026-12-24';
 const profile={...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'};
-const service={id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,remote:false};
+const service={id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,place:'onsite'};
 const bench=()=>openSite('paul@exemple.fr lea@exemple.fr');
 
 test('Un nouveau compte crée son entreprise avant tout, puis retrouve son profil',async()=>{
@@ -72,7 +72,7 @@ test('Profil mal rempli, demande étrangère ou visiteur non connecté : rien n�
   for(const bad of [{name:' '},{contact:''},{name:'x'.repeat(121)},{email:'paul@'},{phone:'<script>'},{rev:-1},{owner:'autre'},{address:'x'.repeat(321)},
     {trade:'inconnu'},{trade:''},{modules:['inconnu']},{modules:['tasks','tasks']},{travel:-1},{travel:10.5},
     {services:[service,service]},{services:Array.from({length:151},()=>({...service,id:crypto.randomUUID()}))},
-    ...[{label:' '},{price:-1},{price:10.5},{price:'90'},{minutes:0},{remote:1},{id:'wifi'},{cost:1}].map(wrong=>({services:[{...service,...wrong}]}))])
+    ...[{label:' '},{price:-1},{price:10.5},{price:'90'},{minutes:0},{place:'garage'},{remote:1},{id:'wifi'},{cost:1}].map(wrong=>({services:[{...service,...wrong}]}))])
     assert.equal((await paul.company({...profile,...bad})).status,422,JSON.stringify(bad));
   assert.equal((await paul.call('/api/company',post({company:profile},{'Sec-Fetch-Site':'cross-site'}))).status,403);
   assert.equal((await paul.call('/api/company',post({company:profile},{'X-ITPRO-Request':''}))).status,403);

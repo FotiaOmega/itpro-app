@@ -10,6 +10,16 @@ export const modes = ['Carte','Virement','Espèces','Chèque','Stripe','Autre'] 
 export const categories = ['Matériel','Déplacement','Logiciel','Assurance','Communication','Autre'] as const;
 export const states = ['devis','plan','actif','fini','annule'] as const;
 export const statusLabel = {devis:'Devis',plan:'Planifiée',actif:'En cours',fini:'Terminée',annule:'Annulée'};
+// Où se passe une intervention. Un trajet ne se compte que sur place, chez le client.
+export const placeLabel={onsite:'Sur place',remote:'À distance',workshop:'À l’atelier'} as const;
+export type Place=keyof typeof placeLabel;
+export const places=Object.keys(placeLabel) as [Place,...Place[]];
+// Avant « à l'atelier », une fiche ou une prestation disait seulement si elle était à distance. Elle s'ouvre encore.
+export function withPlace(row:unknown):unknown{
+ if(!row||typeof row!=='object'||!('remote' in row)||typeof row.remote!=='boolean')return row;
+ const {remote,...rest}=row;
+ return {place:remote?'remote':'onsite',...rest};
+}
 export const personSchema = base.extend({
   kind:z.literal('person'),name:title, plan:z.enum(plans),
   email:z.union([z.literal(''),z.string().email().max(254)]),
@@ -19,7 +29,7 @@ export const personSchema = base.extend({
 const visitSchema=base.extend({
   kind:z.literal('visit'),clientId:z.string().guid(),label:title,service:z.string().max(50),
   date:day, time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), minutes:z.number().int().min(5).max(1440),
-  state:z.enum(states),remote:z.boolean(),price:cents,travel:cents,parts:cents,
+  state:z.enum(states),place:z.enum(places),price:cents,travel:cents,parts:cents,
   work:z.string().trim().max(3000), signature:z.string().max(22000).regex(/^[ML0-9 ,]*$/),
   signer:z.string().max(120),paid:z.union([z.literal(''),day]),method:z.enum(modes)
 }).strict();
@@ -37,12 +47,12 @@ const taskSchema=base.extend({
   kind:z.literal('task'),clientId:z.union([z.literal(''),z.string().guid()]),label:title,
   date:day,important:z.boolean(),completed:optionalDay,notes:z.string().max(1500)
 }).strict();
-export const recordSchema=z.discriminatedUnion('kind',[personSchema,visitSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
+export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[personSchema,visitSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
   if(row.kind!=='visit')return;
   if((row.paid||row.signature) && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord l’intervention.'});
-  if(row.remote && row.travel)ctx.addIssue({code:'custom',message:'Aucun trajet pour une intervention à distance.'});
+  if(row.place!=='onsite' && row.travel)ctx.addIssue({code:'custom',message:'Un trajet ne se compte que pour une intervention sur place.'});
   if(row.signature && (!row.signer.trim() || !row.work))ctx.addIssue({code:'custom',message:'Le rapport et le nom du signataire sont requis.'});
-});
+}));
 export type Person=z.infer<typeof personSchema>;
 export type Visit=z.infer<typeof visitSchema>;
 export type Expense=z.infer<typeof expenseSchema>;
@@ -91,7 +101,7 @@ export const normalized=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\
 export const initials=(s:string)=>s.split(' ').map(part=>part.charAt(0)).slice(0,2).join('').toUpperCase();
 export const blankId=()=>({id:crypto.randomUUID(),rev:0});
 export const newPerson=():Person=>({...blankId(),kind:'person',name:'',phone:'',email:'',plan:'Particulier',street:'',city:'',notes:''});
-export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'custom',label:'',date:d,time:'09:00',minutes:60,state:'plan',remote:false,price:0,travel:0,parts:0,work:'',paid:'',method:'Carte',signature:'',signer:''});
+export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'custom',label:'',date:d,time:'09:00',minutes:60,state:'plan',place:'onsite',price:0,travel:0,parts:0,work:'',paid:'',method:'Carte',signature:'',signer:''});
 export const newExpense=(d:string):Expense=>({...blankId(),kind:'expense',date:d,category:'Matériel',amount:0,label:'',notes:''});
 export const newDevice=(clientId=''):Device=>({...blankId(),kind:'device',clientId,label:'',family:'Autre',serial:'',status:'Chez le client',warranty:'',maintenance:'',notes:''});
 export const newTask=(date:string,clientId='',label=''):Task=>({...blankId(),kind:'task',clientId,label:label.slice(0,120),date,important:false,completed:'',notes:''});

@@ -1,20 +1,20 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Check,ChevronRight,FileText,Plus,Trash2} from 'lucide-react';
-import {newService,suggestions,visitFor,type Service} from './company';
-import {euros,normalized,parseMoney,readable} from './model';
+import {newService,suggestions,usualPlace,visitFor,type Service} from './company';
+import {euros,normalized,parseMoney,placeLabel,readable,type Place} from './model';
 import {trades} from './trades';
-import {Empty,SearchBox,Sheet,useModules,useWork} from './ui';
+import {Empty,PlaceOptions,SearchBox,Sheet,useModules,useWork} from './ui';
 
 const typed=(cents:number)=>String(cents/100).replace('.',',');
 export function Catalogue(){
  const {company,show,saveCompany,busy}=useWork();
  const [q,setQ]=useState(''),[error,warn]=useState('');
  const list=company.services.filter(s=>normalized(s.label).includes(normalized(q))),missing=suggestions(company);
- return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'service',row:newService()})}><Plus/>Prestation</button></div>
+ return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button></div>
   <SearchBox value={q} set={setQ} placeholder="Rechercher une prestation…"/>
   <p className="hint">Tes prix remplissent tes nouvelles fiches. Tu peux les ajuster à chaque fois.</p>
-  {list.map(s=><button className="rate" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.remote&&' · À distance'}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
+  {list.map(s=><button className="rate" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeLabel[s.place]}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
   {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'}/>}
   {missing.length>0&&!q&&<button className="link full" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
@@ -40,7 +40,7 @@ export function ServiceForm({row}:{row:Service}){
   const price=get('price')?parseMoney(get('price')):null,label=get('label');
   if(Number.isNaN(price)){warn('Indique un prix positif avec au plus deux décimales, ou laisse le champ vide.');return}
   if(others.some(s=>normalized(s.label)===normalized(label))){warn('Cette prestation est déjà dans ton catalogue.');return}
-  const next={...row,label,price,minutes:Number(get('minutes')),remote:f.has('remote')};
+  const next={...row,label,price,minutes:Number(get('minutes')),place:get('place') as Place};
   void store({services:saved?company.services.map(s=>s.id===row.id?next:s):[...company.services,next]},'Catalogue enregistré');
  }
  return <Sheet title={saved?'Modifier la prestation':'Nouvelle prestation'}><form className="form" onSubmit={submit}>
@@ -48,7 +48,7 @@ export function ServiceForm({row}:{row:Service}){
   <div className="pair"><label>Prix TTC (€)<input name="price" inputMode="decimal" maxLength={9} defaultValue={row.price===null?'':typed(row.price)}/></label>
   <label>Durée en minutes<input name="minutes" type="number" inputMode="numeric" required min="5" max="1440" defaultValue={row.minutes}/></label></div>
   <small>Laisse le prix vide si tu le fixes à chaque devis.</small>
-  <label className="check"><input type="checkbox" name="remote" defaultChecked={row.remote}/>Prestation à distance, sans déplacement</label>
+  <label>Lieu<select name="place" defaultValue={row.place}><PlaceOptions/></select></label>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   {removing?<div className="unsaved" role="alert"><strong>Retirer cette prestation du catalogue ?</strong> Tes fiches déjà enregistrées ne changent pas.
    <div className="tools split"><button type="button" className="btn outline" onClick={()=>remove(false)}>Annuler</button><button type="button" className="btn delete" disabled={busy} onClick={()=>store({services:others},'Prestation retirée')}>Retirer</button></div></div>

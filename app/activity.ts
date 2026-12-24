@@ -1,4 +1,4 @@
-import {cap,categories,csvCell,due,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
+import {cap,categories,csvCell,due,euros,monthStats,newVisit,normalized,placeLabel,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
 import {parisStart} from './paris';
 import {signature,type Company} from './company';
 
@@ -27,7 +27,7 @@ export function shiftMonth(date:string,step:number){
 }
 export function openVisit(v:Visit){return v.state==='plan'||v.state==='actif'}
 export function duplicate(v:Visit,date:string):Visit{
- return {...newVisit(date,v.clientId),service:v.service,label:v.label,remote:v.remote,
+ return {...newVisit(date,v.clientId),service:v.service,label:v.label,place:v.place,
   minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts};
 }
 export function needsService(d:Device,day:string){return !!d.maintenance&&d.maintenance<=shift(day,30)}
@@ -48,13 +48,16 @@ export function matchesDevice(d:Device,p:Person|undefined,q:string){
 }
 export function messageFor(v:Visit,company:Company){
  const appointment='le '+pretty(v.date)+' à '+v.time.replace(':',' h ');
+ // À l'atelier, le client a besoin de l'adresse.
+ const address=v.place==='workshop'&&company.address.split('\n').map(line=>line.trim()).filter(Boolean).join(', ');
+ const where=' '+placeLabel[v.place][0].toLowerCase()+placeLabel[v.place].slice(1)+(address?' ('+address+')':'');
  const action=due(v)
   ? 'Sauf erreur de ma part, le règlement de '+euros(total(v))+' pour l’intervention du '+pretty(v.date)+' (« '+v.label+' ») reste en attente. Pouvez-vous me confirmer si le paiement a été effectué ? Si nos messages se sont croisés, merci de ne pas tenir compte de cette relance.'
   : v.state==='devis'
   ? 'Je reviens vers vous au sujet de l’estimation de '+euros(total(v))+' pour la prestation « '+v.label+' ». Souhaitez-vous que nous convenions d’un rendez-vous ?'
   : v.state==='fini'
   ? 'Merci pour votre confiance lors de l’intervention du '+pretty(v.date)+' (« '+v.label+' »). Tout fonctionne-t-il comme prévu ?'
-  : 'Je vous confirme notre rendez-vous '+appointment+(v.remote?' à distance':' sur place')+' pour « '+v.label+' ». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
+  : 'Je vous confirme notre rendez-vous '+appointment+where+' pour « '+v.label+' ». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
  const subject=due(v)?'Suivi de règlement':v.state==='devis'?'Suivi de votre devis':v.state==='fini'?'Suite à mon intervention':'Confirmation du rendez-vous';
  return {subject:company.name+' · '+subject,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
 }
@@ -105,7 +108,7 @@ export function eventFile(items:Visit[],people:Person[],now=Date.now(),details=t
  for(const v of planned){
   const start=parisStart(v),p=clients.get(v.clientId);
   if(!Number.isFinite(start))throw Error('Heure inexistante à cause du changement d’heure. Modifie le rendez-vous concerné.');
-  const location=v.remote?'À distance':[p?.street,p?.city].filter(Boolean).join(', ');
+  const location=v.place==='onsite'?[p?.street,p?.city].filter(Boolean).join(', '):placeLabel[v.place];
   lines.push('BEGIN:VEVENT','UID:'+v.id+calendarMark,'SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
    'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
    'SUMMARY:'+quote(details?(p?.name||'Client')+' · '+v.label:'Intervention'));

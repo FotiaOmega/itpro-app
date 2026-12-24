@@ -95,9 +95,12 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await travel.inputValue()==='25','le déplacement par défaut est repris');
     await page.getByLabel('Prestation').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
     check(await value('Intitulé')==='Recherche et réparation de fuite'&&await value('Service (€)')==='90,5'&&await value('Durée en minutes')==='90','la prestation remplit l’intitulé, le prix et la durée');
-    await page.getByLabel('Intervention').selectOption('remote');
-    check(await travel.count()===0,'à distance : aucun trajet');
-    await page.getByLabel('Intervention').selectOption('onsite');
+    const where=page.getByLabel('Lieu');
+    for(const name of ['À distance','À l’atelier']){
+      await where.selectOption(name);
+      check(await travel.count()===0,name+' : aucun trajet');
+    }
+    await where.selectOption('Sur place');
     check(await travel.inputValue()==='25','retour sur place : le trajet revient');
     await capture('devis');
     await press('Enregistrer le devis');

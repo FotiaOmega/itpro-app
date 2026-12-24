@@ -17,7 +17,7 @@ import {ModuleChoice,TradeChoice} from '../app/Setup.tsx';
 import {Welcome} from '../app/Welcome.tsx';
 
 const day='2026-12-24';
-const leak={id:crypto.randomUUID(),label:'Recherche de fuite',price:9000,minutes:90,remote:false};
+const leak={id:crypto.randomUUID(),label:'Recherche de fuite',price:9000,minutes:90,place:'onsite'};
 const boiler={...leak,id:crypto.randomUUID(),label:'Remplacement du ballon',price:null};
 const plumber={...newCompany(),rev:1,name:'Martin Plomberie',contact:'Léa Martin',trade:'plombier',services:[leak,boiler],travel:2500};
 
@@ -110,9 +110,9 @@ test('Les prestations proposées complètent le catalogue, sans doublon ni rempl
 
 test('Une prestation du catalogue remplit la fiche aux prix de l’entreprise',()=>{
   const v=visitFor(plumber,day,client.id,leak);
-  assert.deepEqual([v.clientId,v.service,v.label,v.price,v.minutes,v.travel,v.remote],[client.id,leak.id,'Recherche de fuite',9000,90,2500,false]);
-  const far=visitFor(plumber,day,'',{...leak,remote:true});
-  assert.deepEqual([far.remote,far.travel],[true,0]);
+  assert.deepEqual([v.clientId,v.service,v.label,v.price,v.minutes,v.travel,v.place],[client.id,leak.id,'Recherche de fuite',9000,90,2500,'onsite']);
+  const far=visitFor(plumber,day,'',{...leak,place:'remote'});
+  assert.deepEqual([far.place,far.travel],['remote',0]);
   // Sans prix fixé ni prestation choisie, aucun montant n'apparaît tout seul.
   assert.equal(visitFor(plumber,day,'',boiler).price,0);
   const free=visitFor(newCompany(),day);

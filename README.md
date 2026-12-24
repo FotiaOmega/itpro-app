@@ -14,7 +14,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix ;
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule ou élément ;
-- planning, interventions, compte rendu avec signature du client ;
+- planning et interventions, sur place, à distance ou à l'atelier, avec compte rendu et signature du client ;
 - estimations imprimables ;
 - factures et avoirs numérotés, avec PDF ;
 - dépenses, règlements et bilan annuel ;

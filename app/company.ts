@@ -1,11 +1,11 @@
 import {z} from 'zod';
 import {required,text} from './invoicing';
-import {newVisit,normalized,type Store,type Visit} from './model';
+import {newVisit,normalized,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type ModuleId} from './trades';
 
 const cents=z.number().int().min(0).max(99999999);
 // « price » vide : l'entreprise n'a pas encore fixé ce prix.
-const serviceSchema=z.object({id:z.string().guid(),label:required(120),price:cents.nullable(),minutes:z.number().int().min(5).max(1440),remote:z.boolean()}).strict();
+const serviceSchema=z.object({id:z.string().guid(),label:required(120),price:cents.nullable(),minutes:z.number().int().min(5).max(1440),place:z.enum(places)}).strict();
 export type Service=z.infer<typeof serviceSchema>;
 const unique=(list:string[])=>new Set(list).size===list.length;
 // Profil d'une entreprise : il signe les messages et les documents remis aux clients.
@@ -18,12 +18,14 @@ export const companySchema=z.object({
  address:text(320),
  trade:z.enum(tradeIds),
  modules:z.array(z.enum(modules.map(m=>m.id) as [ModuleId,...ModuleId[]])).refine(unique),
- services:z.array(serviceSchema).max(150).refine(list=>unique(list.map(s=>s.id))),
+ services:z.array(z.preprocess(withPlace,serviceSchema)).max(150).refine(list=>unique(list.map(s=>s.id))),
  travel:cents
 }).strict();
 export type Company=z.infer<typeof companySchema>;
 export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',trade:tradeIds[0],modules:modules.map(m=>m.id),services:[],travel:0});
-export const newService=():Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,remote:false});
+// Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
+export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
+export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});
 // « Ton prénom et ton nom » : le premier mot sert à saluer.
 export const firstName=(company:Company)=>company.contact.split(' ')[0];
 // Un indépendant travaille souvent sous son propre nom : il n'est pas répété.
@@ -35,8 +37,8 @@ export function suggestions({trade,services}:Company):Service[]{
 }
 // Nouvelle fiche aux prix de l'entreprise. Le déplacement par défaut ne compte que sur place.
 export function visitFor(company:Company,date:string,clientId='',service?:Service):Visit{
- const {id,label,price,minutes,remote}=service??{...newService(),id:'custom'};
- return {...newVisit(date,clientId),service:id,label,price:price??0,minutes,remote,travel:remote?0:company.travel};
+ const {id,label,price,minutes,place}=service??{...newService(usualPlace(company)),id:'custom'};
+ return {...newVisit(date,clientId),service:id,label,price:price??0,minutes,place,travel:place==='onsite'?company.travel:0};
 }
 // Un module désactivé masque ses fiches. Elles restent en base et dans les sauvegardes.
 export function visible(rows:Store,{modules}:Company):Store{

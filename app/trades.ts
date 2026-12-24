@@ -1,4 +1,7 @@
-const onSite=(...labels:string[])=>labels.map(label=>({label,remote:false}));
+import type {Place} from './model';
+
+const at=(place:Place)=>(...labels:string[])=>labels.map(label=>({label,place}));
+const onSite=at('onsite'),byRemote=at('remote'),inWorkshop=at('workshop');
 const building='Métiers du bâtiment',
  motors='Automobile, Moto & Mobilité',
  energy='Énergie, Domotique & Sécurité',
@@ -13,7 +16,7 @@ const vehicle={module:'Véhicules',name:'Véhicule',fresh:'Nouveau véhicule',la
 const element={module:'Matériel',name:'Élément',fresh:'Nouvel élément',label:'Désignation',hint:'Nom et emplacement',serial:'Référence',mark:'Réf. ',unique:false};
 // Métiers prêts, par ordre alphabétique dans leur famille : c'est l'ordre affiché.
 // « search » : les mots qu'un artisan peut taper et qui ne sont pas dans le nom du métier.
-// Les prestations sont des noms proposés, sans prix : chaque entreprise fixe les siens.
+// Les prestations sont des noms proposés, sans prix, au lieu le plus courant : chaque entreprise les ajuste.
 export const trades={
  carreleur:{name:'Carreleur',family:building,follow:element,search:'carrelage mosaïque',
   services:onSite('Pose de carrelage au sol','Pose de faïence murale','Carrelage et étanchéité de douche','Dépose d’un ancien carrelage','Ragréage ou chape','Réfection des joints'),
@@ -73,28 +76,28 @@ export const trades={
   services:onSite('Remplacement d’une vitre cassée','Remplacement d’un double vitrage','Mise en sécurité après un bris de vitre','Remplacement d’une vitrine','Pose d’un miroir ou d’une crédence','Pose d’une paroi de douche'),
   devices:['Simple vitrage','Double vitrage','Vitrine','Miroir','Paroi de douche','Autre']},
  carrossier:{name:'Carrossier / Débosseleur',family:motors,follow:vehicle,search:'carrosserie tôlier voiture auto',
-  services:onSite('Débosselage sans peinture','Réparation d’impacts de grêle','Réparation d’une rayure','Réparation d’un pare-chocs','Remplacement d’un élément de carrosserie','Peinture de carrosserie'),
+  services:inWorkshop('Débosselage sans peinture','Réparation d’impacts de grêle','Réparation d’une rayure','Réparation d’un pare-chocs','Remplacement d’un élément de carrosserie','Peinture de carrosserie'),
   devices:['Voiture','Utilitaire','Moto','Camping-car','Autre']},
  mecanicien:{name:'Mécanicien automobile',family:motors,follow:vehicle,search:'garage garagiste mécanique voiture',
-  services:onSite('Vidange et révision','Remplacement des plaquettes de frein','Remplacement de la batterie','Diagnostic électronique','Remplacement de la courroie de distribution','Remplacement de l’embrayage'),
+  services:inWorkshop('Vidange et révision','Remplacement des plaquettes de frein','Remplacement de la batterie','Diagnostic électronique','Remplacement de la courroie de distribution','Remplacement de l’embrayage'),
   devices:['Voiture','Utilitaire','Camping-car','Remorque ou caravane','Autre']},
  moto:{name:'Mécanicien moto & scooter',family:motors,follow:vehicle,search:'mécanique deux-roues',
-  services:onSite('Vidange et révision','Remplacement du kit chaîne','Remplacement des pneus','Remplacement des plaquettes de frein','Remplacement de la courroie de transmission','Remplacement de la batterie'),
+  services:inWorkshop('Vidange et révision','Remplacement du kit chaîne','Remplacement des pneus','Remplacement des plaquettes de frein','Remplacement de la courroie de transmission','Remplacement de la batterie'),
   devices:['Moto','Scooter','Cyclomoteur','Quad','Autre']},
  pneus:{name:'Monteur de pneus à domicile',family:motors,follow:vehicle,search:'pneumatique roue voiture',
   services:onSite('Montage et équilibrage de pneus','Réparation d’une crevaison','Permutation des roues été et hiver','Équilibrage des roues','Remplacement d’une valve','Contrôle de l’usure et de la pression'),
   devices:['Voiture','Utilitaire','Moto','Camping-car','Remorque ou caravane','Autre']},
  detailing:{name:'Préparateur esthétique auto (Detailing)',family:motors,follow:vehicle,search:'lavage nettoyage voiture',
-  services:onSite('Nettoyage intérieur','Lavage et décontamination de la carrosserie','Polissage de la carrosserie','Protection céramique','Rénovation des phares','Nettoyage et protection du cuir'),
+  services:inWorkshop('Nettoyage intérieur','Lavage et décontamination de la carrosserie','Polissage de la carrosserie','Protection céramique','Rénovation des phares','Nettoyage et protection du cuir'),
   devices:['Voiture','Utilitaire','Moto','Camping-car','Autre']},
  preparateur:{name:'Préparateur moteur / Reprogrammation',family:motors,follow:vehicle,search:'mécanique compétition calculateur',
-  services:onSite('Passage au banc de puissance','Reprogrammation du calculateur','Diagnostic du moteur','Réfection de culasse','Réfection complète du moteur','Préparation pour la compétition'),
+  services:inWorkshop('Passage au banc de puissance','Reprogrammation du calculateur','Diagnostic du moteur','Réfection de culasse','Réfection complète du moteur','Préparation pour la compétition'),
   devices:['Voiture','Utilitaire','Moto','Véhicule de compétition','Autre']},
  velo:{name:'Réparateur vélos & trottinettes',family:motors,follow:vehicle,search:'cycle bicyclette',
-  services:onSite('Révision complète','Réparation d’une crevaison','Réglage des freins','Réglage des vitesses','Dévoilage d’une roue','Diagnostic de la batterie ou du moteur'),
+  services:inWorkshop('Révision complète','Réparation d’une crevaison','Réglage des freins','Réglage des vitesses','Dévoilage d’une roue','Diagnostic de la batterie ou du moteur'),
   devices:['Vélo','Vélo électrique','Vélo cargo','Trottinette électrique','Autre']},
  vitrageauto:{name:'Vitrage auto / Covering & PPF',family:motors,follow:vehicle,search:'pare-brise vitre film voiture',
-  services:onSite('Remplacement d’un pare-brise','Réparation d’un impact','Calibrage de la caméra du pare-brise','Pose d’un covering','Pose d’un film de protection (PPF)','Film teinté sur les vitres arrière'),
+  services:inWorkshop('Remplacement d’un pare-brise','Réparation d’un impact','Calibrage de la caméra du pare-brise','Pose d’un covering','Pose d’un film de protection (PPF)','Film teinté sur les vitres arrière'),
   devices:['Voiture','Utilitaire','Moto','Camping-car','Autre']},
  antenniste:{name:'Antenniste & installateur réseau',family:energy,follow:device,search:'antenne TV télévision télécom fibre',
   services:onSite('Pose d’une antenne TNT','Pose ou réglage d’une parabole','Dépannage de la réception TV','Ajout d’une prise TV ou réseau','Câblage d’un réseau informatique','Installation de bornes Wi-Fi'),
@@ -112,7 +115,7 @@ export const trades={
   services:onSite('Pose d’un portail','Motorisation d’un portail','Motorisation d’une porte de garage','Dépannage d’un automatisme','Remplacement d’un moteur','Programmation de télécommandes'),
   devices:['Portail battant','Portail coulissant','Porte de garage','Moteur','Interphone ou visiophone','Barrière levante','Autre']},
  domotique:{name:'Intégrateur domotique',family:energy,follow:device,search:'maison connectée',
-  services:[...onSite('Étude du projet','Installation d’un système domotique','Programmation de scénarios','Commande de l’éclairage et des volets','Commande du chauffage'),{label:'Dépannage à distance',remote:true}],
+  services:[...onSite('Étude du projet','Installation d’un système domotique','Programmation de scénarios','Commande de l’éclairage et des volets','Commande du chauffage'),...byRemote('Dépannage à distance')],
   devices:['Box ou serveur domotique','Éclairage','Volets','Chauffage','Capteur','Interphone','Autre']},
  deboucheur:{name:'Déboucheur / Hydrocurage',family:hygiene,follow:element,search:'débouchage canalisation égout assainissement',
   services:onSite('Débouchage d’une canalisation','Débouchage de WC','Curage à haute pression','Inspection par caméra','Nettoyage d’un bac à graisse','Entretien des canalisations'),
@@ -148,7 +151,7 @@ export const trades={
   services:onSite('Pose d’une pergola','Pose d’une clôture','Pose d’une terrasse en bois ou en composite','Pose d’un carport','Pose d’un portillon','Rénovation d’une terrasse'),
   devices:['Pergola','Clôture','Terrasse','Carport','Portillon','Autre']},
  informatique:{name:'Dépanneur informatique',family:tech,follow:device,search:'ordinateur PC',
-  services:[...onSite('Diagnostic','Installation d’une box et du Wi-Fi','Sauvegarde de données','Suppression de virus','Installation d’une imprimante'),{label:'Assistance à distance',remote:true}],
+  services:[...onSite('Diagnostic','Installation d’une box et du Wi-Fi','Sauvegarde de données','Suppression de virus','Installation d’une imprimante'),...byRemote('Assistance à distance')],
   devices:['PC portable','PC fixe','Mac','Téléphone','Tablette','Imprimante','Réseau','Serveur / NAS','Autre']},
  electromecanicien:{name:'Électromécanicien / Maintenance industrielle',family:tech,follow:device,search:'électromécanique usine industrie',
   services:onSite('Dépannage d’une machine','Maintenance préventive','Remplacement d’un moteur électrique','Câblage d’une armoire électrique','Réglage d’un variateur','Installation d’une machine'),
@@ -163,12 +166,12 @@ export const trades={
   services:onSite('Diagnostic de panne','Réparation de lave-linge ou de sèche-linge','Réparation de lave-vaisselle','Réparation de réfrigérateur ou de congélateur','Réparation de four ou de plaque de cuisson','Remplacement d’une pièce'),
   devices:['Lave-linge','Sèche-linge','Lave-vaisselle','Réfrigérateur ou congélateur','Four','Plaque de cuisson','Hotte','Autre']},
  motoculture:{name:'Réparateur motoculture',family:tech,follow:device,search:'jardin mécanique',
-  services:onSite('Révision d’une tondeuse','Révision d’un tracteur tondeuse','Affûtage de chaînes ou de lames','Nettoyage du carburateur','Mise en hivernage','Diagnostic de panne'),
+  services:inWorkshop('Révision d’une tondeuse','Révision d’un tracteur tondeuse','Affûtage de chaînes ou de lames','Nettoyage du carburateur','Mise en hivernage','Diagnostic de panne'),
   devices:['Tondeuse','Tracteur tondeuse','Tronçonneuse','Débroussailleuse','Taille-haie','Motoculteur','Robot tondeuse','Autre']},
  smartphone:{name:'Réparateur smartphones & consoles',family:tech,follow:device,search:'téléphone tablette jeu vidéo',
-  services:onSite('Remplacement d’un écran','Remplacement d’une batterie','Remplacement du connecteur de charge','Désoxydation','Réparation d’une console','Réparation d’une manette'),
+  services:inWorkshop('Remplacement d’un écran','Remplacement d’une batterie','Remplacement du connecteur de charge','Désoxydation','Réparation d’une console','Réparation d’une manette'),
   devices:['Smartphone','Tablette','Console de salon','Console portable','Manette','Montre connectée','Autre']}
-} satisfies Record<string,{name:string;family:typeof families[number];follow:typeof device;search:string;services:{label:string;remote:boolean}[];devices:string[]}>;
+} satisfies Record<string,{name:string;family:typeof families[number];follow:typeof device;search:string;services:{label:string;place:Place}[];devices:string[]}>;
 export type Trade=keyof typeof trades;
 export const tradeIds=Object.keys(trades) as [Trade,...Trade[]];
 

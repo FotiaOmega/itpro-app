@@ -7,7 +7,7 @@ import {modules,trades,type ModuleId,type Trade} from './trades';
 import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
-import {initials,statusLabel} from './model';
+import {initials,placeLabel,places,statusLabel} from './model';
 
 export const menu=[
  {id:'home',name:'Accueil',icon:LayoutGrid},
@@ -22,6 +22,7 @@ export const menu=[
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
 export type Page=typeof menu[number]['id'];
+export const PlaceOptions=()=><>{places.map(place=><option key={place} value={place}>{placeLabel[place]}</option>)}</>;
 // Un garage suit des véhicules, pas du matériel.
 export const nameFor=({id,name}:{id:string;name:string},trade:Trade)=>id==='devices'?trades[trade].follow.module:name;
 // Le menu ne montre que les modules actifs.

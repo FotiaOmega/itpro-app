@@ -13,7 +13,7 @@ import {visitFor} from './company';
 import {useState} from 'react';
 import {AlarmClock,Wrench,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Empty,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
+import {newDevice,newTask,euros,total,placeLabel,readable,newPerson,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
 
@@ -79,11 +79,11 @@ function SearchAll(){
  {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
  {!people.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat"/>}</Sheet>
 }
-function Contacts({p,remote=false}:{p:Person;remote?:boolean}){
+function Contacts({p,route=true}:{p:Person;route?:boolean}){
  return <div className="contacts">
  {p.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className="btn outline compact"><Phone/>Appeler</a>}
  {p.email&&<a href={'mailto:'+p.email} className="btn outline compact"><Mail/>E-mail</a>}
- {!remote&&(p.street||p.city)&&<a href={'https://maps.apple.com/?daddr='+encodeURIComponent(p.street+' '+p.city+', France')} target="_blank" rel="noopener noreferrer" className="btn outline compact"><MapPin/>Itinéraire</a>}
+ {route&&(p.street||p.city)&&<a href={'https://maps.apple.com/?daddr='+encodeURIComponent(p.street+' '+p.city+', France')} target="_blank" rel="noopener noreferrer" className="btn outline compact"><MapPin/>Itinéraire</a>}
  </div>
 }
 function Contact({id}:{id:string}){
@@ -106,7 +106,7 @@ function Contact({id}:{id:string}){
  </Sheet>
 }
 function Bill({v}:{v:Visit}){
- return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{!v.remote&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>Pièces et matériel</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
+ return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{v.place==='onsite'&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>Pièces et matériel</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
 }
 function Signature({v}:{v:Visit}){
  if(!v.signature)return null;
@@ -122,8 +122,8 @@ function VisitDetail({id}:{id:string}){
  return <Sheet title={v.state==='devis'?'Devis':'Intervention'}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
- <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.remote?'À distance':[p.street,p.city].filter(Boolean).join(', ')||'Sur place'}</small></div><ChevronRight size={17}/></button>
- <Contacts p={p} remote={v.remote}/>
+ <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.place==='onsite'&&[p.street,p.city].filter(Boolean).join(', ')||placeLabel[v.place]}</small></div><ChevronRight size={17}/></button>
+ <Contacts p={p} route={v.place==='onsite'}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
  {v.paid&&<div className="info ok"><Check/>Réglée le {pretty(v.paid)} · {v.method}</div>}
@@ -151,9 +151,9 @@ function Document({row:v}:{row:Visit}){
  <h2>{finished?'Rapport d’intervention':'Estimation de prestation'}</h2>
  <p>{finished?'Intervention du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
  <h3>{v.signer||p?.name}</h3>
- {!v.remote&&<p>{p?.street} {p?.city}</p>}
+ {v.place!=='remote'&&<p>{p?.street} {p?.city}</p>}
  <h3>{v.label}</h3>
- <p>{v.remote?'À distance':'Sur place'}</p>
+ <p>{placeLabel[v.place]}</p>
  {v.work&&<p className="notes">{v.work}</p>}
  <Bill v={v}/><Signature v={v}/>
  <p className="muted">Document de suivi sans valeur de facture.</p>

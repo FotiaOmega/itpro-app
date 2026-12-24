@@ -9,7 +9,7 @@ import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
 import {Avatar,Badge,Empty,SearchBox,useModules,useWork} from './ui';
-import {due,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
+import {due,total,euros,placeLabel,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {trades} from './trades';
 
@@ -103,11 +103,11 @@ function DueLine({v}:{v:Visit}){
 }
 export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:boolean;finance?:boolean}){
  const {getPerson,show}=useWork();
- const p=getPerson(v.clientId);
+ const p=getPerson(v.clientId),where=v.place==='onsite'?p?.city:placeLabel[v.place];
  return <button className={'vline '+v.state} onClick={()=>show({type:'detail',id:v.id})}>
   <span className="timecell"><b>{withDate?shortDate(v.date):v.time}</b><small>{withDate?v.time:readable(v.minutes)}</small></span>
   <span className="stripe"/>
-  <div className="grow"><b>{v.label}</b><small>{p?.name||'Client'}{(v.remote||p?.city)&&<><em>·</em>{v.remote?'À distance':p?.city}</>}</small></div>
+  <div className="grow"><b>{v.label}</b><small>{p?.name||'Client'}{where&&<><em>·</em>{where}</>}</small></div>
   {finance?<div className="moneyend"><b>{euros(total(v))}</b><small>{v.paid?v.method:v.state==='devis'?'Estimation':'À encaisser'}</small></div>:<Badge v={v}/>}
  </button>
 }

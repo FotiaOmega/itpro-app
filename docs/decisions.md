@@ -20,16 +20,14 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-014 | À l'ouverture, les familles sont repliées et une recherche trouve le métier. Le choix et le bouton « Continuer » restent à l'écran | 51 métiers affichés d'un coup font une page trop longue sur un téléphone | À valider |
 | D-015 | Le module Matériel parle d'appareils, de véhicules ou d'éléments selon le métier. Pour les huit métiers de l'automobile et du cycle, il s'appelle « Véhicules » | Un garagiste ne cherche pas une voiture dans « Matériel », un maçon ne suit pas des « appareils » | À valider |
 | D-016 | Trois prestations ne sont pas proposées : supprimer un dispositif antipollution, teinter les vitres avant, vidanger une fosse septique | La première est interdite ([Code de la route, L318-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047053619)). La deuxième l'est quand la vitre laisse passer moins de 70 % de la lumière ([R316-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032401379)). La troisième demande un agrément du préfet : un artisan agréé peut l'ajouter à son catalogue | À valider |
+| D-017 | Une intervention se passe sur place, à distance ou à l'atelier. Seul « sur place » compte un trajet. À l'atelier, le message de rendez-vous donne l'adresse de l'entreprise | Demande de Guillaume du 24 décembre 2026 | Validée |
+| D-018 | Neuf métiers démarrent « à l'atelier » : ceux de l'automobile et du cycle, sauf le monteur de pneus à domicile, puis la motoculture, les smartphones et les consoles. Les autres démarrent « sur place » | C'est le lieu le plus courant. L'artisan le change en un choix, pour une fiche ou pour toute une prestation | À valider |
 
 ## À faire relire par un artisan
 
 Les prestations proposées viennent de fiches métiers et de sites de professionnels. Aucun artisan ne les a encore relues. Une question par métier suffit : « Dans cette liste, qu'est-ce qui manque ou ne se dit pas comme ça ? »
 
 À relire en premier : l'arrosage automatique et la réparation de consoles. Leurs prestations n'ont pas de source solide.
-
-## Question ouverte
-
-Une intervention se fait « sur place » ou « à distance ». Un garage, un carrossier ou un réparateur de smartphones travaille souvent dans son atelier. Faut-il ajouter « à l'atelier » ?
 
 ## Ce que l'application ne fait pas pour certains métiers
 

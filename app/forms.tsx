@@ -4,8 +4,8 @@ import {Check,Trash2,Plus,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {parisStart} from './paris';
-import {useModules,useWork,Sheet} from './ui';
-import {type Expense,type Visit,type Person,type Entry,plans,statusLabel,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
+import {PlaceOptions,useModules,useWork,Sheet} from './ui';
+import {type Expense,type Visit,type Person,type Place,type Entry,plans,statusLabel,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -48,10 +48,10 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
  // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
  function reprice(next:Partial<Visit>){update(next);setEdit((prev):Record<string,string>=>prev.parts===undefined?{}:{parts:prev.parts})}
- const travelFor=(remote:boolean)=>remote===v.remote?v.travel:remote?0:company.travel;
+ const travelFor=(place:Place)=>place===v.place?v.travel:place==='onsite'?company.travel:0;
  function choose(id:string){
   const s=services.find(s=>s.id===id);
-  reprice(s?{service:id,label:s.label,price:s.price??0,minutes:s.minutes,remote:s.remote,travel:travelFor(s.remote)}:{service:'custom'})
+  reprice(s?{service:id,label:s.label,price:s.price??0,minutes:s.minutes,place:s.place,travel:travelFor(s.place)}:{service:'custom'})
  }
  function money(key:'price'|'travel'|'parts',label:string){
   return <label>{label}<input required inputMode="decimal" maxLength={9} value={edit[key]??centsText(v[key])} onChange={e=>{setEdit({...edit,[key]:e.target.value});update({[key]:parseMoney(e.target.value)})}}/></label>
@@ -74,13 +74,13 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
   <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(statusLabel).filter(([k])=>k!=='devis'||isQuote||has('estimates')).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-  <label>Intervention<select value={v.remote?'remote':'onsite'} onChange={e=>{const remote=e.target.value==='remote';reprice({remote,travel:travelFor(remote)})}}><option value="onsite">Sur place</option><option value="remote">À distance</option></select></label></div>
+  <label>Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
   <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
   <label>Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
   {external&&<p className="warning">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
   <section className="pricebox">
-    <div className="prices">{money('price','Service (€)')}{!v.remote&&money('travel','Trajet (€)')}{money('parts','Pièces (€)')}</div>
+    <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts','Pièces (€)')}</div>
     <div className="billtotal"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>
   <label>{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>

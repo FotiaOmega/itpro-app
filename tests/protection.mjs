@@ -155,7 +155,7 @@ test('Sauvegarde d’un autre espace : refusée à côté d’autres fiches, acc
 });
 test('Sauvegarde du profil et du catalogue, proposés seulement s’ils sont différents',async()=>{
   const company={...newCompany(),rev:4,name:'Dupont Électricité',contact:'Paul Dupont',travel:2500,
-    services:[{id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,remote:false}]};
+    services:[{id:crypto.randomUUID(),label:'Dépannage',price:9000,minutes:60,place:'onsite'}]};
   const file=await openBackup(await sealBackup({...snapshot,company},pass),pass);
   assert.deepEqual(file.company,company);
   const profile=current=>restorePlan(file,{...snapshot,company:current}).profile;
