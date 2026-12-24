@@ -1,0 +1,16 @@
+import type {Quote} from '../app/model';
+import {signedText} from '../app/quotes';
+import {digest} from './requests';
+
+// L'heure, l'empreinte, l'appareil et l'adresse viennent du serveur : l'horloge ou la page du téléphone ne peuvent pas les inventer.
+// Renvoie null quand un devis signé ne correspond pas à son empreinte.
+export async function sealQuote(request:Request,q:Quote,at:string):Promise<Quote|null> {
+  if(!q.accepted) return q;
+  // Déjà signé : la base compare chaque champ, preuve comprise, avec ce qu'elle a gardé.
+  if(q.rev && q.proof) return q;
+  const hash=await digest(signedText(q));
+  if(q.rev) return {...q,proof:{at,hash,device:header(request,'user-agent',300),ip:header(request,'cf-connecting-ip',45),restored:''}};
+  // Une fiche neuve déjà signée ne peut venir que d'une sauvegarde. Elle le dit, et son contenu doit être intact.
+  return q.proof?.hash===hash ? {...q,proof:{...q.proof,restored:at}} : null;
+}
+const header=(request:Request,name:string,max:number)=>(request.headers.get(name)??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);

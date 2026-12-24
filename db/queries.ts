@@ -1,7 +1,26 @@
-import type { Entry } from '../app/model';
+import type { Entry,Quote,Visit } from '../app/model';
 
+type Part={sql:string;params:(string|number|null)[]};
+// Le travail en cours issu d'un devis. Un travail annulé libère le devis.
+const job="SELECT 1 FROM records job WHERE job.owner=? AND job.kind='visit' AND job.id!=? AND json_extract(job.payload,'$.quote')=? AND json_extract(job.payload,'$.state')!='annule'";
+// Un travail issu d'un devis : le devis est accepté et du même client. Tant que ce travail n'est pas annulé, il est le seul.
+function fromQuote(owner:string,v:Visit):Part{
+ if(!v.quote)return {sql:'',params:[]};
+ const accepted=" AND EXISTS (SELECT 1 FROM records q WHERE q.owner=? AND q.id=? AND q.kind='quote' AND q.client=? AND json_extract(q.payload,'$.accepted')!=''",params=[owner,v.quote,v.clientId];
+ return v.state==='annule'?{sql:accepted+')',params}
+  :{sql:accepted+" AND json_extract(q.payload,'$.refused')='') AND NOT EXISTS ("+job+')',params:[...params,owner,v.id,v.quote]};
+}
+// Un devis garde son numéro. Une fois accepté, seul un abandon par le client peut encore être noté, quand aucun travail n'est en cours.
+// Un devis envoyé avec une preuve doit donc être celui qui est gardé, à l'identique. Sans preuve, il ne remplace qu'un devis sans accord.
+function sameQuote(owner:string,q:Quote,value:string):Part{
+ const same:Part=q.proof?{sql:"json_remove(payload,'$.rev','$.refused')=json_remove(?,'$.rev','$.refused')",params:[value]}
+  :{sql:"json_extract(payload,'$.accepted')=''",params:[]};
+ return {sql:" AND json_extract(payload,'$.seq')=? AND "+same.sql+" AND (?='' OR NOT EXISTS ("+job+'))',
+  params:[q.seq,...same.params,q.refused,owner,q.id,q.id]};
+}
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
-export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString()){
+// « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
+export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString(),kept=r){
  const client='clientId' in r && r.clientId ? r.clientId : null;
  // Un client supprimé perd toutes ses données. Son identifiant aléatoire et la date restent :
  // la clé primaire empêche ensuite une ancienne sauvegarde de recréer sa fiche ou ses dossiers.
@@ -10,19 +29,33 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,r.id,r.rev,owner,r.id]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?) AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')=''))",
+  sql:"DELETE FROM records WHERE owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?) AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')='')) AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
   params:[owner,r.id,r.kind,r.rev,owner,r.id]
  };
- const value=JSON.stringify({...r,rev:r.rev+1});
+ const value=JSON.stringify({...kept,rev:r.rev+1});
  const parent='(? IS NULL OR EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind=\'person\'))';
+ const link=r.kind==='visit'?fromQuote(owner,r):r.kind==='quote'&&r.rev?sameQuote(owner,r,value):{sql:'',params:[]};
+ // La base donne le numéro d'un nouveau devis pendant qu'elle l'écrit. Un devis restauré garde le sien s'il est libre.
+ // Un devis déjà signé ne change pas de numéro : il est refusé si le sien est pris.
+ // Le numéro ne passe jamais par un paramètre écrit dans le JSON : SQLite le noterait « 12.0 » et la fiche figée ne se reconnaîtrait plus.
+ if(r.rev===0&&r.kind==='quote'){
+  const taken="EXISTS (SELECT 1 FROM records q WHERE q.owner=? AND q.kind='quote' AND json_extract(q.payload,'$.seq')=?)";
+  return {
+   sql:"INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'quote',?,1,CASE WHEN ?=0 OR "+taken+
+    " THEN json_set(?,'$.seq',(SELECT COALESCE(MAX(json_extract(q.payload,'$.seq')),0)+1 FROM records q WHERE q.owner=? AND q.kind='quote')) ELSE ? END WHERE "+parent+
+    " AND (?='' OR NOT "+taken+') ON CONFLICT(owner,id) DO NOTHING RETURNING payload',
+   params:[owner,r.id,client,r.seq,owner,r.seq,value,owner,value,client,owner,client,r.accepted,owner,r.seq]
+  };
+ }
  if(r.rev===0)return {
-  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+' ON CONFLICT(owner,id) DO NOTHING',
-  params:[owner,r.id,r.kind,client,value,client,owner,client]
+  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+link.sql+' ON CONFLICT(owner,id) DO NOTHING',
+  params:[owner,r.id,r.kind,client,value,client,owner,client,...link.params]
  };
+ // Le devis d'origine d'un travail ne change pas après coup.
  return {
-  sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+
-   " AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))) OR json_remove(payload,'$.rev','$.paid','$.method')=json_remove(?,'$.rev','$.paid','$.method'))",
-  params:[value,client,owner,r.id,r.kind,r.rev,client,owner,client,value]
+  sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+link.sql+
+   " AND json_extract(payload,'$.quote') IS ? AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))) OR json_remove(payload,'$.rev','$.paid','$.method')=json_remove(?,'$.rev','$.paid','$.method'))",
+  params:[value,client,owner,r.id,r.kind,r.rev,client,owner,client,...link.params,r.kind==='visit'?r.quote??null:null,value]
  };
 }
 

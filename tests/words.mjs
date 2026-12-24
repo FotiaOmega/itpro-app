@@ -8,6 +8,7 @@ import {families,modules,tradeIds,trades} from '../app/trades.ts';
 import {deviceTable,eventFile,messageFor} from '../app/activity.ts';
 import {emptySources,eventLink} from '../app/agenda.ts';
 import {emptyBook,makeInvoice,newDraft} from '../app/invoicing.ts';
+import {accept,jobFrom,newQuote,quoteMessage} from '../app/quotes.ts';
 import {kindNames} from '../app/Backups.tsx';
 import {Workspace,menuFor} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
@@ -28,10 +29,17 @@ const task={...newTask(day,client.id),rev:1,label:'Rappeler'},followed={...newDe
 const rows=[client,quote,planned,started,late,done,paid,dropped,task,followed,cost];
 const seller={kind:'issuer',rev:1,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
 const draft={...newDraft(done,client,seller,day),rev:1},bill=makeInvoice(seller,draft,done.date,day,1);
+// Un devis dans chaque état, et un travail qui vient d'un devis accepté.
+const offer=(firm,label,seq,more={})=>({...newQuote(firm,day,client.id,seller),id:'devis-'+seq,rev:1,seq,label,lines:[{label,qty:1,unit:9000,rate:0}],withdrawal:'services',...more});
+const signing={accepted:day,signer:client.name,signature:'M10,10L30,30L50,20'};
+function offers(firm){
+  const agreed=accept(offer(firm,'Offre signée',3),signing,seller,client),followed=accept(offer(firm,'Offre planifiée',4),signing,seller,client);
+  return [offer(firm,'Offre ouverte',1),offer(firm,'Offre dépassée',2,{date:shift(day,-60),until:shift(day,-30)}),agreed,followed,offer(firm,'Offre refusée',5,{refused:day}),{...agreed,id:'devis-6',seq:6,label:'Offre abandonnée',refused:day}];
+}
 
-function render(firm,{page='home',panel,view,entries=rows,book=emptyBook()}={}){
+function render(firm,{page='home',panel,view,tab,entries=rows,book=emptyBook()}={}){
   const store=visible(arrange(entries),firm);
-  const value={day,date:day,page,company:firm,rows:store,book,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
 }
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
@@ -45,10 +53,14 @@ function everything(trade){
     {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'person',row:newPerson(),back:planned},{type:'remove',row:planned},
     {type:'task',row:newTask(day)},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
   const bills=[{type:'issuer'},{type:'draft',id:done.id},{type:'issue',id:done.id}].map(panel=>render(firm,{panel,book}));
-  const invoiced={...book,docs:[bill]};
+  const invoiced={...book,docs:[bill]},quotes=offers(firm),job={...jobFrom(quotes[3],day),rev:1};
+  const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
   return [
     ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
     render(firm,{view:MonthCalendar}),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
+    ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
+    ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
+    ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
     ...bills,render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}}))
   ];
@@ -57,9 +69,9 @@ function everything(trade){
 test('Un coiffeur a des rendez-vous, un graphiste des missions, un plombier et une aide au ménage des interventions',()=>{
   const words={intervention:/intervention/i,mission:/(?<!\p{L})missions?(?!\p{L})/iu};
   const expected={
-    plombier:['Nouvelle intervention','Aucune intervention aujourd’hui','Planifier l’intervention','Terminer l’intervention','Rapport d’intervention','Interventions passées à clôturer','Interventions et devis'],
-    coiffeur:['Nouveau rendez-vous','Aucun rendez-vous aujourd’hui','Planifier le rendez-vous','Terminer le rendez-vous','Compte rendu','Rendez-vous passés à clôturer','Rendez-vous et devis'],
-    graphiste:['Nouvelle mission','Aucune mission aujourd’hui','Planifier la mission','Terminer la mission','Rapport de mission','Missions passées à clôturer','Missions et devis']
+    plombier:['Nouvelle intervention','Aucune intervention aujourd’hui','Planifier l’intervention','Terminer l’intervention','Rapport d’intervention','Interventions passées à clôturer','<h3>Interventions</h3>','Planifier l’intervention','Voir l’intervention'],
+    coiffeur:['Nouveau rendez-vous','Aucun rendez-vous aujourd’hui','Planifier le rendez-vous','Terminer le rendez-vous','Compte rendu','Rendez-vous passés à clôturer','<h3>Rendez-vous</h3>','Voir le rendez-vous'],
+    graphiste:['Nouvelle mission','Aucune mission aujourd’hui','Planifier la mission','Terminer la mission','Rapport de mission','Missions passées à clôturer','<h3>Missions</h3>','Voir la mission']
   };
   expected.menage=expected.plombier;
   for(const [trade,phrases] of Object.entries(expected)){
@@ -99,8 +111,9 @@ test('Le client reçoit un message avec les mots du métier',()=>{
   // Une chaudière fonctionne. Un mur, une coupe ou un logo plaît.
   for(const trade of ['plombier','mecanicien','smartphone'])assert.match(said(trade,paid),/Tout fonctionne-t-il comme prévu \?/,trade);
   for(const trade of ['peintre','menage','coiffeur','toiletteur','graphiste'])assert.match(said(trade,paid),/Le résultat vous convient-il \?/,trade);
-  for(const trade of tradeIds)for(const v of [quote,planned,done,paid])
-    assert.doesNotMatch(said(trade,v),trades[trade].family===appointments||trades[trade].family===desk?/intervention/i:/(?<!\p{L})mission/iu,trade);
+  const written=(trade,q)=>{const {subject,body}=quoteMessage(q,company(trade),day);return subject+'\n'+body};
+  for(const trade of tradeIds)for(const text of [...[quote,planned,done,paid].map(v=>said(trade,v)),...offers(company(trade)).map(q=>written(trade,q))])
+    assert.doesNotMatch(text,trades[trade].family===appointments||trades[trade].family===desk?/intervention/i:/(?<!\p{L})mission/iu,trade);
 });
 
 test('L’agenda exporté sans détail reste générique, avec le mot du métier',()=>{

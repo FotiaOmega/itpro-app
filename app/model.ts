@@ -1,5 +1,7 @@
 import {z} from 'zod';
+import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
+import {sellerSchema} from './seller';
 
 const day = z.string().date();
 const cents = z.number().int().min(0).max(99999999);
@@ -24,17 +26,37 @@ export const personSchema = base.extend({
   phone:z.string().max(35).regex(/^[0-9+ ().-]*$/),city:z.string().trim().max(100),
   street:z.string().trim().max(180), notes:z.string().max(1500)
 }).strict();
+const ink=z.string().max(22000).regex(/^[ML0-9 ,]*$/);
+const optionalDay=z.union([z.literal(''),day]);
 const visitSchema=base.extend({
   kind:z.literal('visit'),clientId:z.string().guid(),label:title,service:z.string().max(50),
   date:day, time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), minutes:z.number().int().min(5).max(1440),
   state:z.enum(states),place:z.enum(places),price:cents,travel:cents,parts:cents,
-  work:z.string().trim().max(3000), signature:z.string().max(22000).regex(/^[ML0-9 ,]*$/),
-  signer:z.string().max(120),paid:z.union([z.literal(''),day]),method:z.enum(modes)
+  work:z.string().trim().max(3000), signature:ink,
+  signer:z.string().max(120),paid:optionalDay,method:z.enum(modes),
+  // Le devis accepté dont ce travail est issu. Absent quand il n'y en a pas.
+  quote:z.string().guid().optional()
+}).strict();
+// La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
+// « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
+const instant=z.string().datetime();
+const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant])}).strict();
+// Un devis. « seq » à 0 : le serveur lui donne son numéro. « issuer » et les champs « buyer » sont figés le jour de l'accord :
+// le devis signé garde l'identité de l'entreprise et du client, même si elles changent ensuite.
+const quoteSchema=base.extend({
+  kind:z.literal('quote'),clientId:z.string().guid(),seq:z.number().int().min(0).max(999999999),label:title,
+  date:day,until:day,place:z.enum(places),address:text(320),lines:z.array(lineSchema).min(1).max(30),
+  timing:text(160),waste:text(500),note:text(600),fee:cents,housing:z.boolean(),deposit:z.number().int().min(0).max(100),
+  // Ce qu'un particulier peut annuler : une prestation seule, ou une prestation avec du matériel fourni. Vide : aucun formulaire joint.
+  withdrawal:z.enum(['','services','goods']),
+  // « early » : le client demande par écrit que les travaux commencent avant la fin du délai de rétractation.
+  refused:optionalDay,accepted:optionalDay,signer:z.string().trim().max(120),signature:ink,early:z.boolean(),
+  issuer:sellerSchema.nullable(),buyer:text(150),buyerAddress:text(320),buyerContact:text(300),
+  proof:proofSchema.optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500)
 }).strict();
-const optionalDay=z.union([z.literal(''),day]);
 export const custody=['Chez le client','À l’atelier','En attente de pièce','Prêt à rendre'] as const;
 const deviceSchema=base.extend({
   kind:z.literal('device'),clientId:z.string().guid(),label:title,
@@ -45,7 +67,20 @@ const taskSchema=base.extend({
   kind:z.literal('task'),clientId:z.union([z.literal(''),z.string().guid()]),label:title,
   date:day,important:z.boolean(),completed:optionalDay,notes:z.string().max(1500)
 }).strict();
-export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[personSchema,visitSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
+function quoteProblems(q:Quote){
+  const {issuer}=q,agreed=!!q.accepted,frozen=!!(issuer||q.buyer||q.buyerAddress||q.buyerContact||q.signer||q.signature||q.early||q.proof);
+  return [
+    q.until<q.date&&'La validité s’arrête avant la date du devis.',
+    [q.refused,q.accepted].some(d=>d&&d<q.date)&&'La réponse du client précède le devis.',
+    sums(q.lines).gross>99999999&&'Le total dépasse le montant possible pour une fiche.',
+    !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
+    agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
+    agreed&&(!issuer||!q.buyer||!q.signer)&&'L’accord demande le nom du signataire et l’identité légale de l’entreprise.',
+    agreed&&issuer&&q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0))&&'Les taux des lignes ne correspondent pas au régime de TVA.'
+  ].filter(m=>typeof m==='string');
+}
+export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
+  if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;
   if((row.paid||row.signature) && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord le travail.'});
   if(row.place!=='onsite' && row.travel)ctx.addIssue({code:'custom',message:'Un trajet ne se compte que sur place.'});
@@ -53,19 +88,22 @@ export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[pe
 }));
 export type Person=z.infer<typeof personSchema>;
 export type Visit=z.infer<typeof visitSchema>;
+export type Quote=z.infer<typeof quoteSchema>;
 export type Expense=z.infer<typeof expenseSchema>;
 export type Device=z.infer<typeof deviceSchema>;
 export type Task=z.infer<typeof taskSchema>;
-export type Entry=Person|Visit|Expense|Task|Device;
-export type Store={people:Person[],visits:Visit[],expenses:Expense[],tasks:Task[],devices:Device[]};
+export type Entry=Person|Visit|Quote|Expense|Task|Device;
+export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expense[],tasks:Task[],devices:Device[]};
 export function arrange(rows:Entry[]):Store{
   return {people:rows.filter((r):r is Person=>r.kind==='person').sort((a,b)=>a.name.localeCompare(b.name,'fr')),
   visits:rows.filter((r):r is Visit=>r.kind==='visit').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),
+  quotes:rows.filter((r):r is Quote=>r.kind==='quote').sort((a,b)=>b.seq-a.seq),
   tasks:rows.filter((r):r is Task=>r.kind==='task').sort((a,b)=>a.date.localeCompare(b.date)||Number(b.important)-Number(a.important)||a.label.localeCompare(b.label,'fr')),
   devices:rows.filter((r):r is Device=>r.kind==='device').sort((a,b)=>a.label.localeCompare(b.label,'fr')),
   expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date))};
 }
 export function total(v:Visit){return v.price+v.parts+v.travel}
+export const quoteNumber=(q:Pick<Quote,'seq'>)=>q.seq?'D-'+String(q.seq).padStart(6,'0'):'';
 export function due(v:Visit){return v.state==='fini'&&!v.paid&&total(v)>0}
 export function monthStats(s:Store,month:string){
  const income=s.visits.filter(v=>v.paid.startsWith(month)&&v.paid!=='').reduce((n,v)=>n+total(v),0);
@@ -87,7 +125,8 @@ export function today(d=new Date()){
 }
 function asDate(day:string){return new Date(day+'T12:00:00Z')}
 export function pretty(d:string,options:Intl.DateTimeFormatOptions={day:'numeric', month:'long',year:'numeric'}){
- return asDate(d).toLocaleDateString('fr-FR',{...options,timeZone:'UTC'})
+ // En français, le premier jour du mois s'écrit « 1er ».
+ return asDate(d).toLocaleDateString('fr-FR',{...options,timeZone:'UTC'}).replace(/(^|\s)1 (?=\p{L})/u,'$11er ')
 }
 export function shift(d:string,n:number){return new Date(asDate(d).valueOf()+n*86400000).toISOString().slice(0,10)}
 export function slide(month:string,n:number){const d=asDate(month+'-01');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)}

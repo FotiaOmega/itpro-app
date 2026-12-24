@@ -14,11 +14,14 @@ export class BackupError extends Error {}
 const encoder=new TextEncoder();
 const magic=encoder.encode('ITPRO\x01');
 const headerSize=magic.length+16+12;
-const lists={people:'person',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
+// Dans l'ordre de la restauration : un client avant ses fiches, un devis avant le travail qui en est issu.
+const lists={people:'person',quotes:'quote',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
 const layout=z.object({
   space:z.string().regex(/^[a-f0-9]{64}$/),day:z.string().date(),
   company:companySchema.optional(),book:bookSchema.optional(),
   rows:z.object({
+    // Les fichiers faits avant les devis n'ont pas cette liste.
+    quotes:z.array(z.unknown()).default([]),
     people:z.array(z.unknown()),visits:z.array(z.unknown()),expenses:z.array(z.unknown()),
     devices:z.array(z.unknown()),tasks:z.array(z.unknown())
   }).strict()
@@ -26,16 +29,18 @@ const layout=z.object({
 
 function checked(value:unknown):Snapshot {
   const {space,day,rows,company,book}=layout.parse(value);
-  const known=new Set<string>(), people=new Set<string>();
-  const result:Store={people:[],visits:[],expenses:[],devices:[],tasks:[]};
+  const known=new Set<string>(), people=new Set<string>(), agreed=new Map<string,string>();
+  const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[]};
   for(const name of Object.keys(lists) as (keyof Store)[]){
     const output:Entry[]=result[name];
     for(const input of rows[name]){
       const row=recordSchema.parse(input);
       if(row.kind!==lists[name] || known.has(row.id) || !row.rev ||
-        ('clientId' in row && row.clientId && !people.has(row.clientId))) throw Error();
+        ('clientId' in row && row.clientId && !people.has(row.clientId)) ||
+        (row.kind==='visit' && row.quote && agreed.get(row.quote)!==row.clientId)) throw Error();
       known.add(row.id);
       if(row.kind==='person')people.add(row.id);
+      if(row.kind==='quote'&&row.accepted)agreed.set(row.id,row.clientId);
       output.push(row);
     }
   }
@@ -89,7 +94,7 @@ export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):P
   }catch{throw new BackupError('Phrase incorrecte ou sauvegarde endommagée. Aucune fiche importée.')}
 }
 
-const entries=(s:Store):Entry[]=>[...s.people,...s.visits,...s.expenses,...s.devices,...s.tasks];
+const entries=(s:Store):Entry[]=>[...s.people,...s.quotes,...s.visits,...s.expenses,...s.devices,...s.tasks];
 export function restorePlan(backup:Snapshot,current:Snapshot) {
   const incoming=entries(backup.rows);
   const existing=new Map(entries(current.rows).map(row=>[row.id,row]));
@@ -99,6 +104,16 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   if(backup.space!==current.space&&[...existing.keys()].some(id=>!known.has(id)))
     throw new BackupError('Cette sauvegarde appartient à un autre espace, et celui-ci contient déjà d’autres fiches.');
   const blocked=new Set<string>();
+  // La date de restauration d'un devis signé n'en change pas le contenu.
+  const withoutRev=(r:Entry)=>JSON.stringify({...recordSchema.parse(r),rev:0,...(r.kind==='quote'&&r.proof?{proof:{...r.proof,restored:''}}:{})});
+  // Un devis n'a qu'un travail en cours, et un devis signé garde son numéro. S'ils sont déjà pris, le serveur refuserait
+  // la fiche et la restauration s'arrêterait au milieu.
+  const running=(row:Entry)=>row.kind==='visit'&&row.state!=='annule'?row.quote:undefined;
+  const planned=new Set([...existing.values()].map(running).filter(Boolean));
+  const numbers=new Set(current.rows.quotes.map(q=>q.seq));
+  const refused=(row:Entry)=>'clientId' in row&&(blocked.has(row.clientId)||
+    (row.kind==='quote'&&!!row.accepted&&numbers.has(row.seq))||
+    (row.kind==='visit'&&!!row.quote&&(blocked.has(row.quote)||planned.has(running(row)))));
   const erased=new Set(current.erased);
   const pending:Entry[]=[],conflicts:Entry[]=[];
   let identical=0,excluded=0;
@@ -108,15 +123,11 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
     // Un client supprimé volontairement ne revient pas, ni ses dossiers. Le serveur les refuserait aussi.
     if(erased.has('clientId' in row?row.clientId:row.id)){excluded++;continue}
     const previous=existing.get(row.id);
-    if(previous){
-      const withoutRev=(r:Entry)=>JSON.stringify({...recordSchema.parse(r),rev:0});
-      if(withoutRev(previous)===withoutRev(row))identical++;
-      else{
-        conflicts.push(row);
-        if(row.kind==='person')blocked.add(row.id);
-      }
-    }else if('clientId' in row && blocked.has(row.clientId)){
+    if(previous&&withoutRev(previous)===withoutRev(row))identical++;
+    // La fiche actuelle est gardée, et ce qui dépend de l'ancienne version est laissé de côté.
+    else if(previous||refused(row)){
       conflicts.push(row);
+      if(row.kind==='person'||row.kind==='quote')blocked.add(row.id);
     }else pending.push({...row,rev:0});
   }
   // Profil, métier, modules et catalogue : proposés s'ils diffèrent, avec la révision actuelle pour pouvoir être enregistrés.

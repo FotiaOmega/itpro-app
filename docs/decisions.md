@@ -30,6 +30,15 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-024 | Une seule application web, installée depuis le navigateur sur iPhone, iPad, Android, Mac et Windows, avec son icône et sa propre fenêtre | Demande de Guillaume du 24 décembre 2026. Un seul code, aucune inscription payante, et une correction arrive partout en même temps | Appareils validés, méthode à valider |
 | D-025 | L'appareil ne garde aucune fiche. Sans réseau, l'application affiche seulement un message et se rouvre au retour de la connexion | Un téléphone perdu ne doit pas livrer les clients. Le travail sans réseau (prévu) demandera de décider quoi garder, et comment le protéger | À valider |
 | D-026 | Les magasins d'applications viennent après la mise en ligne. [Apple](https://developer.apple.com/programs/enroll/) : 99 USD par an. [Google Play](https://support.google.com/googleplay/android-developer/answer/6112435) : 25 USD une fois, et [douze testeurs pendant quatorze jours](https://support.google.com/googleplay/android-developer/answer/14151465) pour un compte personnel. [Microsoft](https://blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/) : inscription gratuite | Il faut l'adresse définitive et un compte au nom de Guillaume. Apple peut refuser une application qui ne fait qu'afficher un site ([règle 4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)) | À valider |
+| D-027 | Un devis est une fiche à part, avec ses lignes (quantité, unité, prix), un numéro et une date de validité. Chaque entreprise a sa série, à partir de D-000001, séparée des factures. Le serveur donne le numéro. L'application propose 30 jours de validité. Une ancienne « estimation » se lit et se planifie encore, mais on n'en crée plus | Demande de Guillaume du 24 décembre 2026 : « de vrais devis ». Deux appareils ne peuvent pas donner deux fois le même numéro | Vrais devis validés, série et 30 jours à valider |
+| D-028 | Les prix se tapent TTC. Le devis montre le prix TTC de chaque ligne, puis le total HT et la TVA de chaque taux. En franchise de TVA, il n'y a qu'un prix | Un particulier paie et compare un prix TTC. Un artisan qui travaille surtout pour des entreprises préférera peut-être taper ses prix HT | À valider |
+| D-029 | L'identité légale est demandée une seule fois, avant le premier devis. L'assureur et le médiateur de la consommation sont au même endroit, sans être obligatoires pour l'application | Un devis doit dire qui s'engage. L'application ne sait pas si un métier doit être assuré : elle rappelle la règle, l'artisan décide | À valider |
+| D-030 | Un devis accepté ne change plus et ne s'efface pas. Pour changer un prix, on le duplique. Si le client renonce, il est rangé « Abandonné ». Un devis donne un seul travail à la fois, et ses lignes passent dans la facture | Demande de Guillaume : « le devis accepté reste gardé tel quel, et ses lignes passent seules dans la facture » | Validée, sauf « un seul travail à la fois », à valider |
+| D-031 | Au moment de l'accord, le serveur garde son heure, l'empreinte du contenu, l'appareil et l'adresse IP. Le document montre l'heure et l'empreinte. Un devis rendu par une sauvegarde le dit, et un devis retouché est refusé | En cas de litige, l'artisan doit prouver qui a signé et quoi (Code civil, articles 1366 et 1367). L'appareil et l'adresse IP sont des données personnelles : ils vont dans le registre | À faire valider par un avocat |
+| D-032 | Un particulier qui signe chez lui ou à distance reçoit l'information et le formulaire de rétractation avec son devis. L'artisan peut l'enlever, pour une réparation urgente par exemple. Après l'accord, l'application lui donne les dates à respecter, sans rien bloquer | Le client a 14 jours pour changer d'avis, et l'artisan ne peut rien encaisser pendant 7 jours ([fiche officielle](https://entreprendre.service-public.gouv.fr/vosdroits/F23224?lang=fr)). L'oubli du formulaire coûte cher | À faire valider par un avocat |
+| D-033 | Pour commencer avant la fin des 14 jours, le client coche une demande écrite sur l'écran ou sur le papier. La phrase dit aussi ce qu'il perd | La loi demande une demande claire du client, gardée par écrit | À faire valider par un avocat |
+| D-034 | Avec un taux réduit de TVA, l'artisan coche « logement achevé depuis plus de deux ans » et le devis porte l'attestation que le client signe | Ce texte suit le modèle de l'administration ([BOI-LETTRE-000280](https://bofip.impots.gouv.fr/doctrine/pgp/14834-PGP)) | À faire valider par un expert-comptable |
+| D-035 | Quand le module Devis est désactivé, un devis signé reste lisible depuis le travail qui en vient | Ce que le client a signé ne disparaît pas avec un réglage | À valider |
 
 ## À faire relire par un artisan
 
@@ -56,7 +65,7 @@ L'artisan doit continuer à remettre ces documents lui-même. Les ajouter est un
 | Ménage, petits travaux et cours à domicile, quand l'entreprise est déclarée « services à la personne » | Facture avec des mentions propres (numéro de déclaration, temps passé), et attestation fiscale chaque année | [Code du travail, D7233-1 à D7233-4](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006072050/LEGISCTA000018500094/) |
 | Graphiste, photographe, vidéaste, rédacteur, traducteur | Cession des droits d'auteur : chaque droit cédé est écrit à part, avec son étendue, son usage, son lieu et sa durée | [Code de la propriété intellectuelle, L131-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006278958) |
 
-Pour l'assurance, la facture a un champ libre : « Mentions complémentaires ». L'estimation imprimée n'a encore rien de prévu. C'est à régler avec les devis.
+Pour l'assurance, « Tes informations légales » a une case. Ce texte passe sur chaque devis et chaque facture. L'attestation elle-même se joint à la main : l'application ne garde pas encore de pièce jointe.
 
 L'application ne vérifie aucune qualification et aucune déclaration. Exemples où la loi en demande une :
 
@@ -67,13 +76,17 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 - le débarras : une déclaration au préfet pour transporter plus de 0,5 tonne de déchets par chargement, ou 0,1 tonne s'ils sont dangereux ([Code de l'environnement](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046669839)) ;
 - les petits travaux : l'électricité, la plomberie et la maçonnerie demandent une qualification ([fiche de l'Adie](https://www.adie.org/fiches-pratiques/quelle-est-la-reglementation-pour-lactivite-homme-toutes-mains)). Les prestations proposées s'arrêtent avant.
 
+## Ce que les devis ne font pas encore
+
+- L'acompte est annoncé sur le devis. Il n'est pas encore encaissé ni déduit dans l'application.
+- Les prix se tapent TTC seulement (D-028).
+- L'entreprise signe sur le papier. Sur l'écran, seul le client signe.
+- Le PDF est refait à chaque ouverture. L'empreinte protège le contenu du devis, pas le fichier.
+- L'e-mail ne joint pas le PDF tout seul : il faut le télécharger ou le partager.
+- Une petite entreprise cliente (cinq salariés au plus) peut avoir le même droit de rétractation qu'un particulier. L'application ne le signale pas.
+- Le délai de 14 jours s'allonge quand il finit un week-end ou un jour férié. L'application écrit « au moins ».
+- L'attestation pour la TVA réduite est sur le devis, pas sur la facture.
+
 ## Avant d'ouvrir au public
 
-Rien de cette liste n'est fait. Sur invitation, avec quelques artisans, on peut commencer par les deux premiers points.
-
-- Conditions d'utilisation et politique de confidentialité.
-- Contrats de sous-traitance des données avec l'hébergeur et le service d'e-mail, registre des traitements.
-- Protection contre les robots sur la page de connexion.
-- Sauvegarde automatique de la base, et une restauration réellement essayée.
-- Adresse de contact pour l'aide et pour les demandes sur les données personnelles.
-- Installation, impression, PDF et partage essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC.
+La liste complète, avec ce qui est fait et ce qui manque, est dans `docs/lancement.md`.

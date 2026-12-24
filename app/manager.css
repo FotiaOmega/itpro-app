@@ -153,7 +153,10 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .bill-filters select{min-width:0}
 .section-title+.searchbox+.bill-filters,.searchbox+.bill-filters{margin-block:14px}
 .bill-edit{background:var(--soft);border:1px solid var(--stroke);border-radius:16px;padding:13px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-.bill-qty{grid-template-columns:minmax(50px,.7fr) minmax(76px,1.15fr) minmax(80px,1fr) 40px;align-items:end;gap:7px}
+.bill-qty{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.1fr);align-items:end;gap:7px}
+.line-foot{display:flex;align-items:center;gap:10px}
+.form .line-foot label{flex-direction:row;align-items:center;gap:8px}
+.line-foot b{margin-left:auto;font-variant-numeric:tabular-nums}
 .bill-qty select,.bill-qty input{padding-inline:7px}
 .bill-qty select{background-position:right 3px center;padding-right:15px}
 .bill-paper{overflow-wrap:anywhere}
@@ -164,7 +167,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .bill-line{padding-block:10px;break-inside:avoid}
 .bill-terms{font-size:.875rem;color:#354963}
 .bill-terms p{margin-block:9px}
-.bill-paper+.not-paper,.not-paper.form{margin-top:20px}
+.bill-paper+.not-paper,.not-paper+.bill-paper,.not-paper.form{margin-top:20px}
 .bill-paper .billtotal{margin-top:13px}
 .billing-board .link svg{height:18px;width:18px}
 @media(max-width:620px){
@@ -174,12 +177,10 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
  .bill-stats small{font-size:.79rem}
  .bill-stats span{font-size:.875rem}
  .bill-row{gap:9px}
- .bill-qty{grid-template-columns:minmax(0,.65fr) minmax(0,1fr) minmax(0,1fr) 35px}
- .bill-qty .iconbtn{width:35px}
  .bill-qty label{font-size:.875rem}
  .bill-edit{padding:10px}
 }
-@media(max-width:365px){.bill-qty{grid-template-columns:1fr 1fr}.bill-row>.tile{display:none}}
+@media(max-width:365px){.bill-row>.tile{display:none}}
 @media print{
  .not-paper{display:none!important}
  .bill-paper{font-size:10pt;line-height:1.28}
@@ -197,6 +198,42 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .source-row .link{min-height:42px}
 .export-cal .btn{width:100%;white-space:normal;text-align:center}
 .not-paper .btn,.sheet-body>.btn{white-space:normal;text-align:center}
+/* Devis */
+.quote-tabs{margin-block:14px 4px}
+.agreed{border:1px solid var(--stroke);border-radius:12px;padding:14px;margin-top:16px;break-inside:avoid;overflow-wrap:anywhere}
+.agreed small{display:block;margin-top:4px}
+.agreed svg{display:block;width:100%;max-width:300px;margin-top:8px}
+.only-paper{display:none}
+.withdrawal{margin-top:16px;color:#354963}
+.withdrawal summary{color:var(--text)}
+details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
+.withdrawal p{margin-block:9px}
+.bill-paper~.stack .link{min-height:44px}
+.quote-line .timecell{min-width:72px;white-space:nowrap}
+.tear-off{margin-top:20px;padding-top:16px;border-top:1.5px dashed #8ca3c6}
+.attachment{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--stroke)}
+.attachment small{display:block;margin-top:10px}
+.fold{border:1px solid var(--stroke);border-radius:14px}
+.fold summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:10px 14px;border-radius:14px;font-weight:600;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary svg{flex-shrink:0;color:var(--muted)}
+.fold[open] summary svg{transform:rotate(180deg)}
+.fold>.form{padding:4px 14px 16px}
+@media print{
+ .only-paper{display:block}
+ .sign-here{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;break-inside:avoid}
+ .bill-line{padding-block:4pt}
+ .bill-paper .section-title{margin-bottom:10pt}
+ .sign-here p{grid-column:1/-1;font-size:9pt;margin:0;padding-left:16pt;position:relative}
+ .sign-here p span{position:absolute;left:0;top:1pt;width:9pt;height:9pt;border:1px solid var(--text)}
+ .sign-here div{min-height:76pt;border:1px solid var(--stroke);border-radius:8px;padding:8px}
+ .sign-here small{font-size:9pt}
+ .withdrawal{break-before:page;margin:0;font-size:9pt}
+ .withdrawal p{margin-block:4pt}
+ .withdrawal h3{margin-top:0}
+ .tear-off{break-inside:avoid}
+ .tear-off p:nth-of-type(n+4):nth-of-type(-n+8){min-height:21pt}
+}
 /* Choix du métier et des modules */
 .options{border:0;padding:0;margin:0;min-width:0;display:grid;gap:9px}
 .options legend{font-weight:650;margin-bottom:9px;padding:0}

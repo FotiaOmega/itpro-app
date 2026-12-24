@@ -66,7 +66,7 @@ export function BackupExport(){
 }
 
 // Une fiche de matériel peut rester dans une sauvegarde après un changement de métier : elle garde un nom.
-export const kindNames=(trade:Trade)=>({person:'Client',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel'});
+export const kindNames=(trade:Trade)=>({person:'Client',quote:'Devis',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel'});
 function Details({rows,label}:{rows:Entry[];label:string}){
   const kinds=kindNames(useWork().company.trade);
   const [limit,more]=useState(40);

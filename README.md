@@ -16,7 +16,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
 - trois lieux : sur place, à distance, et à l'atelier (« dans mes locaux » hors de l'artisanat) ;
-- estimations imprimables ;
+- devis : des lignes avec quantité, unité et prix, un numéro, une date de validité, la TVA, l'acompte demandé et les mentions obligatoires. PDF à envoyer, impression sur deux pages ;
+- accord du client : signature sur l'écran, ou accord déjà donné par écrit. Le devis accepté ne change plus. Le serveur garde l'heure, l'empreinte du contenu, l'appareil et l'adresse IP ;
+- droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
+- du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - factures et avoirs numérotés, avec PDF ;
 - dépenses, règlements et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée ;
@@ -24,7 +27,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **En cours** :
 
-- les devis ;
+- l'acompte : encaissé avec sa propre facture, puis déduit de la facture finale. Aujourd'hui, le devis ne fait que l'annoncer ;
+- des règlements qui ne se modifient plus, comme le demande la loi contre la fraude à la TVA ;
 - le design.
 
 **Prévu**, pas encore commencé :
@@ -112,7 +116,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai ouvre une entreprise, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre une entreprise, mène un devis jusqu'à la facture, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 ## Mise en ligne
 
@@ -136,7 +140,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 3. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
 4. Lance `npm run build`, puis `npx wrangler deploy`.
 
-La liste de ce qui manque avant une ouverture au public est dans `docs/decisions.md`.
+Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
 
 ## Agents de Claude Code
 

@@ -1,0 +1,139 @@
+import {LineCapStyle,PDFDocument,StandardFonts,rgb,type PDFPage,type PDFFont} from 'pdf-lib';
+
+// La mise en page commune des factures, des avoirs et des devis.
+const clean=(s:string)=>s.normalize('NFC').replace(/[\u00A0\u202F\t]/g,' ').replace(/\r/g,'');
+const width=595,height=842,ink=rgb(.06,.13,.23),blue=rgb(.06,.31,.82),dim=rgb(.24,.32,.43),paper=rgb(.94,.96,1),white=rgb(1,1,1);
+export type Column={name:string;right:number;size?:number;strong?:boolean};
+export type Amount={label:string;value:string;strong?:boolean};
+export async function openPaper({title,author,dated}:{title:string;author:string;dated:string}){
+ const pdf=await PDFDocument.create();
+ const regular=await pdf.embedFont(StandardFonts.Helvetica);
+ const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+ pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('ITPRO');
+ let page:PDFPage,y=0;
+ function text(value:string,x:number,at:number,size=10,font=regular,color=ink,right=false){
+  const copy=clean(value);
+  page.drawText(copy,{x:right?x-font.widthOfTextAtSize(copy,size):x,y:height-at,size,font,color});
+ }
+ function rect(x:number,at:number,w:number,h:number,color=paper){
+  page.drawRectangle({x,y:height-at-h,width:w,height:h,color});
+ }
+ function wrap(value:string,max:number,font:PDFFont=regular,size=10){
+  const rows:string[]=[];
+  for(const para of clean(value).split('\n')){
+   let line='';
+   for(const word of para.split(/\s+/)){
+    const full=line?line+' '+word:word;
+    if(font.widthOfTextAtSize(full,size)<=max){line=full;continue}
+    if(line)rows.push(line);
+    line='';
+    for(const c of word){
+     if(font.widthOfTextAtSize(line+c,size)>max){rows.push(line);line=''}
+     line+=c;
+    }
+   }
+   if(line)rows.push(line);
+  }
+  return rows;
+ }
+ // Nom sur une ligne : l'identité complète figure dans le bloc de l'entreprise.
+ const [first,...rest]=wrap(author,300,bold,15);
+ const heading=first+(rest.length?'…':'');
+ function start(){
+  page=pdf.addPage([width,height]);rect(0,0,width,5,blue);
+  text(heading,38,46,15,bold,blue);
+  text(title,557,46,16,bold,ink,true);
+  text(dated,557,65,10,regular,dim,true);
+  y=84;
+ }
+ function ensure(n:number){if(y+n>784)start()}
+ function paragraph(value:string,emphasis=false){
+  const f=emphasis?bold:regular;
+  for(const line of wrap(value,516,f,10)){ensure(15);y+=14;text(line,38,y,10,f,emphasis?ink:dim)}
+  y+=4;
+ }
+ // Deux blocs côte à côte : l'entreprise et son client.
+ function parties(...blocks:[string,string[]][]){
+  y=Math.max(...blocks.map(([header,rows],side)=>{
+   const x=side?308:38;
+   let top=96;
+   text(header,x,top,9,bold,blue);
+   rows.forEach((value,i)=>{
+    const f=i?regular:bold;
+    for(const line of wrap(value,238,f,10)){top+=14;text(line,x,top,10,f)}
+   });
+   return top;
+  }))+16;
+ }
+ // Le tableau des lignes. L'en-tête revient en haut de chaque page.
+ function table(room:number,columns:Column[],rows:{label:string;cells:string[]}[]){
+  const header=()=>{
+   rect(38,y,519,26,ink);
+   text('DÉSIGNATION',47,y+17,9,bold,white);
+   for(const {name,right} of columns)text(name,right,y+17,9,bold,white,true);
+   y+=26;
+  };
+  ensure(76);header();
+  for(const {label,cells} of rows){
+   const lines=wrap(label,room),h=lines.length*14+14;
+   if(y+h>780){start();header()}
+   lines.forEach((line,i)=>text(line,47,y+17+14*i));
+   columns.forEach(({right,size=10,strong},i)=>{
+    const f=strong?bold:regular,free=right-(i?columns[i-1].right+6:47+room);
+    // Une grande quantité avec son unité rétrécit plutôt que de recouvrir la désignation.
+    const wide=f.widthOfTextAtSize(clean(cells[i]),size);
+    text(cells[i],right,y+17,wide>free?Math.max(6,size*free/wide):size,f,ink,true);
+   });
+   y+=h;rect(38,y,519,1);
+  }
+ }
+ function totals(room:number,rows:Amount[]){
+  ensure(room);y+=20;
+  for(const {label,value,strong} of rows){
+   if(strong)rect(267,y-13,290,29,blue);
+   text(label,277,y+(strong?6:0),strong?11:10,bold,strong?white:dim);
+   text(value,547,y+(strong?6:0),strong?12:10,bold,strong?white:ink,true);y+=strong?31:18;
+  }
+  y+=4;
+ }
+ // L'accord du client : sa signature, ou un cadre vide à remplir au stylo.
+ const box=(x:number,top:number,width:number,h:number)=>page.drawRectangle({x,y:height-top-h,width,height:h,color:white,borderColor:rgb(.7,.77,.87),borderWidth:1});
+ // L'accord déjà donné, avec le tracé du client.
+ function agreement(lines:string[],drawing:string){
+  const rows=lines.flatMap(line=>wrap(line,498)),h=rows.length*14+(drawing?84:14);
+  ensure(h+12);
+  const top=y+8;
+  box(38,top,519,h);
+  rows.forEach((line,i)=>text(line,48,top+18+14*i,10,i?regular:bold,i?dim:ink));
+  if(drawing)page.drawSvgPath(drawing,{x:48,y:height-top-rows.length*14-10,scale:.4,borderColor:ink,borderWidth:2.8,borderLineCap:LineCapStyle.Round});
+  y=top+h+6;
+ }
+ // Deux places à remplir au stylo, et une case à cocher quand le client peut demander de commencer plus tôt.
+ function signHere(left:string[],right:string[],request:string){
+  const asked=wrap(request,498).filter(Boolean),h=108;
+  ensure(h+asked.length*14+24);
+  y+=8;
+  if(asked.length){page.drawRectangle({x:39,y:height-y-14,width:9,height:9,borderColor:ink,borderWidth:.9});asked.forEach((line,i)=>text(line,58,y+13+14*i,10,regular,dim));y+=asked.length*14+10}
+  [left,right].forEach((lines,i)=>{const x=i?303:38;box(x,y,254,h);lines.forEach((line,j)=>text(line,x+10,y+18+14*j,10,j?regular:bold,j?dim:ink))});
+  y+=h+6;
+ }
+ // Un formulaire à découper : un trait pointillé, puis une ligne à remplir sous chaque question.
+ function form(name:string,lines:string[]){
+  const rows=lines.map(line=>({line,parts:wrap(line,516)})),tall=(line:string)=>/ :$/.test(line)?line.startsWith('Signature')?34:10:4;
+  ensure(rows.reduce((n,{line,parts})=>n+parts.length*14+tall(line),46));
+  y+=12;page.drawLine({start:{x:38,y:height-y},end:{x:557,y:height-y},thickness:.8,color:dim,dashArray:[4,4]});y+=8;
+  paragraph(name,true);
+  for(const {line} of rows){paragraph(line);y+=tall(line)-4}
+ }
+ start();
+ return {paragraph,parties,table,totals,agreement,signHere,form,start,
+  gap:(n:number)=>{y+=n},
+  async save(){
+   const pages=pdf.getPages();
+   pages.forEach((p,i)=>{
+    page=p;rect(38,795,519,1);text(title,38,814,9,regular,dim);
+    text((i+1)+' / '+pages.length,557,814,9,bold,dim,true);
+   });
+   return pdf.save();
+  }};
+}

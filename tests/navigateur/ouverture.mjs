@@ -1,5 +1,5 @@
 // Léa ouvre son entreprise : métier, modules, catalogue, premier client, premier devis, puis elle change de modules.
-import {journey,sizes} from './outils.mjs';
+import {identity,journey,sizes} from './outils.mjs';
 
 // Les deux tailles, ou une seule : « node tests/navigateur/ouverture.mjs telephone ».
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
@@ -9,7 +9,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     const title=name=>page.getByRole('heading',{name,exact:true}).waitFor(),press=name=>page.getByRole('button',{name,exact:true}).click();
     const dialog=page.getByRole('dialog'),full={fullPage:true};
     // Titre exact, et dans la fenêtre : la page derrière peut porter le même, et « Nouveau rendez-vous » contient « Rendez-vous ».
-    const sheet=name=>dialog.getByRole('heading',{name,exact:true}).waitFor();
+    const sheet=name=>dialog.locator('#modal-heading').getByText(name,{exact:true}).waitFor();
     const save=async()=>{await dialog.getByRole('button',{name:'Enregistrer'}).click();await dialog.waitFor({state:'detached'})};
     const focused=place=>place.evaluate(element=>element===document.activeElement);
 
@@ -92,26 +92,30 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await dialog.getByRole('button',{name:'Enregistrer'}).click();
     await sheet('Fiche client');
     await dialog.getByRole('button',{name:'Devis'}).click();
+    // Un devis porte l'identité légale de l'entreprise. Elle est demandée avant le premier, puis plus jamais.
+    await sheet('Tes informations légales');
+    await identity(dialog);
+    await capture('identite');
+    await press('Enregistrer');
     await sheet('Nouveau devis');
-    const travel=page.getByLabel('Trajet (€)'),value=label=>page.getByLabel(label).inputValue();
-    check(await travel.inputValue()==='25','le déplacement par défaut est repris');
-    await page.getByLabel('Prestation').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
-    check(await value('Intitulé')==='Recherche et réparation de fuite'&&await value('Service (€)')==='90,5'&&await value('Durée en minutes')==='90','la prestation remplit l’intitulé, le prix et la durée');
-    const where=page.getByLabel('Lieu');
+    const paper=dialog.locator('.bill-paper'),names=()=>dialog.getByLabel(/^Désignation/).evaluateAll(list=>list.map(field=>field.value));
+    check((await names()).join()===',Déplacement'&&await dialog.getByLabel('Prix (€)').nth(1).inputValue()==='25,00','le déplacement par défaut est repris');
+    check(await dialog.getByRole('combobox',{name:'Client',exact:true}).locator(':checked').textContent()==='Camille Durand · 68100 Mulhouse','le client de la fiche est déjà choisi');
+    await dialog.getByLabel('Ajouter depuis le catalogue').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
+    check(await dialog.getByLabel('Objet du devis').inputValue()==='Recherche et réparation de fuite'&&await dialog.getByLabel('Prix (€)').first().inputValue()==='90,50','la prestation remplit l’objet, la ligne et le prix');
+    const where=page.getByLabel('Lieu'),travel=page.getByLabel('Trajet (€)');
     for(const name of ['À distance','À l’atelier']){
       await where.selectOption(name);
-      check(await travel.count()===0,name+' : aucun trajet');
+      check((await names()).join()==='Recherche et réparation de fuite',name+' : aucun trajet');
     }
     await where.selectOption('Sur place');
-    check(await travel.inputValue()==='25','retour sur place : le trajet revient');
+    check((await names()).join()==='Recherche et réparation de fuite,Déplacement','retour sur place : le trajet revient');
     await capture('devis');
     await press('Enregistrer le devis');
-    await page.getByRole('button',{name:'Estimation'}).waitFor();
-    check(await page.getByText('115,50 €').count()>0,'total du devis : 115,50 €');
-    await press('Estimation');
-    await sheet('Aperçu du document');
-    await capture('document');
-    check(await page.locator('.document').getByRole('heading',{name:'Martin Plomberie'}).count()===1,'le document porte le nom de l’entreprise');
+    await sheet('Devis D-000001');
+    check(await paper.getByText('115,50 €').count()===1,'total du devis : 115,50 €');
+    check(await paper.getByText('Léa Martin EI').count()===1&&await paper.getByText('TVA non applicable').count()===1,'le devis porte l’identité légale et la mention de TVA');
+    await capture('devis-pret');
     await press('Fermer');
 
     const choose=async(...changes)=>{

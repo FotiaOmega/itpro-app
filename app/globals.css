@@ -206,7 +206,7 @@ dialog::backdrop{background:#0b1c3790;backdrop-filter:blur(3px)}
 .form{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
 .form label,.siglabel{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.905rem;font-weight:560;color:#36465f}
 .form .check{flex-direction:row;align-items:center;gap:9px}
-.form .check input{width:19px;height:19px;min-height:0;accent-color:var(--blue)}
+.form .check input{width:19px;height:19px;min-height:0;flex-shrink:0;accent-color:var(--blue)}
 .pair,.prices{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .prices{grid-template-columns:repeat(auto-fit,minmax(25%,1fr))}
 .pricebox,.bill{padding:15px;background:#f2f6fc;border:1px solid #e6edf6;border-radius:14px}

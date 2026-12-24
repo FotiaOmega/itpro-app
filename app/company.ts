@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {required,text} from './invoicing';
+import {required,text} from './lines';
 import {newVisit,normalized,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
 
@@ -52,5 +52,7 @@ export function visible(rows:Store,company:Company):Store{
  const active=activeModules(company),has=(id:ModuleId)=>active.includes(id);
  return {...rows,
   visits:has('estimates')?rows.visits:rows.visits.filter(v=>v.state!=='devis'),
+  // Un devis signé reste lisible depuis le travail qui en vient, comme une facture déjà émise.
+  quotes:has('estimates')?rows.quotes:rows.quotes.filter(q=>q.accepted),
   tasks:has('tasks')?rows.tasks:[],devices:has('devices')?rows.devices:[],expenses:has('finance')?rows.expenses:[]};
 }

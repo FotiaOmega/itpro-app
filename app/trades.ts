@@ -11,6 +11,8 @@ const building='Métiers du bâtiment',
 export const household='Services sur place',
  appointments='Métiers à rendez-vous',
  desk='Freelances de bureau';
+// Un devis de travaux ou de jardinage parle des déchets. Un logement ancien peut aussi y donner droit à une TVA réduite.
+export const worksite=(trade:Trade)=>[building,energy,outdoor].some(f=>f===trades[trade].family);
 export const families=[building,motors,energy,hygiene,outdoor,tech,household,appointments,desk] as const;
 export type Family=typeof families[number];
 // Ce que le module Matériel suit, avec les mots du métier : une chaudière, une voiture ou un mur ne se décrivent pas pareil.
@@ -256,7 +258,7 @@ export const tradeIds=Object.keys(trades) as [Trade,...Trade[]];
 
 // Modules au choix. « id » est aussi la page du menu. Planning, clients et fiches de travail sont toujours là.
 export const modules=[
- {id:'estimates',name:'Devis',text:'Prépare une estimation, imprime-la, puis fixe la date avec ton client.'},
+ {id:'estimates',name:'Devis',text:'Prépare un devis, fais-le signer, puis planifie le travail.'},
  {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.'},
  {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.'},
  {id:'devices',name:'Matériel',text:device.about},

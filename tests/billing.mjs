@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase,asD1} from './support/base.mjs';
+import {pdfText} from './support/pdf.mjs';
 import {newPerson,newVisit,arrange,today,shift} from '../app/model.ts';
 import {recordsRequest} from '../lib/records-service.ts';
 import {sums,issueProblem,newDraft,bookCsv,validSiren,currentBills,terms} from '../app/invoicing.ts';
@@ -104,18 +105,12 @@ import {PDFDocument} from 'pdf-lib';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {inflateSync} from 'node:zlib';
 // Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
 function writeArtifact(name,data){
  const dir=mkdtempSync(join(tmpdir(),'itpro-'));
  try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
 }
 // Texte vraiment écrit dans le PDF.
-function pdfText(bytes){
- return [...Buffer.from(bytes).toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
-  .map(([,data])=>{try{return inflateSync(Buffer.from(data,'latin1')).toString('latin1')}catch{return ''}}).join('\n')
-  .replace(/<([0-9A-F]+)> Tj/gi,(_,hex)=>Buffer.from(hex,'hex').toString('latin1'));
-}
 test('Le PDF porte le nom de l’entreprise qui facture, même long, et aucun autre',async()=>{
  const {bill}=await setup();
  const b=(await bill(issue)).item;

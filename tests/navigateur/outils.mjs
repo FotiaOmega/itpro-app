@@ -113,6 +113,17 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
     }
   };
 }
+// L'identité légale, demandée avant le premier devis ou la première facture. Le SIREN est fictif, sa clé est juste.
+export async function identity(dialog,{legal='Léa Martin',address='1 rue de l’Essai\n68000 Colmar',vat=''}={}){
+  await dialog.getByLabel('Statut').selectOption('EI');
+  await dialog.getByLabel('Prénom et nom, sans la mention EI').fill(legal);
+  await dialog.getByLabel('SIREN',{exact:true}).fill('123 456 782');
+  await dialog.getByLabel('Adresse complète du siège').fill(address);
+  await dialog.getByLabel('Régime de TVA').selectOption(vat?'tva':'franchise');
+  if(vat)await dialog.getByLabel('Numéro de TVA français').fill(vat);
+  await dialog.getByLabel('Premier numéro').fill('1');
+  await dialog.getByLabel('Instructions de règlement').fill('Virement ou chèque');
+}
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.
 export async function journey(options,steps){
   const site=await launch(options);

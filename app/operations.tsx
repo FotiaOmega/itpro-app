@@ -6,6 +6,9 @@ import {cap,due,euros,newTask,pretty,shift,type Visit} from './model';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
+import {QuotePDF} from './Quotes';
+import {parties,quoteMessage} from './quotes';
+import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
  const {day,show}=useWork(),has=useModules();
  const title=due(v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
@@ -20,12 +23,12 @@ export function VisitTools({v}:{v:Visit}){
  </div>
 }
 export function DraftMessage({id}:{id:string}){
- const {rows,getPerson,show,company}=useWork();
- const v=rows.visits.find(i=>i.id===id);
- const template=v?messageFor(v,company):{body:'',subject:''};
+ const {rows,getPerson,show,company,day,book=emptyBook()}=useWork();
+ const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
+ const template=v?messageFor(v,company):q?quoteMessage(q,company,day):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
- if(!v)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
- const p=getPerson(v.clientId);
+ if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
+ const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer;
  async function copy(){
   try{await navigator.clipboard.writeText(body);setInfo({text:'Message copié.'})}catch{setInfo({text:'Copie indisponible. Sélectionne le texte pour le copier.',error:true})}
  }
@@ -35,7 +38,8 @@ export function DraftMessage({id}:{id:string}){
   catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setInfo({text:'Partage indisponible. Utilise le bouton Copier.',error:true})}
  }
  const mail='mailto:'+encodeURIComponent(p?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- return <Sheet title="Préparer un message" back={()=>show({type:'detail',id})}>
+ return <Sheet title={q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
+  {paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, « Partager le PDF » l’envoie directement.</small></div>}
   <div className="form" data-draft=""><strong>{p?.name}</strong>
   <label>Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
   <label>Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>

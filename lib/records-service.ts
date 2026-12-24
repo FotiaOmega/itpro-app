@@ -6,6 +6,7 @@ import {change,markBackup} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {writeBill} from './bill-service';
 import {awaitingCode,type Account} from './login';
+import {sealQuote} from './quote-proof';
 import {error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
@@ -58,10 +59,17 @@ export async function recordsRequest(
     if(!remove && row.kind==='visit' && row.paid && row.paid>today()) {
       return error('La date du règlement est dans le futur.',422);
     }
-    const {sql,params}=change(owner,row,remove,at);
-    const result=await db.prepare(sql).bind(...params).run();
+    if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
+      return error('La réponse du client est datée dans le futur.',422);
+    }
+    const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
+    if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
+    const {sql,params}=change(owner,row,remove,at,kept);
+    const result=await db.prepare(sql).bind(...params).run<{payload:string}>();
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
-    return reply({row:{...row,rev:row.rev+1},...(remove&&row.kind==='person'?{erasedAt:at}:{})});
+    // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
+    const [saved]=result.results??[];
+    return reply({row:saved?JSON.parse(saved.payload):{...kept,rev:row.rev+1},...(remove&&row.kind==='person'?{erasedAt:at}:{})});
   } catch {
     return error(request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',503);
   }

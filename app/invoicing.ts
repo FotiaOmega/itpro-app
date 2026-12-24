@@ -1,34 +1,16 @@
 import {z} from 'zod';
-import {csvCell,shift,total,type Visit,type Person} from './model';
+import {csvCell,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
+import {lineSchema,required,sums,text} from './lines';
+import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';
+// Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
+export * from './lines';
+export * from './seller';
 
-export const text=(max:number)=>z.string().trim().max(max).refine(t=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t));
-export const required=(max:number)=>text(max).refine(t=>!!t);
 const rev=z.number().int().min(0).max(2147483646);
 const date=z.string().date();
 const id=z.string().guid();
 const positive=z.number().int().min(1).max(999999999);
-export function validSiren(value:string){
- if(!/^\d{9}$/.test(value)||/^0{9}$/.test(value))return false;
- return [...value].reduce((sum,d,i)=>{const n=Number(d)*(i%2?2:1);return sum+n-(n>9?9:0)},0)%10===0;
-}
-const vat=/^FR[A-Z0-9]{2}\d{9}$/;
-export const sellerSchema=z.object({
- kind:z.literal('issuer'),rev,legal:required(130),form:z.enum(['EI','Société']),companyType:text(40),capital:text(40),
- address:required(320),siren:z.string().refine(validSiren),email:z.union([z.literal(''),z.string().email().max(254)]),
- tax:z.enum(['franchise','tva']),vatId:text(13),debits:z.boolean(),instructions:required(350),mentions:text(600),
- prefix:z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,15}$/),initial:positive,delay:z.number().int().min(0).max(60)
-}).strict().superRefine((s,ctx)=>{
- const fail=(message:string)=>ctx.addIssue({code:'custom',message});
- if(s.form==='Société'&&(!s.companyType||!s.capital))fail('Précise la forme juridique et le capital.');
- if(s.tax==='tva'&&(!vat.test(s.vatId)||!s.vatId.endsWith(s.siren)))fail('Vérifie le numéro de TVA français et le SIREN.');
- if(s.tax==='franchise'&&(s.debits||s.vatId))fail('Vérifie le régime de TVA.');
-});
-export type Seller=z.infer<typeof sellerSchema>;
 export const operations=['Prestations de services','Livraisons de biens','Prestations de services et livraisons de biens'] as const;
-export const rates=[0,210,550,1000,2000] as const;
-const lineSchema=z.object({label:required(160),qty:z.number().int().min(1).max(9999),unit:positive,
- rate:z.number().int().refine(n=>rates.some(r=>r===n))}).strict().refine(l=>l.qty*l.unit<=299999997);
-export type Line=z.infer<typeof lineSchema>;
 export const draftSchema=z.object({
  kind:z.literal('billDraft'),rev,visitId:id,clientId:id,buyer:required(150),address:text(320),business:z.boolean(),
  buyerSiren:text(9),buyerVat:text(13),delivery:text(320),purchase:text(100),operation:z.enum(operations),
@@ -61,28 +43,13 @@ export function currentBills(book:Book){
 }
 export function nextSeq(book:Book){return book.docs.length?book.docs[0].seq+1:book.issuer?.initial??1}
 export function reference(s:Seller,seq:number){return s.prefix+String(seq).padStart(6,'0')}
-export const rateText=(bps:number)=>(bps/100).toLocaleString('fr-FR')+' %';
-export function amounts(line:Line){
- const gross=line.qty*line.unit;
- const net=Math.round(gross*10000/(10000+line.rate));
- return {gross,net,tax:gross-net,unitNet:net/line.qty};
-}
-export function sums(lines:Line[]){
- const byRate=new Map<number,{net:number,tax:number,gross:number}>();
- let gross=0,net=0;
- for(const l of lines){
-  const n=amounts(l);gross+=n.gross;net+=n.net;
-  const prev=byRate.get(l.rate)??{gross:0,net:0,tax:0};
-  byRate.set(l.rate,{gross:prev.gross+n.gross,net:prev.net+n.net,tax:prev.tax+n.tax});
- }
- return {net,tax:gross-net,gross,byRate};
-}
-export function newDraft(v:Visit,p:Person,s:Seller,day:string):Draft{
+// Un travail issu d'un devis reprend ses lignes telles que le client les a acceptées.
+export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote):Draft{
  const rate=s.tax==='tva'?2000:0;
  const line=(label:string,unit:number)=>({label,qty:1,unit,rate});
  return {kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
- business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:'',purchase:'',operation:v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
- due:shift(day,s.delay),note:'',lines:[line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0)};
+ business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:q?.address??'',purchase:'',operation:v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
+ due:shift(day,s.delay),note:q?'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.':'',lines:q?q.lines:[line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0)};
 }
 export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){
  if(v.state!=='fini'||d.visitId!==v.id||d.clientId!==v.clientId||!total(v))return 'Vérifie le client. Le travail doit être terminé.';
@@ -111,11 +78,6 @@ export const commandSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('credit'),visitId:id,visitRev:rev,invoiceId:required(110),day:date,seq:positive,reason:required(300),confirmed:z.literal(true)}).strict()
 ]);
 export type BillingCommand=z.infer<typeof commandSchema>;
-export function legalName(s:Seller){return s.legal+(s.form==='EI'?' EI':' · '+s.companyType+' au capital de '+s.capital)}
-// Mention de la franchise en base, selon la date d'émission : une facture déjà émise garde la sienne.
-// Quand les impôts auront confirmé la bascule, ajouter ici la nouvelle mention avec sa date de début.
-export const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'}];
-export const franchiseText=(day:string,list=franchise)=>list.reduce((kept,x)=>x.from<=day?x.text:kept,'');
 export function terms(b:Bill){
  const s=b.issuer,d=b.draft;
  return [
@@ -124,6 +86,8 @@ export function terms(b:Bill){
  b.kind==='invoice'?'Aucun escompte pour paiement anticipé.':'',
  b.kind==='invoice'&&d.business?'Retard de paiement dès le lendemain de l’échéance. Taux de refinancement de la BCE applicable au semestre, majoré de 10 points. Indemnité forfaitaire pour frais de recouvrement de 40 € par facture impayée.':'',
  b.kind==='invoice'&&!d.business&&d.operation!==operations[0]?'Les biens concernés bénéficient de la garantie légale de conformité de deux ans à compter de leur délivrance.':'',
+ b.kind==='invoice'&&s.insurance?'Assurance professionnelle : '+s.insurance:'',
+ b.kind==='invoice'&&!d.business&&s.mediator?'Médiateur de la consommation : '+s.mediator:'',
  s.mentions,d.note].filter(Boolean);
 }
 export function bookCsv(docs:Bill[],visits:Visit[]){

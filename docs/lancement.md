@@ -1,0 +1,70 @@
+# Avant le lancement
+
+Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et vérifier avant le lancement », du 24 décembre 2026. Chaque point est comparé au code.
+
+- **Fait** : écrit dans le code et essayé par un test. Aucun avocat ni aucun comptable ne l'a encore vérifié.
+- **À écrire** : peut se préparer ici, sans compte ni argent.
+- **Pour Guillaume** : un compte à ouvrir, un paiement, un contrat ou l'avis d'un professionnel. Rien n'est créé ni payé sans son accord.
+
+## Avant les premiers artisans invités
+
+| N° | Point | État | Ce qui reste |
+| --- | --- | --- | --- |
+| A1 | Base de données dans l'Union européenne | Commande prête dans le README, avec `--jurisdiction=eu`. Aucune vraie base n'existe | **Pour Guillaume** : ouvrir le compte Cloudflare. Ensuite, créer la base et vérifier que `npx wrangler d1 info itpro-app` affiche « eu » |
+| A2 | Offre payante de Cloudflare Workers | Pas commencé | **Pour Guillaume** : 5 $ par mois au minimum d'après son document, à revérifier le jour même |
+| A3 | Adresse propre à l'application | **Fait** : l'adresse `workers.dev` est fermée dans `wrangler.jsonc` | **Pour Guillaume** : choisir et acheter le nom de domaine. L'adresse ne doit plus changer ensuite |
+| A4 | Sauvegardes | **Fait** : chaque artisan télécharge une sauvegarde chiffrée et peut la restaurer | **À écrire** : une copie chiffrée et régulière de toute la base, gardée hors de Cloudflare, avec un vrai essai de restauration |
+| A5 | Connexion protégée | **Fait** : quatre codes par adresse e-mail et douze demandes par connexion internet en quinze minutes. Un code dure dix minutes et accepte cinq essais | **À écrire** : la limite de débit de Cloudflare. **Pour Guillaume** : un compte pour Turnstile, la protection contre les robots |
+| A6 | E-mails authentifiés | L'envoi par Brevo est écrit | **Pour Guillaume** : le compte Brevo et le domaine (DKIM, DMARC, SPF). Ensuite, lire l'en-tête d'un code reçu sur Gmail et sur Outlook |
+| A7 | Devis et factures conformes | **Fait** : voir « Mentions des documents » plus bas. Les numéros se suivent, et une facture se corrige par un avoir | **Pour Guillaume** : faire contrôler un devis et une facture par un expert-comptable, en franchise et avec TVA |
+| A8 | Règlements impossibles à modifier | Pas encore. Aujourd'hui, « Corriger le règlement » efface l'ancien | **À écrire** : un journal où l'on ajoute sans jamais effacer, des clôtures et une archive. Puis le modèle d'attestation de l'éditeur. En attendant, réserver la bêta aux artisans en franchise de TVA, et l'écrire |
+| A9 | Preuve de la signature | **Fait** : heure du serveur, empreinte du contenu, nom et contact du client, appareil et adresse IP. Un devis signé ne se modifie plus | **Pour Guillaume** : faire relire par un avocat |
+| A10 | Données personnelles (RGPD) | Pas commencé | **À écrire** : contrat de sous-traitance, registre, politique de confidentialité, liste des sous-traitants, marche à suivre en cas de fuite. **Pour Guillaume** : les faire relire |
+| A11 | Mentions légales et conditions de la bêta | Pas commencé | **À écrire** : une page lisible sans se connecter. **Pour Guillaume** : l'hébergeur et l'adresse à y mettre, puis une relecture |
+
+Deux points s'ajoutent à cette liste :
+
+- une adresse de contact pour l'aide et pour les demandes sur les données personnelles ;
+- l'installation, l'impression, le PDF et le partage essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium.
+
+## Avant l'ouverture payante
+
+| N° | Point | État |
+| --- | --- | --- |
+| B1 | Conditions de vente et d'utilisation entre professionnels | **Pour Guillaume** : un avocat. Un brouillon peut se préparer ici |
+| B2 | Plateforme agréée partenaire, puis label « solution compatible » | **Pour Guillaume** : choisir au premier semestre 2027 et signer. C'est le chantier le plus long |
+| B3 | Assurance responsabilité civile professionnelle et assurance cyber | **Pour Guillaume** : comparer deux assureurs, et vérifier l'exclusion « erreurs logicielles » |
+| B4 | Nom « ITPRO » | **Pour Guillaume** : recherche à l'INPI et à l'EUIPO (classes 9 et 42), analysée par un conseil en propriété industrielle |
+| B5 | Les propres factures d'ITPRO | **Pour Guillaume** : choisir sa plateforme agréée. Elle sert déjà à recevoir, elle servira à émettre au 1er septembre 2027 |
+| B6 | Données qui sortent de l'Union européenne chez Cloudflare et Brevo | **À écrire** dans la politique de confidentialité et le contrat |
+| B7 | Offre payante de Brevo | **Pour Guillaume** : à prendre quand on approche de 300 e-mails par jour |
+
+## Peut attendre, avec une échéance
+
+| Point | Échéance | État |
+| --- | --- | --- |
+| Émission des factures électroniques et transmission des données à l'administration | 1er septembre 2027 | Prévu. Les règlements en seront la source : date, montant, taux de TVA et facture liée |
+| Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | Prévu |
+| SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
+| Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
+| Usage sans réseau | Aucune | Prévu. L'appareil ne gardera jamais la seule copie d'une facture ou d'une signature |
+| Magasins d'applications | Aucune | Après la mise en ligne (D-026) |
+| Accessibilité | Pas d'obligation d'après le document | En partie : contour au clavier, taille des champs et messages d'erreur sont vérifiés par les tests |
+
+## Mentions des documents
+
+| Mention | Devis | Facture |
+| --- | --- | --- |
+| Nom suivi de « EI », ou forme et capital de la société, adresse et SIREN | Fait | Fait |
+| Immatriculation (RM, RCS) | Case « Mentions complémentaires » | Case « Mentions complémentaires » |
+| Assureur, coordonnées et zone couverte | Fait, si l'artisan remplit la case | Fait, si l'artisan remplit la case |
+| Attestation décennale jointe | À joindre à la main | À joindre à la main |
+| Médiateur de la consommation | Fait, si l'artisan remplit la case | Fait, pour un particulier |
+| Droit de rétractation et formulaire | Fait | Sans objet |
+| Échéance, retard de paiement et indemnité de 40 € | Sans objet | Fait. L'indemnité ne concerne que les professionnels |
+| Franchise de TVA, ou taux et montant de chaque TVA | Fait | Fait |
+| Attestation du client pour un taux réduit | Fait | Pas encore |
+| Autoliquidation (sous-traitance du bâtiment) | Pas encore | Pas encore |
+| SIREN du client professionnel, catégorie de l'opération, adresse de livraison, option pour les débits | Sans objet | Fait |
+
+Sur la date de ces quatre dernières mentions, les sources se contredisent : 2026 pour l'administration, 2027 pour d'autres. Elles sont déjà sur les factures.

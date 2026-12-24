@@ -5,7 +5,7 @@ import {arrange,initials,recordSchema,today,type Entry} from './model';
 import {firstName,newCompany,visible,type Company} from './company';
 import {Welcome} from './Welcome';
 import {Login} from './Login';
-import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel} from './ui';
+import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel,type View} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';
 import {Dialogs} from './dialogs';
@@ -17,7 +17,7 @@ import {keepOfflinePage} from './device';
 
 export default function App(){
  const [day,setDay]=useState(''),[date,selectDate]=useState(''),[page,setPage]=useState<Page>('home');
- const [financeView,setFinanceView]=useState<{month:string,tab:number}|undefined>();
+ const [view,setView]=useState<View|undefined>();
  const [sources,setSources]=useState(emptySources);
  const [book,setBook]=useState(emptyBook);
  const [live,setLive]=useState<Entry[]>([]);
@@ -34,14 +34,14 @@ export default function App(){
  const toast=useRef(0);
  function msg(s:string){window.clearTimeout(toast.current);setNotice(s);toast.current=window.setTimeout(()=>setNotice(''),3500)}
  function show(p:Panel|null){setIssue('');setPanel(p);editing.current=!!p}
- function go(p:Page,view?:{month:string,tab:number}){show(null);setFinanceView(view);setPage(p);window.scrollTo(0,0)}
+ function go(p:Page,next?:View){show(null);setView(next);setPage(p);window.scrollTo(0,0)}
  // Efface toutes les données de la page, puis ouvre l'écran demandé par le serveur.
  const leave=useCallback((step:Step)=>{
   ++sequence.current;
   space.current='';
   editing.current=false;
   setLive([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setPanel(null);setIssue('');setNotice('');
-  setLoading(step==='reload');setPage('home');setFinanceView(undefined);
+  setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
   else setAccess(old=>old==='email'&&step==='code'?old:step);
@@ -196,7 +196,7 @@ export default function App(){
  </main>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>

@@ -9,6 +9,8 @@ import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
 import {Avatar,Badge,Empty,SearchBox,useJob,useModules,useWork} from './ui';
+import {QuoteLine,useNewQuote} from './Quotes';
+import {filterQuotes,quoteState,quoteTotal} from './quotes';
 import {due,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {trades} from './trades';
@@ -18,7 +20,7 @@ import {InstallGuide} from './Install';
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 export function Screens(){
- const {page,financeView:view}=useWork();
+ const {page,view}=useWork();
  switch(page){
   case 'home':return <Home/>;
   case 'tasks':return <TaskList/>;
@@ -27,7 +29,7 @@ export function Screens(){
   case 'calendar':return <Schedule/>;
   case 'billing':return <Billing/>;
   case 'finance':return <Finance key={JSON.stringify(view)}/>;
-  case 'estimates':return <Estimates/>;
+  case 'estimates':return <Estimates key={JSON.stringify(view)}/>;
   case 'rates':return <Catalogue/>;
   case 'settings':return <Settings/>;
  }
@@ -164,12 +166,20 @@ function Clients(){
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
  {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}</section>
 }
+// Ce qui attend une réponse, ce qui est à planifier, puis ce qui est classé. Les estimations d'avant restent dans la première liste.
 function Estimates(){
- const {rows,show,day,company}=useWork();const [q,setQ]=useState('');const list=filterVisits(rows,q).filter(v=>v.state==='devis');
- return <section className="card pad"><div className="section-title"><h2>Devis en attente</h2><button className="btn primary compact" onClick={()=>show({type:'visit',row:{...visitFor(company,day),state:'devis'}})}><Plus/>Devis</button></div>
- <SearchBox value={q} set={setQ} placeholder="Client, prestation, ville…"/>
- <p className="hint">{list.length} en attente · {euros(list.reduce((s,v)=>s+total(v),0))} estimés. Ouvre un devis pour l’imprimer ou le planifier.</p>
- {list.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}{!list.length&&<Empty title="Aucun devis en attente"/>}</section>
+ const {rows,day,view}=useWork(),draft=useNewQuote();
+ const [q,setQ]=useState(''),[tab,setTab]=useState(view?.tab??0);
+ const found=filterQuotes(rows,q),pick=(...states:string[])=>found.filter(x=>states.includes(quoteState(x,day)));
+ const former=filterVisits(rows,q).filter(v=>v.state==='devis');
+ const lists=[pick('waiting','expired'),pick('agreed'),pick('refused','dropped')],quotes=lists[tab],older=tab?[]:former;
+ const sum=quotes.reduce((n,x)=>n+quoteTotal(x),0)+older.reduce((n,v)=>n+total(v),0);
+ return <section className="card pad"><div className="section-title"><h2>Devis</h2><button className="btn primary compact" onClick={()=>draft()}><Plus/>Devis</button></div>
+ <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>
+ <div className="tabs quote-tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
+ {tab<2&&sum>0&&<p className="hint">{'Total : '+euros(sum)}</p>}
+ {quotes.map(x=><QuoteLine key={x.id} q={x}/>)}{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
+ {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]}/>}</section>
 }
 function MonthSelect({m,select}:{m:string;select:(m:string)=>void}){
  return <div className="monthselect"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>select(slide(m,-1))}><ChevronLeft/></button><b>{monthName(m)}</b><button aria-label="Mois suivant" className="iconbtn" onClick={()=>select(slide(m,1))}><ChevronRight/></button></div>
@@ -179,10 +189,10 @@ export function ExpenseLine({e}:{e:Expense}){
  return <button className="clientline" onClick={()=>show({type:'expense',row:e})}><span className="tile purple"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
 }
 function Finance(){
- const {rows,day,show,getPerson,financeView,go}=useWork(),has=useModules(),job=useJob();
- const [m,select]=useState(financeView?.month||day.slice(0,7)),[tab,setTab]=useState(financeView?.tab??0);
+ const {rows,day,show,getPerson,view,go}=useWork(),has=useModules(),job=useJob();
+ const [m,select]=useState(view?.month||day.slice(0,7)),[tab,setTab]=useState(view?.tab??0);
  const [older,setOlder]=useState(false);
- useEffect(()=>{if(financeView){select(financeView.month);setTab(financeView.tab)}},[financeView]);
+ useEffect(()=>{if(view){if(view.month)select(view.month);setTab(view.tab)}},[view]);
  const stats=monthStats(rows,m);
  const payments=rows.visits.filter(v=>v.paid.startsWith(m)).sort((a,b)=>b.paid.localeCompare(a.paid)),unpaid=rows.visits.filter(v=>due(v)&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+total(v),0);
@@ -227,6 +237,6 @@ function Settings(){
  <InstallGuide/>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
- <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les estimations et rapports ne sont pas des factures.</p>
+ <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
  <p className="muted">ITPRO · Version 0.1, en construction</p></section></div>
 }

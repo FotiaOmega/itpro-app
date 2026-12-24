@@ -39,7 +39,7 @@ export function openSite(allowed){
       records:()=>call('/api/records'),
       read:async()=>(await call('/api/records')).json(),
       company:(company,space)=>call('/api/company',post({company},inSpace(space))),
-      write:(row,space,remove=false)=>call('/api/records',post({row,remove},inSpace(space)))
+      write:(row,space,remove=false,headers={})=>call('/api/records',post({row,remove},{...inSpace(space),...headers}))
     };
   }
   return {browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};

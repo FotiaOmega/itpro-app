@@ -1,28 +1,31 @@
 'use client';
-import {useState,useRef,type FormEvent,type PointerEvent} from 'react';
+import {useState,useRef,type Dispatch,type FormEvent,type PointerEvent,type SetStateAction} from 'react';
 import {Check,Trash2,Plus,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {parisStart} from './paris';
-import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
+import {PlaceOptions,useJob,useModules,useWork,Sheet,type Panel} from './ui';
+import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
-import {type Expense,type Visit,type Person,type Place,type Entry,plans,categories,modes,newPerson,conflict,parseMoney,euros,total,readable} from './model';
+import {type Expense,type Visit,type Quote,type Person,type Place,type Entry,plans,categories,modes,newPerson,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
-const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
+export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
 export function Submit({row,label='Enregistrer',canRemove=false}:{row:Entry;label?:string;canRemove?:boolean}){
  const {busy,show}=useWork();
  return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" disabled={busy}><Check/>{label}</button></div>
 }
-export function PersonForm({row,back}:{row:Person;back?:Visit}){
+export function PersonForm({row,back}:{row:Person;back?:Visit|Quote}){
  const {show,save,rows}=useWork(),job=useJob();
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
  const existing=similarClient(rows.people,row.id,phone,email);
- const cancel=()=>row.rev?show({type:'contact',id:row.id}):back?show({type:'visit',row:back}):show(null);
+ // Le devis ou la fiche en cours reprend là où il s'était arrêté.
+ const again=(clientId:string):Panel|null=>!back?null:back.kind==='quote'?{type:'estimate',row:{...back,clientId}}:{type:'visit',row:{...back,clientId}};
+ const cancel=()=>show(row.rev?{type:'contact',id:row.id}:again(back?.clientId??''));
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const f=new FormData(e.currentTarget);
   const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes')};
-  if(await save(p))show(back?{type:'visit',row:{...back,clientId:row.id}}:{type:'contact',id:row.id})
+  if(await save(p))show(again(row.id)??{type:'contact',id:row.id})
  };
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={back||row.rev?cancel:undefined}>
  <form onSubmit={submit} className="form">
@@ -33,14 +36,14 @@ export function PersonForm({row,back}:{row:Person;back?:Visit}){
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
- <Submit row={row} canRemove={![...rows.visits,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre '+job.the:'Enregistrer'}/>
+ <Submit row={row} canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre '+(back.kind==='quote'?'le devis':job.the):'Enregistrer'}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  const {getPerson,rows,show,save,selectDate,company,sources=emptySources()}=useWork(),has=useModules(),job=useJob();
  const [v,setV]=useState(row);
  const [err,setErr]=useState(''),[edit,setEdit]=useState<Record<string,string>>({});
- const p=getPerson(v.clientId),isQuote=v.state==='devis';
+ const p=getPerson(v.clientId),isQuote=v.state==='devis',signed=rows.quotes.find(q=>q.id===v.quote);
  const services=has('rates')?company.services:[];
  const overlap=rows.visits.find(a=>conflict(a,v));
  const scheduled=v.state==='plan'||v.state==='actif';
@@ -69,12 +72,14 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
-  <div className="tools bottom"><label className="grow">Client<select aria-label="Client" value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
-  <button type="button" className="btn outline" onClick={()=>show({type:'person',row:newPerson(),back:v})}><Plus/>Client</button></div>
-  {services.length>0&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
+  {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté : '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
+  {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
+  <div className="tools bottom"><label className="grow">Client<select aria-label="Client" disabled={!!v.quote} value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
+  {!v.quote&&<button type="button" className="btn outline" onClick={()=>show({type:'person',row:newPerson(),back:v})}><Plus/>Client</button>}</div>
+  {services.length>0&&!v.quote&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
-  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote||has('estimates')).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label>Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
   <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
   <label>Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
@@ -119,10 +124,10 @@ export function Payment({row}:{row:Visit}){
  <Submit row={row} label={row.paid?'Retirer la recette':'Confirmer l’encaissement'}/>
  </form></Sheet>
 }
-export function Report({row}:{row:Visit}){
- const {show,save,getPerson}=useWork(),job=useJob();
- const back=()=>show({type:'detail',id:row.id});
- const [ink,draw]=useState(''),writing=useRef<number|null>(null),[error,setError]=useState('');
+// Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
+export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';
+export function SignaturePad({label,ink,draw}:{label:string;ink:string;draw:Dispatch<SetStateAction<string>>}){
+ const writing=useRef<number|null>(null);
  const point=(e:PointerEvent<SVGSVGElement>)=>{
   const rect=e.currentTarget.getBoundingClientRect();
   const x=Math.max(0,Math.min(500,Math.round(500*(e.clientX-rect.x)/rect.width)));
@@ -130,17 +135,7 @@ export function Report({row}:{row:Visit}){
   return x+','+y
  };
  const stop=(e:PointerEvent<SVGSVGElement>)=>{if(e.pointerId===writing.current)writing.current=null};
- async function submit(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();const f=new FormData(e.currentTarget),work=stringValue(f,'work');
-  if(ink&&(ink.length<18||!ink.includes('L'))){setError('Trace une signature complète ou efface le tracé.');return}
-  if(ink.length>=21900){setError('Le tracé est trop long. Efface-le et recommence.');return}
-  if(await save({...row,state:'fini',work,signature:ink,signer:ink?stringValue(f,'signer'):''}))back()
- }
- return <Sheet title="Compte rendu" back={back}><form onSubmit={submit} className="form">
- <div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>
- <label>Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={row.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
- <label>Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={getPerson(row.clientId)?.name}/></label>
- <div className="siglabel">Signature du client · facultative<button className="link" type="button" onClick={()=>{draw('');setError('')}}><Undo2 size={16}/>Effacer</button></div>
+ return <><div className="siglabel">{label}<button className="link" type="button" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
  <div className="pad-sign">{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
  <svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-label="Zone de signature"
  onPointerDown={e=>{
@@ -154,7 +149,22 @@ export function Report({row}:{row:Visit}){
   draw(s=>s.length>=21900||s.endsWith('L'+xy)||s.endsWith('M'+xy)?s:s+'L'+xy)
  }}
  onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
- <path d={ink||undefined} fill="none" stroke="#132551" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+ <path d={ink||undefined} fill="none" stroke="#132551" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div></>
+}
+export function Report({row}:{row:Visit}){
+ const {show,save,getPerson}=useWork(),job=useJob();
+ const back=()=>show({type:'detail',id:row.id});
+ const [ink,draw]=useState(''),[error,setError]=useState('');
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const f=new FormData(e.currentTarget),work=stringValue(f,'work');
+  const problem=inkProblem(ink);setError(problem);if(problem)return;
+  if(await save({...row,state:'fini',work,signature:ink,signer:ink?stringValue(f,'signer'):''}))back()
+ }
+ return <Sheet title="Compte rendu" back={back}><form onSubmit={submit} className="form">
+ <div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>
+ <label>Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={row.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
+ <label>Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={getPerson(row.clientId)?.name}/></label>
+ <SignaturePad label="Signature du client · facultative" ink={ink} draw={next=>{draw(next);setError('')}}/>
  <small>Une signature fige le rapport dans cette fiche.</small>
  {error&&<p className="errorblock" role="alert">{error}</p>}
  <Submit row={row} label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/></form></Sheet>

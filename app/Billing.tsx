@@ -1,9 +1,11 @@
 'use client';
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
-import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,Plus,Printer,ReceiptText,Share2,Trash2} from 'lucide-react';
-import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
-import {amounts,bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,rateText,rates,reference,sellerSchema,sums,terms,type Bill,type Book,type Line} from './invoicing';
-import {euros,normalized,parseMoney,pretty,shortDate,total,type Visit} from './model';
+import {useCallback,useMemo,useState,type FormEvent} from 'react';
+import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
+import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
+import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
+import {bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,reference,sellerSchema,terms,type Bill,type Book} from './invoicing';
+import {amounts,quantity,rateText,sums,unitPrice} from './lines';
+import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {download} from './activity';
 
 const active=(book:Book,v:Visit)=>currentBills(book).get(v.id);
@@ -45,7 +47,7 @@ export function Billing(){
     {!open.length&&<Empty title={job.none+' à facturer'}>Les {job.many} terminé{job.e}s avec un montant positif apparaissent ici.</Empty>}
     {open.map(v=>{
      const draft=book.drafts.find(d=>d.visitId===v.id);
-     return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',returnId:v.id})}>
+     return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
       <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
       <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':v.paid?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
@@ -68,53 +70,54 @@ export function Billing(){
 
 const take=(f:FormData,k:string)=>String(f.get(k)??'').trim();
 const compact=(s:string)=>s.toUpperCase().replace(/\s/g,'');
-export function IssuerForm({returnId}:{returnId?:string}){
- const {book,billAction,busy,show}=useWork(),s=book.issuer,locked=book.docs.length>0;
+export function IssuerForm({next}:{next?:Panel}){
+ const {book,billAction,busy,show,company}=useWork(),has=useModules(),s=book.issuer,locked=book.docs.length>0;
  const [form,setForm]=useState<string>(s?.form??''),[tax,setTax]=useState<string>(s?.tax??'');
  const [error,warn]=useState('');
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
-  const data=sellerSchema.safeParse({kind:'issuer',rev:s?.rev??0,legal:get('legal'),form,companyType:get('companyType'),capital:get('capital'),address:get('address'),
+  const data=sellerSchema.safeParse({kind:'issuer',rev:s?.rev??0,legal:get('legal'),form,companyType:get('companyType'),capital:get('capital'),address:get('address'),phone:get('phone'),insurance:get('insurance'),mediator:get('mediator'),
    email:get('email'),siren:compact(get('siren')),tax,vatId:compact(get('vatId')),debits:f.has('debits'),instructions:get('instructions'),mentions:get('mentions'),
    prefix:compact(get('prefix')),initial:Number(get('initial')),delay:Number(get('delay'))});
   if(!data.success){const i=data.error.issues[0];warn(i.path[0]==='siren'?'SIREN incorrect. Vérifie les neuf chiffres.':!i.path.length?i.message:'Vérifie les champs et la numérotation.');return}
-  if(await billAction({action:'seller',value:data.data}))show(returnId?{type:'draft',id:returnId}:null);
+  if(await billAction({action:'seller',value:data.data}))show(next??null);
  }
- return <Sheet title="Informations de facturation"><form className="form" onSubmit={submit}>
-  <p className="hint">Modèle en euros pour les opérations françaises courantes. Vérifie tes mentions et ton régime avant toute émission.</p>
+ return <Sheet title="Tes informations légales"><form className="form" onSubmit={submit}>
+  <p className="hint">Elles sont obligatoires sur un devis et sur une facture. Tu les remplis une seule fois. Vérifie ton statut et ton régime de TVA avant d’envoyer un document.</p>
   <label>Statut<select value={form} onChange={e=>setForm(e.target.value)} required><option value="">Choisir</option><option value="EI">Entreprise individuelle, micro incluse</option><option>Société</option></select></label>
   <label>{form==='EI'?'Prénom et nom, sans la mention EI':'Dénomination sociale'}<input name="legal" required maxLength={130} defaultValue={s?.legal}/></label>
   {form==='Société'&&<div className="bill-filters"><label>Forme juridique<input required name="companyType" maxLength={40} defaultValue={s?.companyType}/></label><label>Capital avec devise<input required name="capital" maxLength={40} defaultValue={s?.capital}/></label></div>}
   <label>SIREN<input name="siren" required inputMode="numeric" readOnly={locked} maxLength={11} defaultValue={s?.siren}/></label>
-  <label>Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address}/></label>
-  <label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email}/></label>
+  <label>Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address??company.address}/></label>
+  <div className="pair contactfields"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" defaultValue={s?.phone??company.phone}/></label><label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email??company.email}/></label></div>
+  <small>Un client particulier doit pouvoir te joindre : ils sont écrits sur tes devis.</small>
   <label>Régime de TVA<select value={tax} required onChange={e=>setTax(e.target.value)}><option value="">À vérifier</option><option value="franchise">Franchise en base</option><option value="tva">TVA facturée</option></select></label>
   {tax==='tva'&&<><label>Numéro de TVA français<input name="vatId" maxLength={18} required defaultValue={s?.vatId}/></label>
   <label className="check"><input type="checkbox" name="debits" defaultChecked={s?.debits}/>Option pour les débits</label></>}
-  <h3>Série unique · factures et avoirs</h3>
+  <label>Assurance professionnelle<textarea name="insurance" rows={2} maxLength={400} defaultValue={s?.insurance} placeholder="Assureur, adresse, zone couverte"/><small>À écrire sur chaque devis et facture si ton métier doit être assuré, avec la décennale par exemple. Joins aussi ton attestation.</small></label>
+  <label>Médiateur de la consommation<textarea name="mediator" rows={2} maxLength={300} defaultValue={s?.mediator} placeholder="Nom, adresse, site internet"/><small>Obligatoire dès que tu travailles pour des particuliers.</small></label>
+  <h3>Numéros de tes factures et avoirs</h3>
+  {!locked&&<p className="hint">{has('billing')?'Mets 1 si tu n’as jamais fait de facture. Sinon, continue la suite de tes anciens numéros.':'Ils serviront si tu fais tes factures ici. Mets 1 si tu n’en as jamais fait.'}</p>}
   <div className="bill-filters"><label>Préfixe<input name="prefix" required readOnly={locked} maxLength={16} defaultValue={s?.prefix??'F-'}/></label>
   <label>Premier numéro<input type="number" inputMode="numeric" required min={1} max={999999999} readOnly={locked} name="initial" defaultValue={s?.initial}/></label></div>
   <small>Exemple avec F- et 1, le premier document porte le numéro F-000001. Le SIREN et la série sont verrouillés dès la première émission.</small>
   <label>Délai de paiement par défaut, en jours<input name="delay" type="number" min={0} max={60} required defaultValue={s?.delay??0}/></label>
   <label>Instructions de règlement<textarea name="instructions" required maxLength={350} defaultValue={s?.instructions} placeholder="Modes acceptés, coordonnées de règlement…"/></label>
-  <label>Mentions complémentaires<textarea name="mentions" rows={3} maxLength={600} defaultValue={s?.mentions} placeholder="Immatriculation, assurance, adresse de facturation distincte…"/></label>
+  <label>Mentions complémentaires<textarea name="mentions" rows={3} maxLength={600} defaultValue={s?.mentions} placeholder="Immatriculation, adresse de facturation distincte…"/></label>
   {error&&<div className="errorblock" role="alert">{error}</div>}
-  <button disabled={busy} className="btn primary"><Check/>Enregistrer le profil</button>
+  <button disabled={busy} className="btn primary"><Check/>Enregistrer</button>
  </form></Sheet>
 }
 
-type EditLine={label:string;qty:string;unit:string;rate:number};
-function parseLine(l:EditLine):Line{return {label:l.label,qty:Number(l.qty),unit:parseMoney(l.unit),rate:l.rate}}
 export function DraftForm({id}:{id:string}){
  const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
- const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day);
+ const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote));
  const [business,setBusiness]=useState(d.business),[error,warn]=useState('');
- const [lines,edit]=useState<EditLine[]>(()=>d.lines.map(l=>({label:l.label,qty:String(l.qty),unit:(l.unit/100).toFixed(2).replace('.',','),rate:s.tax==='tva'?l.rate||2000:0})));
- const set=(i:number,patch:Partial<EditLine>)=>edit(before=>before.map((l,j)=>j===i?{...l,...patch}:l));
- const numbers=lines.map(parseLine);
+ const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
+ const numbers=lines.map(readLine);
  const t=sums(numbers);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
@@ -135,14 +138,7 @@ export function DraftForm({id}:{id:string}){
   <div className="bill-filters"><label>Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
   <label>Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
   <h3>Prestations et matériel</h3>
-  {lines.map((l,i)=><div className="bill-edit" key={i}>
-    <label>Désignation {i+1}<input required maxLength={160} value={l.label} onChange={e=>set(i,{label:e.target.value})}/></label>
-    <div className="bill-qty"><label>Qté<input value={l.qty} type="number" min={1} max={9999} inputMode="numeric" required onChange={e=>set(i,{qty:e.target.value})}/></label>
-    <label>PU TTC (€)<input required inputMode="decimal" value={l.unit} onChange={e=>set(i,{unit:e.target.value})}/></label>
-    <label>TVA<select disabled={s.tax==='franchise'} value={l.rate} onChange={e=>set(i,{rate:Number(e.target.value)})}>{rates.filter(r=>s.tax==='franchise'?r===0:r>0).map(r=><option value={r} key={r}>{rateText(r)}</option>)}</select></label>
-    <button type="button" className="iconbtn danger" aria-label={'Supprimer la ligne '+(i+1)} disabled={lines.length===1} onClick={()=>edit(lines.filter((_,j)=>j!==i))}><Trash2/></button></div>
-  </div>)}
-  <button className="btn outline" type="button" disabled={lines.length>=30} onClick={()=>edit([...lines,{label:'',qty:'1',unit:'',rate:s.tax==='tva'?2000:0}])}><Plus/>Ajouter une ligne</button>
+  <LineEditor lines={lines} edit={edit} taxed={taxed}/>
   {Number.isFinite(t.gross)&&<div className="billtotal"><span>{euros(t.net)} HT · TVA {euros(t.tax)}</span><b>{euros(t.gross)} TTC</b></div>}
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
   <label>Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
@@ -163,7 +159,7 @@ function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
   {credit?<><br/>Annulation intégrale de {b.original} du {pretty(b.originalDay)} · {b.reason}</>:<><br/>Échéance le {pretty(d.due)}</>}
   {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>Livraison à {d.delivery}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
-  <small>{l.qty*factor} × {(amounts(l).unitNet/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:6})} € HT · TVA {rateText(l.rate)}</small></div>
+  <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
   <b>{euros(amounts(l).net*factor)} HT</b></div>)}
   <div className="bill-line"><span>Total HT</span><b>{euros(factor*t.net)}</b></div>
   {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {euros(factor*v.net)}</span><b>{euros(v.tax*factor)}</b></div>)}
@@ -193,31 +189,9 @@ export function Issue({id}:{id:string}){
   </div>
  </Sheet>
 }
-export function PDFButtons({bill}:{bill:Bill}){
- const [file,set]=useState<{url:string;file:File}|null>(null),[failed,fail]=useState(false);
- const [message,notify]=useState('');
- useEffect(()=>{
-  let stopped=false,url='';
-  set(null);fail(false);
-  void import('./billPdf').then(m=>m.makePDF(bill)).then(bytes=>{
-   if(stopped)return;
-   const file=new File([new Uint8Array(bytes)],(bill.kind==='credit'?'Avoir-':'Facture-')+bill.number+'.pdf',{type:'application/pdf'});
-   url=URL.createObjectURL(file);set({url,file});
-  }).catch(()=>{if(!stopped)fail(true)});
-  return ()=>{stopped=true;if(url)URL.revokeObjectURL(url)};
- },[bill]);
- async function share(){
-  if(!file)return;
-  try{await navigator.share({files:[file.file],title:bill.number})}
-  catch(e){if((e as Error).name!=='AbortError')notify('Partage indisponible. Télécharge le PDF puis partage-le depuis Fichiers.')}
- }
- return <div className="not-paper">
-  {file?<><a className="btn primary full" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
-    {navigator.canShare?.({files:[file.file]})&&<button className="btn outline full" onClick={share}><Share2/>Partager le PDF</button>}</>:
-    failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
-  <Notice message={message?{text:message,error:true}:null}/>
-  <button className="btn outline full" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer</button>
- </div>
+function BillPDF({bill}:{bill:Bill}){
+ const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill),[bill]);
+ return <PDFButtons name={(bill.kind==='credit'?'Avoir-':'Facture-')+bill.number} title={bill.number} build={build}/>
 }
 export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob();
@@ -234,7 +208,7 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
   if(item?.kind==='credit')show({type:'document',bill:item});
  }
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
-  <Paper bill={b}/><PDFButtons bill={b}/>
+  <Paper bill={b}/><BillPDF bill={b}/>
   {!archive&&<div className="not-paper">
   {live&&v&&(v.paid?<p className="info">Réglée le {pretty(v.paid)} · {v.method}</p>:
    <><button className="btn outline full" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
@@ -255,5 +229,5 @@ export function BillLink({v}:{v:Visit}){
  const b=active(book,v);
  // Une facture déjà émise reste accessible même si le module est désactivé.
  if(v.state!=='fini'||total(v)===0||!b&&!has('billing'))return null;
- return <button className="btn outline" onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',returnId:v.id})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
+ return <button className="btn outline" onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
 }

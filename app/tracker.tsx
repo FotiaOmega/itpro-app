@@ -9,12 +9,13 @@ import {Submit} from './forms';
 import {cap,custody,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
+import {jobOf,quoteState} from './quotes';
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
  const overdue=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
  const servicing=rows.devices.filter(d=>needsService(d,day)).length;
- const quotes=rows.visits.filter(v=>v.state==='devis').length;
+ const quotes=rows.quotes.filter(q=>!q.accepted&&!q.refused).length+rows.visits.filter(v=>v.state==='devis').length;
  if(!(['tasks','devices','estimates','finance'] as const).some(has))return null;
  return <div className="card shortcuts">
   {has('tasks')&&<button onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>}
@@ -29,13 +30,15 @@ export function Focus(){
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
- const count=pending.length+alerts.length+missed.length+(backup?1:0);
+ const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
+ const count=pending.length+alerts.length+missed.length+agreed.length+(backup?1:0);
  if(!count)return null;
  return <section className="card pad today-panel">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {missed.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
+  {agreed.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
   {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
   {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
  </section>

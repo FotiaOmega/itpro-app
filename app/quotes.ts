@@ -1,0 +1,132 @@
+import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,type Person,type Place,type Quote,type Store,type Visit} from './model';
+import {signature,usualPlace,type Company,type Service} from './company';
+import {rateText,sums,type Line} from './lines';
+import {franchiseText,type Seller} from './seller';
+import {daysApart} from './activity';
+import {markDay} from './retention';
+import {parisTime} from './paris';
+import {jobFor} from './words';
+import type {Trade} from './trades';
+
+export const quoteTotal=(q:Pick<Quote,'lines'>)=>sums(q.lines).gross;
+export const depositOf=(q:Pick<Quote,'lines'|'deposit'>)=>Math.round(quoteTotal(q)*q.deposit/100);
+export const quoteStates={waiting:'En attente',expired:'Expiré',agreed:'Accepté',refused:'Refusé',dropped:'Abandonné'} as const;
+export type QuoteState=keyof typeof quoteStates;
+export function quoteState(q:Quote,day:string):QuoteState{
+ if(q.accepted)return q.refused?'dropped':'agreed';
+ return q.refused?'refused':q.until<day?'expired':'waiting';
+}
+// Le travail en cours ou terminé qui vient de ce devis. Un devis n'en a qu'un à la fois.
+export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>v.quote===q.id&&v.state!=='annule');
+// Le trajet de l'entreprise est une ligne comme une autre. Il ne compte que chez le client.
+export const tripLabel='Déplacement';
+export const trip=(company:Company,rate:number):Line=>({label:tripLabel,qty:1,unit:company.travel,rate});
+export const usualRate=(issuer:Seller|null)=>issuer?.tax==='tva'?2000:0;
+// Un devis sans réponse du client.
+const unanswered={refused:'',accepted:'',signer:'',signature:'',early:false,issuer:null,buyer:'',buyerAddress:'',buyerContact:''};
+// Un particulier qui signe chez lui ou à distance reçoit le formulaire de rétractation. Un devis signé à l'atelier n'en a pas besoin.
+export const usualWithdrawal=(person:Person|undefined,place:Place):Quote['withdrawal']=>!person||person.plan==='Professionnel'||place==='workshop'?'':'services';
+export function newQuote(company:Company,day:string,clientId:string,issuer:Seller|null,service?:Service):Quote{
+ const place=service?.place??usualPlace(company),rate=usualRate(issuer);
+ return {...blankId(),kind:'quote',clientId,seq:0,label:service?.label??'',date:day,until:shift(day,30),place,address:'',
+  lines:[{label:service?.label??'',qty:1,unit:service?.price??0,rate},...(place==='onsite'&&company.travel?[trip(company,rate)]:[])],
+  timing:'',waste:'',note:'',fee:0,housing:false,deposit:0,withdrawal:'',...unanswered};
+}
+export function repeatQuote(q:Quote,day:string):Quote{
+ const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
+ delete next.proof;
+ return next;
+}
+const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
+// Ce que le client a sous les yeux au moment de son accord est gardé tel quel.
+export function accept(q:Quote,answer:Pick<Quote,'accepted'|'signer'|'signature'>&{early?:boolean},issuer:Seller,person:Person):Quote{
+ const {accepted,signer,signature,early=false}=answer;
+ return {...q,accepted,signer,signature,early,refused:'',issuer,buyer:person.name,buyerAddress:home(person),buyerContact:[person.phone,person.email].filter(Boolean).join(' · ')};
+}
+// Ce que le client a accepté, toujours écrit dans le même ordre : son empreinte prouve que rien n'a bougé depuis.
+// La révision, l'abandon et la preuve elle-même n'en font pas partie. Un champ ajouté plus tard ne change rien tant qu'il est absent.
+const aside=['rev','refused','proof'];
+const ordered=(value:unknown):unknown=>Array.isArray(value)?value.map(ordered):value&&typeof value==='object'
+ ?Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:1).map(([k,v])=>[k,ordered(v)])):value;
+export const signedText=(q:Quote)=>JSON.stringify(ordered(Object.fromEntries(Object.entries(q).filter(([k])=>!aside.includes(k)))));
+// Un devis en attente montre l'entreprise et le client d'aujourd'hui, un devis accepté montre sa copie figée.
+export type Parties={issuer:Seller|null;buyer:string;address:string};
+export function parties(q:Quote,issuer:Seller|null,person?:Person):Parties{
+ return q.accepted?{issuer:q.issuer,buyer:q.buyer,address:q.buyerAddress}:{issuer,buyer:person?.name??'',address:home(person)};
+}
+// Le devis accepté devient un travail à planifier, au prix accepté. Le trajet est déjà dans ses lignes.
+export const jobFrom=(q:Quote,date:string):Visit=>({...newVisit(date,q.clientId),label:q.label,place:q.place,price:quoteTotal(q),quote:q.id});
+// Où se passe le travail, avec les mots que le client comprend.
+export const placeText=(q:Quote,trade:Trade)=>{
+ if(q.place==='onsite')return q.address.replace(/\s*\n\s*/g,', ')||'à l’adresse du client';
+ const name=q.place==='workshop'?jobFor(trade).onPaper:'À distance';
+ return name[0].toLocaleLowerCase('fr-FR')+name.slice(1);
+};
+// Attestation du client pour un taux réduit, d'après les modèles de l'administration : BOI-LETTRE-000280, 9 septembre 2026.
+// Si le texte change un jour, garder l'ancien pour les devis déjà signés.
+const housing='certifie que les travaux réalisés concernent des locaux à usage d’habitation achevés depuis plus de deux ans, qu’ils n’auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d’un immeuble neuf au sens du 2° du 2 du I de l’article 257 du CGI, ni d’entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10 %';
+const energy=' et qu’ils ont la nature de travaux de rénovation énergétique';
+export const reducedRates=(lines:Pick<Line,'rate'>[])=>[1000,550].filter(rate=>lines.some(l=>l.rate===rate));
+export function certificates(q:Quote,name:string){
+ const list=q.housing?reducedRates(q.lines):[];
+ return list.map(rate=>(list.length>1?'Travaux à '+rateText(rate)+' : ':'')+'Je soussigné(e) '+name+' '+housing+(rate===550?energy:'')+'.');
+}
+// Les mentions du devis, à l'écran et dans le PDF. L'attestation porte le nom de celui qui signe.
+export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
+ return [
+  (q.fee?'Prix de ce devis : '+euros(q.fee)+'. Valable':'Devis gratuit, valable')+' jusqu’au '+pretty(q.until)+'.',
+  q.timing&&'Délai : '+q.timing,
+  q.deposit&&'Acompte à la commande : '+q.deposit+' %, soit '+euros(depositOf(q))+'.',
+  issuer.tax==='franchise'&&franchiseText(q.date),
+  'Règlement : '+issuer.instructions,
+  q.waste&&'Déchets du chantier : '+q.waste,
+  ...certificates(q,q.signer||buyer),
+  issuer.insurance&&'Assurance professionnelle : '+issuer.insurance,
+  issuer.mediator&&'Médiateur de la consommation : '+issuer.mediator,
+  issuer.mentions,q.note
+ ].filter((t):t is string=>!!t);
+}
+// Un particulier peut se rétracter pendant quatorze jours, et l'artisan ne peut rien encaisser pendant sept jours
+// (code de la consommation, L221-18 et L221-10). Le délai s'allonge quand il finit un jour non ouvré : d'où « au moins ».
+export const lastWithdrawal=(q:Quote)=>shift(q.accepted,14);
+const urgent=', sauf pour une réparation urgente qu’il t’a demandée.';
+export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
+ if(!q.accepted||q.refused||!q.withdrawal)return '';
+ const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=shift(q.accepted,8),unpaid=day<free;
+ // Avec du matériel, le délai part de sa livraison. ITPRO ne connaît pas ce jour : il attend la fin du travail.
+ if(goods?job?.state==='fini'&&day>shift(job.date,14):day>last)return '';
+ const wait=!goods&&!q.early;
+ return [
+  goods?'Ton client peut changer d’avis pendant les 14 jours après la livraison du matériel.'
+   :q.early?'Ton client a demandé que la prestation commence tout de suite. Il peut changer d’avis jusqu’au '+pretty(last)+' au moins : il te doit alors seulement ce qui est déjà fait.'
+   :'Ton client peut changer d’avis jusqu’au '+pretty(last)+' au moins.',
+  'Envoie-lui ce devis signé : le formulaire de rétractation est joint.',
+  unpaid&&'N’encaisse rien avant le '+pretty(free)+(wait?', et ne commence pas avant la fin du délai':'')+urgent,
+  !unpaid&&wait&&'Ne commence pas avant la fin du délai'+urgent
+ ].filter(Boolean).join(' ');
+}
+// Pour commencer avant la fin du délai, il faut une demande claire du client, qui sait aussi ce qu'il perd (L221-25 et L221-28).
+export const earlyRequest='Je demande que la prestation commence avant la fin du délai de rétractation de quatorze jours. Je sais que je perds ce droit une fois la prestation entièrement exécutée.';
+// L'accord du client, écrit en clair sous le devis.
+export function agreementText(q:Quote){
+ const {proof}=q;
+ return [
+  'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
+  q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
+  !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
+  proof&&'Accord enregistré par ITPRO le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
+  proof&&'Empreinte : '+proof.hash
+ ].filter((t):t is string=>!!t);
+}
+// Un devis se retrouve par son numéro, son objet ou son client.
+export function filterQuotes(rows:Store,q:string){
+ const wanted=normalized(q),names=new Map(rows.people.map(p=>[p.id,p.name+' '+p.city]));
+ return rows.quotes.filter(x=>normalized([quoteNumber(x),x.label,x.date,x.accepted?x.buyer:'',names.get(x.clientId)].join(' ')).includes(wanted));
+}
+export function quoteMessage(q:Quote,company:Company,day:string){
+ const number=quoteNumber(q),state=quoteState(q,day),name='devis '+number+' du '+pretty(q.date)+' pour « '+q.label+' »';
+ const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' (« '+q.label+' », '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'. Je reviens vers vous pour fixer la date.'
+  :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention « Bon pour accord ». Je reste disponible pour toute question.'
+  :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau ?';
+ return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
+}

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
 import {change} from '../db/queries.ts';
-import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,due,week,parseMoney,slide,shift,today,csvCell} from '../app/model.ts';
+import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,due,week,parseMoney,pretty,slide,shift,today,csvCell} from '../app/model.ts';
 
 const day='2026-12-18',p={...newPerson(),city:'Mulhouse',name:'Client test'};
 const job={...newVisit(day,p.id),label:'Contrôle',price:6500,travel:1000};
@@ -24,6 +24,7 @@ test('Un règlement vaut une seule recette et aucune avance fictive',()=>{
 test('Planning et changement de date en France',()=>{
  assert.equal(today(new Date('2026-12-17T23:10:00Z')),day);
  assert.equal(week(day)[0],'2026-12-14');assert.equal(shift('2026-12-31',1),'2027-01-01');
+ assert.deepEqual(['2027-01-01','2026-12-11','2026-12-21'].map(d=>pretty(d)),['1er janvier 2027','11 décembre 2026','21 décembre 2026']);
  assert.equal(slide('2027-01',-1),'2026-12');
  assert.ok(conflict(job,{...newVisit(day),time:'09:45'}));
  assert.ok(!conflict(job,{...newVisit(day),time:'10:00'}));
@@ -45,7 +46,7 @@ test('Isolation des comptes, révision, doublons et contacts liés',()=>{
 });
 test('Un espace neuf ne contient aucune donnée et les indicateurs sont à zéro',()=>{
  const empty=arrange([]);
- assert.deepEqual(empty,{people:[],visits:[],expenses:[],devices:[],tasks:[]});
+ assert.deepEqual(empty,{people:[],visits:[],quotes:[],expenses:[],devices:[],tasks:[]});
  assert.deepEqual(monthStats(empty,'2026-12'),{income:0,spend:0,net:0,count:0});
 });
 test('Le rapport signé reste figé au règlement et lors de sa correction',()=>{

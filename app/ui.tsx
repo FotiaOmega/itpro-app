@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban} from 'lucide-react';
-import type {Entry,Visit,Expense,Person,Store,Task,Device} from './model';
+import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
 import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
@@ -30,15 +30,18 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 export type Panel=
- {type:'contact',id:string}|{type:'person',row:Person,back?:Visit}|{type:'visit',row:Visit,keepPrice?:boolean}
+ {type:'contact',id:string}|{type:'person',row:Person,back?:Visit|Quote}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'issuer',returnId?:string}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
+ |{type:'quote'|'agreement',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'backup'|'restore'|'company'|'modules'|'travel'};
+// « tab » ouvre directement un onglet des Finances ou des Devis.
+export type View={month?:string,tab:number};
 export type Work={
  space:string;company:Company;saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
- rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:{month:string,tab:number})=>void;financeView?:{month:string,tab:number};
+ rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:View)=>void;view?:View;
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
  getPerson:(id:string)=>Person|undefined; reload:()=>void;

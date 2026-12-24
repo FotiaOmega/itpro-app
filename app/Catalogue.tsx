@@ -1,7 +1,8 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Check,ChevronRight,FileText,Plus,Trash2} from 'lucide-react';
-import {newService,suggestions,usualPlace,visitFor,type Service} from './company';
+import {newService,suggestions,usualPlace,type Service} from './company';
+import {useNewQuote} from './Quotes';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {trades} from './trades';
 import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useWork} from './ui';
@@ -32,7 +33,7 @@ function useCatalogue(){
  return {company,busy,error,warn,store};
 }
 export function ServiceForm({row}:{row:Service}){
- const {show,day}=useWork(),has=useModules();
+ const has=useModules(),draft=useNewQuote();
  const {company,busy,error,warn,store}=useCatalogue();
  const [removing,remove]=useState(false);
  const saved=company.services.some(s=>s.id===row.id),others=company.services.filter(s=>s.id!==row.id);
@@ -55,7 +56,7 @@ export function ServiceForm({row}:{row:Service}){
    <div className="tools split"><button type="button" className="btn outline" onClick={()=>remove(false)}>Annuler</button><button type="button" className="btn delete" disabled={busy} onClick={()=>store({services:others},'Prestation retirée')}>Retirer</button></div></div>
   :<div className="tools footer">{saved&&<button type="button" className="iconbtn danger" aria-label="Retirer du catalogue" onClick={()=>remove(true)}><Trash2/></button>}<button className="btn primary grow" disabled={busy}><Check/>Enregistrer</button></div>}
  </form>
- {saved&&has('estimates')&&<button className="link full" onClick={()=>show({type:'visit',row:{...visitFor(company,day,'',row),state:'devis'}})}><FileText size={16}/>Préparer un devis</button>}
+ {saved&&has('estimates')&&<button className="link full" onClick={()=>draft('',row)}><FileText size={16}/>Préparer un devis</button>}
  </Sheet>
 }
 export function TravelForm(){

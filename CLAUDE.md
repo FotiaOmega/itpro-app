@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ITPRO est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu. Mets-le à jour dans le même envoi que le code.
+ITPRO est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
 
 ## Commandes
 
@@ -26,6 +26,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Données.** La table `records` contient toutes les fiches et les factures en JSON, avec `owner` (l'entreprise) et `id` pour clé. Le profil, le métier, les modules et le catalogue sont dans `companies.payload`. Les formes sont définies avec zod dans `app/model.ts`, `app/invoicing.ts` et `app/company.ts`. Un champ ajouté au profil prend sa valeur de départ dans `newCompany()`, sans migration.
 
+**Devis.** Une fiche `quote` a ses lignes (`app/lines.ts`) et son numéro, donné par la base pendant l'écriture. `app/quotes.ts` contient les règles : état, accord, mentions, dates de rétractation, passage au travail. À l'accord, `accept()` copie l'entreprise et le client dans le devis, puis `lib/quote-proof.ts` y pose l'heure du serveur, l'empreinte, l'appareil et l'adresse IP. Ensuite, la base ne laisse plus passer qu'un abandon. L'empreinte couvre tous les champs, sauf la révision, l'abandon et la preuve : un champ ajouté plus tard doit rester facultatif, sinon les devis déjà signés ne se reconnaissent plus. Les textes de rétractation (`app/withdrawal.ts`) et d'attestation de TVA sont repris des modèles officiels : s'ils changent, garde les anciens pour les devis déjà signés. `app/pdfKit.ts` dessine les PDF des devis et des factures, `app/paper.tsx` les affiche et les imprime.
+
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps.
 
 **Navigateur.** Une seule page, `app/page.tsx`, charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`.
@@ -37,7 +39,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 ## Règles
 
 - Seule la session désigne l'entreprise. Un identifiant envoyé par le navigateur ne choisit jamais `owner`. L'en-tête `X-ITPRO-Space` détecte un changement de compte, il ne donne aucun droit.
-- Une facture émise ne change plus et ne s'efface pas. Le serveur recalcule les montants.
+- Une facture émise et un devis accepté ne changent plus et ne s'effacent pas. Le serveur recalcule les montants.
 - Montants en centimes, journées `AAAA-MM-JJ` à l'heure de Paris (`app/paris.ts`).
 - Un client effacé ne revient pas, même avec une ancienne sauvegarde (`app/retention.ts`).
 - Aucune adresse, aucun nom et aucun code dans les journaux. Seule exception : le code de connexion dans le terminal de développement.
