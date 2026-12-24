@@ -9,6 +9,7 @@ import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
+import type {DepositCommand} from './deposits';
 import {initials,places} from './model';
 
 export const menu=[
@@ -33,9 +34,9 @@ export function menuFor(company:Company){
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person,back?:Visit|Quote}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
- |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'correct',seq:number}
+ |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'correct'|'undo',seq:number}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'quote'|'agreement',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'company'|'modules'|'travel'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
@@ -48,6 +49,7 @@ export type Work={
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
+ depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
  snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
 };

@@ -184,9 +184,9 @@ textarea{min-height:94px;resize:vertical}
 .info{background:#edf4ff;color:#214e97;align-items:flex-start}
 .info svg{width:20px;height:20px;margin-top:1px}
 .info.ok{background:#e5f8ee;color:#087654}
-.info+.info,.btn+.info{margin-top:10px}
-.form>.info+.info,.form>.btn+.info{margin-top:0}
 .warning{background:#fff5da;color:#8e5307;display:block;margin:0}
+:is(.info,.warning)+:is(.info,.warning),.btn+.info{margin-top:10px}
+.form>:is(.info,.warning)+:is(.info,.warning),.form>.btn+.info{margin-top:0}
 .errorblock{color:#ad1b35;background:#fff1f4}
 .toast,.saving{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:5;max-width:90%;width:max-content;background:#12243f;color:white;box-shadow:0 5px 16px #0c19322e}
 .toast.bad{background:#aa3544}

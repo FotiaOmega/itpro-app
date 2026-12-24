@@ -9,7 +9,8 @@ import {BackupExport,BackupRestore} from './Backups';
 import {ServiceForm,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './Payments';
-import {owed,payable,paymentsOf,received} from './payments';
+import {DepositForm,UndoForm} from './Deposits';
+import {depositsOf,kept,owed,payable,paymentsOf} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './Quotes';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
@@ -32,6 +33,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'issuer':return <IssuerForm next={panel.next}/>;
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
+  case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
   case 'draft':return <DraftForm id={panel.id}/>;
   case 'issue':return <Issue id={panel.id}/>;
@@ -48,6 +50,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'payment':return <PaymentForm row={panel.row}/>;
   case 'entry':return <EntrySheet seq={panel.seq}/>;
   case 'correct':return <CorrectForm key={panel.seq} seq={panel.seq}/>;
+  case 'undo':return <UndoForm key={panel.seq} seq={panel.seq}/>;
   case 'journal':return <Journal/>;
   case 'report':return <Report row={panel.row}/>;
   case 'remove':return <Remove row={panel.row}/>;
@@ -109,7 +112,8 @@ function Contact({id}:{id:string}){
  const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const quotes=has('estimates')?rows.quotes.filter(q=>q.clientId===id):[];
  const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
- const paid=visits.reduce((s,v)=>s+received(rows,v),0),waiting=visits.reduce((s,v)=>s+owed(rows,v),0);
+ // Un acompte compte dès qu'il est reçu, même sans travail planifié.
+ const paid=[...visits,...rows.quotes.filter(q=>q.clientId===id)].reduce((s,r)=>s+kept(rows,r.id),0),waiting=visits.reduce((s,v)=>s+owed(rows,v),0);
  return <Sheet title="Fiche client">
  <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
  <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
@@ -139,7 +143,7 @@ function VisitDetail({id}:{id:string}){
  const finished=v.state==='fini',approved=!!v.signature;
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
  const entries=paymentsOf(rows,v.id),left=owed(rows,v);
- const editable=!approved&&!received(rows,v)&&!invoiced;
+ const editable=!approved&&!kept(rows,v.id)&&!invoiced;
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
@@ -148,7 +152,7 @@ function VisitDetail({id}:{id:string}){
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
  <MoneyState v={v} e={job.e}/>
- {entries.map(p=><EntryLine key={p.seq} p={p}/>)}
+ {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
  {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}

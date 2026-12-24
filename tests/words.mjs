@@ -8,7 +8,8 @@ import {newCompany,newService,suggestions,usualPlace,visible,visitFor} from '../
 import {families,modules,tradeIds,trades} from '../app/trades.ts';
 import {deviceTable,eventFile,messageFor} from '../app/activity.ts';
 import {emptySources,eventLink} from '../app/agenda.ts';
-import {emptyBook,makeInvoice,newDraft} from '../app/invoicing.ts';
+import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../app/invoicing.ts';
+import {deducted,makeDeposit} from '../app/deposits.ts';
 import {accept,jobFrom,newQuote,quoteMessage} from '../app/quotes.ts';
 import {kindNames} from '../app/Backups.tsx';
 import {Workspace,menuFor} from '../app/ui.tsx';
@@ -46,6 +47,28 @@ function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=
   const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
 }
+// Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
+const share=(id,more)=>({at:day+'T08:00:00.000Z',target:id,amount:3000,total:9000,lines:[{label:'Offre',qty:1,unit:9000,rate:0}],...more});
+const advances=await journal(share('devis-3'),share('devis-3',{action:'cancel',amount:-3000,original:1,reason:'Erreur'}),share('devis-4',{doc:'F-000001'}),share('devis-6',{amount:2000}));
+function deposits(firm){
+  const list=offers(firm).map(q=>({...q,deposit:50})),[,,agreed,followed,,left]=list,buyer={buyer:client.name,address:'Adresse test',business:true,buyerSiren:'123456782',buyerVat:'',purchase:'',operation:operations[2]};
+  const paper=(seller,q)=>{
+    const first=makeDeposit(seller,q,{seq:1,...buyer},{seq:3,day,method:'Carte',amount:3000},day),job={...jobFrom(q,day),id:crypto.randomUUID(),rev:1,state:'fini'};
+    const draft={...newDraft(job,client,seller,day,q,first),rev:1},last=makeInvoice(seller,draft,day,day,2,deducted([{...advances[2],lines:q.lines}]));
+    return {job,draft,docs:[makeCredit(last,day,3,'Erreur'),last,first]};
+  };
+  // Avec TVA, la facture finale explique aussi la TVA des acomptes.
+  const {job,draft,docs}=paper(seller,followed),taxed=paper({...seller,tax:'tva',vatId:'FR00123456782'},{...followed,lines:[{label:'Offre',qty:1,unit:5000,rate:1000},{label:'Offre',qty:1,unit:4000,rate:2000}]});
+  const book={issuer:seller,drafts:[draft],docs:docs.slice(2)},all={entries:[client,...list,job],payments:advances,book},quiet={...firm,modules:firm.modules.filter(m=>m!=='billing')};
+  return [
+    ...[...[agreed,followed,left].flatMap(({id})=>[{type:'quote',id},{type:'deposit',id},{type:'message',id}]),...advances.flatMap(({seq})=>[{type:'entry',seq},{type:'undo',seq}]),
+      ...[...docs,...taxed.docs].map(bill=>({type:'document',bill})),{type:'draft',id:job.id},{type:'issue',id:job.id},{type:'detail',id:job.id},{type:'payment',row:job},{type:'contact',id:client.id},{type:'journal'}].map(panel=>render(firm,{...all,panel})),
+    ...['home','estimates','finance','billing'].map(page=>render(firm,{...all,page,tab:1})),
+    // La facture finale déjà émise, puis l'entreprise sans le module Facturation.
+    render(firm,{...all,panel:{type:'undo',seq:3},book:{...book,docs:docs.slice(1)}}),render(firm,{...all,page:'billing',book:{...book,docs}}),
+    ...[{type:'deposit',id:agreed.id},{type:'undo',seq:4}].map(panel=>render(quiet,{...all,panel}))
+  ];
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
@@ -65,7 +88,7 @@ function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}}))
   ];
 }
@@ -94,7 +117,7 @@ test('La phrase s’accorde avec le mot du métier',()=>{
     plombier:/(?<!\p{L})(interventions? (terminés?|passés?|ouverts?|correspondant|enregistré)(?!\p{L})|(un|aucun|nouveau|le|ce|la|du|de) interventions?)|>(Planifié|Terminé|Annulé|Terminés|Annulés|Tous)</iu
   };
   // Ces listes parlent d'autre chose, pour tous les métiers : les factures au féminin, les clients et les rappels au masculin.
-  const others=/<select[^>]*aria-label="(État|Type de client)">.*?<\/select>|<div class="tabs tracker-tabs">.*?<\/div>/g;
+  const others=/<select[^>]*aria-label="(État|Type de client)">.*?<\/select>|<div class="tabs tracker-tabs">.*?<\/div>|<section id="ledger".*?<\/section>/gs;
   for(const [trade,mistake] of Object.entries(wrong))
     for(const screen of everything(trade))assert.equal(screen.replace(others,'').match(mistake)?.[0],undefined,trade);
   const planning=trade=>render(company(trade),{page:'calendar'});
@@ -115,6 +138,11 @@ test('Aucun signe ne passe seul à la ligne : « deux-points », point d’inter
     }
   assert.deepEqual([...alone],[]);
 });
+test('Aucun « 0 » perdu dans une page',()=>{
+  // React écrit « 0 » quand une condition vaut zéro. Un vrai compte est seul dans son élément.
+  for(const trade of ['plombier','coiffeur','graphiste'])
+    for(const screen of everything(trade))assert.equal(screen.replace(/<(\w+)[^>]*>0<\/\1>/g,'').match(/.{0,60}>0<.{0,60}/)?.[0],undefined,trade);
+});
 test('Le client reçoit un message avec les mots du métier',()=>{
   const said=(trade,v)=>{const {subject,body}=messageFor(v,company(trade),v===done?total(v):0);return subject+'\n'+body};
   assert.match(said('coiffeur',done),/pour le rendez-vous du 14 novembre 2026/);
@@ -126,7 +154,7 @@ test('Le client reçoit un message avec les mots du métier',()=>{
   // Une chaudière fonctionne. Un mur, une coupe ou un logo plaît.
   for(const trade of ['plombier','mecanicien','smartphone'])assert.match(said(trade,paid),/Tout fonctionne-t-il comme prévu\s\?/,trade);
   for(const trade of ['peintre','menage','coiffeur','toiletteur','graphiste'])assert.match(said(trade,paid),/Le résultat vous convient-il\s\?/,trade);
-  const written=(trade,q)=>{const {subject,body}=quoteMessage(q,company(trade),day);return subject+'\n'+body};
+  const written=(trade,q)=>{const {subject,body}=quoteMessage(q,company(trade),day,q.accepted?3000:0);return subject+'\n'+body};
   for(const trade of tradeIds)for(const text of [...[quote,planned,done,paid].map(v=>said(trade,v)),...offers(company(trade)).map(q=>written(trade,q))])
     assert.doesNotMatch(text,trades[trade].family===appointments||trades[trade].family===desk?/intervention/i:/(?<!\p{L})mission/iu,trade);
 });

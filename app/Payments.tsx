@@ -1,26 +1,29 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {Archive,Ban,Check,ChevronRight,Download,Info,ShieldCheck,Undo2} from 'lucide-react';
+import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
 import {Avatar,Empty,Notice,Sheet,useWork,type Message} from './ui';
 import {centsText} from './forms';
-import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,live,moment,nextEntry,owed,payable,paymentNumber,paymentsOf,readArchive,received,refunded,settled,yearList,type Payment} from './payments';
+import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,held,kept,live,moment,nextEntry,owed,payable,paymentNumber,paymentsOf,readArchive,received,refunded,settled,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
 import {currentBills,emptyBook,legalName} from './invoicing';
-import {cap,euros,modes,parseMoney,pretty,shortDate,today,total,type Visit} from './model';
+import {depositBill} from './deposits';
+import {cap,euros,modes,parseMoney,pretty,quoteNumber,shortDate,today,total,type Quote,type Visit} from './model';
 import {download} from './activity';
 
 const looks={take:{tile:'mint',icon:Check},refund:{tile:'peach',icon:Undo2},cancel:{tile:'purple',icon:Ban},archive:{tile:'lightblue',icon:Archive}} as const;
 export const signed=(cents:number)=>cents<0?'−\u00a0'+euros(-cents):euros(cents);
 const scope=(period:string)=>period?'Année '+period:'Depuis le début';
 const plural=(n:number,word:string)=>n+' '+word+(n>1?'s':'');
+// L'argent reçu pour un devis est un acompte.
+const entryName=(p:Payment,q?:Quote)=>q&&p.action==='take'?'Acompte':actions[p.action];
 // Une ligne du journal. « full » nomme le client et le travail, pour une liste qui mélange plusieurs fiches.
 export function EntryLine({p,full=false}:{p:Payment;full?:boolean}){
  const {rows,day,getPerson,show}=useWork(),{tile,icon:Icon}=looks[p.action];
- const v=full?rows.visits.find(x=>x.id===p.target):undefined,name=v&&getPerson(v.clientId)?.name;
+ const q=rows.quotes.find(x=>x.id===p.target),row=full?q??rows.visits.find(x=>x.id===p.target):undefined,name=row&&getPerson(row.clientId)?.name;
  const when=p.day.slice(0,4)===day.slice(0,4)?shortDate(p.day):pretty(p.day);
- const facts=[paymentNumber(p),full&&name&&p.action!=='take'&&actions[p.action],when,p.method,full&&v?.label,p.action==='archive'&&scope(p.reason)];
+ const facts=[paymentNumber(p),name&&(q||p.action!=='take')&&entryName(p,q),when,p.method,row?.label,p.action==='archive'&&scope(p.reason)];
  return <button className="dueline" onClick={()=>show({type:'entry',seq:p.seq})}><span className={'tile '+tile}><Icon/></span>
-  <div className="grow"><b>{name??actions[p.action]}</b><small>{facts.filter(Boolean).join('\u00a0· ')}</small></div>
+  <div className="grow"><b>{name??entryName(p,q)}</b><small>{facts.filter(Boolean).join('\u00a0· ')}</small></div>
   {p.action!=='archive'&&<strong>{signed(p.amount)}</strong>}</button>
 }
 // Où en est l'argent d'un travail : réglé, en partie ou rendu. « e » accorde le mot « réglé ».
@@ -30,8 +33,8 @@ export function MoneyState({v,e}:{v:Visit;e:string}){
  return <>{done?<div className="info ok"><Check/>{'Réglé'+e+' le '+pretty(done.day)+' · '+done.method}</div>:left>0&&left<total(v)&&<div className="info">{'Reste à régler '+euros(left)}</div>}
   {back>0&&<div className="info">{returned(back)}</div>}</>
 }
-const ModeField=()=><label>Mode de règlement<select name="method" required defaultValue=""><option value="">Choisir</option>{modes.map(m=><option key={m}>{m}</option>)}</select></label>;
-const method=(f:FormData)=>f.get('method') as typeof modes[number];
+export const ModeField=()=><label>Mode de règlement<select name="method" required defaultValue=""><option value="">Choisir</option>{modes.map(m=><option key={m}>{m}</option>)}</select></label>;
+export const method=(f:FormData)=>f.get('method') as typeof modes[number];
 export function PaymentForm({row:v}:{row:Visit}){
  const {rows,day,book=emptyBook(),show,payAction,busy,getPerson}=useWork();
  const [error,warn]=useState('');
@@ -59,29 +62,31 @@ export function PaymentForm({row:v}:{row:Visit}){
 }
 // Le détail d'une ligne du journal, avec ce qu'elle corrige ou ce qui la corrige.
 export function EntrySheet({seq}:{seq:number}){
- const {rows,getPerson,show}=useWork(),p=rows.payments.find(x=>x.seq===seq);
+ const {rows,getPerson,show,book=emptyBook()}=useWork(),p=rows.payments.find(x=>x.seq===seq);
  if(!p)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
- const v=rows.visits.find(x=>x.id===p.target),name=getPerson(v?.clientId??'')?.name??'Client';
- const own=paymentsOf(rows,p.target),undone=own.find(x=>x.action==='cancel'&&x.original===seq);
+ const v=rows.visits.find(x=>x.id===p.target),q=rows.quotes.find(x=>x.id===p.target),row=v??q,name=getPerson(row?.clientId??'')?.name??'Client';
+ const own=paymentsOf(rows,p.target),undone=own.find(x=>x.original===seq),bill=q&&depositBill(book.docs,p);
  const other=(n:number,text:string)=><button className="btn outline full" onClick={()=>show({type:'entry',seq:n})}>{text+' '+paymentNumber({seq:n})}</button>;
- return <Sheet title={actions[p.action]+' '+paymentNumber(p)}>
+ return <Sheet title={entryName(p,q)+' '+paymentNumber(p)}>
   {p.action==='archive'?<p>{'Archive téléchargée\u00a0: '+scope(p.reason).toLowerCase()+', jusqu’à '+paymentNumber({seq:p.original})+'.'}</p>:<>
    <div className="balance">{signed(p.amount)}</div>
    {p.action!=='cancel'&&<p>{(p.action==='take'?'Reçu le ':'Rendu le ')+pretty(p.day)+' · '+p.method}</p>}
-   {p.action==='cancel'&&other(p.original,'Annule')}{undone&&other(undone.seq,'Annulé par')}
+   {p.original>0&&other(p.original,p.action==='cancel'?'Annule':'Rend')}{undone&&other(undone.seq,undone.action==='cancel'?'Annulé par':'Rendu par')}
    {p.reason&&<p className="notes">{'Motif\u00a0: '+p.reason}</p>}
-   {v&&<button className="customer clickable" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{v.label+' · '+shortDate(v.date)}</small></div><ChevronRight size={17}/></button>}
+   {row&&<button className="customer clickable" onClick={()=>show({type:q?'quote':'detail',id:row.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{q?'Devis '+quoteNumber(q)+' · '+q.label:row.label+' · '+shortDate(row.date)}</small></div><ChevronRight size={17}/></button>}
    <div className="bill">{p.lines.map((l,i)=><div key={i}><span>{[l.label,l.qty!==1&&quantity(l),l.rate>0&&'TVA '+rateText(l.rate)].filter(Boolean).join(' · ')}</span><b>{euros(amounts(l).gross)}</b></div>)}
-   <div className="billtotal"><span>{p.doc?'Facture '+p.doc:'Total du travail'}</span><b>{euros(p.total)}</b></div></div></>}
+   <div className="billtotal"><span>{q?'Total du devis':p.doc?'Facture '+p.doc:'Total du travail'}</span><b>{euros(p.total)}</b></div></div>
+   {bill&&<button className="btn outline full" onClick={()=>show({type:'document',bill})}><ReceiptText/>{'Facture d’acompte '+bill.number}</button>}</>}
   <p className="hint">{'Enregistré le '+moment(p.at)+'. Cette ligne ne se modifie plus.'}{p.restored&&' Restaurée depuis une sauvegarde le '+moment(p.restored)+'.'}</p>
-  {v&&live(own).includes(p)&&<button className="btn outline full" onClick={()=>show({type:'correct',seq})}><Undo2/>Corriger</button>}
+  {(q?held(own):v?live(own):[]).includes(p)&&<button className="btn outline full" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
  </Sheet>
 }
 export function CorrectForm({seq}:{seq:number}){
  const {rows,day,book=emptyBook(),show,payAction,busy}=useWork(),p=rows.payments.find(x=>x.seq===seq),v=rows.visits.find(x=>x.id===p?.target);
  const [refund,choose]=useState(false),[error,warn]=useState('');
  if(!p||!v)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
- const number=paymentNumber(p),given=received(rows,v),target=v.id,bill=currentBills(book).get(target);
+ // L'acompte se corrige depuis sa propre ligne : ici, seul compte l'argent de cette fiche.
+ const number=paymentNumber(p),given=kept(rows,v.id),target=v.id,bill=currentBills(book).get(target);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const f=new FormData(e.currentTarget),reason=String(f.get('reason')).trim(),amount=refund?parseMoney(String(f.get('amount'))):0,next=nextEntry(rows);

@@ -40,7 +40,7 @@ export function openSite(allowed){
       read:async()=>(await call('/api/records')).json(),
       company:(company,space)=>call('/api/company',post({company},inSpace(space))),
       write:(row,space,remove=false,headers={})=>call('/api/records',post({row,remove},{...inSpace(space),...headers})),
-      // Une facture ou un règlement : { billing: … } ou { payment: … }.
+      // Une facture, un règlement ou un acompte : { billing: … }, { payment: … } ou { deposit: … }.
       send:(body,space)=>call('/api/records',post(body,inSpace(space)))
     };
   }

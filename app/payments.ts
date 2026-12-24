@@ -23,13 +23,13 @@ const period=z.string().regex(/^(\d{4})?$/);
 export const actions={take:'Règlement',refund:'Remboursement',cancel:'Annulation',archive:'Archive'} as const;
 export const paymentSchema=z.object({
  kind:z.literal('payment'),seq:number,at:instant,action:z.enum(['take','refund','cancel','archive']),
- // Le travail réglé, et sa facture si elle existait déjà. Le nom du client reste dans sa fiche.
+ // Le travail réglé, ou le devis pour un acompte, et sa facture si elle existait déjà. Le nom du client reste dans sa fiche.
  target:z.union([none,z.string().guid()]),doc:text(36),
  // Le jour où l'argent est reçu ou rendu, le mode et le montant. Il est négatif quand l'argent repart.
  day,method:z.union([none,z.enum(modes)]),amount:cents,
- // Le travail tel qu'il était ce jour-là : son total et son détail, avec les taux de TVA.
+ // Le travail ou le devis tel qu'il était ce jour-là : son total et son détail, avec les taux de TVA.
  total:cents.min(0),lines:z.array(lineSchema).max(30),
- // La ligne annulée et le motif. Pour une archive : sa dernière ligne et sa période.
+ // La ligne annulée, ou l'acompte rendu, et le motif. Pour une archive : sa dernière ligne et sa période.
  original:z.number().int().min(0).max(999999999),reason:text(300),
  // Les totaux du jour, du mois et de l'année de l'enregistrement, et depuis le début : ce sont les clôtures.
  totals:z.object({day:z.number().int(),month:z.number().int(),year:z.number().int(),ever:z.number().int()}).strict(),
@@ -45,7 +45,7 @@ function consistent({seq,action,target,method,amount,total,lines,original,reason
  if(action==='archive')return !amount&&!total&&!target&&!method&&!lines.length&&earlier&&period.safeParse(reason).success;
  return !!amount&&Math.abs(amount)<=total&&!!target&&!!method&&lines.length>0&&sums(lines).gross===total&&(
   action==='take'?amount>0&&!original&&!reason:
-  action==='refund'?amount<0&&!original&&!!reason:
+  action==='refund'?amount<0&&(!original||earlier)&&!!reason:
   earlier&&!!reason);
 }
 export const paymentNumber=({seq}:Pick<Payment,'seq'>)=>'R-'+String(seq).padStart(6,'0');
@@ -111,8 +111,12 @@ export function paymentsOf({payments}:Pick<Store,'payments'>,id:string):Payment[
  return map.get(id)??[];
 }
 const sumOf=(list:Payment[])=>list.reduce((n,p)=>n+p.amount,0);
-// Ce que le client a versé pour ce travail, moins ce qui lui a été rendu.
-export const received=(rows:Pick<Store,'payments'>,v:Visit)=>sumOf(paymentsOf(rows,v.id));
+// L'argent gardé pour une seule fiche, travail ou devis : ce qui est reçu, moins ce qui est annulé ou rendu.
+export const kept=(rows:Pick<Store,'payments'>,id:string)=>sumOf(paymentsOf(rows,id));
+// Les acomptes d'un devis comptent pour le travail qui en vient. Un travail annulé les rend au devis.
+export const depositsOf=(rows:Pick<Store,'payments'>,v:Visit)=>v.quote&&v.state!=='annule'?held(paymentsOf(rows,v.quote)):[];
+// Ce que le client a versé pour ce travail, acomptes compris, moins ce qui lui a été rendu.
+export const received=(rows:Pick<Store,'payments'>,v:Visit)=>kept(rows,v.id)+sumOf(depositsOf(rows,v));
 // Ce qui lui a été rendu, sans les saisies annulées.
 export const refunded=(rows:Pick<Store,'payments'>,v:Visit)=>live(paymentsOf(rows,v.id)).reduce((n,p)=>p.amount<0?n-p.amount:n,0);
 // Ce qui peut encore être noté comme reçu. Rien n'est à payer avant la fin du travail.
@@ -124,13 +128,18 @@ export function live(list:Payment[]){
  const undone=new Set(list.map(p=>p.action==='cancel'?p.original:0));
  return list.filter(p=>(p.action==='take'||p.action==='refund')&&!undone.has(p.seq));
 }
+// Les acomptes encore gardés. Un acompte s'annule ou se rend en entier, et la ligne qui le corrige porte son numéro.
+export function held(list:Payment[]){
+ const undone=new Set(list.map(p=>p.original));
+ return list.filter(p=>p.action==='take'&&!undone.has(p.seq));
+}
 export const lastTake=(own:Payment[])=>live(own).findLast(p=>p.amount>0);
 // Le numéro de la prochaine ligne, annoncé au serveur : une page ancienne n'écrit jamais deux fois.
 export const nextEntry=({payments}:Pick<Store,'payments'>)=>(payments.at(-1)?.seq??0)+1;
 // Le règlement qui a soldé un travail. Rien tant qu'il reste une somme à payer, ou quand tout est rendu.
 export function settled(rows:Pick<Store,'payments'>,v:Visit):Payment|undefined{
  if(v.state!=='fini'||!received(rows,v)||owed(rows,v))return undefined;
- return live(paymentsOf(rows,v.id)).filter(p=>p.amount>0).reduce<Payment|undefined>((last,p)=>last&&last.day>p.day?last:p,undefined);
+ return [...depositsOf(rows,v),...live(paymentsOf(rows,v.id))].filter(p=>p.amount>0).reduce<Payment|undefined>((last,p)=>last&&last.day>p.day?last:p,undefined);
 }
 
 // Les clôtures : le total de chaque jour, mois ou année, et le cumul depuis le début. La plus récente d'abord.

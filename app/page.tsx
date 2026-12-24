@@ -11,8 +11,9 @@ import {Screens} from './screens';
 import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
-import {emptyBook,updateBook,type BillingRow,type BillingCommand} from './invoicing';
+import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
+import type {DepositCommand} from './deposits';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage} from './device';
 
@@ -102,33 +103,30 @@ export default function App(){
   else return false;
   return true;
  }
- // Une facture ou un règlement : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
- async function record<T>(body:object,answer:'item'|'entry',failure:string,doubt:string):Promise<T|null>{
+ // Une facture, un règlement ou un acompte : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
+ async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,doubt:string):Promise<T|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-   const {ok,status,data}=await send<{item:T,entry:T}>('/api/records',body,expected);
+   const {ok,status,data}=await send<T>('/api/records',body,expected);
    if(space.current!==expected||refused(status))return null;
    if(!ok){setIssue(data.message||failure);return null}
-   const written=data[answer];
-   if(!written)throw Error();
-   setOnline(true);return written;
+   const {item,entry}=data;
+   if(!item&&!entry)throw Error();
+   if(entry)setPayments(old=>[...old,entry]);
+   if(item)setBook(old=>updateBook(old,item));
+   setOnline(true);return data as T;
   }catch{
    if(space.current===expected){setOnline(false);setIssue(doubt)}
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
- async function billAction(command:BillingCommand){
-  const item=await record<BillingRow>({billing:command},'item','La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.');
-  if(item)setBook(old=>updateBook(old,item));
-  return item;
- }
- async function payAction(command:PaymentCommand){
-  const entry=await record<Payment>({payment:command},'entry','Le règlement n’a pas pu être enregistré.','Résultat non confirmé. Actualise les données et regarde le journal avant de recommencer.');
-  if(entry)setPayments(old=>[...old,entry]);
-  return entry;
- }
+ const billAction=async(command:BillingCommand)=>(await record<{item:BillingRow}>({billing:command},'La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.'))?.item??null;
+ const unsure='Résultat non confirmé. Actualise les données et regarde le journal avant de recommencer.';
+ const payAction=async(command:PaymentCommand)=>(await record<{entry:Payment}>({payment:command},'Le règlement n’a pas pu être enregistré.',unsure))?.entry??null;
+ // L'acompte et sa facture arrivent ensemble. Sans le module Facturation, « item » est vide.
+ const depositAction=(command:DepositCommand)=>record<{entry:Payment;item:Bill|null}>({deposit:command},'L’acompte n’a pas pu être enregistré.',unsure);
  // Date du téléchargement, conservée par le serveur pour tous les appareils.
  async function recordBackup():Promise<boolean>{
   const expected=activeSpace;
@@ -208,7 +206,7 @@ export default function App(){
  </main>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>

@@ -1,4 +1,4 @@
-import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
+import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,quoteNumber,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
 import {parisStart} from './paris';
 import {live} from './payments';
 import {signature,type Company} from './company';
@@ -85,13 +85,13 @@ export function csv(rows:string[][]){
  return '\uFEFF'+rows.map(line=>line.map(csvCell).join(';')).join('\r\n');
 }
 export function movements(db:Store,period:string) {
- const people=new Map(db.people.map(p=>[p.id,p.name])),visits=new Map(db.visits.map(v=>[v.id,v]));
+ const people=new Map(db.people.map(p=>[p.id,p.name])),visits=new Map(db.visits.map(v=>[v.id,v])),quotes=new Map(db.quotes.map(q=>[q.id,q]));
  const amount=(n:number)=>(n/100).toFixed(2).replace('.',',');
  const data=[
   // Une saisie annulée n'est pas un mouvement d'argent. Le journal des règlements, lui, garde tout.
   ...live(db.payments).filter(p=>p.day.startsWith(period+'-')).map(p=>{
-   const v=visits.get(p.target);
-   return [p.day,p.amount>0?'Recette':'Remboursement',people.get(v?.clientId??'')??'',v?.label??p.lines[0].label,p.method,amount(p.amount)];
+   const v=visits.get(p.target),q=quotes.get(p.target);
+   return [p.day,p.amount>0?'Recette':'Remboursement',people.get((v??q)?.clientId??'')??'',q?'Acompte '+quoteNumber(q)+' · '+q.label:v?.label??p.lines[0].label,p.method,amount(p.amount)];
   }),
   ...db.expenses.filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
  ];

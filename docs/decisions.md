@@ -45,6 +45,12 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-039 | ITPRO demande le taux de TVA et le mode de paiement quand il ne les connaît pas, sans rien cocher d'avance. L'argent rendu n'est pas réclamé de nouveau. Un chèque refusé s'annule comme une erreur, au jour où il avait été noté | Un choix fait par l'application serait faux sans que l'artisan le voie. Aucun texte officiel n'a été trouvé pour le chèque refusé | À valider |
 | D-040 | Un avoir attend que l'argent soit rendu, ou que la saisie soit annulée. Un travail noté dans le journal ne s'efface plus, et son client non plus | Sinon, une facture annulée resterait payée, et le journal parlerait d'une fiche disparue. Un client peut demander l'effacement de ses données : la comptabilité doit pourtant être gardée | À faire valider par un avocat |
 | D-041 | Les règlements ont leur propre numéro de version, 1 aujourd'hui, écrit dans chaque archive. Il ne change que si l'enregistrement, l'enchaînement, les totaux ou l'archive changent | L'attestation de l'éditeur vaut pour une version. Un écran corrigé ne doit pas obliger à la refaire. Le brouillon est dans `docs/attestation-reglements.md` | À faire valider par un expert-comptable |
+| D-042 | Un acompte se note sur le devis signé. Le même geste écrit la ligne du journal et la facture d'acompte, à la suite des autres factures. ITPRO fait cette facture pour tous les clients, même les particuliers | Demande de Guillaume : un acompte sur les devis. La [règle des impôts](https://bofip.impots.gouv.fr/bofip/13242-PGP.html) l'impose pour un client professionnel et la conseille pour un particulier. Une seule façon de faire évite un oubli | Acompte validé, méthode à faire valider par un expert-comptable |
+| D-043 | Sans le module Facturation, l'acompte est seulement noté dans le journal. ITPRO rappelle alors de faire la facture ailleurs quand le client est un professionnel | L'artisan a déjà un autre outil pour ses factures. Deux séries de numéros se mélangeraient | À valider |
+| D-044 | Un acompte se corrige ou se rend en entier, et l'avoir de sa facture part dans le même geste. S'il est déjà déduit d'une facture finale, il faut d'abord l'avoir de cette facture | Une facture d'acompte annulée sans avoir, ou un avoir sans l'argent rendu, laisserait des comptes faux | À faire valider par un expert-comptable |
+| D-045 | La facture finale cite chaque acompte avec son numéro, sa date et sa TVA, puis donne le reste à payer. L'écran annonce la somme déduite : si elle a changé entre-temps, rien n'est émis | La [règle](https://bofip.impots.gouv.fr/bofip/140-PGP.html) demande de citer les factures d'acompte. L'artisan ne doit pas signer une somme qu'il n'a pas vue | À faire valider par un expert-comptable |
+| D-046 | Quand le client a un droit de rétractation, l'écran prévient qu'aucun argent ne se prend avant le huitième jour, sans bloquer. D'ici là, l'accueil et la liste ne réclament rien | Même choix que D-032. Une réparation urgente demandée par le client fait exception, et l'application ne peut pas le savoir | À faire valider par un avocat |
+| D-047 | L'acompte entre dans la version 1 des règlements | Aucune attestation n'est signée et rien n'est en ligne : aucun journal existant ne change | À valider |
 
 ## À faire relire par un artisan
 
@@ -84,7 +90,9 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 
 ## Ce que les devis ne font pas encore
 
-- L'acompte est annoncé sur le devis. Il n'est pas encore encaissé ni déduit dans l'application.
+- La facture d'acompte part quand l'argent est reçu. Il n'y a pas encore de facture à envoyer avant le paiement.
+- Un acompte se rend en entier, pas en partie. Un devis en accepte vingt au plus.
+- Un acompte note de l'argent qui engage les deux côtés. Des arrhes, que le client peut abandonner pour se dédire, ne sont pas prévues.
 - Les prix se tapent TTC seulement (D-028).
 - L'entreprise signe sur le papier. Sur l'écran, seul le client signe.
 - Le PDF est refait à chaque ouverture. L'empreinte protège le contenu du devis, pas le fichier.

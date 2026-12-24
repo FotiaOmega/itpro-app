@@ -38,13 +38,16 @@ export async function openPaper({title,author,dated}:{title:string;author:string
   }
   return rows;
  }
- // Nom sur une ligne : l'identité complète figure dans le bloc de l'entreprise.
- const [first,...rest]=wrap(author,300,bold,15);
+ // Un texte trop long pour sa place rétrécit plutôt que de recouvrir son voisin.
+ const fitted=(value:string,free:number,font:PDFFont,size:number)=>{const wide=font.widthOfTextAtSize(clean(value),size);return wide>free?Math.max(6,size*free/wide):size};
+ // Nom sur une ligne, à gauche du titre : l'identité complète figure dans le bloc de l'entreprise.
+ const titled=fitted(title,360,bold,16);
+ const [first,...rest]=wrap(author,Math.min(300,507-bold.widthOfTextAtSize(clean(title),titled)),bold,15);
  const heading=first+(rest.length?'…':'');
  function start(){
   page=pdf.addPage([width,height]);rect(0,0,width,5,blue);
   text(heading,38,46,15,bold,blue);
-  text(title,557,46,16,bold,ink,true);
+  text(title,557,46,titled,bold,ink,true);
   text(dated,557,65,10,regular,dim,true);
   y=84;
  }
@@ -82,9 +85,7 @@ export async function openPaper({title,author,dated}:{title:string;author:string
    lines.forEach((line,i)=>text(line,47,y+17+14*i));
    columns.forEach(({right,size=10,strong},i)=>{
     const f=strong?bold:regular,free=right-(i?columns[i-1].right+6:47+room);
-    // Une grande quantité avec son unité rétrécit plutôt que de recouvrir la désignation.
-    const wide=f.widthOfTextAtSize(clean(cells[i]),size);
-    text(cells[i],right,y+17,wide>free?Math.max(6,size*free/wide):size,f,ink,true);
+    text(cells[i],right,y+17,fitted(cells[i],free,f,size),f,ink,true);
    });
    y+=h;rect(38,y,519,1);
   }
@@ -92,9 +93,10 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  function totals(room:number,rows:Amount[]){
   ensure(room);y+=20;
   for(const {label,value,strong} of rows){
+   const at=y+(strong?6:0),size=strong?12:10,free=262-bold.widthOfTextAtSize(clean(value),size);
    if(strong)rect(267,y-13,290,29,blue);
-   text(label,277,y+(strong?6:0),strong?11:10,bold,strong?white:dim);
-   text(value,547,y+(strong?6:0),strong?12:10,bold,strong?white:ink,true);y+=strong?31:18;
+   text(label,277,at,fitted(label,free,bold,strong?11:10),bold,strong?white:dim);
+   text(value,547,at,size,bold,strong?white:ink,true);y+=strong?31:18;
   }
   y+=4;
  }

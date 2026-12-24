@@ -1,27 +1,29 @@
 import {recordSchema,today} from '../app/model';
-import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,type BillingRow} from '../app/invoicing';
+import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,prepaid,type BillingRow} from '../app/invoicing';
+import {deducted} from '../app/deposits';
+import {kept,type Payment} from '../app/payments';
+import {reject,stale,type Refusal} from './outcome';
 
-type Outcome={item:BillingRow}|{message:string;status:number};
-const stale={message:'Données modifiées ailleurs. Ferme cette fenêtre et actualise avant de continuer.',status:409};
-const reject=(message:string)=>({message,status:422});
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
 const money="SELECT SUM(json_extract(payload,'$.amount')) FROM records WHERE owner=? AND client=? AND kind='payment'";
-export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,command:unknown):Promise<Outcome>{
+const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=? AND id=? AND kind='visit'";
+export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,command:unknown):Promise<{item:BillingRow}|Refusal>{
  const parsed=commandSchema.safeParse(command);
  if(!parsed.success)return reject('Vérifie les champs et les montants de facturation.');
  const cmd=parsed.data;
  const vid=cmd.action==='seller'?'':cmd.action==='draft'?cmd.value.visitId:cmd.visitId;
  const draftId='draft:'+vid;
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind IN ('invoice','credit') AND revision=("+last+")))")
-   .bind(owner,vid,draftId,vid,owner).all<{payload:string}>();
+ const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind='payment' AND client=("+quoteOf+")) OR (kind IN ('invoice','credit') AND revision=("+last+")))")
+   .bind(owner,vid,draftId,vid,owner,vid,owner).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const book=bookOf(records);
  const issuer=book.issuer;
  const current=currentBills(book).get(vid);
  const draft=book.drafts[0];
+ const payments:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
  const day=today(),top=book.docs[0]?.seq??0;
  let item:BillingRow,key:string,revision:number,link:string|null=null;
  const where:string[]=[],checks:(string|number)[]=[];
@@ -51,13 +53,18 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
    if(cmd.action==='issue'){
     if(current||!draft||draft.rev!==cmd.draftRev||issuer.rev!==cmd.issuerRev)return stale;
     if(book.docs.some(x=>x.kind==='invoice'&&x.draft.visitId===vid&&x.draft.rev===draft.rev))return reject('Enregistre un nouveau brouillon après un avoir.');
-    const problem=issueProblem(issuer,draft,visit,day);
+    // Les acomptes du devis, lus par le serveur. Un acompte noté ou annulé au même moment arrête l'émission.
+    const paid=payments.filter(p=>p.target===visit.quote),deposits=deducted(paid);
+    if(prepaid({deposits}).gross!==cmd.prepaid)return stale;
+    const problem=issueProblem(issuer,draft,visit,day,deposits);
     if(problem)return reject(problem);
-    item=makeInvoice(issuer,draft,visit.date,day,cmd.seq);
+    where.push("COALESCE((SELECT MAX(revision) FROM records WHERE owner=? AND client=? AND kind='payment'),0)=?");checks.push(owner,visit.quote??'',paid.at(-1)?.seq??0);
+    item=makeInvoice(issuer,draft,visit.date,day,cmd.seq,deposits);
    }else{
     if(!current||current.id!==cmd.invoiceId)return reject('Seule une facture sans avoir peut être annulée ici.');
     // L'argent reçu se rend, ou sa saisie s'annule, avant l'avoir. Un règlement noté au même moment arrête l'avoir.
-    if(records.reduce((n,r)=>r.kind==='payment'?n+r.amount:n,0))return reject('Un règlement est enregistré pour ce travail. Annule sa saisie ou note l’argent rendu avant l’avoir.');
+    // L'acompte n'en fait pas partie : il a sa propre facture, et reste acquis au devis.
+    if(kept({payments},vid))return reject('Un règlement est enregistré pour ce travail. Annule sa saisie ou note l’argent rendu avant l’avoir.');
     where.push('COALESCE(('+money+'),0)=0');checks.push(owner,vid);
     item=makeCredit(current,day,cmd.seq,cmd.reason);
    }

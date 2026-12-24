@@ -1,13 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createElement as el} from 'react';
-import {renderToStaticMarkup as html} from 'react-dom/server';
 import {asD1} from './support/base.mjs';
 import {journal} from './support/journal.mjs';
-import {openSite} from './support/site.mjs';
-import {arrange,csvCell,monthStats,newExpense,newPerson,newVisit,recordSchema,shift,today,total} from '../app/model.ts';
-import {newCompany} from '../app/company.ts';
+import {flat,render,text} from './support/screen.mjs';
+import {bench,cancel,client,credit,day,firm,interrupted,invoice,refund,seller,shop,take,vat,work} from './support/shop.mjs';
+import {arrange,csvCell,monthStats,newExpense,recordSchema,shift} from '../app/model.ts';
 import {newDraft} from '../app/invoicing.ts';
 import {accept,jobFrom,newQuote} from '../app/quotes.ts';
 import {sums} from '../app/lines.ts';
@@ -16,48 +14,13 @@ import {messageFor,movements,reportYear} from '../app/activity.ts';
 import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {writePayment} from '../lib/payment-service.ts';
 import {writeBill} from '../lib/bill-service.ts';
-import {Workspace} from '../app/ui.tsx';
-import {Screens} from '../app/screens.tsx';
-import {Dialogs} from '../app/dialogs.tsx';
 
-const day=today(),pass='phrase de contrôle ITPRO';
+const pass='phrase de contrôle ITPRO';
 const sha=text=>createHash('sha256').update(text).digest('hex');
-const flat=text=>text.replace(/[\u00a0\u202f]/g,' ');
-const firm={...newCompany(),rev:1,name:'Martin Plomberie',contact:'Léa Martin',trade:'plombier'};
-const client={...newPerson(),name:'Cliente de contrôle',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
-const work=(more={})=>({...newVisit(day,client.id),label:'Dépannage',state:'fini',price:6500,travel:1000,...more});
-const seller={kind:'issuer',rev:0,legal:'Martin Plomberie',form:'EI',companyType:'',capital:'',siren:'123456782',address:'12 rue du Test\n68000 Colmar',email:'',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
-const vat={...seller,tax:'tva',vatId:'FR00123456782'};
-
-// Une entreprise prête, sur le vrai code du serveur. « issuer » à null : son identité légale n'est pas remplie.
-const bench=()=>openSite('artisan@exemple.fr voisin@exemple.fr');
-async function shop(issuer=seller,site=bench(),email='artisan@exemple.fr'){
-  const user=await site.enter(email);
-  await user.company({...firm,rev:0});
-  const {space}=await user.read(),send=async body=>{const r=await user.send(body,space);return {status:r.status,...await r.json()}};
-  const log=async()=>(await user.read()).payments;
-  const me={site,send,log,read:user.read,write:(row,remove=false)=>send({row,remove}),bill:billing=>send({billing}),
-    // Le navigateur annonce le numéro attendu : celui qui suit la dernière ligne qu'il connaît.
-    pay:async command=>send({payment:{seq:(await log()).length+1,...command}})};
-  assert.equal((await me.write(client)).status,200);
-  if(issuer)assert.equal((await me.bill({action:'seller',value:issuer})).status,200);
-  return me;
-}
 async function ready(issuer,more){
   const me=await shop(issuer),{row}=await me.write(work(more));
   return {...me,v:row};
 }
-const take=(v,more={})=>({action:'take',target:v.id,rev:v.rev,day,method:'Carte',amount:total(v),...more});
-const cancel=(entry,more={})=>({action:'cancel',target:entry.target,original:entry.seq,reason:'Mauvais montant',...more});
-const refund=(v,amount,more={})=>({action:'refund',target:v.id,rev:v.rev,day,method:'Virement',amount,reason:'Geste commercial',...more});
-async function invoice(me,v){
-  const issuer=(await me.read()).book.issuer,value=newDraft(v,client,issuer,day);
-  assert.equal((await me.bill({action:'draft',value,visitRev:v.rev,issuerRev:issuer.rev})).status,200);
-  const {item,...answer}=await me.bill({action:'issue',visitId:v.id,visitRev:v.rev,issuerRev:issuer.rev,draftRev:1,day,seq:1,confirmed:true});
-  assert.equal(answer.status,200);
-  return item;
-}
-const credit=(v,bill,seq=2)=>({action:'credit',visitId:v.id,visitRev:v.rev,invoiceId:bill.id,day,seq,reason:'Erreur',confirmed:true});
 
 test('Un règlement est inscrit à la suite, avec le numéro et l’heure du serveur',async()=>{
   const me=await ready(),{status,entry}=await me.pay(take(me.v));
@@ -282,14 +245,6 @@ test('Un avoir attend que l’argent soit rendu ou que l’erreur soit annulée'
   assert.equal((await me.write({...me.v,label:'Corrigé'})).status,200);
 });
 
-// Un autre appareil écrit juste entre la lecture et l'écriture du serveur.
-function interrupted(db,action){
-  let done=false;
-  return {prepare:sql=>({bind:(...values)=>{
-    const s=db.prepare(sql).bind(...values);
-    return {all:()=>s.all(),run:async()=>{if(!done){done=true;await action()}return s.run()}};
-  }})};
-}
 test('Rien ne se glisse entre la lecture et l’écriture',async()=>{
   const setup=async()=>{
     const me=await ready(),{sqlite}=me.site,db=asD1(sqlite),owner=sqlite.prepare('SELECT id FROM companies').get().id;
@@ -545,13 +500,6 @@ test('Le téléchargement d’une archive laisse une trace dans le journal',asyn
   assert.deepEqual([live(store.payments).length,monthStats(store,day.slice(0,7)).income,await brokenAt(payments)],[1,7500,0]);
   assert.equal((await me.pay(cancel(trace,{target:''}))).status,422);
 });
-
-function render({entries=[],payments=[],page='finance',panel,book,company=firm,tab,at='2026-12-24'}={}){
-  const rows=arrange(entries,payments);
-  const value={day:at,date:at,page,view:tab===undefined?undefined:{tab},company,rows,book,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
-  return flat(html(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&').replaceAll('&#x27;','’').replaceAll('&quot;','"'));
-}
-const text=markup=>markup.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 
 test('La fiche montre ce qui est reçu, ce qui reste, et chaque ligne du journal',async()=>{
   const part=await journal({v:v1,at:dec(3),amount:5000,method:'Espèces'}),panel={type:'detail',id:v1.id},entries=[client,v1];

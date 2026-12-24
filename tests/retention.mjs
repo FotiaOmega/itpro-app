@@ -39,7 +39,8 @@ test('Un client supprimé ne laisse qu’un identifiant et une date, et ne revie
   const [row]=local.prepare('SELECT * FROM records').all();
   assert.equal(row.kind,'erased');assert.equal(row.client,null);
   assert.deepEqual(Object.keys(JSON.parse(row.payload)).sort(),['at','id','kind']);
-  assert.doesNotMatch(dump(),/Camille|camille@|0600000000|rue du Test|Bartenheim|4512/);
+  // « Code 4512 » en entier : un identifiant tiré au hasard peut contenir 4512.
+  assert.doesNotMatch(dump(),/Camille|camille@|0600000000|rue du Test|Bartenheim|Code 4512/);
   // Ni nouvelle création, ni modification, ni dossier lié, ni seconde suppression.
   for(const rev of [0,1,2])assert.equal(await write('a',{...person,rev}),409);
   for(const linked of [visit,device])assert.equal(await write('a',linked),409);

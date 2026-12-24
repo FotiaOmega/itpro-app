@@ -3,19 +3,21 @@ import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
 import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
-import {bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,reference,sellerSchema,terms,type Bill,type Book} from './invoicing';
+import {billName,billTotal,bookCsv,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './Payments';
-import {owed,received,settled} from './payments';
+import {depositsOf,held,kept,owed,paymentsOf,received,settled} from './payments';
+import {deducted} from './deposits';
 import {download} from './activity';
 
 const active=(book:Book,v:Visit)=>currentBills(book).get(v.id);
-// « left » : ce que le client doit encore sur cette facture. « kept » : l'argent reçu et non rendu.
-function status(b:Bill,left:number,kept:number,cancelled:boolean,day:string){
+// « left » : ce que le client doit encore sur cette facture. « given » : l'argent reçu et non rendu.
+function status(b:Bill,left:number,given:number,cancelled:boolean,day:string){
  if(b.kind==='credit')return 'Avoir';
  if(cancelled)return 'Annulée';
- if(!left)return kept?'Réglée':'Remboursée';
+ if(b.deposit)return 'Réglée';
+ if(!left)return given?'Réglée':'Remboursée';
  return b.draft.due<day?'En retard':'À encaisser';
 }
 export function Billing(){
@@ -25,12 +27,12 @@ export function Billing(){
  const current=useMemo(()=>currentBills(book),[book]);
  const visits=new Map(rows.visits.map(v=>[v.id,v]));
  const open=rows.visits.filter(v=>v.state==='fini'&&total(v)>0&&!current.has(v.id)).reverse();
- const left=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?owed(rows,v):sums(b.draft.lines).gross},kept=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?received(rows,v):0};
+ const left=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?owed(rows,v):billTotal(b)},given=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?received(rows,v):0};
  const unpaid=[...current.values()].filter(left);
  const due=unpaid.filter(b=>b.draft.due<day);
  const sum=(docs:Bill[])=>docs.reduce((n,b)=>n+left(b),0);
  const selected=book.docs.filter(b=>!period||b.day.startsWith(period));
- const label=(b:Bill)=>status(b,left(b),kept(b),current.get(b.draft.visitId)?.id!==b.id,day);
+ const reversed=reversedBills(book.docs),label=(b:Bill)=>status(b,left(b),given(b),reversed.has(b.number),day);
  const found=selected.filter(b=>(filter==='Toutes'||filter==='Impayées'&&['En retard','À encaisser'].includes(label(b))||label(b)===filter)&&normalized([b.draft.buyer,b.number,b.draft.purchase,b.draft.buyerSiren].join(' ')).includes(normalized(query)));
  const cleared=new Set(book.docs.filter(b=>b.kind==='invoice').map(b=>b.draft.visitId+':'+b.draft.rev));
  return <div className="billing-board">
@@ -64,8 +66,8 @@ export function Billing(){
     <select aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
     {!found.length&&<Empty title="Aucun document">Seules les factures émises et les avoirs apparaissent ici.</Empty>}
     {found.map(b=><button className="bill-row" key={b.id} onClick={()=>show({type:'document',bill:b})}>
-     <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)}{b.kind==='invoice'?' · Éch. '+shortDate(b.draft.due):' · '+b.original}</small></span>
-     <span><b>{euros((b.kind==='credit'?-1:1)*sums(b.draft.lines).gross)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
+     <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
+     <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
     </button>)}
    </section>
   </div>
@@ -114,31 +116,41 @@ export function IssuerForm({next}:{next?:Panel}){
  </form></Sheet>
 }
 
+// Le client à facturer : les mêmes champs pour une facture et pour un acompte. « strict » : sans brouillon, tout est à remplir tout de suite.
+type Buyer=Pick<Draft,'buyer'|'address'|'business'|'buyerSiren'|'buyerVat'|'purchase'|'operation'>;
+export function BuyerFields({d,strict=false}:{d:Buyer;strict?:boolean}){
+ const [business,setBusiness]=useState(d.business);
+ return <>
+  <label>Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
+  <label>Adresse de facturation<textarea name="address" rows={2} required={strict} maxLength={320} defaultValue={d.address}/></label>
+  <label className="check"><input type="checkbox" name="business" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
+  {business&&<div className="bill-filters"><label>SIREN du client<input name="buyerSiren" inputMode="numeric" required={strict} defaultValue={d.buyerSiren}/></label><label>TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
+  {strict&&business&&<label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label>}
+  <label>Nature de l’opération<select name="operation" required defaultValue={d.operation}>{operations.map(o=><option key={o}>{o}</option>)}</select></label></>
+}
+export const readBuyer=(f:FormData)=>({buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:compact(take(f,'buyerSiren')),buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')});
 export function DraftForm({id}:{id:string}){
  const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
- const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote));
- const [business,setBusiness]=useState(d.business),[error,warn]=useState('');
+ // Le client de la dernière facture d'acompte n'est pas à retaper.
+ const deposit=book.docs.find(b=>b.deposit&&b.draft.visitId===v.quote),paid=prepaid({deposits:deducted(depositsOf(rows,v))}).gross;
+ const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit);
+ const [error,warn]=useState('');
  const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
  const numbers=lines.map(readLine);
  const t=sums(numbers);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
-  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,buyer:get('buyer'),address:get('address'),business,buyerSiren:compact(get('buyerSiren')),buyerVat:compact(get('buyerVat')),
-    purchase:get('purchase'),delivery:get('delivery'),operation:get('operation'),due:get('due'),note:get('note'),lines:numbers});
+  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:numbers});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});
   if(out)show({type:'issue',id});
  }
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit}>
-  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{settled(rows,v)?' · Déjà réglé'+job.e:''}</span></div>
-  <label>Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
-  <label>Adresse de facturation<textarea name="address" rows={2} maxLength={320} defaultValue={d.address}/></label>
-  <label className="check"><input type="checkbox" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
-  {business&&<div className="bill-filters"><label>SIREN du client<input name="buyerSiren" inputMode="numeric" defaultValue={d.buyerSiren}/></label><label>TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
-  <label>Nature de l’opération<select name="operation" defaultValue={d.operation}>{operations.map(o=><option key={o}>{o}</option>)}</select></label>
+  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{settled(rows,v)?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
+  <BuyerFields d={d}/>
   <div className="bill-filters"><label>Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
   <label>Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
   <h3>Prestations et matériel</h3>
@@ -152,22 +164,24 @@ export function DraftForm({id}:{id:string}){
 }
 
 function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
- const d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1;
+ const d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
  return <article className="bill-paper">
-  <div className="section-title"><strong>{s.legal}</strong><h2>{draft?'BROUILLON':(credit?'Avoir ':'Facture ')+b.number}</h2></div>
+  <div className="section-title"><strong>{s.legal}</strong><h2>{draft?'BROUILLON':billName(b)+' '+b.number}</h2></div>
   <div className="bill-parties">
    <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>
    <div><small>Client</small><b>{d.buyer}</b><div>{d.address}</div>{d.buyerSiren&&<div>SIREN {d.buyerSiren}</div>}{d.buyerVat&&<div>TVA {d.buyerVat}</div>}</div>
   </div>
-  <p>{d.operation}<br/>Émission le {pretty(b.day)} · Prestation ou livraison le {pretty(b.serviceDay)}
-  {credit?<><br/>Annulation intégrale de {b.original} du {pretty(b.originalDay)} · {b.reason}</>:<><br/>Échéance le {pretty(d.due)}</>}
+  <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
+  {credit?<><br/>Annulation intégrale de {b.original} du {pretty(b.originalDay)} · {b.reason}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
   {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>Livraison à {d.delivery}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
   <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
-  <b>{euros(amounts(l).net*factor)} HT</b></div>)}
-  <div className="bill-line"><span>Total HT</span><b>{euros(factor*t.net)}</b></div>
-  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {euros(factor*v.net)}</span><b>{euros(v.tax*factor)}</b></div>)}
-  <div className="billtotal">Total TTC<b>{euros(t.gross*factor)}</b></div>
+  <b>{money(amounts(l).net)} HT</b></div>)}
+  <div className="bill-line"><span>Total HT</span><b>{money(t.net)}</b></div>
+  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {money(v.net)}</span><b>{money(v.tax)}</b></div>)}
+  {deposits.length>0&&<div className="bill-line"><span>Total TTC</span><b>{money(t.gross)}</b></div>}
+  {deposits.map((x,i)=><div className="bill-line" key={i}><span>{deductedName(x)}</span><b>{money(-sums(x.lines).gross)}</b></div>)}
+  <div className="billtotal">{totalName(b)}<b>{money(billTotal(b))}</b></div>
   <div className="bill-terms">{terms(b).map((line,i)=><p key={i}>{line}</p>)}</div>
  </article>
 }
@@ -175,11 +189,11 @@ export function Issue({id}:{id:string}){
  const {book,rows,show,busy,day,billAction}=useWork();
  const [checked,confirm]=useState(false);
  const d=book.drafts.find(x=>x.visitId===id)!,s=book.issuer!,v=rows.visits.find(x=>x.id===id)!;
- const seq=nextSeq(book),b=makeInvoice(s,d,v.date,day,seq);
- const error=issueProblem(s,d,v,day);
+ const deposits=deducted(depositsOf(rows,v)),seq=nextSeq(book),b=makeInvoice(s,d,v.date,day,seq,deposits);
+ const error=issueProblem(s,d,v,day,deposits);
  async function send(){
   if(!checked||error)return;
-  const item=await billAction({action:'issue',visitId:id,visitRev:v.rev,issuerRev:s.rev,draftRev:d.rev,seq,day,confirmed:true});
+  const item=await billAction({action:'issue',visitId:id,visitRev:v.rev,issuerRev:s.rev,draftRev:d.rev,seq,day,confirmed:true,prepaid:prepaid(b).gross});
   if(item?.kind==='invoice')show({type:'document',bill:item});
  }
  return <Sheet title="Vérifier le brouillon" wide back={()=>show({type:'draft',id})}>
@@ -195,15 +209,18 @@ export function Issue({id}:{id:string}){
 }
 function BillPDF({bill}:{bill:Bill}){
  const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill),[bill]);
- return <PDFButtons name={(bill.kind==='credit'?'Avoir-':'Facture-')+bill.number} title={bill.number} build={build}/>
+ return <PDFButtons name={billName(bill).replace(' d’','-')+'-'+bill.number} title={bill.number} build={build}/>
 }
 export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
- const v=rows.visits.find(x=>x.id===b.draft.visitId);
+ const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
  const live=!archive&&v&&active(book,v)?.id===b.id;
- const gross=sums(b.draft.lines).gross,left=v?owed(rows,v):gross,given=v?received(rows,v):0;
+ // Une facture d'acompte mène à son devis et à sa ligne du journal, tant qu'elle se corrige.
+ const quote=b.deposit&&rows.quotes.find(q=>q.id===b.draft.visitId),entry=quote&&held(paymentsOf(rows,quote.id)).find(p=>p.seq===b.deposit?.entry);
+ // L'argent reçu sur la fiche bloque l'avoir. L'acompte a sa propre facture.
+ const gross=billTotal(b),left=v?owed(rows,v):gross,given=v?kept(rows,v.id):0;
  const seq=nextSeq(book);
  const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(left<gross?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
  const email=v?getPerson(v.clientId)?.email:'';
@@ -224,7 +241,9 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
     {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label>Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
      <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
      <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
-  {!live&&b.kind==='invoice'&&<p className="warning">Facture annulée par avoir.</p>}
+  {cancelled&&<p className="warning">Facture annulée par avoir.</p>}
+  {quote&&<button className="btn outline full" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>Voir le devis</button>}
+  {entry&&!cancelled&&<button className="link minor full" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
   {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
   </div>}
  </Sheet>

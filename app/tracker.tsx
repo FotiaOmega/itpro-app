@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
@@ -10,6 +10,7 @@ import {cap,custody,newDevice,newPerson,newTask,normalized,shift,shortDate,type 
 import {csv,deviceTable,download,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
 import {jobOf,quoteState} from './quotes';
+import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
 
 export function Shortcuts(){
@@ -32,8 +33,9 @@ export function Focus(){
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
+ const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
- const count=pending.length+alerts.length+missed.length+agreed.length+(backup?1:0)+(years.length?1:0);
+ const count=pending.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
@@ -41,6 +43,7 @@ export function Focus(){
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {missed.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
   {agreed.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
+  {unpaid.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile mint"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
   {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
   {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
   {years.length>0&&<button className="clientline" onClick={()=>show({type:'journal'})}><span className="tile lightblue"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}

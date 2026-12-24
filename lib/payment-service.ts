@@ -1,21 +1,21 @@
 import {euros,recordSchema,today,total,type Quote} from '../app/model';
 import {bookOf,currentBills} from '../app/invoicing';
-import {detail,follows,lastTake,live,paymentCommand,paymentSchema,seal,type Payment} from '../app/payments';
+import {detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,received,seal,type Payment} from '../app/payments';
+import {reject,stale,type Refusal} from './outcome';
 
-type Outcome={entry:Payment}|{message:string;status:number};
-const stale={message:'Données modifiées ailleurs. Ferme cette fenêtre et actualise avant de continuer.',status:409};
-const reject=(message:string)=>({message,status:422});
 const unclear=reject('Vérifie le montant, la date et le motif.');
 
+// Le devis dont vient le travail : ses lignes, et ses acomptes qui comptent dans l'argent reçu.
+const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=? AND id=? AND kind='visit'";
 // Ajoute une ligne au journal des règlements. Aucune fonction d'ITPRO ne modifie ni n'efface une ligne, et la base le refuse aussi.
 // Comme pour une facture, tout ce qui a été lu est revérifié dans la même écriture SQL.
-export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<Outcome>{
+export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment}|Refusal>{
  const parsed=paymentCommand.safeParse(command);
  if(!parsed.success)return unclear;
  const cmd=parsed.data,target='target' in cmd?cmd.target:'';
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind='payment'";
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,(SELECT json_extract(payload,'$.quote') FROM records WHERE owner=? AND id=? AND kind='visit')) OR (client=? AND kind IN ('invoice','credit','payment')) OR (kind='payment' AND revision=("+last+")))")
-   .bind(owner,target,owner,target,target,owner).all<{payload:string}>();
+ const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,("+quoteOf+")) OR (client=? AND kind IN ('invoice','credit','payment')) OR (kind='payment' AND (client=("+quoteOf+") OR revision=("+last+"))))")
+   .bind(owner,target,owner,target,target,owner,target,owner).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const journal:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
  const previous=journal.at(-1),top=previous?.seq??0;
@@ -34,7 +34,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
   }else{
    const found=recordSchema.safeParse(records.find(r=>r.kind==='visit'&&r.id===target));
    if(!found.success||found.data.kind!=='visit')return stale;
-   const visit=found.data,own=journal.filter(p=>p.target===target),paid=own.reduce((n,p)=>n+p.amount,0),price=total(visit);
+   const visit=found.data,own=journal.filter(p=>p.target===target),mine=kept({payments:journal},target),paid=received({payments:journal},visit),price=total(visit);
    const book=bookOf(records.filter(r=>r.kind==='issuer'||r.kind==='invoice'||r.kind==='credit')),bill=currentBills(book).get(target);
    where.push("COALESCE((SELECT revision FROM records WHERE owner=? AND id='issuer'),0)=?","COALESCE((SELECT revision FROM records WHERE owner=? AND id=? AND kind='visit'),0)=?",
     "COALESCE((SELECT MAX(revision) FROM records WHERE owner=? AND client=? AND kind IN ('invoice','credit')),0)=?");
@@ -44,7 +44,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
     if(!original)return reject('Cette ligne n’est pas dans le journal de ce travail.');
     if(original.action==='cancel')return reject('Une annulation ne s’annule pas. Enregistre de nouveau le règlement.');
     if(!live(own).includes(original))return reject('Cette ligne est déjà annulée.');
-    if(paid<original.amount)return reject('Une partie de cet argent est notée comme rendue. Annule d’abord le remboursement.');
+    if(mine<original.amount)return reject('Une partie de cet argent est notée comme rendue. Annule d’abord le remboursement.');
     if(paid-original.amount>price)return reject('Le client aurait alors payé plus que le montant du travail. Vérifie d’abord les autres lignes.');
     // La même ligne, à l'envers et au même jour : les recettes de ce jour redeviennent justes.
     const {day,method,total,lines,doc}=original;
@@ -56,7 +56,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
     if(!price)return reject('Ce travail n’a pas de montant à régler.');
     const back=cmd.action==='refund',left=price-paid;
     if(!back&&cmd.amount>left)return reject(left>0?'Il reste '+euros(left)+' à régler. Vérifie le montant.':'Ce travail est déjà réglé.');
-    if(back&&cmd.amount>paid)return reject(paid>0?'Tu as reçu '+euros(paid)+' pour ce travail. Tu ne peux pas en rendre plus.':'Aucun argent reçu pour ce travail.');
+    if(back&&cmd.amount>mine)return reject(mine>0?'Tu as reçu '+euros(mine)+(paid>mine?' en plus de l’acompte':' pour ce travail')+'. Tu ne peux pas en rendre plus.':paid?'Le seul argent reçu est l’acompte. Il se corrige depuis sa propre ligne.':'Aucun argent reçu pour ce travail.');
     const quote=records.find((r):r is Quote=>r.kind==='quote');
     // L'argent rendu garde le détail et les taux du dernier règlement reçu.
     const given=back?lastTake(own):undefined;

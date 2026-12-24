@@ -6,13 +6,14 @@ import {change,markBackup} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {writeBill} from './bill-service';
 import {writePayment} from './payment-service';
+import {writeDeposit} from './deposit-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
 import {error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
-// Une demande qui n'a qu'un seul champ : { billing: … }, { payment: … } ou { backup: true }.
+// Une demande qui n'a qu'un seul champ : { billing: … }, { payment: … }, { deposit: … } ou { backup: true }.
 const only=<K extends string>(value:unknown,key:K):value is Record<K,unknown> => !!value && typeof value==='object' && key in value && Object.keys(value).length===1;
 
 export async function recordsRequest(
@@ -52,6 +53,11 @@ export async function recordsRequest(
     }
     if(only(data.value,'payment')){
       const outcome=await writePayment(db,owner,data.value.payment);
+      return 'entry' in outcome?reply(outcome):error(outcome.message,outcome.status);
+    }
+    // L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
+    if(only(data.value,'deposit')){
+      const outcome=await writeDeposit(db,owner,data.value.deposit);
       return 'entry' in outcome?reply(outcome):error(outcome.message,outcome.status);
     }
     const at=new Date().toISOString();

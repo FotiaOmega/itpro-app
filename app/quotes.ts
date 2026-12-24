@@ -75,7 +75,7 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
  return [
   (q.fee?'Prix de ce devis\u00a0: '+euros(q.fee)+'. Valable':'Devis gratuit, valable')+' jusqu’au '+pretty(q.until)+'.',
   q.timing&&'Délai\u00a0: '+q.timing,
-  q.deposit&&'Acompte à la commande\u00a0: '+q.deposit+'\u00a0%, soit '+euros(depositOf(q))+'.',
+  q.deposit&&'Acompte'+(q.withdrawal?'':' à la commande')+'\u00a0: '+q.deposit+'\u00a0%, soit '+euros(depositOf(q))+(q.withdrawal?', à payer à partir du huitième jour après la signature':'')+'.',
   issuer.tax==='franchise'&&franchiseText(q.date),
   'Règlement\u00a0: '+issuer.instructions,
   q.waste&&'Déchets du chantier\u00a0: '+q.waste,
@@ -88,10 +88,11 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
 // Un particulier peut se rétracter pendant quatorze jours, et l'artisan ne peut rien encaisser pendant sept jours
 // (code de la consommation, L221-18 et L221-10). Le délai s'allonge quand il finit un jour non ouvré : d'où « au moins ».
 export const lastWithdrawal=(q:Quote)=>shift(q.accepted,14);
+export const firstPayment=(q:Quote)=>q.withdrawal?shift(q.accepted,8):q.accepted;
 const urgent=', sauf pour une réparation urgente qu’il t’a demandée.';
 export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
  if(!q.accepted||q.refused||!q.withdrawal)return '';
- const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=shift(q.accepted,8),unpaid=day<free;
+ const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=firstPayment(q),unpaid=day<free;
  // Avec du matériel, le délai part de sa livraison. ITPRO ne connaît pas ce jour : il attend la fin du travail.
  if(goods?job?.state==='fini'&&day>shift(job.date,14):day>last)return '';
  const wait=!goods&&!q.early;
@@ -122,9 +123,10 @@ export function filterQuotes(rows:Store,q:string){
  const wanted=normalized(q),names=new Map(rows.people.map(p=>[p.id,p.name+' '+p.city]));
  return rows.quotes.filter(x=>normalized([quoteNumber(x),x.label,x.date,x.accepted?x.buyer:'',names.get(x.clientId)].join(' ')).includes(wanted));
 }
-export function quoteMessage(q:Quote,company:Company,day:string){
+// « due » : ce qui reste à recevoir sur l'acompte.
+export function quoteMessage(q:Quote,company:Company,day:string,due=0){
  const number=quoteNumber(q),state=quoteState(q,day),name='devis '+number+' du '+pretty(q.date)+' pour «\u00a0'+q.label+'\u00a0»';
- const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'. Je reviens vers vous pour fixer la date.'
+ const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'.'+(due?' L’acompte à régler est de '+euros(due)+(day<firstPayment(q)?', à partir du '+pretty(firstPayment(q)):'')+'.':'')+' Je reviens vers vous pour fixer la date.'
   :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0». Je reste disponible pour toute question.'
   :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau\u00a0?';
  return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};

@@ -1,4 +1,5 @@
-// Du devis à la facture : Léa prépare un devis avec TVA, son client signe au doigt, elle planifie, termine et facture.
+// Du devis à la facture : Léa prépare un devis avec TVA, son client signe au doigt, elle encaisse un acompte et le corrige,
+// puis elle planifie, termine, facture le reste et l'encaisse.
 import {readFileSync} from 'node:fs';
 import {identity,journey,sizes,startCompany} from './outils.mjs';
 
@@ -10,7 +11,13 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     const press=(name,place=dialog)=>place.getByRole('button',{name,exact:true}).click();
     // Le titre de la fenêtre : le devis porte aussi son numéro sur son papier.
     const sheet=name=>dialog.locator('#modal-heading').getByText(name,{exact:true}).waitFor(),fill=(name,text)=>dialog.getByLabel(name,{exact:true}).fill(text);
+    const says=async(place=dialog)=>(await place.innerText()).replace(/\s+/g,' ');
     const wide=()=>page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog')].every(box=>box.scrollWidth<=box.clientWidth));
+    // Deux messages collés se lisent comme un seul.
+    const apart=()=>dialog.locator('.info,.warning,.errorblock').evaluateAll(boxes=>boxes.every(box=>{
+      const next=box.nextElementSibling;
+      return !next?.matches('.info,.warning,.errorblock,.btn')||next.getBoundingClientRect().top-box.getBoundingClientRect().bottom>=8;
+    }));
     const stored=kind=>sqlite.prepare("SELECT payload FROM records WHERE json_extract(payload,'$.kind')=? ORDER BY json_extract(payload,'$.seq')").all(kind).map(row=>JSON.parse(row.payload));
     const line=async(n,name,qty,unit,price,rate)=>{
       const row=dialog.locator('.bill-edit').nth(n-1);
@@ -53,6 +60,9 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await dialog.getByLabel('Droit de rétractation').selectOption('goods');
     await dialog.getByLabel('Logement achevé').check();
     await fill('Délai ou date de réalisation','3 jours, à partir du 1er février');
+    await dialog.locator('summary',{hasText:'Acompte, adresse, note'}).click();
+    await fill('Acompte demandé (%)','30');
+    check(/Soit 264,75 €/.test(await says()),'30 % d’acompte : 264,75 €');
     check(await wide(),'le formulaire tient en largeur');
     await capture('formulaire');
     await press('Enregistrer le devis');
@@ -88,6 +98,52 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await dialog.getByRole('button',{name:'Modifier',exact:true}).count()===0,'le devis signé ne se modifie plus');
     await capture('accepte');
 
+    // L'acompte : la loi fait attendre sept jours, sauf urgence. L'écran le dit, sans bloquer.
+    check(/Acompte demandé : 264,75 €/.test(await says())&&await apart(),'le devis accepté rappelle l’acompte demandé, dans un message à part');
+    await press('Encaisser l’acompte');
+    await sheet('Encaisser un acompte');
+    check(/N’encaisse rien avant le \d/.test(await says())&&await dialog.getByLabel('Montant reçu (€)').inputValue()==='264,75','l’écran donne la date à attendre et propose le bon montant');
+    check(await dialog.getByLabel('Client à facturer').inputValue()==='Camille Durand'&&await dialog.getByLabel('Adresse de facturation').inputValue()==='3 rue des Lilas\n68100 Mulhouse','le client et son adresse viennent du devis signé');
+    check(await wide()&&await apart(),'le formulaire de l’acompte tient en largeur, chaque message à sa place');
+    await capture('acompte',{fullPage:true});
+    await press('Enregistrer l’acompte');
+    check(await dialog.locator('select:invalid').count()===1&&!stored('payment').length,'sans mode de règlement, rien n’est enregistré');
+    await dialog.getByLabel('Mode de règlement').selectOption('Chèque');
+    await dialog.getByRole('button',{name:'Enregistrer l’acompte',exact:true}).dblclick();
+    await sheet('Facture émise');
+    check(stored('payment').length===1&&stored('invoice').length===1,'un double clic : une seule ligne au journal, une seule facture');
+    check(/Facture d’acompte F-000001/.test(await says(paper))&&/Total TTC 264,75 €/.test(await says(paper)),'la facture d’acompte F-000001 vaut 264,75 €');
+    check(await dialog.getByRole('button',{name:/relance|règlement|avoir/i}).count()===0,'elle est déjà réglée : ni relance, ni règlement');
+    check(await wide(),'la facture d’acompte tient en largeur');
+    await capture('acompte-facture',{fullPage:true});
+
+    // Le chèque revient impayé : la ligne et la facture s'annulent ensemble.
+    await press('Corriger l’acompte');
+    await sheet('Corriger R-000001');
+    check(/l’avoir F-000002 annule la facture F-000001/.test(await says()),'l’écran annonce l’avoir qui part avec la correction');
+    await press('J’ai rendu l’acompte');
+    await capture('acompte-rendre');
+    await press('Erreur de saisie');
+    await dialog.locator('[name=reason]').fill('Chèque refusé par la banque');
+    await press('Annuler R-000001');
+    await sheet('Avoir');
+    check(stored('payment').map(p=>p.amount).join(' ')==='26475 -26475'&&stored('credit')[0].original==='F-000001','la ligne inverse et l’avoir sont écrits ensemble');
+    await press('Voir le devis');
+    await sheet('Devis D-000001');
+    check(/Acompte demandé : 264,75 €/.test(await says()),'l’acompte est de nouveau demandé');
+    await press('Encaisser l’acompte');
+    await sheet('Encaisser un acompte');
+    await dialog.getByLabel('Mode de règlement').selectOption('Virement');
+    await press('Enregistrer l’acompte');
+    await sheet('Facture émise');
+    const advance=dialog.getByRole('link',{name:'Télécharger le PDF'});await advance.waitFor();
+    const [receipt]=await Promise.all([page.waitForEvent('download'),advance.click()]);
+    check(receipt.suggestedFilename()==='Facture-acompte-F-000003.pdf','le PDF « Facture-acompte-F-000003.pdf » se télécharge');
+    await press('Voir le devis');
+    await sheet('Devis D-000001');
+    check(/Acompte reçu : 264,75 €/.test(await says())&&await dialog.getByRole('button',{name:'Encaisser l’acompte'}).count()===0,'le devis dit que l’acompte est reçu');
+    await capture('acompte-recu');
+
     // Du devis au travail, puis à la facture : rien n'est ressaisi.
     await press('Planifier l’intervention');
     await dialog.getByText(/^Devis D-000001 accepté/).waitFor();
@@ -105,16 +161,54 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await sheet('Brouillon de facture');
     const lines=await dialog.locator('.bill-edit').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('input,select')].map(field=>field.value).join(' | ')));
     check(lines.join(' / ')==='Pose de carrelage | 12,5 | m² | 45,00 | 1000 / Receveur de douche | 1 |  | 320,00 | 2000','les lignes du devis passent seules dans la facture');
+    check(/Acomptes déduits : 264,75 €/.test(await says())&&await dialog.getByLabel('Nature de l’opération').inputValue()==='Prestations de services et livraisons de biens','le brouillon annonce l’acompte déduit et garde la nature de l’opération');
     await capture('brouillon');
     await press('Enregistrer et vérifier');
     await sheet('Vérifier le brouillon');
+    check(/Acompte F-000003 du .* -264,75 €/.test(await says(paper))&&/Reste à payer 617,75 €/.test(await says(paper)),'la facture finale cite la facture d’acompte et ne demande que 617,75 €');
     await dialog.getByRole('checkbox').check();
     await dialog.getByRole('button',{name:/^Émettre/}).click();
     await sheet('Facture émise');
-    const [bill]=stored('invoice');
-    check(bill.number==='F-000001'&&bill.draft.lines.reduce((sum,l)=>sum+Math.round(l.qty*l.unit),0)===88250,'la facture F-000001 vaut 882,50 €, comme le devis');
-    await capture('facture');
+    const bill=stored('invoice').at(-1);
+    check(bill.number==='F-000004'&&bill.draft.lines.reduce((sum,l)=>sum+Math.round(l.qty*l.unit),0)===88250,'la facture F-000004 vaut 882,50 €, comme le devis');
+    check(await wide(),'la facture finale tient en largeur');
+    await capture('facture',{fullPage:true});
+    // L'acompte n'est pas l'argent de cette facture : il n'empêche pas de l'annuler.
+    await press('Annuler par avoir intégral');
+    check(await dialog.getByLabel('Motif de l’avoir').isVisible()&&!/Un règlement est enregistré/.test(await says()),'l’acompte seul ne bloque pas l’avoir de la facture finale');
+    await press('Annuler par avoir intégral');
+
+    // Le solde.
+    await press('Enregistrer le règlement');
+    await sheet('Enregistrer un règlement');
+    check(await dialog.getByLabel('Montant reçu (€)').inputValue()==='617,75','le règlement proposé est le reste à payer');
+    await dialog.getByLabel('Mode de règlement').selectOption('Virement');
+    await press('Enregistrer le règlement');
+    await sheet('Intervention');
+    check(/Réglée le/.test(await says())&&/Acompte R-000003/.test(await says()),'l’intervention est réglée, son acompte est à côté du solde');
+    await capture('reglee',{fullPage:true});
+    // Depuis cette fiche, on ne rend que l'argent de cette fiche.
+    await dialog.getByRole('button',{name:/R-000004/}).click();
+    await sheet('Règlement R-000004');
+    await press('Corriger');
+    await sheet('Corriger R-000004');
+    await press('J’ai rendu de l’argent');
+    await dialog.getByLabel('Montant rendu (€)').fill('700');
+    await dialog.getByLabel('Mode de règlement').selectOption('Virement');
+    await dialog.locator('[name=reason]').fill('Geste commercial');
+    await press('Enregistrer le remboursement');
+    check(/entre 0,01 € et 617,75 €/.test((await dialog.getByRole('alert').innerText()).replace(/\s/g,' '))&&stored('payment').length===4,'l’acompte ne se rend pas depuis l’intervention');
     await press('Fermer');
+    await press('Abandonner');
+
+    // Le registre et le journal disent la même chose.
+    await open('Facturation');
+    const ledger=await says(main.locator('#ledger'));
+    check(['F-000004 · Camille Durand','F-000003 · Camille Durand','F-000002 · Camille Durand','F-000001 · Camille Durand'].every(text=>ledger.includes(text))&&/617,75 € Réglée.*264,75 € Réglée.*-264,75 € Avoir.*264,75 € Annulée/.test(ledger),'le registre : le solde, l’acompte, l’avoir et la facture annulée');
+    check(await wide(),'le registre tient en largeur');
+    await capture('registre',{fullPage:true});
+    await open('Finances');
+    check(/Encaissé 882,50 €/.test(await says(main)),'les Finances comptent 882,50 € encaissés, une seule fois');
 
     // La page Devis range le devis accepté, et l'accueil ne le réclame plus.
     await open('Devis');

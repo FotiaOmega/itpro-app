@@ -9,6 +9,7 @@ import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth}
 import {CalendarExport} from './Diary';
 import {QuotePDF} from './Quotes';
 import {parties,quoteMessage} from './quotes';
+import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
  const {day,show,rows}=useWork(),has=useModules();
@@ -26,7 +27,7 @@ export function VisitTools({v}:{v:Visit}){
 export function DraftMessage({id}:{id:string}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork();
  const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
- const template=v?messageFor(v,company,owed(rows,v)):q?quoteMessage(q,company,day):{body:'',subject:''};
+ const template=v?messageFor(v,company,owed(rows,v)):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
  if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
  const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer;

@@ -16,7 +16,7 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 | A4 | Sauvegardes | **Fait** : chaque artisan télécharge une sauvegarde chiffrée et peut la restaurer | **À écrire** : une copie chiffrée et régulière de toute la base, gardée hors de Cloudflare, avec un vrai essai de restauration |
 | A5 | Connexion protégée | **Fait** : quatre codes par adresse e-mail et douze demandes par connexion internet en quinze minutes. Un code dure dix minutes et accepte cinq essais | **À écrire** : la limite de débit de Cloudflare. **Pour Guillaume** : un compte pour Turnstile, la protection contre les robots |
 | A6 | E-mails authentifiés | L'envoi par Brevo est écrit | **Pour Guillaume** : le compte Brevo et le domaine (DKIM, DMARC, SPF). Ensuite, lire l'en-tête d'un code reçu sur Gmail et sur Outlook |
-| A7 | Devis et factures conformes | **Fait** : voir « Mentions des documents » plus bas. Les numéros se suivent, et une facture se corrige par un avoir | **Pour Guillaume** : faire contrôler un devis et une facture par un expert-comptable, en franchise et avec TVA |
+| A7 | Devis et factures conformes | **Fait** : voir « Mentions des documents » plus bas. Les numéros se suivent, et une facture se corrige par un avoir. Un acompte a sa propre facture, déduite de la facture finale | **Pour Guillaume** : faire contrôler un devis, une facture d'acompte et une facture finale par un expert-comptable, en franchise et avec TVA |
 | A8 | Règlements impossibles à modifier | **Fait** : un journal où l'on ajoute sans jamais modifier ni effacer, des corrections par une ligne inverse, les totaux du jour, du mois et de l'année, et une archive à télécharger et à vérifier. L'attestation de l'éditeur est en brouillon dans `docs/attestation-reglements.md` | **Pour Guillaume** : faire relire le brouillon, puis signer une attestation par artisan. D'ici là, réserver la bêta aux artisans en franchise de TVA. **À écrire** : cette limite dans l'invitation et les conditions |
 | A9 | Preuve de la signature | **Fait** : heure du serveur, empreinte du contenu, nom et contact du client, appareil et adresse IP. Un devis signé ne se modifie plus | **Pour Guillaume** : faire relire par un avocat |
 | A10 | Données personnelles (RGPD) | Pas commencé | **À écrire** : contrat de sous-traitance, registre, politique de confidentialité, liste des sous-traitants, marche à suivre en cas de fuite. **Pour Guillaume** : les faire relire |
@@ -64,6 +64,7 @@ Trois points s'ajoutent à cette liste :
 | Droit de rétractation et formulaire | Fait | Sans objet |
 | Échéance, retard de paiement et indemnité de 40 € | Sans objet | Fait. L'indemnité ne concerne que les professionnels |
 | Franchise de TVA, ou taux et montant de chaque TVA | Fait | Fait |
+| Acompte : montant demandé, puis numéro et date de chaque facture d'acompte, TVA déjà comptée et reste à payer | Fait | Fait |
 | Attestation du client pour un taux réduit | Fait | Pas encore |
 | Autoliquidation (sous-traitance du bâtiment) | Pas encore | Pas encore |
 | SIREN du client professionnel, catégorie de l'opération, adresse de livraison, option pour les débits | Sans objet | Fait |

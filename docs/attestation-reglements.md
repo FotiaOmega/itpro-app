@@ -28,7 +28,7 @@ Le texte suit le modèle officiel, complété pour ITPRO.
 >
 > J'atteste que la dernière version majeure de ce logiciel ou système est identifiée avec la racine suivante : [À COMPLÉTER : 1] et que les versions mineures développées ultérieurement à cette version majeure sont ou seront identifiées par les subdivisions suivantes de cette racine : [À COMPLÉTER : 1-aaa]. Je m'engage à ce que ces subdivisions ne soient utilisées par [À COMPLÉTER : raison sociale] que pour l'identification des versions mineures ultérieures, à l'exclusion de toute version majeure. Les versions majeures et mineures du logiciel ou système s'entendent au sens du III-A § 340 du BOI-TVA-DECLA-30-10-30.
 >
-> Le périmètre couvert par cette attestation concerne les fonctionnalités suivantes : l'enregistrement des règlements reçus et rendus, leur annulation, les totaux du jour, du mois et de l'année, le total depuis le début, l'archive et sa vérification.
+> Le périmètre couvert par cette attestation concerne les fonctionnalités suivantes : l'enregistrement des règlements reçus et rendus, acomptes compris, leur annulation, les totaux du jour, du mois et de l'année, le total depuis le début, l'archive et sa vérification.
 >
 > Les fonctionnalités suivantes ne sont pas couvertes par cette attestation : les clients, le planning, les devis, les factures, les dépenses, les rappels, le matériel, le catalogue et les sauvegardes.
 >
@@ -54,8 +54,8 @@ L'artisan garde les deux volets et les montre en cas de contrôle. Sans le volet
 
 | Condition (paragraphe de la règle) | Ce que fait ITPRO | Où c'est écrit | Où c'est essayé |
 | --- | --- | --- | --- |
-| Enregistrer chaque règlement en détail (50) | Numéro, date et heure, montant TTC, mode, facture liée, désignation, quantité, prix et taux de TVA de chaque ligne | `app/payments.ts` | `tests/payments.mjs` |
-| Corriger en « plus » et en « moins » (90) | Une annulation ou un remboursement est une nouvelle ligne, avec son motif | `lib/payment-service.ts` | `tests/payments.mjs`, `tests/navigateur/reglements.mjs` |
+| Enregistrer chaque règlement en détail (50) | Numéro, date et heure, montant TTC, mode, facture liée, désignation, quantité, prix et taux de TVA de chaque ligne. Un acompte est une ligne comme les autres | `app/payments.ts`, `app/deposits.ts` | `tests/payments.mjs`, `tests/deposits.mjs` |
+| Corriger en « plus » et en « moins » (90) | Une annulation ou un remboursement est une nouvelle ligne, avec son motif | `lib/payment-service.ts`, `lib/deposit-service.ts` | `tests/payments.mjs`, `tests/deposits.mjs`, `tests/navigateur/reglements.mjs` |
 | Aucune fonction pour modifier (100, 120) | Pas de bouton pour modifier ou effacer. La base refuse aussi, même à la main | `drizzle/0001_journal.sql` | `tests/payments.mjs`, `tests/navigateur/reglements.mjs` |
 | Détecter une retouche (100, 120, 140) | Chaque ligne porte l'empreinte de celle d'avant. L'écran du journal les recalcule à chaque ouverture | `app/payments.ts`, `app/Payments.tsx` | `tests/payments.mjs`, `tests/navigateur/reglements.mjs` |
 | Mode d'essai bien signalé (150) | ITPRO n'a pas de mode d'essai | Sans objet | Sans objet |
