@@ -8,7 +8,7 @@ const response=(type,status=200,more={})=>new Response(status===204||status>=300
 function closed(r,label){
   assert.equal(r.headers.get('cache-control'),'private, no-store, max-age=0',label);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff',label);
-  assert.equal(r.headers.get('referrer-policy'),'no-referrer',label);
+  assert.equal(r.headers.get('referrer-policy'),'same-origin',label);
   assert.match(r.headers.get('x-robots-tag'),/noindex/,label);
 }
 

@@ -4,7 +4,8 @@ export function privacyHeaders(api: boolean) {
   const headers = new Headers({
     'Cache-Control': 'private, no-store, max-age=0',
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    // Jamais « no-referrer » : Safari enverrait « Origin: null » et l'application refuserait ses propres demandes.
+    'Referrer-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'X-Robots-Tag': 'noindex, nofollow, noarchive',
   });

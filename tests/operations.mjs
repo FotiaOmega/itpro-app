@@ -1,7 +1,6 @@
-import fs from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
+import {openBase} from './support/base.mjs';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {arrange, recordSchema,newVisit,newTask,newDevice,newExpense,newPerson,conflict,shift} from '../app/model.ts';
@@ -12,16 +11,17 @@ import {Workspace,menu} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
 import {MonthCalendar} from '../app/operations.tsx';
+import {newCompany} from '../app/company.ts';
 
 const date='2026-12-19';
+const company={...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'};
 const p={...newPerson(),name:'Établissements Test',notes:'NE PAS EXPORTER',street:'2, rue A',city:'Altkirch',email:'qa@example.com'};
 const job={...newVisit(date,p.id),label:'Contrôle Wi-Fi',travel:1000,work:'NOTE RAPPORT'};
 const asset={...newDevice(p.id),label:'Portable',serial:'PC-243',maintenance:date,warranty:shift(date,30),notes:'NOTE TECHNIQUE'};
 const task={...newTask(date,p.id,'Relancer le fournisseur'),important:true};
 const cash={...job,state:'fini',paid:date,signature:'M10,10L30,30',signer:'Client'};
 function memory(){
- const db=new DatabaseSync(':memory:');
- db.exec(fs.readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
+ const db=openBase('a','b');
  function write(row,owner='a',remove=false){
   const q=change(owner,recordSchema.parse(row),remove);
   return db.prepare(q.sql).run(...q.params).changes;
@@ -117,15 +117,15 @@ test('Bilan et CSV annuels ventilés sur les bonnes dates de mouvement',()=>{
  assert.match(text,/'=test/);assert.match(text,/75,00/);assert.doesNotMatch(text,/2027|NE PAS EXPORTER|NOTE TECHNIQUE/);
 });
 test('Brouillons distincts, sans notes privées et sans relancer un paiement reçu',()=>{
- assert.match(messageFor({ ...cash,paid:''}).body,/75.*€/);
- assert.match(messageFor(job).body,/09 h 00/);
- assert.match(messageFor({...job,state:'devis'}).body,/estimation/);
- assert.doesNotMatch(messageFor(cash).body,/règlement|NOTE RAPPORT|M10,10/);
+ assert.match(messageFor({ ...cash,paid:''},company).body,/75.*€/);
+ assert.match(messageFor(job,company).body,/09 h 00/);
+ assert.match(messageFor({...job,state:'devis'},company).body,/estimation/);
+ assert.doesNotMatch(messageFor(cash,company).body,/règlement|NOTE RAPPORT|M10,10/);
 });
 test('Rendu des neuf écrans et des nouvelles fenêtres avec des fiches de contrôle',()=>{
  const rows=arrange([p,job,task,asset]);
  function view(page,panel,element){
-  const value={day:date,date,page,rows,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
+  const value={day:date,date,page,rows,company,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
   return renderToStaticMarkup(el(Workspace.Provider,{value},element?el(element):panel?el(Dialogs,{panel}):el(Screens)));
  }
  assert.equal(menu.length,10);

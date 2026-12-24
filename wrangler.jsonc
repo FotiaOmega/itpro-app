@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "itpro-app",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  // Aucune adresse publique tant que Guillaume n'a pas choisi le domaine de l'application.
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "itpro-app",
+      // Remplacer à la création de la vraie base (voir README, « Mise en ligne »). En local, cette valeur suffit.
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  // Noms seulement. Les valeurs se posent avec « wrangler secret put », jamais dans ce dépôt.
+  // Le déploiement est refusé tant qu'il en manque une.
+  "secrets": {
+    "required": ["COMPTES_AUTORISES", "BREVO_API_KEY", "EMAIL_EXPEDITEUR"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  }
+}

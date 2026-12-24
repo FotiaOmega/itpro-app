@@ -20,9 +20,9 @@ export function VisitTools({v}:{v:Visit}){
  </div>
 }
 export function DraftMessage({id}:{id:string}){
- const {rows,getPerson,show}=useWork();
+ const {rows,getPerson,show,company}=useWork();
  const v=rows.visits.find(i=>i.id===id);
- const template=v?messageFor(v):{body:'',subject:''};
+ const template=v?messageFor(v,company):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
  if(!v)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
  const p=getPerson(v.clientId);
@@ -81,7 +81,7 @@ export function YearReport({year}:{year:string}){
  const top=Math.max(1,...months.map(m=>Math.max(m.income,m.spend)));
  const paid=rows.visits.filter(v=>v.paid.startsWith(current+'-'));
  const average=paid.length?Math.round(summary.income/paid.length):0;
- const exportYear=()=>download('ITPRO68-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
+ const exportYear=()=>download('ITPRO-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
  return <Sheet title="Bilan annuel" wide>
   <div className="month-jump year-switch">
    <button aria-label="Année précédente" disabled={Number(current)<=2000} className="iconbtn outline" onClick={()=>select(String(Number(current)-1))}><ChevronLeft/></button>

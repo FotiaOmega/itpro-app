@@ -1,12 +1,15 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {RefreshCw,Search,CloudCheck,CloudOff,Plus,Menu,LockKeyhole} from 'lucide-react';
-import {arrange,recordSchema,today,type Entry} from './model';
+import {RefreshCw,Search,CloudCheck,CloudOff,Plus,Menu,LockKeyhole,LogOut} from 'lucide-react';
+import {arrange,initials,recordSchema,today,type Entry} from './model';
+import {firstName,newCompany,type Company} from './company';
+import {CompanyForm} from './CompanyForm';
+import {Login} from './Login';
 import {Brand,HomeButton,Workspace,menu,type Page,type Panel} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';
 import {Dialogs} from './dialogs';
-import {readSpace,SessionChanged} from './session';
+import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
 import {emptyBook,updateBook,type BillingRow,type BillingCommand} from './invoicing';
 import {SessionGuard} from './SessionGuard';
@@ -18,7 +21,8 @@ export default function App(){
  const [book,setBook]=useState(emptyBook);
  const [live,setLive]=useState<Entry[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
- const [access,setAccess]=useState<'guest'|'unavailable'|'ready'>('unavailable');
+ const [company,setCompany]=useState(newCompany);
+ const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
  const [online,setOnline]=useState(true);
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
@@ -30,13 +34,16 @@ export default function App(){
  function msg(s:string){window.clearTimeout(toast.current);setNotice(s);toast.current=window.setTimeout(()=>setNotice(''),3500)}
  function show(p:Panel|null){setIssue('');setPanel(p);editing.current=!!p}
  function go(p:Page,view?:{month:string,tab:number}){show(null);setFinanceView(view);setPage(p);window.scrollTo(0,0)}
- const requireLogin=useCallback(()=>{
+ // Efface toutes les données de la page, puis ouvre l'écran demandé par le serveur.
+ const leave=useCallback((step:Step)=>{
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setAccess('guest');
-  setLive([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setPanel(null);setIssue('');setNotice('');
-  setLoading(false);setOnline(false);setPage('home');setFinanceView(undefined);
+  setLive([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setPanel(null);setIssue('');setNotice('');
+  setLoading(step==='reload');setPage('home');setFinanceView(undefined);
+  if(step==='reload')window.location.reload();
+  // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
+  else setAccess(old=>old==='email'&&step==='code'?old:step);
  },[]);
  async function snapshot(){
   const expected=activeSpace;
@@ -45,9 +52,9 @@ export default function App(){
   try{
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
-   setLive(data.rows);setBook(data.book);if(data.marks)setMarks(data.marks);setOnline(true);
+   setLive(data.rows);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);setOnline(true);
    return {space:expected,rows:arrange(data.rows),day:today(),book:data.book,erased:data.marks?.erased};
-  }catch(e){if(e instanceof SessionChanged && space.current===expected)requireLogin();throw e}
+  }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
   if(writing.current)return;
@@ -58,10 +65,10 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(n!==sequence.current)return;
    space.current=data.space;
-   setAccess('ready');setOnline(true);setLive(data.rows);setBook(data.book);if(data.marks)setMarks(data.marks);
+   setAccess('ready');setOnline(true);setLive(data.rows);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){
-   if(e instanceof SessionChanged)requireLogin();
+   if(e instanceof SessionChanged)leave(e.step);
    else {setOnline(false);if(explicit)msg('Connexion indisponible. Réessaie plus tard.')}
   }}finally{
    if(n===sequence.current)setLoading(false);if(explicit)spin(false)
@@ -80,48 +87,68 @@ export default function App(){
     const expected=space.current;
     if(editing.current&&expected){
       void readSpace(expected,true).catch(e=>{
-       if(e instanceof SessionChanged&&space.current===expected)requireLogin();
+       if(e instanceof SessionChanged&&space.current===expected)leave(e.step);
       });
     }else check();
   },60000);
   return ()=>{++sequence.current;window.clearInterval(interval);document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('keydown',keys)}
  },[]);
+ // 412 : un autre compte a été ouvert dans ce navigateur depuis l'affichage de cette page.
+ function refused(status:number){
+  if([401,403].includes(status))leave('email');
+  else if(status===412)leave('reload');
+  else return false;
+  return true;
+ }
  async function billAction(command:BillingCommand):Promise<BillingRow|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
-  const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),16000);
   try{
-   const r=await fetch('/api/records',{method:'POST',cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',
-    headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':expected},
-    body:JSON.stringify({billing:command}),signal:controller.signal});
-   if(space.current!==expected)return null;
-   if([401,403,412].includes(r.status)){requireLogin();return null}
-   const data=await r.json() as {item:BillingRow,message?:string};
-   if(space.current!==expected)return null;
-   if(!r.ok){setIssue(data.message||'La facture n’a pas pu être enregistrée.');return null}
-   if(!data.item)throw Error();
-   setBook(old=>updateBook(old,data.item));setOnline(true);return data.item;
+   const {ok,status,data}=await send<{item:BillingRow}>('/api/records',{billing:command},expected);
+   if(space.current!==expected||refused(status))return null;
+   if(!ok){setIssue(data.message||'La facture n’a pas pu être enregistrée.');return null}
+   const {item}=data;
+   if(!item)throw Error();
+   setBook(old=>updateBook(old,item));setOnline(true);return item;
   }catch{
    if(space.current===expected){setOnline(false);setIssue('Résultat non confirmé. Actualise le registre avant toute nouvelle émission.')}
    return null;
-  }finally{clearTimeout(timer);writing.current=false;setBusy(false)}
+  }finally{writing.current=false;setBusy(false)}
  }
  // Date du téléchargement, conservée par le serveur pour tous les appareils.
  async function recordBackup():Promise<boolean>{
   const expected=activeSpace;
   if(!expected||space.current!==expected)return false;
-  const abort=new AbortController(),timer=window.setTimeout(()=>abort.abort(),16000);
   try{
-   const r=await fetch('/api/records',{method:'POST',cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',
-    headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':expected},body:JSON.stringify({backup:true}),signal:abort.signal});
-   if(space.current!==expected)return false;
-   if([401,403,412].includes(r.status)){requireLogin();return false}
-   const {at}=await r.json() as {at?:string};
-   if(!r.ok||!at)return false;
+   const {ok,status,data:{at}}=await send<{at:string}>('/api/records',{backup:true},expected);
+   if(space.current!==expected||refused(status)||!ok||!at)return false;
    setMarks(old=>old&&{...old,backupAt:at});return true;
   }catch{return false}
-  finally{clearTimeout(timer)}
+ }
+ // Crée l'entreprise ou modifie son profil. Renvoie le problème à afficher, ou un texte vide.
+ async function saveCompany(next:Company):Promise<string>{
+  const expected=activeSpace;
+  if(writing.current||space.current!==expected)return '';
+  writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data}=await send<{company:Company}>('/api/company',{company:next},expected);
+   if(space.current!==expected||refused(status))return '';
+   // 409 à la création : un double clic ou un autre onglet l'a déjà créée. Il suffit de l'ouvrir.
+   if(!expected&&(ok||status===409)){writing.current=false;await load();return ''}
+   if(!ok||!data.company)return data.message||'Le profil n’a pas pu être enregistré.';
+   setCompany(data.company);setOnline(true);msg('Profil enregistré');return '';
+  }catch{return 'Enregistrement non confirmé. Vérifie ta connexion et réessaie.'}
+  finally{writing.current=false;setBusy(false)}
+ }
+ async function signOut(everywhere:boolean){
+  if(writing.current)return;
+  setIssue('');setBusy(true);
+  try{
+   if((await send('/api/logout',{everywhere})).ok)leave('email');
+   else setIssue('Déconnexion non confirmée. Réessaie dans un instant.');
+  }catch{setIssue('Déconnexion non confirmée. Vérifie ta connexion et réessaie.')}
+  finally{setBusy(false)}
  }
  async function save(source:Entry,remove=false):Promise<Entry|null>{
   const parse=recordSchema.safeParse(source);
@@ -132,20 +159,17 @@ export default function App(){
   const expected=activeSpace;
   if(access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
-  const abort=new AbortController(),timer=window.setTimeout(()=>abort.abort(),16000);
   try{
-    const r=await fetch('/api/records',{method:'POST',cache:'no-store',mode:'same-origin',credentials:'same-origin',headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':expected},body:JSON.stringify({row,remove}),signal:abort.signal,redirect:'error'});
-    if(expected!==space.current)return null;
-    if([401,403,412].includes(r.status)){requireLogin();return null}
-    const data=await r.json() as {row:Entry,message?:string,erasedAt?:string};
-    if(space.current!==expected)return null;
-    if(!r.ok){setIssue(data.message||'La modification a échoué.');return null}
-    if(data.row?.id!==row.id||data.row.kind!==row.kind||data.row.rev!==row.rev+1)throw Error();
-    setLive(prev=>update(prev,data.row));setOnline(true);
-    const {erasedAt}=data;if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
-    msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return data.row;
+    const {ok,status,data}=await send<{row:Entry,erasedAt:string}>('/api/records',{row,remove},expected);
+    if(space.current!==expected||refused(status))return null;
+    if(!ok){setIssue(data.message||'La modification a échoué.');return null}
+    const {row:saved,erasedAt}=data;
+    if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
+    setLive(prev=>update(prev,saved));setOnline(true);
+    if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
+    msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return saved;
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');return null}
-  finally{clearTimeout(timer);writing.current=false;setBusy(false)}
+  finally{writing.current=false;setBusy(false)}
  }
  const rows=useMemo(()=>arrange(live),[live]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
@@ -155,15 +179,22 @@ export default function App(){
  if(access!=='ready')return <main className="access-page">
    <section className="card access-card">
      <Brand/>
-     <h1>{access==='guest'?'Espace privé':'Connexion indisponible'}</h1>
-     <p>{access==='guest'?'Connecte-toi avec ton compte ChatGPT pour retrouver tes clients et ton planning.':'Impossible de charger tes données. Vérifie ta connexion internet et réessaie.'}</p>
-     {access==='guest'&&<a href="/signin-with-chatgpt?return_to=%2F" target="_top" className="btn primary full"><LockKeyhole/>Se connecter</a>}
-     <button className="btn outline full" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
-     {notice&&<p role="alert">{notice}</p>}
+     {access==='unavailable'?<>
+      <h1>Connexion indisponible</h1>
+      <p>Impossible de charger tes données. Vérifie ta connexion internet et réessaie.</p>
+      <button className="btn outline full" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
+      {notice&&<p role="alert">{notice}</p>}
+     </>:access==='company'?<>
+      <h1>Ton entreprise</h1>
+      <p>Ces informations signent tes devis, tes rapports et tes messages.</p>
+      <CompanyForm company={company} label="Ouvrir mon espace" submit={saveCompany}/>
+      {issue&&<p className="errorblock" role="alert">{issue}</p>}
+      <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
+     </>:<Login step={access} go={setAccess} enter={()=>load()}/>}
    </section>
  </main>;
  const onHome=page==='home';
- return <Workspace.Provider value={{space:activeSpace,rows,day,date,selectDate,page,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>
@@ -171,7 +202,7 @@ export default function App(){
    <div className="navbottom">
     <button className="navbtn sync" aria-label="Actualiser les données" onClick={()=>load(true)} disabled={refreshing}>{online?<CloudCheck/>:<CloudOff/>}{online?'Synchronisé':'Hors connexion'}<RefreshCw size={15} className={refreshing?'spin':''}/></button>
     {menu.slice(-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===page?'active':'')} onClick={()=>go(id)}><Icon/>{name}</button>)}
-    <button className="profile" onClick={()=>go('settings')}><span className="avatar">GK</span><span>Guillaume Kienlen<small>ITPRO68 · Gestion</small></span></button>
+    <button className="profile" onClick={()=>go('settings')}><span className="avatar">{initials(company.contact)}</span><span>{company.contact}<small>{company.name}</small></span></button>
    </div>
   </aside>
   <main><div className="wrap">
@@ -181,7 +212,7 @@ export default function App(){
      <button className="avatar menu-toggle" aria-label="Plus d’options" onClick={()=>show({type:'more'})}><Menu size={19}/>{late>0&&<i/>}</button>
     </div>
     <div className="headline">
-     <div className="grow"><h1>{onHome?'Bonjour Guillaume':menu.find(m=>m.id===page)?.name}</h1>
+     <div className="grow"><h1>{onHome?'Bonjour '+firstName(company):menu.find(m=>m.id===page)?.name}</h1>
      <div className="date">{new Date(day+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</div></div>
      <div className="desktop-actions">
 
@@ -198,7 +229,7 @@ export default function App(){
   </nav>
  </div>
  {panel&&<Dialogs key={panel.type} panel={panel}/>}
- <SessionGuard space={activeSpace} expire={requireLogin}/>
+ <SessionGuard space={activeSpace} expire={leave}/>
  {!panel&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
  </Workspace.Provider>
 }

@@ -1,5 +1,6 @@
 import {cap,categories,csvCell,due,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
 import {parisStart} from './paris';
+import {signature,type Company} from './company';
 
 export const daysApart=(a:string,b:string)=>Math.round((Date.parse(a+'T12:00Z')-Date.parse(b+'T12:00Z'))/86400000);
 export function relative(date:string,day:string) {
@@ -45,7 +46,7 @@ export function similarClient(people:Person[],id:string,telephone:string,email:s
 export function matchesDevice(d:Device,p:Person|undefined,q:string){
  return normalized([p?.name,p?.city,d.family,d.label,d.serial,d.status].join(' ')).includes(normalized(q));
 }
-export function messageFor(v:Visit){
+export function messageFor(v:Visit,company:Company){
  const appointment='le '+pretty(v.date)+' à '+v.time.replace(':',' h ');
  const action=due(v)
   ? 'Sauf erreur de ma part, le règlement de '+euros(total(v))+' pour l’intervention du '+pretty(v.date)+' (« '+v.label+' ») reste en attente. Pouvez-vous me confirmer si le paiement a été effectué ? Si nos messages se sont croisés, merci de ne pas tenir compte de cette relance.'
@@ -55,7 +56,7 @@ export function messageFor(v:Visit){
   ? 'Merci pour votre confiance lors de l’intervention du '+pretty(v.date)+' (« '+v.label+' »). Tout fonctionne-t-il comme prévu ?'
   : 'Je vous confirme notre rendez-vous '+appointment+(v.remote?' à distance':' sur place')+' pour « '+v.label+' ». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
  const subject=due(v)?'Suivi de règlement':v.state==='devis'?'Suivi de votre devis':v.state==='fini'?'Suite à mon intervention':'Confirmation du rendez-vous';
- return {subject:'ITPRO68 · '+subject,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\nGuillaume · ITPRO68'};
+ return {subject:company.name+' · '+subject,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
 }
 export function reportYear(db:Store,year:string) {
  const months=Array.from({length:12},(_,i)=>{
@@ -94,20 +95,22 @@ function fold(s:string){
  }
  result.push(part);return result.join('\r\n');
 }
+// Marque nos propres rendez-vous : ils sont ignorés quand l'agenda est réimporté.
+export const calendarMark='@itpro';
 export function eventFile(items:Visit[],people:Person[],now=Date.now(),details=true,lead=30){
  const clients=new Map(people.map(p=>[p.id,p]));
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ITPRO68//Manager//FR','CALSCALE:GREGORIAN'];
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ITPRO//Planning//FR','CALSCALE:GREGORIAN'];
  const planned=items.filter(openVisit);
  if(!planned.length)throw Error('Aucun rendez-vous à exporter.');
  for(const v of planned){
   const start=parisStart(v),p=clients.get(v.clientId);
   if(!Number.isFinite(start))throw Error('Heure inexistante à cause du changement d’heure. Modifie le rendez-vous concerné.');
   const location=v.remote?'À distance':[p?.street,p?.city].filter(Boolean).join(', ');
-  lines.push('BEGIN:VEVENT','UID:'+v.id+'@itpro68.com','SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
+  lines.push('BEGIN:VEVENT','UID:'+v.id+calendarMark,'SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
    'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
-   'SUMMARY:'+quote(details?'ITPRO68 · '+(p?.name||'Client')+' · '+v.label:'Intervention ITPRO68'));
+   'SUMMARY:'+quote(details?(p?.name||'Client')+' · '+v.label:'Intervention'));
   if(details&&location)lines.push('LOCATION:'+quote(location));
-  if(lead>0)lines.push('BEGIN:VALARM','TRIGGER:-PT'+lead+'M','ACTION:DISPLAY','DESCRIPTION:Intervention ITPRO68','END:VALARM');
+  if(lead>0)lines.push('BEGIN:VALARM','TRIGGER:-PT'+lead+'M','ACTION:DISPLAY','DESCRIPTION:Intervention','END:VALARM');
   lines.push('END:VEVENT');
  }
  lines.push('END:VCALENDAR');

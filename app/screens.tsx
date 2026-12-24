@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {LockKeyhole,LogOut,FolderOpen,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,CircleDollarSign,MapPin,Monitor,Wrench,Download,FileText,BookOpen,CalendarPlus,UsersRound,Wallet,ShieldCheck,RefreshCw,Printer,Search,SlidersHorizontal} from 'lucide-react';
+import {Building2,LockKeyhole,LogOut,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,CircleDollarSign,MapPin,Monitor,Wrench,Download,FileText,BookOpen,CalendarPlus,UsersRound,Wallet,ShieldCheck,RefreshCw,Printer,Search,SlidersHorizontal} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,movements} from './activity';
@@ -10,6 +10,7 @@ import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Avatar,Badge,Empty,SearchBox,useWork} from './ui';
 import {due,total,euros,newVisit,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,csvCell,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {catalog,cityName,short,prices} from './catalog';
+import {signature} from './company';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
@@ -194,7 +195,7 @@ function Finance(){
  const payments=rows.visits.filter(v=>v.paid.startsWith(m)).sort((a,b)=>b.paid.localeCompare(a.paid)),unpaid=rows.visits.filter(v=>due(v)&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+total(v),0);
  const options=['En attente','Recettes','Dépenses'];
- const exportCSV=()=>download('ITPRO68-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
+ const exportCSV=()=>download('ITPRO-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">
  <section className="card pad"><div className="section-title"><MonthSelect m={m} select={select}/>{m!==day.slice(0,7)&&<button className="link" onClick={()=>select(day.slice(0,7))}>Ce mois</button>}</div>
  <div className="totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([stats.income,stats.spend,stats.net][i])}</b></div>)}</div>
@@ -214,23 +215,25 @@ function Finance(){
  </section></div>
 }
 function Settings(){
- const {show,reload,marks,rows,day}=useWork();
+ const {show,reload,marks,rows,day,company,signOut,busy}=useWork();
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
- <p className="hint">Guillaume Kienlen · ITPRO68 · Bartenheim</p>
- <div className="info"><ShieldCheck/><span>Espace privé. Utilise le même compte ChatGPT sur ton téléphone et ton ordinateur.</span></div>
+ <p className="hint">{signature(company)}</p>
+ <div className="info"><ShieldCheck/><span>Espace privé. Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur.</span></div>
+ <button className="btn outline full" onClick={()=>show({type:'company'})}><Building2/>Modifier mon entreprise</button>
  <button className="btn outline full" onClick={reload}><RefreshCw/>Actualiser les données</button>
- <a className="btn outline full" href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut/>Se déconnecter</a>
+ <button className="btn outline full" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
+ <button className="link full" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .itpro68 inclut les fiches, les signatures et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .itpro inclut les fiches, les signatures et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde : {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO68 sur iPhone</h2><small>Accès à la version web</small></div></div>
+ <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO sur iPhone</h2><small>Accès à la version web</small></div></div>
  <ol className="installation"><li>Ouvre cette page dans Safari et connecte-toi.</li><li>Touche Partager, puis « Sur l’écran d’accueil ».</li><li>Active « Ouvrir comme app web » et touche Ajouter.</li></ol>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les estimations et rapports ne sont pas des factures.</p>
- <p className="muted">ITPRO68 Manager · Version 3.0</p></section></div>
+ <p className="muted">ITPRO · Version 0.1, en construction</p></section></div>
 }

@@ -1,0 +1,39 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {codeSender} from '../lib/mail.ts';
+
+const ready={BREVO_API_KEY:'cle-de-test',EMAIL_EXPEDITEUR:'connexion@exemple.fr'};
+
+test('Le code part par Brevo, à la bonne adresse, sans apparaître dans l’objet',async t=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push({url,...options});return new Response('{"messageId":"1"}',{status:201})});
+  assert.equal(await codeSender(ready,false)('paul@exemple.fr','01234567'),true);
+  assert.equal(calls.length,1);
+  const [{url,method,headers,body}]=calls,message=JSON.parse(body);
+  assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(method,'POST');
+  assert.equal(new Headers(headers).get('api-key'),'cle-de-test');
+  assert.deepEqual(message.to,[{email:'paul@exemple.fr'}]);
+  assert.deepEqual(message.sender,{name:'ITPRO',email:'connexion@exemple.fr'});
+  assert.match(message.textContent,/01234567/);assert.match(message.textContent,/10 minutes/);
+  // L'objet s'affiche sur un téléphone verrouillé.
+  assert.doesNotMatch(message.subject,/\d/);
+});
+
+test('Refus ou panne de Brevo : l’envoi est signalé comme raté, sans exception',async t=>{
+  const hook=t.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:401}));
+  const send=codeSender(ready,false);
+  assert.equal(await send('paul@exemple.fr','01234567'),false);
+  hook.mock.mockImplementation(async()=>{throw new TypeError('réseau')});
+  assert.equal(await send('paul@exemple.fr','01234567'),false);
+});
+
+test('Le code ne s’affiche dans la console qu’en développement et sans clé Brevo',async t=>{
+  const log=t.mock.method(console,'log',()=>{}),hook=t.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:201}));
+  for(const env of [{},{BREVO_API_KEY:'cle-de-test'},{EMAIL_EXPEDITEUR:'connexion@exemple.fr'},{BREVO_API_KEY:'',EMAIL_EXPEDITEUR:''}])
+    assert.equal(codeSender(env,false),null);
+  assert.equal(await codeSender({},true)('paul@exemple.fr','01234567'),true);
+  assert.equal(log.mock.callCount(),1);assert.match(log.mock.calls[0].arguments.join(' '),/01234567/);assert.equal(hook.mock.callCount(),0);
+  await codeSender(ready,true)('paul@exemple.fr','01234567');
+  await codeSender(ready,false)('paul@exemple.fr','01234567');
+  assert.equal(log.mock.callCount(),1);assert.equal(hook.mock.callCount(),2);
+});

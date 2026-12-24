@@ -13,7 +13,7 @@ export function eventLink(v:Visit){
  const {start,end}=period(v);
  if(!openVisit(v)||!Number.isFinite(start))return '';
  const stamp=(n:number)=>new Date(n).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
- const q=new URLSearchParams({action:'TEMPLATE',text:'Intervention ITPRO68',dates:stamp(start)+'/'+stamp(end),ctz:'Europe/Paris'});
+ const q=new URLSearchParams({action:'TEMPLATE',text:'Intervention',dates:stamp(start)+'/'+stamp(end),ctz:'Europe/Paris'});
  return 'https://calendar.google.com/calendar/render?'+q;
 }
 const minute=(mins:number)=>String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');

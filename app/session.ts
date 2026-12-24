@@ -1,8 +1,15 @@
+import type {Company} from './company';
 import {emptyBook,type Book} from './invoicing';
 import type {Entry} from './model';
 import type {Marks} from './retention';
 
-export class SessionChanged extends Error {}
+export type Step='email'|'code'|'company'|'reload';
+// L'espace affiché n'est plus le bon. « step » désigne l'écran à ouvrir.
+// « reload » : un autre compte est maintenant ouvert dans ce navigateur.
+export class SessionChanged extends Error {
+  step:Step;
+  constructor(step:Step){super();this.step=step}
+}
 
 export async function readSpace(expected:string,sessionOnly:boolean) {
   const controller=new AbortController();
@@ -11,12 +18,30 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
     const r=await fetch(sessionOnly?'/api/records?session=1':'/api/records',{
       cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal
     });
-    if(r.status===401 || r.status===403) throw new SessionChanged();
+    if([401,403,409].includes(r.status)){
+      const {code,setup}=await r.json().catch(()=>({})) as {code?:boolean,setup?:boolean};
+      if(r.status!==409) throw new SessionChanged(code?'code':'email');
+      if(setup) throw new SessionChanged('company');
+    }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,rows:Entry[],book?:Book,marks?:Marks};
+    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,marks?:Marks};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
-    if(expected && data.space!==expected) throw new SessionChanged();
-    if(!sessionOnly && !Array.isArray(data.rows)) throw Error();
-    return {space:data.space,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),marks:sessionOnly?undefined:data.marks};
+    if(expected && data.space!==expected) throw new SessionChanged('reload');
+    if(!sessionOnly && (!Array.isArray(data.rows) || !data.company)) throw Error();
+    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),marks:sessionOnly?undefined:data.marks};
+  } finally {clearTimeout(timer)}
+}
+
+// Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus.
+export async function send<T extends object>(path:string,body:unknown,space='') {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),16000);
+  try {
+    const r=await fetch(path,{
+      method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
+      headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...(space?{'X-ITPRO-Space':space}:{})},
+      body:JSON.stringify(body)
+    });
+    return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};
   } finally {clearTimeout(timer)}
 }

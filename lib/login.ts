@@ -1,0 +1,134 @@
+import {digest,error,fromApp,readBody,reply} from './requests';
+
+// Connexion par code envoyé par e-mail. Même méthode que l'espace client d'itpro68.com :
+// ni mot de passe à retenir, ni secret en clair dans la base.
+const minute=60_000;
+const codeLife=10*minute,sessionLife=30*24*60*minute,attempts=5;
+const sessionCookie='__Host-itpro-session',codeCookie='__Host-itpro-code';
+const maxPerAddress=4,maxPerPlace=12,window=15*minute;
+
+type Db=Pick<D1Database,'prepare'|'batch'>;
+type Access={db:Db;allowed:string|null|undefined;now?:number};
+export type Send=(to:string,code:string)=>Promise<boolean>;
+export type Account={account:string;email:string;company:string|null};
+
+const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
+function readCookie(request:Request,name:string){
+  return (request.headers.get('cookie')??'').match(new RegExp('(?:^|;\\s*)'+name+'=([0-9a-f]{64})(?:;|$)'))?.[1];
+}
+function secretToken(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+// Tirage sans biais : les valeurs au-delà du dernier multiple de cent millions sont retirées.
+function newCode(){
+  const n=new Uint32Array(1);
+  do crypto.getRandomValues(n);while(n[0]>=4_200_000_000);
+  return String(n[0]%100_000_000).padStart(8,'0');
+}
+// Durée identique quelle que soit la position de la première différence.
+function same(a:string,b:string){
+  let difference=a.length^b.length;
+  for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);
+  return difference===0;
+}
+const cleanEmail=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():'';
+const validEmail=(email:string)=>email.length<=254&&/^[^\s@,;<>"]+@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email);
+// Accès sur invitation. Liste vide ou absente : personne n'entre.
+const invited=(list:string|null|undefined,email:string)=>email!==''&&(list??'').split(/[\s,;]+/).some(entry=>cleanEmail(entry)===email);
+const field=(value:unknown,name:string)=>value&&typeof value==='object'?(value as Record<string,unknown>)[name]:undefined;
+const unavailable=()=>error('Connexion momentanément indisponible. Réessaie dans un instant.',503);
+const tooLong='Demande trop longue.';
+
+export async function askCode(request:Request,{db,allowed,now=Date.now(),send,background}:Access&{
+  send:Send|null;background:(work:Promise<unknown>)=>void
+}){
+  if(!fromApp(request))return error('Requête refusée.',403);
+  if(!send)return unavailable();
+  const data=await readBody(request,2_000,tooLong);
+  if(data instanceof Response)return data;
+  const email=cleanEmail(field(data.value,'email'));
+  if(!validEmail(email))return error('Vérifie l’adresse e-mail.',422);
+  try{
+    const secret=secretToken(),code=newCode(),welcome=invited(allowed,email);
+    const [id,proof,who,place]=await Promise.all([
+      digest(secret),digest(secret+':'+code),digest('email:'+email),digest('ip:'+(request.headers.get('cf-connecting-ip')??''))
+    ]);
+    const steps=[
+      {id:'poste:'+place,life:window,max:maxPerPlace},
+      {id:'minute:'+who,life:minute,max:1},
+      {id:'envois:'+who,life:window,max:maxPerAddress}
+    ];
+    // Un compteur n'avance que si les précédents ont laissé passer la demande. Tout se joue dans une seule transaction.
+    const passed=(n:number)=>steps.slice(0,n).map(()=>'(SELECT count FROM limits WHERE id=?)<=?').join(' AND ')||'1';
+    const values=(n:number)=>steps.slice(0,n).flatMap(step=>[step.id,step.max]);
+    // La ligne est écrite pour toute adresse : la durée de réponse ne dit pas qui a un accès.
+    // Sans invitation, l'adresse n'est pas gardée et le code n'est jamais envoyé.
+    const results=await db.batch<{count:number}>([
+      ...['limits','login_codes','sessions'].map(table=>db.prepare('DELETE FROM '+table+' WHERE expires<=?').bind(now)),
+      ...steps.map((step,i)=>db.prepare('INSERT INTO limits (id,count,expires) SELECT ?,1,? WHERE '+passed(i)+' ON CONFLICT(id) DO UPDATE SET count=count+1')
+        .bind(step.id,now+step.life,...values(i))),
+      db.prepare('INSERT INTO login_codes (id,email,proof,tries,expires) SELECT ?,?,?,?,? WHERE '+passed(steps.length))
+        .bind(id,welcome?email:'',proof,attempts,now+codeLife,...values(steps.length)),
+      db.prepare('SELECT count FROM limits WHERE id=?').bind(steps[0].id)
+    ]);
+    const [saved,used]=results.slice(-2);
+    if(used.results[0].count>maxPerPlace)return error('Trop de demandes. Réessaie dans 15 minutes.',429);
+    // Double clic : le code déjà envoyé et le cookie déjà reçu restent valables.
+    if(!saved.meta.changes)return reply({},202);
+    if(welcome)background(send(email,code).catch(()=>false).then(sent=>{
+      if(!sent)console.error(JSON.stringify({event:'login_mail_failed'}));
+    }));
+    return reply({},202,[cookie(codeCookie,secret,codeLife)]);
+  }catch{return unavailable()}
+}
+
+export async function checkCode(request:Request,{db,allowed,now=Date.now()}:Access){
+  if(!fromApp(request))return error('Requête refusée.',403);
+  const data=await readBody(request,2_000,tooLong);
+  if(data instanceof Response)return data;
+  const code=field(data.value,'code');
+  if(typeof code!=='string'||!/^\d{8}$/.test(code))return error('Le code contient 8 chiffres.',422);
+  const refused=()=>error('Code incorrect ou périmé. Vérifie-le ou demandes-en un nouveau.',401);
+  const secret=readCookie(request,codeCookie);
+  if(!secret)return refused();
+  try{
+    const [id,proof]=await Promise.all([digest(secret),digest(secret+':'+code)]);
+    // L'essai est décompté avant la comparaison : des demandes simultanées ne donnent pas d'essais en plus.
+    const pending=await db.prepare('UPDATE login_codes SET tries=tries-1 WHERE id=? AND tries>0 AND expires>? RETURNING email,proof')
+      .bind(id,now).first<{email:string;proof:string}>();
+    if(!pending||!same(pending.proof,proof)||!invited(allowed,pending.email))return refused();
+    const token=secretToken();
+    // La session ne s'ouvre que si le code est encore là, puis le code disparaît, dans la même transaction.
+    const [,opened]=await db.batch([
+      db.prepare('INSERT INTO accounts (id,email,created) SELECT ?,email,? FROM login_codes WHERE id=? ON CONFLICT(email) DO NOTHING').bind(crypto.randomUUID(),now,id),
+      db.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,a.id,? FROM login_codes c JOIN accounts a ON a.email=c.email WHERE c.id=?').bind(await digest(token),now+sessionLife,id),
+      db.prepare('DELETE FROM login_codes WHERE id=?').bind(id)
+    ]);
+    if(!opened.meta.changes)return refused();
+    return reply({},200,[cookie(sessionCookie,token,sessionLife),cookie(codeCookie,'',0)]);
+  }catch{return unavailable()}
+}
+
+export async function signOut(request:Request,{db}:Pick<Access,'db'>){
+  if(!fromApp(request))return error('Requête refusée.',403);
+  const data=await readBody(request,2_000,tooLong);
+  if(data instanceof Response)return data;
+  try{
+    const token=readCookie(request,sessionCookie);
+    if(token)await db.prepare(field(data.value,'everywhere')===true
+      ?'DELETE FROM sessions WHERE account=(SELECT account FROM sessions WHERE id=?)'
+      :'DELETE FROM sessions WHERE id=?').bind(await digest(token)).run();
+    return reply({},200,[cookie(sessionCookie,'',0),cookie(codeCookie,'',0)]);
+  }catch{return unavailable()}
+}
+
+export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
+
+// Seule source d'identité de l'application. L'invitation est revérifiée à chaque demande.
+export async function currentAccount(request:Request,{db,allowed,now=Date.now()}:Access):Promise<Account|null>{
+  const token=readCookie(request,sessionCookie);
+  if(!token)return null;
+  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id WHERE s.id=? AND s.expires>?')
+    .bind(await digest(token),now).first<Account>();
+  return row&&invited(allowed,row.email)?row:null;
+}

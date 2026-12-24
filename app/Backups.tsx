@@ -34,7 +34,7 @@ export function BackupExport(){
       const data=await snapshot();
       const blob=new Blob([await sealBackup(data,pass)],{type:'application/octet-stream'});
       if(!active.current)return;
-      setFile({url:URL.createObjectURL(blob),name:'ITPRO68-'+data.day+'.itpro68',purge:marks&&marks.erasedAt>marks.backupAt?marks.erasedAt:''});
+      setFile({url:URL.createObjectURL(blob),name:'ITPRO-'+data.day+'.itpro',purge:marks&&marks.erasedAt>marks.backupAt?marks.erasedAt:''});
     }catch(e){warn(e instanceof BackupError?e.message:downloadFailure)}
     finally{mark(false)}
   }
@@ -53,7 +53,7 @@ export function BackupExport(){
         <label>Phrase secrète<input {...field} ref={first} autoComplete="new-password" disabled={running} aria-describedby="pass-help"/></label>
         <small id="pass-help">14 caractères minimum. Choisis plusieurs mots uniques et conserve-les dans ton gestionnaire de mots de passe.</small>
         <label>Confirme la phrase secrète<input {...field} ref={second} autoComplete="new-password" disabled={running}/></label>
-        <small>Fichier .itpro68 de 32 Mo maximum, à restaurer avec ce même compte.</small>
+        <small>Fichier .itpro de 32 Mo maximum, à restaurer dans ce même espace.</small>
       </div>
       {error&&<p role="alert" className="errorblock">{error}</p>}
       <button className="btn primary full" disabled={running} onClick={prepare}>
@@ -87,7 +87,7 @@ export function BackupRestore(){
   async function inspect(){
     if(running)return;
     const file=input.current?.files?.[0];
-    if(!file||file.size>fileLimit){fail('Choisis un fichier .itpro68 de 32 Mo maximum.');return}
+    if(!file||file.size>fileLimit){fail('Choisis un fichier .itpro de 32 Mo maximum.');return}
     const password=pass.current!.value;
     pass.current!.value='';
     mark(true);notify(null);
@@ -114,7 +114,7 @@ export function BackupRestore(){
   return <Sheet title="Vérifier ou restaurer" blocked={running}>
     {!plan?<div className="form">
       <div className="info"><ShieldCheck/><span>Le fichier est déchiffré sur ton appareil. La vérification ne modifie aucune fiche.</span></div>
-      <label>Sauvegarde .itpro68<input type="file" ref={input} disabled={running}/></label>
+      <label>Sauvegarde .itpro<input type="file" ref={input} disabled={running}/></label>
       <label>Phrase secrète du fichier<input {...field} ref={pass} autoComplete="off" disabled={running}/></label>
       <button className="btn primary" disabled={running} onClick={inspect}><FileCheck2/>{running?'Vérification…':'Vérifier le fichier'}</button>
     </div>:<>

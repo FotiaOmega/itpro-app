@@ -1,8 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
-import {newPerson,newVisit,arrange,today,shift,total} from '../app/model.ts';
+import {openBase,asD1} from './support/base.mjs';
+import {newPerson,newVisit,arrange,today,shift} from '../app/model.ts';
 import {recordsRequest} from '../lib/records-service.ts';
 import {sums,issueProblem,newDraft,bookCsv,validSiren,currentBills,terms} from '../app/invoicing.ts';
 import * as invoicing from '../app/invoicing.ts';
@@ -15,17 +14,12 @@ const profile={action:'seller',value:seller};
 const prep={action:'draft',value:draft,visitRev:1,issuerRev:1};
 const issue={action:'issue',visitId:visit.id,visitRev:1,issuerRev:1,draftRev:1,day,seq:43,confirmed:true};
 async function setup(){
- const memory=new DatabaseSync(':memory:');
- memory.exec(readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
- const db={prepare(sql){
-  const stmt=memory.prepare(sql);
-  return {bind(...args){return {all:()=>({results:stmt.all(...args)}),run:()=>({meta:{changes:stmt.run(...args).changes}})}}};
- }};
- const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({userId:id}),db)).json();
+ const db=asD1(openBase('test','autre'));
+ const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({company:id}),db)).json();
  const post=async(input,id='test')=>{
   const {space}=await read(id);
   const req=new Request('https://test.invalid/api/records',{method:'POST',headers:{'x-itpro-request':'manager','x-itpro-space':space,'Content-Type':'application/json'},body:JSON.stringify(input)});
-  const res=await recordsRequest(req,async()=>({userId:id}),db);
+  const res=await recordsRequest(req,async()=>({company:id}),db);
   return {status:res.status,...await res.json()};
  };
  const save=(row,remove=false)=>post({row,remove});
@@ -110,11 +104,31 @@ import {PDFDocument} from 'pdf-lib';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {inflateSync} from 'node:zlib';
 // Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
 function writeArtifact(name,data){
- const dir=mkdtempSync(join(tmpdir(),'itpro68-manager-'));
+ const dir=mkdtempSync(join(tmpdir(),'itpro-'));
  try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
 }
+// Texte vraiment écrit dans le PDF.
+function pdfText(bytes){
+ return [...Buffer.from(bytes).toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+  .map(([,data])=>{try{return inflateSync(Buffer.from(data,'latin1')).toString('latin1')}catch{return ''}}).join('\n')
+  .replace(/<([0-9A-F]+)> Tj/gi,(_,hex)=>Buffer.from(hex,'hex').toString('latin1'));
+}
+test('Le PDF porte le nom de l’entreprise qui facture, même long, et aucun autre',async()=>{
+ const {bill}=await setup();
+ const b=(await bill(issue)).item;
+ const text=pdfText(await makePDF(b));
+ assert.equal(text.match(/Entreprise fictive/g).length,2);assert.match(text,/FACTURE F-000043/);
+ const legal='Société alsacienne de chauffage et de plomberie du Sundgau et des Trois Frontières';
+ const long=await makePDF({...b,issuer:{...b.issuer,legal}});
+ assert.match(pdfText(long),/Société alsacienne/);
+ for(const bytes of [await makePDF(b),long]){
+  const pdf=await PDFDocument.load(bytes,{updateMetadata:false});
+  assert.doesNotMatch(pdfText(bytes)+pdf.getCreator()+pdf.getAuthor()+pdf.getTitle(),/ITPRO68|Manager/);
+ }
+});
 test('PDF téléchargeable, lisible et multipage avec montants en euros',async()=>{
  const {bill}=await setup();
  const b=(await bill(issue)).item;
@@ -175,5 +189,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/ITPRO/);
  assert.match(view(),/F-000043/);
 });

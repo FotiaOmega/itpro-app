@@ -127,7 +127,7 @@ export function Devices(){
  const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
  function exportList(){
   const data=csv([['Client','Appareil','Catégorie','Numéro de série','Situation','Fin de garantie','Maintenance'],...list.map(d=>[getPerson(d.clientId)?.name||'',d.label,d.family,d.serial,d.status,d.warranty,d.maintenance])]);
-  download('ITPRO68-materiel-'+day+'.csv',data,'text/csv;charset=utf-8');
+  download('ITPRO-materiel-'+day+'.csv',data,'text/csv;charset=utf-8');
  }
  return <section className="card pad">
   <div className="section-title"><h2>Parc client <span className="count">{list.length}</span></h2><button className="btn primary compact" onClick={add}><Plus/>{rows.people.length?'Appareil':'Client'}</button></div>

@@ -1,5 +1,5 @@
 // Style minimal des pages d'erreur affichées sans la feuille de l'application.
 export const crashStyle='body{margin:0;display:grid;place-items:center;min-height:100dvh;padding:20px;box-sizing:border-box;font:1rem/1.5 system-ui,sans-serif;color:#101b33;background:#f6f8fc}main{max-width:26rem}h1{font-size:1.55rem}a,button{display:inline-block;min-height:44px;margin-right:18px;padding:10px 0;box-sizing:border-box;border:0;background:none;color:#125be6;font:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #125be6;outline-offset:3px}';
 
-export const crashPage='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service indisponible · ITPRO68 Manager</title><style>'+crashStyle+
- '</style></head><body><main><h1>Service indisponible</h1><p>Manager n’a pas pu répondre. Les fiches déjà enregistrées sont conservées. Réessaie dans un instant.</p><a href="/">Revenir à l’accueil</a></main></body></html>';
+export const crashPage='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service indisponible · ITPRO</title><style>'+crashStyle+
+ '</style></head><body><main><h1>Service indisponible</h1><p>ITPRO n’a pas pu répondre. Les fiches déjà enregistrées sont conservées. Réessaie dans un instant.</p><a href="/">Revenir à l’accueil</a></main></body></html>';

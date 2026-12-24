@@ -6,8 +6,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 ## Où on en est
 
-**Existe**, repris de Manager, pour une seule entreprise :
+**Existe** :
 
+- connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
+- une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
 - fiches clients, rappels et suivi du matériel ;
 - planning, interventions, compte rendu avec signature du client ;
 - estimations imprimables ;
@@ -22,24 +24,36 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- des comptes propres à ITPRO. Aujourd'hui, la connexion passe par ChatGPT ;
-- plusieurs entreprises, avec des données séparées ;
+- plusieurs personnes dans la même entreprise ;
 - le choix du métier et des modules. Premiers métiers : électricien, plombier, chauffagiste ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
 - l'usage sans réseau, puis la synchronisation ;
 - la facture électronique, par une plateforme agréée.
 
-> **À ne pas ouvrir au public dans cet état.** L'application se fie à des en-têtes ajoutés par l'hébergement de ChatGPT pour savoir qui est connecté. Sur un autre hébergement, n'importe qui pourrait les imiter.
+> **Pas encore en ligne.** Le catalogue contient toujours les prix d'ITPRO68, et aucune vraie base n'est créée.
 
 ## Lancer le projet
 
 Il faut Node.js 22.13 ou plus récent.
 
-```sh
-npm ci --ignore-scripts
-npm run dev
-```
+1. Crée un fichier `.dev.vars` à la racine, avec les adresses qui ont le droit d'entrer. Il reste sur ton ordinateur, git l'ignore.
+
+   ```
+   COMPTES_AUTORISES=paul@exemple.fr,lea@exemple.fr
+   ```
+
+2. Installe, prépare la base locale, puis lance :
+
+   ```sh
+   npm ci --ignore-scripts
+   npm run db:local
+   npm run dev
+   ```
+
+3. Ouvre http://localhost:5173 dans Chrome ou Firefox. Safari refuse la connexion sans HTTPS.
+
+Sans clé Brevo, aucun e-mail ne part : le code de connexion s'affiche dans le terminal.
 
 ## Contrôler avant d'envoyer
 

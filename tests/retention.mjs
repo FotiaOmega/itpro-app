@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {openBase,asD1} from './support/base.mjs';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {recordsRequest} from '../lib/records-service.ts';
 import {arrange,newDevice,newExpense,newPerson,newTask,newVisit} from '../app/model.ts';
 import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {readSpace} from '../app/session.ts';
+import {newCompany} from '../app/company.ts';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
@@ -21,16 +21,12 @@ const errand={...newTask(day,'','Acheter un câble')};
 
 // Vraies requêtes serveur sur une base en mémoire.
 function bench(){
-  const local=new DatabaseSync(':memory:');
-  local.exec(readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
-  const db={prepare(sql){const query=local.prepare(sql);return {bind(...params){return {
-    first:()=>query.get(...params)??null,all:()=>({results:query.all(...params)}),run:()=>({meta:{changes:query.run(...params).changes}})
-  }}}}};
+  const local=openBase('a','b'),db=asD1(local);
   const link='https://manager.test/api/records';
-  const read=async(owner,path='')=>(await recordsRequest(new Request(link+path),async()=>({userId:owner}),db)).json();
+  const read=async(owner,path='')=>(await recordsRequest(new Request(link+path),async()=>({company:owner}),db)).json();
   const post=async(owner,body)=>{
     const {space}=await read(owner,'?session=1');
-    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({userId:owner}),db);
+    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({company:owner}),db);
   };
   const write=async(owner,row,remove=false)=>(await post(owner,{row,remove})).status;
   return {local,read,post,write,dump:()=>JSON.stringify(local.prepare('SELECT * FROM records').all())};
@@ -126,7 +122,7 @@ test('Le rappel de sauvegarde suit l’ancienneté et les suppressions',async()=
 
 test('L’accueil et les réglages affichent le rappel, la suppression prévient',()=>{
   const marks={erased:[],erasedAt:'',backupAt:'2026-12-01T09:00:00.000Z'};
-  const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,rows:arrange([other]),online:true,getPerson:()=>undefined,marks,...more}},child));
+  const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,rows:arrange([other]),company:newCompany(),online:true,getPerson:()=>undefined,marks,...more}},child));
   for(const page of ['home','settings'])assert.match(render(el(Screens),{page}),/Dernière sauvegarde il y a 21 jours/,page);
   assert.match(render(el(Screens),{page:'home'}),/À traiter <span class="count">1</);
   const recent={...marks,backupAt:'2026-12-21T09:00:00.000Z'};
@@ -140,9 +136,9 @@ test('L’accueil et les réglages affichent le rappel, la suppression prévient
 test('La lecture transmet le registre et reste compatible avec un serveur sans registre',async()=>{
   const space='b'.repeat(64),marks={erased:[person.id],erasedAt:day+'T09:00:00.000Z',backupAt:''},old=globalThis.fetch;
   try{
-    globalThis.fetch=async()=>Response.json({space,rows:[],marks});
+    globalThis.fetch=async()=>Response.json({space,rows:[],company:newCompany(),marks});
     assert.deepEqual((await readSpace(space,false)).marks,marks);
-    globalThis.fetch=async()=>Response.json({space,rows:[]});
+    globalThis.fetch=async()=>Response.json({space,rows:[],company:newCompany()});
     assert.equal((await readSpace(space,false)).marks,undefined);
   }finally{globalThis.fetch=old}
 });

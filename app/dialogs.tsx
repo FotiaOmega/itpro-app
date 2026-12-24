@@ -6,9 +6,10 @@ import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook} from './invoicing';
 import {BackupExport,BackupRestore} from './Backups';
+import {CompanyForm} from './CompanyForm';
 import {useState} from 'react';
 import {AlarmClock,MonitorSmartphone,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Monitor,Clock3,Printer,PenLine,Trash2,Play,SquarePen,UserRound,ShieldCheck,CreditCard,BookOpen,Settings2,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Empty,useWork,menu,Badge,SearchBox,Brand,type Panel} from './ui';
+import {Sheet,Avatar,Empty,useWork,menu,Badge,SearchBox,type Panel} from './ui';
 import {newDevice,newTask,shortDate,euros,total,readable,newPerson,newVisit,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
@@ -35,6 +36,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'report':return <Report row={panel.row}/>;
   case 'remove':return <Remove row={panel.row}/>;
   case 'print':return <Document row={panel.row}/>;
+  case 'company':return <CompanyEditor/>;
   case 'backup':return <BackupExport/>;
   case 'restore':return <BackupRestore/>;
   case 'search':return <SearchAll/>;
@@ -46,11 +48,17 @@ export function Dialogs({panel}:{panel:Panel}){
     <button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><MonitorSmartphone/></span>Appareil</button>
     <button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>
   </div></Sheet>;
-  case 'more':return <Sheet title="ITPRO68 Manager"><div className="actionrows">
+  case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menu.slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
    <button onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
   </div></Sheet>
  }
+}
+function CompanyEditor(){
+ const {company,saveCompany,show}=useWork();
+ return <Sheet title="Mon entreprise"><CompanyForm company={company} label="Enregistrer" submit={async next=>{
+  const problem=await saveCompany(next);if(!problem)show(null);return problem
+ }}/></Sheet>
 }
 function SearchAll(){
  const {rows,getPerson}=useWork();const [q,setQ]=useState('');
@@ -129,11 +137,11 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show}=useWork();const p=getPerson(v.clientId);
+ const {getPerson,show,company}=useWork();const p=getPerson(v.clientId);
  const finished=v.state==='fini';
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
  <div className="document">
- <Brand/><p>Guillaume Kienlen · Bartenheim<br/>contact@itpro68.com · itpro68.com</p>
+ <h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
  <h2>{finished?'Rapport d’intervention':'Estimation de prestation'}</h2>
  <p>{finished?'Intervention du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
  <h3>{v.signer||p?.name}</h3>

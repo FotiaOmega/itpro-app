@@ -11,7 +11,7 @@ export class BackupError extends Error {}
 // Format 1. En-tête fixe, sel de 16 octets, IV de 12 octets, puis données et tag GCM.
 // Les paramètres sont fixes pour chaque version, jamais choisis par le fichier.
 const encoder=new TextEncoder();
-const magic=encoder.encode('ITPRO68\x01');
+const magic=encoder.encode('ITPRO\x01');
 const headerSize=magic.length+16+12;
 const lists={people:'person',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
 const layout=z.object({
@@ -75,7 +75,7 @@ export async function sealBackup({space,day,rows,book}:Snapshot,password:string)
 
 export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):Promise<Snapshot>{
   if(file.length>fileLimit || file.length<=headerSize+16 || !magic.every((b,i)=>b===file[i]))
-    throw new BackupError('Sélectionne un fichier .itpro68 valide de 32 Mo maximum.');
+    throw new BackupError('Sélectionne un fichier .itpro valide de 32 Mo maximum.');
   const header=file.slice(0,headerSize);
   const key=await derive(password,header.subarray(magic.length,magic.length+16),'decrypt');
   try{
@@ -90,9 +90,13 @@ export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):P
 
 const entries=(s:Store):Entry[]=>[...s.people,...s.visits,...s.expenses,...s.devices,...s.tasks];
 export function restorePlan(backup:Snapshot,current:Snapshot) {
-  if(backup.space!==current.space)throw new BackupError('Cette sauvegarde appartient à un autre espace.');
   const incoming=entries(backup.rows);
   const existing=new Map(entries(current.rows).map(row=>[row.id,row]));
+  // Une entreprise recréée après la perte de la base a un nouvel espace : sa sauvegarde y est acceptée tant
+  // qu'il ne contient rien d'autre. Les fiches de deux entreprises ne se mélangent jamais.
+  const known=new Set(incoming.map(row=>row.id));
+  if(backup.space!==current.space&&[...existing.keys()].some(id=>!known.has(id)))
+    throw new BackupError('Cette sauvegarde appartient à un autre espace, et celui-ci contient déjà d’autres fiches.');
   const blocked=new Set<string>();
   const erased=new Set(current.erased);
   const pending:Entry[]=[],conflicts:Entry[]=[];

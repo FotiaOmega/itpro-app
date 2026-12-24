@@ -12,7 +12,7 @@ export async function makePDF(b:Bill){
  const type=b.kind==='invoice'?'FACTURE':'AVOIR';
  const title=type+' '+b.number,sign=b.kind==='credit'?-1:1;
  const money=(n:number)=>euros(n*sign);
- pdf.setTitle(title);pdf.setAuthor(b.issuer.legal);pdf.setCreator('ITPRO68 Manager');
+ pdf.setTitle(title);pdf.setAuthor(b.issuer.legal);pdf.setCreator('ITPRO');
  const width=595,height=842;
  let page:PDFPage,y=0;
  function text(value:string,x:number,at:number,size=10,font=regular,color=ink,right=false){
@@ -40,9 +40,12 @@ export async function makePDF(b:Bill){
   }
   return rows;
  }
+ // Nom sur une ligne : l'identité complète figure dans le bloc « Émetteur ».
+ const [first,...rest]=wrap(b.issuer.legal,300,bold,15);
+ const heading=first+(rest.length?'…':'');
  function start(){
   page=pdf.addPage([width,height]);rect(0,0,width,5,blue);
-  text('ITPRO68',38,47,19,bold,blue);
+  text(heading,38,46,15,bold,blue);
   text(title,557,46,16,bold,ink,true);
   text('Émission le '+pretty(b.day),557,65,10,regular,dim,true);
   y=84;
@@ -106,7 +109,7 @@ export async function makePDF(b:Bill){
  for(const line of terms(b))paragraph(line);
  const pages=pdf.getPages();
  pages.forEach((p,i)=>{
-  page=p;rect(38,795,519,1);text('ITPRO68    /    '+title,38,814,9,regular,dim);
+  page=p;rect(38,795,519,1);text(title,38,814,9,regular,dim);
   text((i+1)+' / '+pages.length,557,814,9,bold,dim,true);
  });
  return pdf.save();

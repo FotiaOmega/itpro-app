@@ -1,0 +1,33 @@
+import {openBase,asD1} from './base.mjs';
+import {askCode,checkCode,currentAccount,signOut} from '../../lib/login.ts';
+import {companyRequest} from '../../lib/company-service.ts';
+import {recordsRequest} from '../../lib/records-service.ts';
+
+// Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
+export function openSite(allowed){
+  const sqlite=openBase(),db=asD1(sqlite),mail=new Map();
+  const identity=request=>()=>currentAccount(request,{db,allowed});
+  const routes={
+    '/api/login/code':request=>askCode(request,{db,allowed,send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
+    '/api/login/verify':request=>checkCode(request,{db,allowed}),
+    '/api/logout':request=>signOut(request,{db}),
+    '/api/company':request=>companyRequest(request,identity(request),db),
+    '/api/records':request=>recordsRequest(request,identity(request),db)
+  };
+  // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.
+  function browser(){
+    const cookies=new Map();
+    return async(path,{headers,...options}={})=>{
+      const url=new URL(path,'https://itpro.test');
+      const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
+        Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
+      for(const line of response.headers.getSetCookie()){
+        const [,name,value]=line.match(/^([^=]+)=([^;]*)/);
+        if(/Max-Age=0(;|$)/.test(line))cookies.delete(name);else cookies.set(name,value);
+      }
+      return response;
+    };
+  }
+  return {browser,mail,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
+}
+export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...headers}});

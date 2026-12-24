@@ -1,18 +1,11 @@
 import {env} from 'cloudflare:workers';
+import {currentAccount} from '../../../lib/login';
 import {recordsRequest} from '../../../lib/records-service';
-import {requireAdmin} from '../../../lib/admin-env';
 
 export const dynamic='force-dynamic';
 
-// Le contrôle du propriétaire précède toute lecture ou écriture.
-async function handle(request:Request){
-  const admin=await requireAdmin();
-  if(admin instanceof Response)return admin;
-  return recordsRequest(request,async()=>admin,env.DB!);
+// La session et l'entreprise sont contrôlées avant toute lecture ou écriture.
+function handle(request:Request){
+  return recordsRequest(request,()=>currentAccount(request,{db:env.DB,allowed:env.COMPTES_AUTORISES}),env.DB);
 }
-export async function GET(request:Request){
-  return handle(request);
-}
-export async function POST(request:Request){
-  return handle(request);
-}
+export {handle as GET,handle as POST};

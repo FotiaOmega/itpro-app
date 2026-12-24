@@ -2,6 +2,7 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ReceiptText,ListChecks,MonitorSmartphone,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Clock3,Receipt,FileCheck2,Play,CalendarCheck2,Ban} from 'lucide-react';
 import type {Entry,Visit,Expense,Person,Store,Task,Device} from './model';
+import type {Company} from './company';
 import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
@@ -26,9 +27,9 @@ export type Panel=
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'issuer',returnId?:string}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
- |{type:'new'|'search'|'more'|'backup'|'restore'};
+ |{type:'new'|'search'|'more'|'backup'|'restore'|'company'};
 export type Work={
- space:string;
+ space:string;company:Company;saveCompany:(next:Company)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:{month:string,tab:number})=>void;financeView?:{month:string,tab:number};
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
@@ -40,10 +41,10 @@ export type Work={
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);
-export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>ITPRO<span>68</span></span></div>}
+export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>IT<span>PRO</span></span></div>}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} aria-label="ITPRO68, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} aria-label="ITPRO, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};

@@ -1,8 +1,8 @@
 import {z} from 'zod';
 import {csvCell,shift,total,type Visit,type Person} from './model';
 
-const text=(max:number)=>z.string().trim().max(max).refine(t=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t));
-const required=(max:number)=>text(max).refine(t=>!!t);
+export const text=(max:number)=>z.string().trim().max(max).refine(t=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t));
+export const required=(max:number)=>text(max).refine(t=>!!t);
 const rev=z.number().int().min(0).max(2147483646);
 const date=z.string().date();
 const id=z.string().guid();
@@ -113,7 +113,7 @@ export const commandSchema=z.discriminatedUnion('action',[
 export type BillingCommand=z.infer<typeof commandSchema>;
 export function legalName(s:Seller){return s.legal+(s.form==='EI'?' EI':' · '+s.companyType+' au capital de '+s.capital)}
 // Mention de la franchise en base, selon la date d'émission : une facture déjà émise garde la sienne.
-// Quand les impôts ou Indy auront confirmé la bascule, ajouter ici la nouvelle mention avec sa date de début.
+// Quand les impôts auront confirmé la bascule, ajouter ici la nouvelle mention avec sa date de début.
 export const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'}];
 export const franchiseText=(day:string,list=franchise)=>list.reduce((kept,x)=>x.from<=day?x.text:kept,'');
 export function terms(b:Bill){

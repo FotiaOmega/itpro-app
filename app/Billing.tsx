@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,Plus,Printer,ReceiptText,Share2,Trash2} from 'lucide-react';
-import {useWork,Sheet,Empty,Notice,SearchBox,Brand,type Message} from './ui';
+import {useWork,Sheet,Empty,Notice,SearchBox,type Message} from './ui';
 import {amounts,bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,rateText,rates,reference,sellerSchema,sums,terms,type Bill,type Book,type Line,type Seller} from './invoicing';
 import {euros,normalized,parseMoney,pretty,shortDate,total,type Visit} from './model';
 import {download} from './activity';
@@ -38,7 +38,7 @@ export function Billing(){
    <section className="card pad">
     <div className="section-title"><h2>Mon entreprise</h2><button className="link" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
     {book.issuer?<><p>{legalName(book.issuer)}<small>SIREN {book.issuer.siren}</small></p><div className="info"><ReceiptText/>Prochain numéro · {reference(book.issuer,nextSeq(book))}</div></>:<p className="hint">Configure ton identité, ta TVA et ta numérotation avant de préparer une facture.</p>}
-    <p className="hint">Indy déconnecté. Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
+    <p className="hint">Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
    </section>
    <section id="waiting-bills" className="card pad">
     <div className="section-title"><h2>À facturer</h2><span className="count">{open.length}</span></div>
@@ -52,7 +52,7 @@ export function Billing(){
     })}
    </section></div>
    <section id="ledger" className="card pad">
-    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('ITPRO68-registre-'+(period||day)+'.csv',bookCsv(found,rows.visits),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('ITPRO-registre-'+(period||day)+'.csv',bookCsv(found,rows.visits),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
     <div className="bill-filters"><select aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
@@ -154,7 +154,7 @@ export function DraftForm({id}:{id:string}){
 function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
  const d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1;
  return <article className="bill-paper">
-  <div className="section-title"><Brand/><h2>{draft?'BROUILLON':(credit?'Avoir ':'Facture ')+b.number}</h2></div>
+  <div className="section-title"><strong>{s.legal}</strong><h2>{draft?'BROUILLON':(credit?'Avoir ':'Facture ')+b.number}</h2></div>
   <div className="bill-parties">
    <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>
    <div><small>Client</small><b>{d.buyer}</b><div>{d.address}</div>{d.buyerSiren&&<div>SIREN {d.buyerSiren}</div>}{d.buyerVat&&<div>TVA {d.buyerVat}</div>}</div>
@@ -201,7 +201,7 @@ export function PDFButtons({bill}:{bill:Bill}){
   set(null);fail(false);
   void import('./billPdf').then(m=>m.makePDF(bill)).then(bytes=>{
    if(stopped)return;
-   const file=new File([new Uint8Array(bytes)],'ITPRO68-'+bill.number+'.pdf',{type:'application/pdf'});
+   const file=new File([new Uint8Array(bytes)],(bill.kind==='credit'?'Avoir-':'Facture-')+bill.number+'.pdf',{type:'application/pdf'});
    url=URL.createObjectURL(file);set({url,file});
   }).catch(()=>{if(!stopped)fail(true)});
   return ()=>{stopped=true;if(url)URL.revokeObjectURL(url)};

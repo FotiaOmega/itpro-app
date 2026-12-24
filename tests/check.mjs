@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
+import {openBase} from './support/base.mjs';
 import {change} from '../db/queries.ts';
 import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,due,week,parseMoney,slide,shift,today,csvCell} from '../app/model.ts';
 import {localPrice,catalog} from '../app/catalog.ts';
@@ -42,7 +42,7 @@ test('Planning et changement de date en France',()=>{
  assert.ok(!conflict(job,{...newVisit(day),state:'devis'}));
 });
 test('Isolation des comptes, révision, doublons et contacts liés',()=>{
- const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
+ const db=openBase('g','x');
  const write=(r,owner='g',remove=false)=>{const a=change(owner,recordSchema.parse(r),remove);return db.prepare(a.sql).run(...a.params).changes};
  assert.equal(write(p),1);assert.equal(write(p),0);assert.equal(write(job,'x'),0);
  assert.equal(write(job),1);assert.equal(write({...p,rev:1},'g',true),0);
@@ -61,7 +61,7 @@ test('Un espace neuf ne contient aucune donnée et les indicateurs sont à zéro
  assert.deepEqual(monthStats(empty,'2026-12'),{income:0,spend:0,net:0,count:0});
 });
 test('Le rapport signé reste figé au règlement et lors de sa correction',()=>{
- const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
+ const db=openBase('owner');
  const write=r=>{const a=change('owner',recordSchema.parse(r),false);return db.prepare(a.sql).run(...a.params).changes};
  const v={...job,state:'fini',signature:'M10,10L15,15L20,20',work:'Essai',signer:'Test'};
  assert.equal(write(p),1);assert.equal(write(v),1);
@@ -74,7 +74,7 @@ test('Lancement autonome avec des icônes opaques',()=>{
  const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8'));
  assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'/');
- assert.equal(manifest.short_name,'ITPRO68');
+ assert.equal(manifest.short_name,'ITPRO');
  for (const [filename,size] of [['apple-touch-icon.png',180],...manifest.icons.map(icon=>[icon.src.split('?')[0].slice(1),parseInt(icon.sizes)])]){
   const bytes=fs.readFileSync('public/'+filename);
   assert.equal(bytes.toString('ascii',1,4),'PNG');

@@ -1,6 +1,6 @@
 {
-  "id": "/", "name":"ITPRO68 Manager", "short_name":"ITPRO68",
-  "description":"Clients, planning et suivi des interventions ITPRO68.",
+  "id": "/", "name":"ITPRO", "short_name":"ITPRO",
+  "description":"Clients, planning, devis et factures des artisans et des indépendants.",
   "lang":"fr-FR","start_url":"/","scope":"/","display":"standalone",
   "theme_color":"#f6f8fc","background_color":"#f6f8fc",
   "icons":[

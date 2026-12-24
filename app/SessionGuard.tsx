@@ -1,9 +1,9 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {LockKeyhole,RefreshCw} from 'lucide-react';
-import {readSpace,SessionChanged} from './session';
+import {readSpace,SessionChanged,type Step} from './session';
 
-export function SessionGuard({space,expire}:{space:string;expire:()=>void}){
+export function SessionGuard({space,expire}:{space:string;expire:(step:Step)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const retry=useRef(()=>{});
   const [failed,setFailed]=useState(false);
@@ -29,7 +29,7 @@ export function SessionGuard({space,expire}:{space:string;expire:()=>void}){
         cover.close();
       }catch(error){
         if(attempt!==generation)return;
-        if(error instanceof SessionChanged)expire();
+        if(error instanceof SessionChanged)expire(error.step);
         else setFailed(true);
       }
     }
@@ -54,7 +54,8 @@ export function SessionGuard({space,expire}:{space:string;expire:()=>void}){
     <LockKeyhole size={28}/><h2 id="privacy-title">Espace privé</h2>
     <p role={failed?'alert':'status'}>{failed?'La connexion est nécessaire pour vérifier ta session et retrouver ton écran.':'Vérification de ta session…'}</p>
     {failed&&<><button className="btn primary full" onClick={()=>retry.current()}><RefreshCw/>Réessayer</button>
-      <a className="btn outline full" href="/signin-with-chatgpt?return_to=%2F" target="_top">Se reconnecter</a>
-      <small>Te reconnecter ferme les formulaires en cours.</small></>}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu pour repartir d'un état sain */}
+      <a className="btn outline full" href="/">Rouvrir l’application</a>
+      <small>Rouvrir ferme les formulaires en cours.</small></>}
   </dialog>
 }

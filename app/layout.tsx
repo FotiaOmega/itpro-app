@@ -3,11 +3,11 @@ import "./globals.css";
 import "./manager.css";
 
 export const metadata: Metadata = {
-  title: "ITPRO68 Manager",
-  description: "Planning, clients et suivi financier de l’activité ITPRO68.",
+  title: "ITPRO",
+  description: "Clients, planning, devis et factures des artisans et des indépendants.",
   robots: { index:false, follow:false },
   manifest: '/manifest.webmanifest',
-  appleWebApp: {capable:true, title:'ITPRO68', statusBarStyle:'default'},
+  appleWebApp: {capable:true, title:'ITPRO', statusBarStyle:'default'},
   other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: {
     icon: '/favicon.svg',

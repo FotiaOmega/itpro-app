@@ -7,9 +7,10 @@ import ts from 'typescript';
 import {arrange,newPerson} from '../app/model.ts';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
+import {newCompany} from '../app/company.ts';
 
 const day='2026-12-22';
-const value={day,date:day,rows:arrange([]),online:true,getPerson:()=>undefined};
+const value={day,date:day,rows:arrange([]),company:newCompany(),online:true,getPerson:()=>undefined};
 const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{...value,...more}},child));
 
 // Chaque bloc « sélecteurs{déclarations} », requêtes média comprises.
@@ -71,7 +72,7 @@ test('Le mois choisi sur le graphique reste sélectionné',async()=>{
 
 test('Le bouton d’accueil garde son nom quand le texte du logo est masqué',async()=>{
   const {HomeButton}=await import('../app/ui.tsx');
-  assert.match(render(el(HomeButton,{className:'wordmark'})),/<button[^>]*aria-label="ITPRO68, accueil"/);
+  assert.match(render(el(HomeButton,{className:'wordmark'})),/<button[^>]*aria-label="ITPRO, accueil"/);
 });
 
 test('Un message d’erreur interrompt la lecture, une confirmation attend',async()=>{

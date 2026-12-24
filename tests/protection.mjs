@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {openBase,asD1} from './support/base.mjs';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {recordsRequest} from '../lib/records-service.ts';
@@ -13,6 +12,7 @@ import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
 import {SessionGuard} from '../app/SessionGuard.tsx';
+import {newCompany} from '../app/company.ts';
 
 const date='2025-08-29';
 const person={...newPerson(),name:'Cliente de contrôle',notes:'Note strictement privée',rev:7};
@@ -27,17 +27,9 @@ const payload=JSON.stringify({row:fresh,remove:false});
 
 // Stockage éphémère. Aucun appel au service hébergé.
 function fixture(){
-  const local=new DatabaseSync(':memory:');
-  local.exec(readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
-  const db={prepare(sql){
-    const query=local.prepare(sql);
-    return {bind(...params){return {
-      all:()=>({results:query.all(...params)}),
-      run:()=>({meta:{changes:query.run(...params).changes}})
-    }}};
-  }};
+  const db=asD1(openBase('a','b','proprietaire'));
   const call=(userId,options={},path='',store=db)=>recordsRequest(
-    new Request('https://manager.test/api/records'+path,options),async()=>userId?{userId}:null,store);
+    new Request('https://manager.test/api/records'+path,options),async()=>userId?{company:userId}:null,store);
   const read=async userId=>(await call(userId)).json();
   const post=(id,space,body=payload,extra={})=>call(id,{method:'POST',headers:{
     'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space,
@@ -48,7 +40,7 @@ function noCache(r){
   assert.match(r.headers.get('cache-control'),/no-store/);
   assert.match(r.headers.get('cache-control'),/private/);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff');
-  assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+  assert.equal(r.headers.get('referrer-policy'),'same-origin');
 }
 test('Pages privées et réponses API sans cache, y compris les refus et pannes',async()=>{
   const {call}=fixture();
@@ -112,7 +104,7 @@ test('Enregistrement atomique, conflit de révision, saisie de règlement futur'
 test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fiches',async()=>{
   const a=await sealBackup(snapshot,pass),b=await sealBackup(snapshot,pass);
   assert.notDeepEqual(a,b);
-  assert.equal(Buffer.from(a).subarray(0,8).toString(),'ITPRO68\x01');
+  assert.equal(Buffer.from(a).subarray(0,6).toString(),'ITPRO\x01');
   for(const s of [pass,person.notes,person.name,snapshot.space])assert.equal(Buffer.from(a).includes(s),false);
   const restored=await openBackup(a,pass);
   assert.deepEqual(restored,snapshot);
@@ -124,7 +116,7 @@ test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fich
 test('Refus du mauvais secret, des fichiers incomplets ou altérés et des jeux incohérents',async()=>{
   const a=await sealBackup(snapshot,pass);
   const json=JSON.stringify({format:1,day:date,...snapshot.rows});
-  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.itpro68/);
+  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.itpro valide/);
   await assert.rejects(openBackup(a,pass+' faux'),/incorrecte/);
   await assert.rejects(openBackup(a.slice(0,30),pass),/valide/);
   const b=a.slice();b[b.length-1]^=1;
@@ -151,8 +143,15 @@ test('Restauration par ajout, clients avant dossiers, aucune réécriture après
   assert.equal((await getPlan()).identical,5);
   assert.equal((await read('a')).rows.find(r=>r.kind==='visit').signature,visit.signature);
 });
-test('Autre espace refusé, clients modifiés et dossiers associés ignorés',()=>{
-  assert.throws(()=>restorePlan(snapshot,{...snapshot,space:'d'.repeat(64)}),/autre espace/);
+test('Sauvegarde d’un autre espace : refusée à côté d’autres fiches, acceptée dans un espace vide',()=>{
+  const other=rows=>({...snapshot,space:'d'.repeat(64),rows:arrange(rows)});
+  assert.throws(()=>restorePlan(snapshot,other([{...newPerson(),name:'Client d’une autre entreprise',rev:1}])),/autre espace/);
+  // Base perdue puis entreprise recréée : la sauvegarde doit rester utilisable.
+  assert.equal(restorePlan(snapshot,other([])).pending.length,5);
+  // Reprise après une interruption : seules des fiches de cette sauvegarde sont déjà là.
+  assert.equal(restorePlan(snapshot,other([{...person,rev:1}])).pending.length,4);
+});
+test('Clients modifiés et dossiers associés ignorés',()=>{
   const plan=restorePlan(snapshot,{...snapshot,rows:arrange([{...person,name:'Modifié'}])});
   assert.equal(plan.conflicts.length,4);
   assert.deepEqual(plan.pending,[{...cost,rev:0}]);
@@ -161,7 +160,7 @@ test('La session côté navigateur exige le même espace et ne met pas de donné
   const hook=t.mock.method(globalThis,'fetch',async (path,options)=>{
     assert.equal(options.cache,'no-store');assert.equal(options.mode,'same-origin');
     assert.equal(options.redirect,'error');
-    return Response.json({space:snapshot.space,rows:[person]});
+    return Response.json({space:snapshot.space,rows:[person],company:newCompany()});
   });
   assert.deepEqual((await readSpace(snapshot.space,true)).rows,[]);
   assert.equal((await readSpace('',false)).rows.length,1);
@@ -172,15 +171,15 @@ test('La session côté navigateur exige le même espace et ne met pas de donné
   await assert.rejects(readSpace(snapshot.space,false),e=>!(e instanceof SessionChanged));
 });
 test('Réglages et confidentialité, sauvegarde chiffrée uniquement',()=>{
-  const value={page:'settings',day:date,rows:snapshot.rows,online:true};
+  const value={page:'settings',day:date,rows:snapshot.rows,company:newCompany(),online:true};
   const render=child=>renderToStaticMarkup(el(Workspace.Provider,{value},child));
   const html=render(el(Screens));
-  assert.match(html,/Sauvegarde chiffrée/);assert.match(html,/signout-with-chatgpt/);
+  assert.match(html,/Sauvegarde chiffrée/);assert.match(html,/Se déconnecter/);assert.match(html,/Déconnecter tous mes appareils/);
   assert.doesNotMatch(html,/Exporter en JSON|Export JSON en clair/i);
   const panel=type=>render(el(Dialogs,{panel:{type}}));
   const backup=panel('backup');
   assert.equal(backup.match(/type="password"/g).length,2);
-  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.itpro68/);
+  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.itpro\b/);
   assert.doesNotMatch(backup,/JSON|Note strictement privée/);
   assert.equal(panel('clearExport'),'');
   assert.match(panel('restore'),/Vérifier le fichier/);
