@@ -6,8 +6,10 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nOuverture d’une entreprise, '+size);
   await journey({},async site=>{
     const {check}=site,{page,capture,open}=await site.visitor('lea@exemple.fr',{size});
-    const title=name=>page.getByRole('heading',{name}).waitFor(),press=name=>page.getByRole('button',{name,exact:true}).click();
+    const title=name=>page.getByRole('heading',{name,exact:true}).waitFor(),press=name=>page.getByRole('button',{name,exact:true}).click();
     const dialog=page.getByRole('dialog'),full={fullPage:true};
+    // Titre exact, et dans la fenêtre : la page derrière peut porter le même, et « Nouveau rendez-vous » contient « Rendez-vous ».
+    const sheet=name=>dialog.getByRole('heading',{name,exact:true}).waitFor();
     const save=async()=>{await dialog.getByRole('button',{name:'Enregistrer'}).click();await dialog.waitFor({state:'detached'})};
     const focused=place=>place.evaluate(element=>element===document.activeElement);
 
@@ -88,9 +90,9 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await page.getByLabel('Adresse',{exact:true}).fill('3 rue des Lilas');
     await page.getByLabel('Code postal et ville').fill('68100 Mulhouse');
     await dialog.getByRole('button',{name:'Enregistrer'}).click();
-    await title('Fiche client');
+    await sheet('Fiche client');
     await dialog.getByRole('button',{name:'Devis'}).click();
-    await title('Nouveau devis');
+    await sheet('Nouveau devis');
     const travel=page.getByLabel('Trajet (€)'),value=label=>page.getByLabel(label).inputValue();
     check(await travel.inputValue()==='25','le déplacement par défaut est repris');
     await page.getByLabel('Prestation').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
@@ -107,7 +109,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await page.getByRole('button',{name:'Estimation'}).waitFor();
     check(await page.getByText('115,50 €').count()>0,'total du devis : 115,50 €');
     await press('Estimation');
-    await title('Aperçu du document');
+    await sheet('Aperçu du document');
     await capture('document');
     check(await page.locator('.document').getByRole('heading',{name:'Martin Plomberie'}).count()===1,'le document porte le nom de l’entreprise');
     await press('Fermer');
@@ -158,14 +160,14 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await open('Véhicules');
     await title('Véhicules');
     await press('Véhicule');
-    await title('Nouveau véhicule');
+    await sheet('Nouveau véhicule');
     await page.getByRole('combobox',{name:'Client',exact:true}).selectOption('Camille Durand');
     await page.getByLabel('Marque et modèle').fill('Renault Clio');
     await page.getByLabel('Type').selectOption('Voiture');
     await page.getByLabel('Immatriculation ou n° de série').fill('AB-123-CD');
     await capture('vehicule');
     await dialog.getByRole('button',{name:'Enregistrer'}).click();
-    await title('Fiche client');
+    await sheet('Fiche client');
     check(await dialog.getByRole('button',{name:/Renault Clio.*Voiture.*AB-123-CD/}).count()===1,'le véhicule est enregistré avec son immatriculation');
     await capture('fiche-client-vehicule');
     await press('Fermer');
@@ -176,7 +178,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await page.getByRole('button',{name:/^(Véhicules|Matériel)$/}).count()===0,'coiffeur : plus de module Véhicules ni Matériel');
     await open('Planning');
     await page.getByRole('main').getByRole('button',{name:'Rendez-vous',exact:true}).click();
-    await title('Nouveau rendez-vous');
+    await sheet('Nouveau rendez-vous');
     await page.getByRole('combobox',{name:'Client',exact:true}).selectOption({label:'Camille Durand · 68100 Mulhouse'});
     await page.getByLabel('Intitulé').fill('Coupe femme');
     await page.getByLabel('Service (€)').fill('35');
@@ -184,7 +186,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await page.getByLabel('Fournitures (€)').count()===1&&await travel.count()===0,'coiffeur : des fournitures, et aucun trajet dans ses locaux');
     await capture('rendez-vous');
     await press('Enregistrer le rendez-vous');
-    await dialog.getByRole('heading',{name:'Rendez-vous'}).waitFor();
+    await sheet('Rendez-vous');
     check(await dialog.getByText('Dans mes locaux').count()===1&&await dialog.getByText('Planifié',{exact:true}).count()===1,'coiffeur : le rendez-vous est planifié dans ses locaux');
     await capture('fiche-rendez-vous');
     await press('Fermer');
