@@ -216,6 +216,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .family[open] summary svg{transform:rotate(180deg)}
 .family .options{padding:2px 8px 8px}
 .install>*+*{margin-top:14px}
+.app-identity+.install{margin-top:18px}
 .install-fold{margin-top:20px}
 .install-fold summary svg{margin-left:auto}
 .install-fold .install{padding:4px 14px 14px}

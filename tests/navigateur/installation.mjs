@@ -104,6 +104,8 @@ await journey({},async site=>{
   await button.scrollIntoViewIfNeeded();
   await capture('reglages');
   check(await fits(page),'réglages : rien ne dépasse');
+  const [icon,choices]=await Promise.all([page.locator('.app-identity img').boundingBox(),page.getByRole('group',{name:'Appareil à équiper'}).boundingBox()]);
+  check(choices.y-icon.y-icon.height>=12,'réglages : le choix de l’appareil ne touche pas l’icône');
   await page.getByRole('button',{name:'Mac',exact:true}).click();
   check(await page.getByText('Ouvre ITPRO dans Safari.').isVisible()&&!await button.count(),'les étapes d’un autre appareil sont à un clic, sans le bouton de celui-ci');
   await page.getByRole('button',{name:'Windows',exact:true}).click();
