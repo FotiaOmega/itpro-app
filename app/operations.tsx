@@ -1,0 +1,104 @@
+'use client';
+import {useState} from 'react';
+import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
+import {Notice,Sheet,useWork,type Message} from './ui';
+import {cap,due,euros,newTask,pretty,shift,type Visit} from './model';
+import {download,duplicate,messageFor,monthGrid,movements,openVisit,reportYear,shiftMonth} from './activity';
+
+import {CalendarExport} from './Diary';
+export function VisitTools({v}:{v:Visit}){
+ const {day,show}=useWork();
+ const title=due(v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
+ const duplicateDate=v.date>day?v.date:day;
+ return <div className="visit-extras">
+  <CalendarExport items={[v]}/>
+  {v.state!=='annule'&&<button className="btn outline" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
+  <div className="tools split">
+  <button className="btn outline" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>
+  <button className="btn outline" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>
+  </div>
+ </div>
+}
+export function DraftMessage({id}:{id:string}){
+ const {rows,getPerson,show}=useWork();
+ const v=rows.visits.find(i=>i.id===id);
+ const template=v?messageFor(v):{body:'',subject:''};
+ const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
+ if(!v)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
+ const p=getPerson(v.clientId);
+ async function copy(){
+  try{await navigator.clipboard.writeText(body);setInfo({text:'Message copié.'})}catch{setInfo({text:'Copie indisponible. Sélectionne le texte pour le copier.',error:true})}
+ }
+ async function share(){
+  if(!navigator.share){await copy();return}
+  try{await navigator.share({text:body})}
+  catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setInfo({text:'Partage indisponible. Utilise le bouton Copier.',error:true})}
+ }
+ const mail='mailto:'+encodeURIComponent(p?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ return <Sheet title="Préparer un message" back={()=>show({type:'detail',id})}>
+  <div className="form" data-draft=""><strong>{p?.name}</strong>
+  <label>Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
+  <label>Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
+  {p?.email&&body.trim()&&<a href={mail} className="btn primary"><Mail/>Ouvrir l’e-mail</a>}
+  <div className="tools split"><button className="btn outline" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
+   <button className="btn outline" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
+  <Notice message={info}/>
+  <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.</small></div>
+ </Sheet>
+}
+
+export function MonthCalendar(){
+ const {rows,day,date,selectDate,show}=useWork();
+ const m=date.slice(0,7);
+ const list=rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis');
+ const chosen=list.filter(v=>v.date===date);
+ const tasks=rows.tasks.filter(t=>!t.completed);
+ const keys=monthGrid(date);
+ return <>
+  <div className="month-jump"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>selectDate(shiftMonth(date,-1))}><ChevronLeft/></button>
+   <button className="link" onClick={()=>selectDate(day)}>Aujourd’hui</button>
+   <button className="iconbtn" aria-label="Mois suivant" onClick={()=>selectDate(shiftMonth(date,1))}><ChevronRight/></button></div>
+  <div className="month-days">
+   {['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(label=><small key={label}>{label}</small>)}
+   {keys.map(key=>{
+    const n=list.filter(v=>v.date===key).length, reminders=tasks.filter(t=>t.date===key).length;
+    return <button key={key} className={(key===date?'picked ':'')+(key===day?'current ':'')+(key.startsWith(m)?'':'outside')} aria-pressed={key===date}
+     aria-label={pretty(key)+', '+n+' intervention'+(n>1?'s':'')+', '+reminders+' rappel'+(reminders>1?'s':'')} onClick={()=>selectDate(key)}>
+     {Number(key.slice(8))}<span>{n>0&&<i/>}{reminders>0&&<i className="for-task"/>}</span>
+    </button>
+   })}
+  </div>
+  <div className="calendar-key"><span><i/> Intervention</span><span><i className="for-task"/> Rappel</span></div>
+  <div className="daybar"><b>{cap(pretty(date,{weekday:'long',day:'numeric',month:'long'}))}</b><span>{chosen.length} RDV</span></div>
+  <div className="inline-reminders">{tasks.filter(t=>t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><AlarmClock size={17}/>{t.label}</button>)}</div>
+ </>
+}
+
+export function YearReport({year}:{year:string}){
+ const {rows,day,go}=useWork();
+ const [current,select]=useState(year);
+ const {months,summary,costs}=reportYear(rows,current);
+ const top=Math.max(1,...months.map(m=>Math.max(m.income,m.spend)));
+ const paid=rows.visits.filter(v=>v.paid.startsWith(current+'-'));
+ const average=paid.length?Math.round(summary.income/paid.length):0;
+ const exportYear=()=>download('ITPRO68-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
+ return <Sheet title="Bilan annuel" wide>
+  <div className="month-jump year-switch">
+   <button aria-label="Année précédente" disabled={Number(current)<=2000} className="iconbtn outline" onClick={()=>select(String(Number(current)-1))}><ChevronLeft/></button>
+   <strong>{current}</strong>
+   <button aria-label="Année suivante" disabled={Number(current)>=2099} className="iconbtn outline" onClick={()=>select(String(Number(current)+1))}><ChevronRight/></button>
+  </div>
+  <div className="totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([summary.income,summary.spend,summary.net][i])}</b></div>)}</div>
+  <div className="report-facts"><span>{summary.count} interventions terminées</span><span>{euros(average)} par règlement en moyenne</span></div>
+  <p className="hint">Mouvements enregistrés avant cotisations et impôts. Touche un mois pour voir le détail.</p>
+  <div className="calendar-key year-key"><span><i/> Recettes</span><span><i className="for-task"/> Dépenses</span></div>
+  <div className="month-bars">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}
+   aria-label={m.label+' '+current+' · recettes '+euros(m.income)+' · dépenses '+euros(m.spend)+' · solde '+euros(m.net)}>
+    <span>{m.label}</span><div className="bars"><span style={{width:100*m.income/top+'%'}}/><span style={{width:100*m.spend/top+'%'}}/></div>
+    <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b>
+   </button>)}</div>
+  {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)} %</small><b>{euros(c.amount)}</b></div>)}</>}
+  <button className="btn primary full" onClick={exportYear}><Download/>Exporter les mouvements de {current}</button>
+ </Sheet>
+}
+

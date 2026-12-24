@@ -1,0 +1,118 @@
+import {z} from 'zod';
+import {bookSchema,type Book} from './invoicing';
+import {recordSchema, type Entry, type Store} from './model';
+
+// « erased » vient du registre du serveur et ne va jamais dans le fichier.
+export type Snapshot={space:string;day:string;rows:Store;book?:Book;erased?:string[]};
+export const fileLimit=32_000_000;
+export const minPass=14;
+export class BackupError extends Error {}
+
+// Format 1. En-tête fixe, sel de 16 octets, IV de 12 octets, puis données et tag GCM.
+// Les paramètres sont fixes pour chaque version, jamais choisis par le fichier.
+const encoder=new TextEncoder();
+const magic=encoder.encode('ITPRO68\x01');
+const headerSize=magic.length+16+12;
+const lists={people:'person',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
+const layout=z.object({
+  space:z.string().regex(/^[a-f0-9]{64}$/),day:z.string().date(),
+  book:bookSchema.optional(),
+  rows:z.object({
+    people:z.array(z.unknown()),visits:z.array(z.unknown()),expenses:z.array(z.unknown()),
+    devices:z.array(z.unknown()),tasks:z.array(z.unknown())
+  }).strict()
+}).strict();
+
+function checked(value:unknown):Snapshot {
+  const {space,day,rows,book}=layout.parse(value);
+  const known=new Set<string>(), people=new Set<string>();
+  const result:Store={people:[],visits:[],expenses:[],devices:[],tasks:[]};
+  for(const name of Object.keys(lists) as (keyof Store)[]){
+    const output:Entry[]=result[name];
+    for(const input of rows[name]){
+      const row=recordSchema.parse(input);
+      if(row.kind!==lists[name] || known.has(row.id) || !row.rev ||
+        ('clientId' in row && row.clientId && !people.has(row.clientId))) throw Error();
+      known.add(row.id);
+      if(row.kind==='person')people.add(row.id);
+      output.push(row);
+    }
+  }
+  return {space,day,rows:result,...(book?{book}:{})};
+}
+
+async function derive(password:string,salt:Uint8Array<ArrayBuffer>,usage:'encrypt'|'decrypt') {
+  if(!globalThis.crypto?.subtle)throw new BackupError('Le chiffrement nécessite un navigateur compatible et une connexion HTTPS.');
+  const normalized=password.normalize('NFC');
+  if(normalized.length>256||Array.from(normalized.trim()).length<minPass)
+    throw new BackupError('Choisis une phrase de 14 à 256 caractères, sans compter les espaces au début et à la fin.');
+  const bytes=encoder.encode(normalized);
+  try{
+    const material=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);
+    return await crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt,hash:'SHA-256',iterations:600_000},material,
+      {name:'AES-GCM',length:256},false,[usage]
+    );
+  }finally{bytes.fill(0)}
+}
+
+export async function sealBackup({space,day,rows,book}:Snapshot,password:string) {
+  const header=crypto.getRandomValues(new Uint8Array(headerSize));
+  header.set(magic);
+  const key=await derive(password,header.subarray(magic.length,magic.length+16),'encrypt');
+  const bytes=encoder.encode(JSON.stringify(checked({space,day,rows,book})));
+  try{
+    if(bytes.length+headerSize+16>fileLimit)throw new BackupError('La sauvegarde dépasse la limite de 32 Mo.');
+    const data=await crypto.subtle.encrypt({
+      name:'AES-GCM',iv:header.subarray(headerSize-12),additionalData:header,tagLength:128
+    },key,bytes);
+    const file=new Uint8Array(headerSize+data.byteLength);
+    file.set(header);
+    file.set(new Uint8Array(data),headerSize);
+    return file;
+  }finally{bytes.fill(0)}
+}
+
+export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):Promise<Snapshot>{
+  if(file.length>fileLimit || file.length<=headerSize+16 || !magic.every((b,i)=>b===file[i]))
+    throw new BackupError('Sélectionne un fichier .itpro68 valide de 32 Mo maximum.');
+  const header=file.slice(0,headerSize);
+  const key=await derive(password,header.subarray(magic.length,magic.length+16),'decrypt');
+  try{
+    const bytes=new Uint8Array(await crypto.subtle.decrypt({
+      name:'AES-GCM',iv:header.subarray(headerSize-12),additionalData:header,tagLength:128
+    },key,file.subarray(headerSize)));
+    try {
+      return checked(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+    }finally{bytes.fill(0)}
+  }catch{throw new BackupError('Phrase incorrecte ou sauvegarde endommagée. Aucune fiche importée.')}
+}
+
+const entries=(s:Store):Entry[]=>[...s.people,...s.visits,...s.expenses,...s.devices,...s.tasks];
+export function restorePlan(backup:Snapshot,current:Snapshot) {
+  if(backup.space!==current.space)throw new BackupError('Cette sauvegarde appartient à un autre espace.');
+  const incoming=entries(backup.rows);
+  const existing=new Map(entries(current.rows).map(row=>[row.id,row]));
+  const blocked=new Set<string>();
+  const erased=new Set(current.erased);
+  const pending:Entry[]=[],conflicts:Entry[]=[];
+  let identical=0,excluded=0;
+  // Les clients passent avant les fiches liées. Les créations utilisent toujours
+  // la révision zéro pour interdire tout remplacement, même après l'aperçu.
+  for(const row of incoming){
+    // Un client supprimé volontairement ne revient pas, ni ses dossiers. Le serveur les refuserait aussi.
+    if(erased.has('clientId' in row?row.clientId:row.id)){excluded++;continue}
+    const previous=existing.get(row.id);
+    if(previous){
+      const withoutRev=(r:Entry)=>JSON.stringify({...recordSchema.parse(r),rev:0});
+      if(withoutRev(previous)===withoutRev(row))identical++;
+      else{
+        conflicts.push(row);
+        if(row.kind==='person')blocked.add(row.id);
+      }
+    }else if('clientId' in row && blocked.has(row.clientId)){
+      conflicts.push(row);
+    }else pending.push({...row,rev:0});
+  }
+  return {day:backup.day,total:incoming.length,pending,conflicts,identical,excluded,archive:backup.book};
+}

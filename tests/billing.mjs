@@ -1,0 +1,184 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {newPerson,newVisit,arrange,today,shift,total} from '../app/model.ts';
+import {recordsRequest} from '../lib/records-service.ts';
+import {sums,issueProblem,newDraft,bookCsv,validSiren,currentBills,terms} from '../app/invoicing.ts';
+import * as invoicing from '../app/invoicing.ts';
+import {openBackup,sealBackup} from '../app/backup.ts';
+const day=today(),p={...newPerson(),name:'Client fictif',street:'Exemple',city:'Ville',notes:'Note privée'};
+const visit={...newVisit(day,p.id),state:'fini',price:12000,work:'Information interne'};
+const seller={kind:'issuer',rev:0,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'tva',vatId:'FR00123456782',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:43,delay:30};
+const draft=newDraft(visit,p,seller,day);
+const profile={action:'seller',value:seller};
+const prep={action:'draft',value:draft,visitRev:1,issuerRev:1};
+const issue={action:'issue',visitId:visit.id,visitRev:1,issuerRev:1,draftRev:1,day,seq:43,confirmed:true};
+async function setup(){
+ const memory=new DatabaseSync(':memory:');
+ memory.exec(readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
+ const db={prepare(sql){
+  const stmt=memory.prepare(sql);
+  return {bind(...args){return {all:()=>({results:stmt.all(...args)}),run:()=>({meta:{changes:stmt.run(...args).changes}})}}};
+ }};
+ const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({userId:id}),db)).json();
+ const post=async(input,id='test')=>{
+  const {space}=await read(id);
+  const req=new Request('https://test.invalid/api/records',{method:'POST',headers:{'x-itpro-request':'manager','x-itpro-space':space,'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const res=await recordsRequest(req,async()=>({userId:id}),db);
+  return {status:res.status,...await res.json()};
+ };
+ const save=(row,remove=false)=>post({row,remove});
+ const bill=(billing,id)=>post({billing},id);
+ for(const row of [p,visit])assert.equal((await save(row)).status,200);
+ for(const cmd of [profile,prep])assert.equal((await bill(cmd)).status,200);
+ return {save,bill,read};
+}
+test('Calcul TTC à taux multiples, sommes au centime et prestations sans TVA',()=>{
+ const lines=[{unit:350,qty:3,rate:2000},{unit:1055,qty:1,rate:550},{unit:111,qty:2,rate:0}];
+ const amount=sums(lines);assert.equal(amount.gross,2327);assert.equal(amount.tax,230);assert.equal(amount.net,2097);
+ assert.equal(amount.byRate.size,3);assert.ok(validSiren(seller.siren));assert.ok(!validSiren('000000000'));
+ assert.ok(issueProblem(seller,{...draft,due:shift(day,-1)},visit,day));
+ assert.ok(issueProblem(seller,{...draft,lines},visit,day));
+ assert.ok(issueProblem(seller,{...draft,business:true},visit,day));
+ assert.equal(issueProblem(seller,draft,visit,day),'');
+});
+test('Deux appareils, une seule émission, séquence par propriétaire et profil figé',async()=>{
+ const {bill,read,save}=await setup();
+ const races=await Promise.all([bill(issue),bill(issue)]);
+ assert.deepEqual(races.map(r=>r.status).sort(),[200,409]);
+ const a=(await read()).book;
+ assert.equal(a.docs[0].number,'F-000043');
+ assert.doesNotMatch(JSON.stringify(a.docs),/Information interne|Note privée/);
+ assert.equal((await read('autre')).book.docs.length,0);
+ assert.equal((await bill(issue,'autre')).status,409);
+ assert.equal((await bill({action:'seller',value:{...seller,rev:1,initial:50}})).status,422);
+ assert.equal((await save({...visit,rev:1,price:20000})).status,409);
+ assert.equal((await save({...visit,rev:1},true)).status,409);
+ assert.equal((await save({...visit,rev:1,paid:day})).status,200);
+ assert.equal((await bill({action:'credit',visitId:visit.id,invoiceId:a.docs[0].id,visitRev:2,seq:44,day,reason:'Rectification',confirmed:true})).status,422);
+ assert.equal((await read()).rows.length,2);
+});
+test('Avoir lié, série continue, réémission après nouveau brouillon, archive et CSV',async()=>{
+ const {bill,read,save}=await setup();
+ const original=(await bill(issue)).item;
+ const reverse={action:'credit',visitId:visit.id,invoiceId:original.id,visitRev:1,seq:44,day,reason:'Rectification',confirmed:true};
+ const credit=(await bill(reverse)).item;
+ assert.equal(credit.original,original.number);assert.equal(credit.number,'F-000044');
+ assert.equal((await bill(reverse)).status,409);
+ assert.equal((await bill({...issue,seq:45})).status,422);
+ assert.equal(currentBills((await read()).book).size,0);
+ assert.equal((await save({...visit,label:'Intervention corrigée',rev:1})).status,200);
+ assert.equal((await bill({...prep,visitRev:2,value:{...draft,rev:1,buyer:'Correctif'}})).status,200);
+ assert.equal((await bill({...issue,seq:45,draftRev:2,visitRev:2})).status,200);
+ const {book,space,rows}=await read();
+ assert.equal(book.docs.length,3);
+ assert.equal(book.docs[2].draft.buyer,p.name);
+ assert.equal(currentBills(book).get(visit.id).number,'F-000045');
+ assert.match(bookCsv(book.docs,[]),/-120,00/);
+ assert.doesNotMatch(terms(original).join(' '),/40 €/);
+ const pass='châtaigne test voyage';
+ const snap={book,space,day,rows:arrange(rows)};
+ const archive=await openBackup(await sealBackup(snap,pass),pass);
+ assert.deepEqual(archive.book,book);
+});
+const cgi='TVA non applicable, art. 293 B du CGI';
+test('Franchise en base : les factures et les avoirs portent la mention de l’article 293 B du CGI',()=>{
+ const issuer={...seller,tax:'franchise',vatId:''},lines=[{...draft.lines[0],rate:0}];
+ const b=invoicing.makeInvoice(issuer,{...draft,lines},day,day,43);
+ assert.equal(terms(b)[0],cgi);
+ assert.equal(terms(invoicing.makeCredit(b,day,44,'Rectification'))[0],cgi);
+ assert.ok(terms({...b,issuer:seller}).every(t=>!t.includes('TVA non applicable')));
+});
+test('Franchise en base : quand la mention change, une facture déjà émise garde la sienne',()=>{
+ const changed=[...invoicing.franchise,{from:'2027-01-01',text:'Mention suivante'}];
+ assert.equal(invoicing.franchiseText('2026-12-31',changed),cgi);
+ assert.equal(invoicing.franchiseText('2027-01-01',changed),'Mention suivante');
+ assert.equal(invoicing.franchise.length,1);
+});
+test('Aucune émission avec confirmation manquante, date, brouillon ou profil périmé',async()=>{
+ const {bill,read}=await setup();
+ assert.equal((await bill({...issue,confirmed:false})).status,422);
+ assert.equal((await bill({...issue,day:shift(day,-1)})).status,409);
+ assert.equal((await bill({...issue,draftRev:2})).status,409);
+ assert.equal((await bill({...issue,issuerRev:2})).status,409);
+ assert.equal((await bill({...issue,seq:44})).status,409);
+ assert.equal((await read()).book.docs.length,0);
+});
+import {makePDF} from '../app/billPdf.ts';
+import {PDFDocument} from 'pdf-lib';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+// Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
+function writeArtifact(name,data){
+ const dir=mkdtempSync(join(tmpdir(),'itpro68-manager-'));
+ try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
+}
+test('PDF téléchargeable, lisible et multipage avec montants en euros',async()=>{
+ const {bill}=await setup();
+ const b=(await bill(issue)).item;
+ const bytes=await makePDF(b);
+ const pdf=await PDFDocument.load(bytes);
+ assert.equal(pdf.getPageCount(),1);assert.equal(pdf.getTitle(),'FACTURE '+b.number);
+ writeArtifact('check.pdf',bytes);
+ const long={...b,draft:{...b.draft,lines:Array.from({length:30},()=>({...b.draft.lines[0],label:'Prestation longue '.repeat(8)}))}};
+ assert.ok((await PDFDocument.load(await makePDF(long))).getPageCount()>1);
+});
+import {slots,emptySources,eventLink,phoneLinks} from '../app/agenda.ts';
+import {eventFile} from '../app/activity.ts';
+import {readAvailability} from '../app/readAgenda.ts';
+const open={...visit,state:'plan',rev:4,date:'2027-01-08',time:'09:00'};
+test('Confidentialité des trois transferts, révisions et annulations sur iPhone',()=>{
+ const google=new URL(eventLink(open));
+ assert.equal(google.searchParams.get('dates'),'20270108T080000Z/20270108T090000Z');
+ const ics=eventFile([open],[p],0,false,0);
+ assert.doesNotMatch(ics,/VALARM/);
+ const links=phoneLinks([open,{...open,id:crypto.randomUUID(),date:'2027-06-01',state:'annule'}]);
+ assert.equal(links.length,1);assert.match(links[0],/\.4\.a,.*\.4\.c$/);
+ for(const text of [google.href,ics,...links]){
+  assert.doesNotMatch(text,/Note privée|Client fictif|Information interne|12000|Box Internet/);
+ }
+ assert.equal(phoneLinks(Array(21).fill(open)).length,2);
+ assert.equal(eventLink(visit),'');
+ assert.equal(phoneLinks([visit]).length,0);
+ writeArtifact('agenda-url.txt',links[0]);
+});
+test('Import iCalendar, plages françaises, indisponibilité, récurrence et filtre privé',()=>{
+ const file=['BEGIN:VCALENDAR','VERSION:2.0',
+ 'BEGIN:VEVENT','UID:xyz','SUMMARY:Nom personnel','DTSTART;TZID=Europe/Paris:20270108T110000','DTEND;TZID=Europe/Paris:20270108T120000','RRULE:FREQ=WEEKLY;COUNT=3','END:VEVENT',
+ 'BEGIN:VEVENT','UID:x2','DTSTART;VALUE=DATE:20270110','DTEND;VALUE=DATE:20270111','END:VEVENT',
+ 'BEGIN:VEVENT','UID:x3','DTSTART:20270108T123000Z','DTEND:20270108T133000Z','END:VEVENT',
+ 'BEGIN:VEVENT','UID:x4','STATUS:CANCELLED','DTSTART:20270108T140000Z','DTEND:20270108T150000Z','END:VEVENT',
+ 'END:VCALENDAR'].join('\r\n');
+ const {blocks,skipped}=readAvailability(file,open.date);
+ assert.equal(skipped,0);assert.equal(blocks.length,5);
+ assert.equal(blocks[0].start,Date.parse('2027-01-08T10:00Z'));
+ assert.equal(blocks[2].start,Date.parse('2027-01-22T10:00Z'));
+ assert.doesNotMatch(JSON.stringify(blocks),/Nom personnel|SUMMARY|UID/);
+ const src={apple:blocks,google:[]};
+ const free=slots(open.date,60,0,[open],src,0);
+ assert.ok(free.includes('08:00')&&free.includes('10:00'));
+ for(const time of ['09:00','11:30','13:30'])assert.ok(!free.includes(time));
+ assert.equal(slots('2027-01-10',60,0,[],src,0).length,0);
+ assert.ok(!slots(open.date,60,15,[open],emptySources(),0).includes('10:00'));
+ assert.equal(readAvailability(eventFile([open],[p]),open.date).blocks.length,0);
+ assert.throws(()=>readAvailability('fichier invalide',open.date));
+});
+test('Rendu de la facturation, de la connexion des agendas et des aperçus sans notes privées',async()=>{
+ const {bill,read}=await setup();
+ const {createElement:el}=await import('react');
+ const {renderToStaticMarkup}=await import('react-dom/server');
+ const {Workspace}=await import('../app/ui.tsx');
+ const {Dialogs}=await import('../app/dialogs.tsx');
+ const {Billing}=await import('../app/Billing.tsx');
+ const {book}=await read();
+ const value={day,date:open.date,book,rows:arrange([p,visit]),getPerson:()=>p,sources:emptySources()};
+ function view(panel){return renderToStaticMarkup(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Billing)))}
+ assert.match(view(),/Brouillon/);
+ for(const type of ['issuer','draft','issue','diary'])assert.doesNotMatch(view({type,id:visit.id}),/Information interne|Note privée|NaN|undefined/);
+ const invoice=(await bill(issue)).item;
+ value.book=(await read()).book;
+ assert.match(view({type:'document',bill:invoice}),/F-000043/);
+ assert.match(view(),/F-000043/);
+});

@@ -1,0 +1,32 @@
+# Mises à jour des dépendances proposées par GitHub (pull requests vérifiées par la CI « Qualité »).
+# Une fois par mois, au plus deux pull requests : une pour les petites mises à jour (minor, patch),
+# une pour les versions majeures. Les alertes de sécurité (Dependabot security updates, à activer dans
+# Settings > Code security) arrivent, elles, sans attendre.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Paris
+    open-pull-requests-limit: 2
+    ignore:
+      # Les types de Node suivent la version de Node utilisée (22, voir engines).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      manager:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      manager-majeures:
+        patterns: ["*"]
+        update-types: [major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Paris
+    groups:
+      actions:
+        patterns: ["*"]

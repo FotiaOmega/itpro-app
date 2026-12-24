@@ -1,0 +1,116 @@
+import {cap,categories,csvCell,due,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
+import {parisStart} from './paris';
+
+export const daysApart=(a:string,b:string)=>Math.round((Date.parse(a+'T12:00Z')-Date.parse(b+'T12:00Z'))/86400000);
+export function relative(date:string,day:string) {
+ const n=daysApart(date,day);
+ if(n===0)return 'Aujourd’hui';
+ if(n===1)return 'Demain';
+ if(n===-1)return 'Hier';
+ return n<0?'Il y a '+Math.abs(n)+' j':pretty(date,{day:'numeric',month:'short',...(date.slice(0,4)!==day.slice(0,4)?{year:'numeric'}:{})});
+}
+export function monthGrid(date:string) {
+ const m=date.slice(0,7);
+ const start=week(m+'-01')[0],end=week(shift(slide(m,1)+'-01',-1))[6];
+ return Array.from({length:daysApart(end,start)+1},(_,i)=>shift(start,i));
+}
+// Mois affiché par le graphique : aperçu au survol ou au focus, sinon mois choisi, sinon le dernier.
+export function chartPick(months:string[],preview:string,chosen:string){
+ return [preview,chosen].map(m=>months.indexOf(m)).find(i=>i>=0)??months.length-1;
+}
+export function shiftMonth(date:string,step:number){
+ const m=slide(date.slice(0,7),step);
+ const last=shift(slide(m,1)+'-01',-1);
+ const candidate=m+'-'+date.slice(8);
+ return candidate>last?last:candidate;
+}
+export function openVisit(v:Visit){return v.state==='plan'||v.state==='actif'}
+export function duplicate(v:Visit,date:string):Visit{
+ return {...newVisit(date,v.clientId),service:v.service,label:v.label,remote:v.remote,
+  minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts};
+}
+export function needsService(d:Device,day:string){return !!d.maintenance&&d.maintenance<=shift(day,30)}
+export function endingWarranty(d:Device,day:string){return !!d.warranty&&d.warranty>=day&&d.warranty<=shift(day,30)}
+function phoneKey(text:string){
+ const digits=text.replace(/\D/g,'').replace(/^0033/,'33');
+ return /^33\d{9}$/.test(digits)?'0'+digits.slice(2):digits;
+}
+export function similarClient(people:Person[],id:string,telephone:string,email:string){
+ const phone=phoneKey(telephone),mail=email.trim().toLowerCase();
+ return people.find(p=>p.id!==id&&(
+   (phone.length>=8&&phone===phoneKey(p.phone))||
+   (mail.includes('@')&&mail===p.email.toLowerCase().trim())
+ ));
+}
+export function matchesDevice(d:Device,p:Person|undefined,q:string){
+ return normalized([p?.name,p?.city,d.family,d.label,d.serial,d.status].join(' ')).includes(normalized(q));
+}
+export function messageFor(v:Visit){
+ const appointment='le '+pretty(v.date)+' à '+v.time.replace(':',' h ');
+ const action=due(v)
+  ? 'Sauf erreur de ma part, le règlement de '+euros(total(v))+' pour l’intervention du '+pretty(v.date)+' (« '+v.label+' ») reste en attente. Pouvez-vous me confirmer si le paiement a été effectué ? Si nos messages se sont croisés, merci de ne pas tenir compte de cette relance.'
+  : v.state==='devis'
+  ? 'Je reviens vers vous au sujet de l’estimation de '+euros(total(v))+' pour la prestation « '+v.label+' ». Souhaitez-vous que nous convenions d’un rendez-vous ?'
+  : v.state==='fini'
+  ? 'Merci pour votre confiance lors de l’intervention du '+pretty(v.date)+' (« '+v.label+' »). Tout fonctionne-t-il comme prévu ?'
+  : 'Je vous confirme notre rendez-vous '+appointment+(v.remote?' à distance':' sur place')+' pour « '+v.label+' ». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
+ const subject=due(v)?'Suivi de règlement':v.state==='devis'?'Suivi de votre devis':v.state==='fini'?'Suite à mon intervention':'Confirmation du rendez-vous';
+ return {subject:'ITPRO68 · '+subject,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\nGuillaume · ITPRO68'};
+}
+export function reportYear(db:Store,year:string) {
+ const months=Array.from({length:12},(_,i)=>{
+  const key=year+'-'+String(i+1).padStart(2,'0');
+  return {key,label:cap(pretty(key+'-01',{month:'long'})),...monthStats(db,key)};
+ });
+ const summary=monthStats(db,year+'-');
+ const costs=categories.map(label=>({label,amount:db.expenses.filter(e=>e.category===label&&e.date.startsWith(year+'-')).reduce((n,e)=>n+e.amount,0)})).filter(c=>c.amount>0).sort((a,b)=>b.amount-a.amount);
+ return {summary,months,costs};
+}
+export function csv(rows:string[][]){
+ return '\uFEFF'+rows.map(line=>line.map(csvCell).join(';')).join('\r\n');
+}
+export function movements(db:Store,period:string) {
+ const people=new Map(db.people.map(p=>[p.id,p.name]));
+ const amount=(n:number)=>(n/100).toFixed(2).replace('.',',');
+ const data=[
+  ...db.visits.filter(v=>v.paid&&v.paid.startsWith(period+'-')).map(v=>[v.paid,'Recette',people.get(v.clientId)||'',v.label,v.method,amount(total(v))]),
+  ...db.expenses.filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
+ ];
+ return csv([['Date','Mouvement','Client','Libellé','Mode ou catégorie','Montant EUR'],...data.sort((a,b)=>a[0].localeCompare(b[0]))]);
+}
+export function download(name:string,data:string,type:string) {
+ const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+const timestamp=(time:number)=>new Date(time).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+const quote=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
+function fold(s:string){
+ const result:string[]=[];let bytes=0,part='';
+ const encoder=new TextEncoder();
+ for(const c of s){
+  const n=encoder.encode(c).length;
+  if(bytes+n>75){result.push(part);part=' ';bytes=1}
+  part+=c;bytes+=n;
+ }
+ result.push(part);return result.join('\r\n');
+}
+export function eventFile(items:Visit[],people:Person[],now=Date.now(),details=true,lead=30){
+ const clients=new Map(people.map(p=>[p.id,p]));
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ITPRO68//Manager//FR','CALSCALE:GREGORIAN'];
+ const planned=items.filter(openVisit);
+ if(!planned.length)throw Error('Aucun rendez-vous à exporter.');
+ for(const v of planned){
+  const start=parisStart(v),p=clients.get(v.clientId);
+  if(!Number.isFinite(start))throw Error('Heure inexistante à cause du changement d’heure. Modifie le rendez-vous concerné.');
+  const location=v.remote?'À distance':[p?.street,p?.city].filter(Boolean).join(', ');
+  lines.push('BEGIN:VEVENT','UID:'+v.id+'@itpro68.com','SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
+   'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
+   'SUMMARY:'+quote(details?'ITPRO68 · '+(p?.name||'Client')+' · '+v.label:'Intervention ITPRO68'));
+  if(details&&location)lines.push('LOCATION:'+quote(location));
+  if(lead>0)lines.push('BEGIN:VALARM','TRIGGER:-PT'+lead+'M','ACTION:DISPLAY','DESCRIPTION:Intervention ITPRO68','END:VALARM');
+  lines.push('END:VEVENT');
+ }
+ lines.push('END:VCALENDAR');
+ return lines.map(fold).join('\r\n')+'\r\n';
+}
+

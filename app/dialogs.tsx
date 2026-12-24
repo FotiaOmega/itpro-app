@@ -1,0 +1,159 @@
+'use client';
+import {ClientAccess} from './ClientAccess';
+import {DeviceEditor,DeviceLine,TaskEditor,TaskLine} from './tracker';
+import {DraftMessage,VisitTools,YearReport} from './operations';
+import {matchesDevice} from './activity';
+import {Diary} from './Diary';
+import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
+import {currentBills,emptyBook} from './invoicing';
+import {BackupExport,BackupRestore} from './Backups';
+import {MobileExchange} from './MobileExchange';
+import {useState} from 'react';
+import {AlarmClock,MonitorSmartphone,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Monitor,Clock3,Printer,PenLine,Trash2,Play,SquarePen,UserRound,ShieldCheck,CreditCard,BookOpen,Settings2,RefreshCw,ChevronRight} from 'lucide-react';
+import {Sheet,Avatar,Empty,useWork,menu,Badge,SearchBox,Brand,type Panel} from './ui';
+import {newDevice,newTask,shortDate,euros,total,readable,newPerson,newVisit,newExpense,pretty,due,normalized,type Visit,type Person,type Entry} from './model';
+import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
+import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
+
+export function Dialogs({panel}:{panel:Panel}){
+ const {show,go,day,date,page,reload}=useWork();
+ const chosen=page==='calendar'?date:day;
+ switch(panel.type){
+  case 'diary':return <Diary id={panel.id}/>;
+  case 'issuer':return <IssuerForm returnId={panel.returnId}/>;
+  case 'draft':return <DraftForm id={panel.id}/>;
+  case 'issue':return <Issue id={panel.id}/>;
+  case 'document':return <BillDocument key={panel.bill.id} bill={panel.bill} archive={panel.archive}/>;
+  case 'contact':return <Contact id={panel.id}/>;
+  case 'detail':return <VisitDetail id={panel.id}/>;
+  case 'person':return <PersonForm row={panel.row} back={panel.back}/>;
+  case 'visit':return <VisitForm row={panel.row} keepPrice={panel.keepPrice}/>;
+  case 'device':return <DeviceEditor row={panel.row}/>;
+  case 'task':return <TaskEditor row={panel.row}/>;
+  case 'message':return <DraftMessage id={panel.id}/>;
+  case 'year':return <YearReport year={panel.year}/>;
+  case 'expense':return <ExpenseForm row={panel.row}/>;
+  case 'payment':return <Payment row={panel.row}/>;
+  case 'report':return <Report row={panel.row}/>;
+  case 'remove':return <Remove row={panel.row}/>;
+  case 'print':return <Document row={panel.row}/>;
+  case 'backup':return <BackupExport/>;
+  case 'restore':return <BackupRestore/>;
+  case 'phoneImport':return <MobileExchange/>;
+  case 'search':return <SearchAll/>;
+  case 'new':return <Sheet title="Ajouter"><div className="actionrows">
+    <button onClick={()=>show({type:'visit',row:newVisit(chosen)})}><span className="tile lightblue"><CalendarPlus/></span>Intervention</button>
+    <button onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
+    <button onClick={()=>show({type:'visit',row:{...newVisit(day),state:'devis'}})}><span className="tile purple"><FileText/></span>Devis</button>
+    <button onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>
+    <button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><MonitorSmartphone/></span>Appareil</button>
+    <button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>
+  </div></Sheet>;
+  case 'more':return <Sheet title="ITPRO68 Manager"><div className="actionrows">
+   {menu.slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
+   <button onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
+  </div></Sheet>
+ }
+}
+function SearchAll(){
+ const {rows,getPerson}=useWork();const [q,setQ]=useState('');
+ const devices=rows.devices.filter(d=>matchesDevice(d,getPerson(d.clientId),q)).slice(0,8);
+ const tasks=rows.tasks.filter(t=>normalized([t.label,t.notes,getPerson(t.clientId)?.name].join(' ')).includes(normalized(q))).slice(0,8);
+ const people=filterPeople(rows,q).slice(0,8),visits=filterVisits(rows,q).reverse().slice(0,10),costs=rows.expenses.filter(e=>normalized(e.label).includes(normalized(q))).slice(0,5);
+ return <Sheet title="Rechercher"><SearchBox placeholder="Client, série, rappel, dépense…" value={q} set={setQ}/>
+ {people.length>0&&<h3>Clients</h3>}{people.map(p=><ClientLine key={p.id} p={p}/>)}
+ {visits.length>0&&<h3>Interventions et devis</h3>}{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}
+ {costs.length>0&&<h3>Dépenses</h3>}{costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
+ {devices.length>0&&<h3>Matériel</h3>}{devices.map(d=><DeviceLine key={d.id} device={d}/>)}
+ {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
+ {!people.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat"/>}</Sheet>
+}
+function Contacts({p,remote=false}:{p:Person;remote?:boolean}){
+ return <div className="contacts">
+ {p.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className="btn outline compact"><Phone/>Appeler</a>}
+ {p.email&&<a href={'mailto:'+p.email} className="btn outline compact"><Mail/>E-mail</a>}
+ {!remote&&(p.street||p.city)&&<a href={'https://maps.apple.com/?daddr='+encodeURIComponent(p.street+' '+p.city+', France')} target="_blank" rel="noopener noreferrer" className="btn outline compact"><MapPin/>Itinéraire</a>}
+ </div>
+}
+function Contact({id}:{id:string}){
+ const {getPerson,rows,day,show}=useWork();const p=getPerson(id);
+ if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>
+ const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
+ const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
+ const paid=visits.reduce((s,v)=>s+(v.paid?total(v):0),0),waiting=visits.filter(due).reduce((s,v)=>s+total(v),0);
+ return <Sheet title="Fiche client">
+ <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
+ <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
+ {p.notes&&<p className="notes">{p.notes}</p>}
+ <div className="totals"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
+ <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:newVisit(day,id)})}><Plus/>Intervention</button><button className="btn outline" onClick={()=>show({type:'visit',row:{...newVisit(day,id),state:'devis'}})}><Plus/>Devis</button></div>
+ <ClientAccess key={p.id+":"+p.rev} person={p}/>
+ <div className="section-title subsection"><h3>Matériel · {devices.length}</h3><button className="link" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>Appareil</button></div>
+ {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
+ <div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>
+ {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
+ <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">Aucune intervention enregistrée.</p>}
+ </Sheet>
+}
+function Bill({v}:{v:Visit}){
+ return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{!v.remote&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>Pièces et matériel</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
+}
+function Signature({v}:{v:Visit}){
+ if(!v.signature)return null;
+ return <div className="signed"><small>Signature · {v.signer}</small><svg viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
+}
+function VisitDetail({id}:{id:string}){
+ const {getPerson,rows,show,save,busy,book=emptyBook()}=useWork();const v=rows.visits.find(r=>r.id===id);
+ const p=getPerson(v?.clientId||'');
+ if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
+ const finished=v.state==='fini',approved=!!v.signature;
+ const invoiced=currentBills(book).has(v.id);
+ const editable=!approved&&!v.paid&&!invoiced;
+ return <Sheet title={v.state==='devis'?'Devis':'Intervention'}>
+ <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
+ <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
+ <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.remote?'À distance':[p.street,p.city].filter(Boolean).join(', ')||'Sur place'}</small></div><ChevronRight size={17}/></button>
+ <Contacts p={p} remote={v.remote}/>
+ <Bill v={v}/>
+ {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
+ {v.paid&&<div className="info ok"><Check/>Réglée le {pretty(v.paid)} · {v.method}</div>}
+ <div className="stack">
+ {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier l’intervention</button>}
+ {v.state==='plan'&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
+ {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
+ {due(v)&&<button className="btn primary" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
+ <div className="tools split">
+ {editable&&<button className="btn outline" onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
+ {v.state!=='annule'&&<button className="btn outline" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
+ <BillLink v={v}/>
+ <VisitTools v={v}/>
+ {v.paid&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Corriger le règlement</button>}
+ {editable&&<button className="link minor" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
+ </div>
+ </Sheet>
+}
+function Document({row:v}:{row:Visit}){
+ const {getPerson,show}=useWork();const p=getPerson(v.clientId);
+ const finished=v.state==='fini';
+ return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
+ <div className="document">
+ <Brand/><p>Guillaume Kienlen · Bartenheim<br/>contact@itpro68.com · itpro68.com</p>
+ <h2>{finished?'Rapport d’intervention':'Estimation de prestation'}</h2>
+ <p>{finished?'Intervention du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
+ <h3>{v.signer||p?.name}</h3>
+ {!v.remote&&<p>{p?.street} {p?.city}</p>}
+ <h3>{v.label}</h3>
+ <p>{v.remote?'À distance':'Sur place'}</p>
+ {v.work&&<p className="notes">{v.work}</p>}
+ <Bill v={v}/><Signature v={v}/>
+ <p className="muted">Document de suivi sans valeur de facture.</p>
+ </div>
+ <button className="btn primary full" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer en PDF</button>
+ </Sheet>
+}
+function Remove({row}:{row:Entry}){
+ const {save,show,busy}=useWork();
+ return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement « {row.kind==='person'?row.name:row.label} » de {row.kind==='expense'?'tes dépenses':'ton espace'} ?</p>
+ {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents : ils contiennent encore ses données.</p>}
+ <div className="tools split"><button className="btn outline" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>
+}

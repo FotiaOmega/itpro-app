@@ -1,0 +1,170 @@
+'use client';
+import {useState,type FormEvent} from 'react';
+import {AlarmClock,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,MonitorSmartphone,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
+import {useWork,Empty,SearchBox,Sheet} from './ui';
+import {Submit} from './forms';
+import {deviceTypes,custody,newDevice,newPerson,newTask,newVisit,normalized,shift,shortDate,type Task,type Device} from './model';
+import {csv,download,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
+import {backupNotice} from './retention';
+
+export function Shortcuts(){
+ const {go,show,rows,day}=useWork();
+ const overdue=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
+ const servicing=rows.devices.filter(d=>needsService(d,day)).length;
+ const quotes=rows.visits.filter(v=>v.state==='devis').length;
+ return <div className="card shortcuts">
+  <button onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>
+  <button onClick={()=>go('devices')}><span className="tile mint"><MonitorSmartphone/>{servicing>0&&<b>{servicing}</b>}</span>Matériel</button>
+  <button onClick={()=>go('estimates')}><span className="tile purple"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>
+  <button onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile peach"><Wallet/></span>Bilan</button>
+ </div>
+}
+export function Focus(){
+ const {day,rows,go,show,marks}=useWork();
+ const pending=rows.tasks.filter(t=>!t.completed&&t.date<=day);
+ const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
+ const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
+ const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
+ const count=pending.length+alerts.length+missed.length+(backup?1:0);
+ if(!count)return null;
+ return <section className="card pad today-panel">
+  <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
+  <button className="link" onClick={()=>go('tasks')}>Voir le suivi</button></div>
+  {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
+  {missed.length>0&&<button className="clientline" onClick={()=>go('tasks')}><span className="tile peach"><Clock3/></span><span className="grow">Interventions passées à clôturer</span><strong>{missed.length}</strong></button>}
+  {alerts.length>0&&<button className="clientline" onClick={()=>go('tasks')}><span className="tile mint"><MonitorSmartphone/></span><span className="grow">Maintenances à prévoir</span><strong>{alerts.length}</strong></button>}
+  {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
+ </section>
+}
+
+export function TaskLine({item:t}:{item:Task}){
+ const {getPerson,day,show,save,busy}=useWork();
+ const name=t.clientId?getPerson(t.clientId)?.name:'';
+ return <div className={'task-line'+(t.completed?' complete':'')}>
+  <button disabled={busy} className="check-button" aria-label={(t.completed?'Rouvrir ':'Terminer ')+t.label}
+   onClick={()=>save({...t,completed:t.completed?'':day})}>{t.completed?<Check/>:<Circle/>}</button>
+  <button className="task-open" onClick={()=>show({type:'task',row:t})}>
+   <span className="grow"><b>{t.important&&!t.completed&&<Flag size={14} className="urgent-flag"/>}{t.label}</b>
+    <small>{name&&<>{name} · </>}<span className={!t.completed&&t.date<day?'alert-text':''}>{t.completed?'Fait le '+shortDate(t.completed):relative(t.date,day)}</span></small></span>
+   <ChevronRight size={17}/>
+  </button>
+ </div>
+}
+export function TaskList(){
+ const {day,rows,show,getPerson}=useWork();
+ const [q,setQ]=useState(''),[mode,setMode]=useState(0);
+ const tasks=rows.tasks.filter(t=>normalized([t.label,t.notes,getPerson(t.clientId)?.name].join(' ')).includes(normalized(q)));
+ const active=tasks.filter(t=>!t.completed);
+ const done=tasks.filter(t=>t.completed).sort((a,b)=>b.completed.localeCompare(a.completed));
+ const groups=[{title:'En retard',list:active.filter(t=>t.date<day)},{title:'Aujourd’hui',list:active.filter(t=>t.date===day)},{title:'À venir',list:active.filter(t=>t.date>day)}];
+ const visible=mode===0?groups:mode===1?[{title:'Prioritaires',list:active.filter(t=>t.important)}]:[{title:'Terminés',list:done}];
+ const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
+ const maintenance=rows.devices.filter(d=>needsService(d,day)).sort((a,b)=>a.maintenance.localeCompare(b.maintenance));
+ return <div className="board">
+ <section className="card pad">
+  <div className="section-title"><h2>Mes rappels <span className="count">{active.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'task',row:newTask(day)})}><Plus/>Rappel</button></div>
+  <SearchBox value={q} set={setQ} placeholder="Tâche, client, note…"/>
+  <div className="tabs tracker-tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
+  {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3>{g.list.map(t=><TaskLine item={t} key={t.id}/>)}</div>)}
+  {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
+  <p className="hint">Les rappels apparaissent ici et sur l’accueil à l’échéance. Le site n’envoie pas de notification.</p>
+ </section>
+ <div className="stack followup">
+  <section className="card pad"><div className="section-title"><h2>Interventions à clôturer</h2><span className="count">{missed.length}</span></div>
+   {missed.map(v=><button key={v.id} className="clientline" onClick={()=>show({type:'detail',id:v.id})}><span className="tile peach"><Clock3/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.date)} · {v.label}</small></span><ChevronRight size={17}/></button>)}
+   {!missed.length&&<p className="muted">Aucun rendez-vous passé encore ouvert.</p>}</section>
+  <section className="card pad"><div className="section-title"><h2>Maintenances</h2><span className="count">{maintenance.length}</span></div>
+   <p className="muted">Échéances passées et des 30 prochains jours.</p>
+   {maintenance.map(d=><DeviceLine key={d.id} device={d} maintenance/>)}
+   {!maintenance.length&&<p className="muted">Aucune maintenance à prévoir.</p>}
+  </section>
+ </div></div>
+}
+
+export function TaskEditor({row:t}:{row:Task}){
+ const {day,rows,show,save,busy}=useWork();
+ const [date,setDate]=useState(t.date);
+ const [client,setClient]=useState(t.clientId);
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const f=new FormData(e.currentTarget);
+  const toggle=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('name')==='toggle';
+  const completed=toggle?(t.completed?'':day):t.completed;
+  if(await save({...t,date,completed,clientId:client,label:String(f.get('label')).trim(),notes:String(f.get('notes')).trim(),important:f.has('important')}))show(null);
+ }
+ return <Sheet title={t.rev?'Modifier le rappel':'Nouveau rappel'}>
+  <form className="form" onSubmit={submit}>
+   <label>À faire<input name="label" required maxLength={120} defaultValue={t.label} placeholder="Rappeler le client, commander une pièce…"/></label>
+   <label>Client<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Sans client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+   <label>Échéance<input type="date" required min="2000-01-01" max="2099-12-31" value={date} onChange={e=>setDate(e.target.value)}/></label>
+   <div className="choices">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
+   <label className="check"><input type="checkbox" name="important" defaultChecked={t.important}/>Prioritaire</label>
+   <label>Notes internes<textarea name="notes" maxLength={1500} defaultValue={t.notes}/></label>
+   <Submit row={t} canRemove/>
+   {t.rev>0&&<button className="btn outline" name="toggle" type="submit" disabled={busy}>{t.completed?<RotateCcw/>:<Check/>}{t.completed?'Rouvrir ce rappel':'Marquer comme terminé'}</button>}
+  </form>
+  {t.clientId&&<button className="link full" onClick={()=>show({type:'contact',id:t.clientId})}><UserRound size={17}/>Fiche client</button>}
+ </Sheet>
+}
+
+export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenance?:boolean}){
+ const {day,getPerson,show}=useWork();
+ return <button className="clientline device-line" onClick={()=>show({type:'device',row:d})}>
+  <span className="tile lightblue"><MonitorSmartphone/></span>
+  <span className="grow"><b>{d.label}</b><small>{getPerson(d.clientId)?.name} · {d.family}</small>
+   {!maintenance&&d.serial&&<small>Nº {d.serial}</small>}
+   {d.maintenance&&<small className={needsService(d,day)?'amber-text':''}>Maintenance · {relative(d.maintenance,day)}</small>}
+   {endingWarranty(d,day)&&<small className="amber-text">Fin de garantie · {shortDate(d.warranty)}</small>}
+   {d.status!=='Chez le client'&&<small className="device-status">{d.status}</small>}
+  </span><ChevronRight size={18}/></button>
+}
+export function Devices(){
+ const {day,rows,show,getPerson}=useWork();
+ const [q,setQ]=useState(''),[filter,setFilter]=useState(0);
+ const tests=[()=>true,(d:Device)=>d.status!=='Chez le client',(d:Device)=>needsService(d,day),(d:Device)=>endingWarranty(d,day)];
+ const matches=rows.devices.filter(d=>matchesDevice(d,getPerson(d.clientId),q));
+ const list=matches.filter(tests[filter]);
+ if(filter===2||filter===3)list.sort((a,b)=>filter===2?a.maintenance.localeCompare(b.maintenance):a.warranty.localeCompare(b.warranty));
+ const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
+ function exportList(){
+  const data=csv([['Client','Appareil','Catégorie','Numéro de série','Situation','Fin de garantie','Maintenance'],...list.map(d=>[getPerson(d.clientId)?.name||'',d.label,d.family,d.serial,d.status,d.warranty,d.maintenance])]);
+  download('ITPRO68-materiel-'+day+'.csv',data,'text/csv;charset=utf-8');
+ }
+ return <section className="card pad">
+  <div className="section-title"><h2>Parc client <span className="count">{list.length}</span></h2><button className="btn primary compact" onClick={add}><Plus/>{rows.people.length?'Appareil':'Client'}</button></div>
+  <SearchBox value={q} set={setQ} placeholder="Appareil, client, n° de série…"/>
+  <div className="choices filter-chips">{['Tous','À l’atelier','Maintenance','Fin de garantie'].map((name,i)=><button className={filter===i?'selected':''} key={name} onClick={()=>setFilter(i)} aria-pressed={i===filter}>{name} · {matches.filter(tests[i]).length}</button>)}</div>
+  {filter>1&&<p className="muted">{filter===2?'Maintenances à réaliser dans les 30 jours ou déjà échues.':'Garanties qui expirent dans les 30 prochains jours.'}</p>}
+  {list.map(d=><DeviceLine key={d.id} device={d}/>)}
+  {!list.length&&<Empty title={rows.devices.length?'Aucun appareil correspondant':'Aucun appareil enregistré'}>{!rows.devices.length&&<button className="link" onClick={add}>{rows.people.length?'Ajouter le premier appareil':'Créer d’abord une fiche client'}</button>}</Empty>}
+  {list.length>0&&<button className="link full" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
+ </section>
+}
+export function DeviceEditor({row:d}:{row:Device}){
+ const {day,rows,show,save}=useWork();
+ const [serial,setSerial]=useState(d.serial),[edited,setEdited]=useState(false);
+ const [client,setClient]=useState(d.clientId);
+ const same=serial.trim()&&rows.devices.find(s=>s.id!==d.id&&normalized(s.serial)===normalized(serial));
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const f=new FormData(e.currentTarget);
+  const field=(k:string)=>String(f.get(k)||'').trim();
+  const next={...d,clientId:client,serial:serial.trim(),label:field('label'),family:field('family') as Device['family'],status:field('status') as Device['status'],warranty:field('warranty'),maintenance:field('maintenance'),notes:field('notes')};
+  if(await save(next))show({type:'contact',id:client});
+ }
+ const visit=()=>show({type:'visit',row:{...newVisit(d.maintenance>day?d.maintenance:day,d.clientId),label:('Maintenance · '+d.label).slice(0,120),service:'custom',price:0}});
+ return <Sheet title={d.rev?'Fiche matériel':'Nouvel appareil'} back={d.clientId?()=>show({type:'contact',id:d.clientId}):undefined}>
+  {d.rev>0&&!edited&&<div className="tools split device-actions"><button className="btn outline" onClick={visit}><CalendarPlus/>Intervention</button>
+   <button className="btn outline" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button></div>}
+  {!rows.people.length?<Empty title="Crée d’abord le client de cet appareil"><button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button></Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
+   <label>Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+   <label>Marque et modèle<input required name="label" placeholder="Marque, modèle ou nom de l’appareil" defaultValue={d.label} maxLength={120}/></label>
+   <label>Catégorie<select name="family" defaultValue={d.family}>{deviceTypes.map(l=><option key={l}>{l}</option>)}</select></label>
+   <label>Numéro de série<input value={serial} onChange={e=>setSerial(e.target.value)} maxLength={100} autoComplete="off" autoCapitalize="none"/></label>
+   {same&&<div className="warning">Ce numéro figure déjà sur la fiche « {same.label} ».</div>}
+   <label>Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l}>{l}</option>)}</select></label>
+   <div className="pair"><label>Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label><label>Maintenance<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
+   <label>Historique et notes techniques<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder="Diagnostic, pièces remplacées… Aucun mot de passe."/></label>
+   <Submit row={d} canRemove/>
+  </form>}
+ </Sheet>
+}
+

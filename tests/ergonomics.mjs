@@ -1,0 +1,101 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createElement as el} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import ts from 'typescript';
+import {arrange,newPerson} from '../app/model.ts';
+import {Workspace} from '../app/ui.tsx';
+import {Screens} from '../app/screens.tsx';
+
+const day='2026-12-22';
+const value={day,date:day,rows:arrange([]),online:true,getPerson:()=>undefined};
+const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{...value,...more}},child));
+
+// Chaque bloc « sélecteurs{déclarations} », requêtes média comprises.
+const rules=['app/globals.css','app/manager.css'].flatMap(file=>
+  [...readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(([,selectors,body])=>({selectors:selectors.split(',').map(s=>s.trim()),
+      style:Object.fromEntries(body.split(';').map(d=>d.split(/:(.*)/s).slice(0,2).map(t=>t.trim())))})));
+const colors=Object.fromEntries(rules.filter(r=>r.selectors.includes(':root')).flatMap(r=>Object.entries(r.style)));
+
+test('La semaine place les flèches et les sept jours sur deux rangées',()=>{
+  for(const page of ['home','calendar']){
+    const html=render(el(Screens),{page});
+    const [,days]=html.match(/<div class="cal-nav">([\s\S]*?)<\/div>/);
+    assert.equal(days.match(/<button/g).length,7,page);
+    assert.doesNotMatch(days,/Semaine (précédente|suivante)/,page);
+    const [,arrows]=html.match(/<div class="month-jump">([\s\S]*?)<\/div>/);
+    assert.match(arrows,/Semaine précédente[\s\S]*Semaine suivante/,page);
+    assert.match(arrows,/21 déc\.[\s\S]*27 déc\./,page);
+  }
+});
+
+test('Aucun champ sous 16 px, pour éviter le zoom automatique de Safari',()=>{
+  const fields=rules.filter(r=>r.style['font-size']&&r.selectors.some(s=>/(^|[\s>.])(input|select|textarea|select-small)(\[[^\]]*\])?$/.test(s)));
+  assert.ok(fields.length>=2);
+  for(const {selectors,style} of fields)assert.ok(parseFloat(style['font-size'])>=1&&/^[\d.]+rem$/.test(style['font-size']),selectors+' '+style['font-size']);
+});
+
+test('Le contour de focus se voit sur fond clair et sur la carte sombre',()=>{
+  const luminance=hex=>{
+    const [r,g,b]=hex.slice(1).replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3').match(/../g).map(c=>parseInt(c,16)/255)
+      .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+  };
+  const contrast=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
+  const color=({outline='','outline-color':only})=>(only??outline.split(' ').at(-1)).replace(/^var\((--\w+)\)$/,(_,name)=>colors[name]);
+  const focus=rules.filter(r=>r.selectors.some(s=>s.includes(':focus'))&&(r.style.outline||r.style['outline-color']));
+  const dark=focus.filter(r=>r.selectors.every(s=>s.startsWith('.revenue ')));
+  const light=focus.filter(r=>!dark.includes(r));
+  for(const r of light)for(const background of ['#ffffff',colors['--bg']])
+    assert.ok(contrast(color(r.style),background)>=3,r.selectors+' '+color(r.style));
+  assert.ok(dark.length);
+  for(const r of dark)for(const background of ['#1955c6','#1347aa','#102958'])assert.ok(contrast(color(r.style),background)>=3);
+  // Le sélecteur de date est transparent : c'est son cadre qui doit montrer le focus.
+  assert.ok(light.some(r=>r.selectors.includes('.datepick:focus-within')));
+});
+
+test('Le mois choisi sur le graphique reste sélectionné',async()=>{
+  const {chartPick}=await import('../app/activity.ts');
+  const months=['2026-10','2026-11','2026-12'];
+  assert.equal(chartPick(months,'',''),2);
+  assert.equal(chartPick(months,'','2026-10'),0);
+  assert.equal(chartPick(months,'2026-11','2026-10'),1);
+  // Hors de la période affichée, retour au dernier mois.
+  assert.equal(chartPick(months,'','2026-01'),2);
+  const html=render(el(Screens),{page:'home',rows:arrange([{...newPerson(),name:'Client'}])});
+  assert.equal(html.match(/class="tick[^>]*aria-pressed="true"/g).length,1);
+  assert.equal(html.match(/class="tick[^>]*aria-pressed="false"/g).length,5);
+});
+
+test('Le bouton d’accueil garde son nom quand le texte du logo est masqué',async()=>{
+  const {HomeButton}=await import('../app/ui.tsx');
+  assert.match(render(el(HomeButton,{className:'wordmark'})),/<button[^>]*aria-label="ITPRO68, accueil"/);
+});
+
+test('Un message d’erreur interrompt la lecture, une confirmation attend',async()=>{
+  const {Notice}=await import('../app/ui.tsx');
+  assert.match(render(el(Notice,{message:{text:'Import interrompu.',error:true}})),/class="errorblock" role="alert">Import interrompu/);
+  assert.match(render(el(Notice,{message:{text:'Import terminé.'}})),/role="status">Import terminé/);
+  assert.equal(render(el(Notice,{message:null})),'');
+});
+
+test('Chaque erreur affichée est annoncée aux lecteurs d’écran',()=>{
+  const silent=[];
+  let seen=0;
+  for(const file of readdirSync('app').filter(f=>f.endsWith('.tsx'))){
+    const source=ts.createSourceFile(file,readFileSync('app/'+file,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+    const attribute=(node,name)=>(node.openingElement??node).attributes?.properties.find(p=>p.name?.getText(source)===name)?.initializer?.getText(source)??'';
+    const visit=(node,announced)=>{
+      if(ts.isJsxElement(node)||ts.isJsxSelfClosingElement(node)){
+        announced||=/alert/.test(attribute(node,'role'));
+        if(/errorblock|'bad'/.test(attribute(node,'className'))){seen++;if(!announced)silent.push(file+':'+(source.getLineAndCharacterOfPosition(node.getStart(source)).line+1))}
+      }
+      ts.forEachChild(node,child=>visit(child,announced));
+    };
+    visit(source,false);
+  }
+  assert.ok(seen>=8);
+  assert.deepEqual(silent,[]);
+});
