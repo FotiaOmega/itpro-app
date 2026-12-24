@@ -30,6 +30,10 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      # Wrangler relit l'application construite et s'arrête là : ni compte, ni déploiement.
+      # Une mise à jour peut réussir la construction et produire une application que Wrangler refuse.
+      - name: Application construite
+        run: npx wrangler deploy --dry-run
       # Bloquant : dépendances livrées avec l'application.
       - name: Vulnérabilités (production)
         run: npm audit --omit=dev --audit-level=high

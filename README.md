@@ -76,8 +76,11 @@ Sans clé Brevo, aucun e-mail ne part : le code de connexion s'affiche dans le t
 npm run typecheck
 npm test
 npm run build
+npx wrangler deploy --dry-run
 npm audit --omit=dev
 ```
+
+`--dry-run` simule la mise en ligne : rien n'est envoyé, et aucun compte n'est nécessaire.
 
 GitHub relance ces contrôles à chaque envoi, avec une recherche de mots de passe oubliés dans le code.
 

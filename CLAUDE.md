@@ -11,12 +11,12 @@ ITPRO est un outil de gestion pour artisans et indépendants. Chaque entreprise 
 | Lancer l'application | `npm run dev`, puis http://localhost:5173. Le code de connexion s'affiche dans le terminal |
 | Tous les tests | `npm test` |
 | Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
-| Autres contrôles avant un envoi | `npm run typecheck`, `npm run build`, `npm audit --omit=dev` |
+| Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
 | Essai dans un vrai navigateur | `npm run essai` |
 | Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
 | Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
 
-GitHub relance les types, les tests, la construction et l'audit à chaque envoi. `npm run lint` signale encore d'anciens problèmes : n'en ajoute pas.
+GitHub relance les types, les tests, la construction, une mise en ligne simulée et l'audit à chaque envoi. `@cloudflare/vite-plugin` et `wrangler` se mettent à jour ensemble : l'un écrit la configuration que l'autre relit. `npm run lint` signale encore d'anciens problèmes : n'en ajoute pas.
 
 ## Comment l'application est faite
 

@@ -22,7 +22,9 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await wide()&&await near(further),'l’écran tient en largeur, « Continuer » est visible sans défiler');
     await capture('metier');
     await press('Continuer');
-    check(await stays()&&await page.getByRole('alert').textContent()==='Choisis ton métier pour continuer.','impossible de continuer sans métier, et l’écran le dit');
+    // Next garde hors de la page une alerte vide pour les lecteurs d'écran : seules celles de l'écran comptent.
+    const alert=page.getByRole('main').getByRole('alert');
+    check(await stays()&&await alert.textContent()==='Choisis ton métier pour continuer.','impossible de continuer sans métier, et l’écran le dit');
     await building.click();
     check(await radios.count()===19,'la famille ouverte montre ses dix-neuf métiers');
     await capture('metier-famille');
@@ -35,7 +37,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await stays(),'la touche Entrée dans la recherche ne passe pas à la suite');
     await capture('metier-recherche');
     await page.getByRole('radio',{name:'Plombier',exact:true}).check();
-    check(await page.getByRole('alert').count()===0,'le message disparaît dès qu’un métier est choisi');
+    check(await alert.count()===0,'le message disparaît dès qu’un métier est choisi');
     await search.fill('');
     check(await page.getByRole('radio',{name:'Plombier',exact:true}).isChecked()&&await near(further)&&await near(page.getByText('Ton choix')),'recherche vidée : le choix et « Continuer » restent visibles sans défiler');
     await capture('metier-choisi');

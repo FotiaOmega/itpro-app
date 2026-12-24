@@ -40,7 +40,8 @@ function localBase(folder){
 async function builtApp(folder,accounts){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
   cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
-  cpSync(join(root,'drizzle'),join(folder,'dist/server/drizzle'),{recursive:true});
+  // La configuration construite cherche les migrations à la racine du projet.
+  cpSync(join(root,'drizzle'),join(folder,'drizzle'),{recursive:true});
   writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n');
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
