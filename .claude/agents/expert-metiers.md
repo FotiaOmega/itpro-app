@@ -12,9 +12,10 @@ Lis d'abord `app/trades.ts` : il fixe le format et le ton.
 ## Ce que tu prépares, pour chaque métier
 
 1. **Prestations** : six noms, du plus fréquent au plus rare, comme sur un vrai devis. Un nom d'action, au singulier : « Remplacement d’un robinet ». Assez précis pour être choisi, assez large pour servir souvent.
-2. **Matériel** : de quatre à neuf types d'appareils ou d'ouvrages que l'artisan suit chez ses clients (garantie, entretien, panne). Quarante caractères au plus. « Autre » termine toujours la liste.
+2. **Matériel** : de quatre à neuf types d'appareils, de véhicules ou d'ouvrages que l'artisan suit chez ses clients (garantie, entretien, panne). Quarante caractères au plus. « Autre » termine toujours la liste. Choisis aussi le mot qui convient au métier (`follow`) : `device`, `vehicle` ou `element`.
 3. **À distance** : `true` seulement si la prestation se fait vraiment sans déplacement.
-4. **Obligations** : ce que la loi impose sur le devis ou la facture de ce métier (assurance, qualification, attestation). Avec le lien officiel. C'est une information à transmettre, pas une fonction à coder.
+4. **Recherche** : les mots qu'un artisan taperait et qui ne sont pas dans le nom du métier (`search`).
+5. **Obligations** : ce que la loi impose sur le devis ou la facture de ce métier (assurance, qualification, attestation). Avec le lien officiel. C'est une information à transmettre, pas une fonction à coder.
 
 ## Règles
 

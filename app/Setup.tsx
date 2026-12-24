@@ -1,19 +1,38 @@
 'use client';
-import {useState,type FormEvent} from 'react';
-import {Check} from 'lucide-react';
+import {useId,useState,type FormEvent,type ReactNode} from 'react';
+import {Check,ChevronDown} from 'lucide-react';
+import {findTrades} from './findTrades';
 import {families,modules,planned,tradeIds,trades,type ModuleId,type Trade} from './trades';
-import {Sheet,useWork} from './ui';
+import {Sheet,nameFor,useWork} from './ui';
 
 const inFamily=(family:string)=>tradeIds.filter(id=>trades[id].family===family);
-// À l'ouverture, tous les métiers sont visibles. Dans les réglages, une liste courte suffit.
-export function TradeChoice({trade,choose}:{trade:Trade|'';choose:(trade:Trade)=>void}){
- return families.map(family=><fieldset key={family} className="options family"><legend>{family}</legend>
-  {inFamily(family).map(id=><label key={id}><input type="radio" name="trade" value={id} required checked={id===trade} onChange={()=>choose(id)}/><b>{trades[id].name}</b></label>)}
- </fieldset>)
+type Choice={trade:Trade|'';choose:(trade:Trade)=>void};
+// Un groupe de cases par liste : au clavier, chaque famille ouverte se parcourt à part.
+function TradeList({title,ids,trade,choose}:Choice&{title:string;ids:Trade[]}){
+ const group=useId();
+ return <fieldset className="options"><legend>{title}</legend>
+  {ids.map(id=><label key={id}><input type="radio" name={group} value={id} checked={id===trade} onChange={()=>choose(id)}/><b>{trades[id].name}</b></label>)}
+ </fieldset>
 }
-export function ModuleChoice({active,choose}:{active:ModuleId[];choose:(active:ModuleId[])=>void}){
+function Family({title,trade,choose}:Choice&{title:string}){
+ const ids=inFamily(title),[open]=useState(ids.some(id=>id===trade));
+ return <details className="family" open={open}><summary>{title} <small>{ids.length} métiers</small><ChevronDown size={18}/></summary>
+  <TradeList title={title} ids={ids} trade={trade} choose={choose}/>
+ </details>
+}
+// À l'ouverture, les familles sont repliées pour tenir sur un téléphone. Une recherche affiche directement les métiers trouvés.
+export function TradeChoice({trade,query,choose,children}:Choice&{query:string;children?:ReactNode}){
+ const found=query.trim()?findTrades(query):null;
+ return <>
+  {found?<><p className="hint" role="status">{found.length?found.length+(found.length>1?' métiers trouvés':' métier trouvé'):'Aucun métier trouvé. Essaie un autre mot, ou prends le plus proche\u00a0: tu pourras changer ses prestations.'}</p>
+   {found.length>0&&<TradeList title="Métiers trouvés" ids={found} trade={trade} choose={choose}/>}</>
+  :<div className="families">{families.map(family=><Family key={family} title={family} trade={trade} choose={choose}/>)}</div>}
+  <div className="advance">{trade&&<p className="chosen">Ton choix{'\u00a0'}: <b>{trades[trade].name}</b></p>}{children}</div>
+ </>
+}
+export function ModuleChoice({trade,active,choose}:{trade:Trade;active:ModuleId[];choose:(active:ModuleId[])=>void}){
  return <fieldset className="options"><legend>Modules</legend>
-  {modules.map(({id,name,text})=><label key={id}><input type="checkbox" checked={active.includes(id)} onChange={e=>choose(modules.map(m=>m.id).filter(m=>m===id?e.target.checked:active.includes(m)))}/><span><b>{name}</b><small>{text}</small></span></label>)}
+  {modules.map(m=>({...m,name:nameFor(m,trade)})).map(({id,name,text})=><label key={id}><input type="checkbox" checked={active.includes(id)} onChange={e=>choose(modules.map(m=>m.id).filter(m=>m===id?e.target.checked:active.includes(m)))}/><span><b>{name}</b><small>{text}</small></span></label>)}
   <small>Le planning, les clients et les interventions sont toujours actifs. {planned}</small>
  </fieldset>
 }
@@ -33,7 +52,7 @@ export function SetupEditor(){
    {inFamily(family).map(id=><option key={id} value={id}>{trades[id].name}</option>)}
   </optgroup>)}</select></label>
   <small>Changer de métier ne modifie ni tes fiches, ni ton catalogue.</small>
-  <ModuleChoice active={active} choose={setActive}/>
+  <ModuleChoice trade={trade} active={active} choose={setActive}/>
   <small>Désactiver un module masque ses fiches sans les effacer.</small>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" disabled={busy}><Check/>Enregistrer</button>

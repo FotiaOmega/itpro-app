@@ -16,10 +16,20 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-010 | L'application tutoie l'artisan. Ses clients sont vouvoyés | Ton proche, documents professionnels | À valider |
 | D-011 | Envoi des codes par Brevo, base de données dans l'Union européenne | Brevo sert déjà pour itpro68.com, et les données des clients restent en Europe | À valider |
 | D-012 | 15 métiers prêts. Les onze nouveaux : carreleur, climaticien, couvreur, jardinier-paysagiste, menuisier, peintre, pisciniste, ramoneur, réparateur d'électroménager, serrurier, vitrier | Guillaume a demandé 15 métiers. Ces onze sont dans la liste des 50 déjà validée. Ils travaillent chez le client, comme les quatre premiers : planning, interventions et devis leur servent tels quels | Nombre validé, choix des onze à valider |
+| D-013 | 51 métiers prêts, en six familles. Les 36 nouveaux viennent de la liste de Guillaume, avec ses noms et ses familles. Cinq métiers déjà prêts changent de place : dépanneur informatique et réparateur d'électroménager dans « Tech & Maintenance spécialisée », jardinier-paysagiste et pisciniste dans « Extérieurs & Espaces verts », ramoneur dans « Hygiène & Traitement » | Demande de Guillaume. L'objectif de D-002 est atteint avec cette liste. Les métiers à rendez-vous et les indépendants de bureau de la première liste de 50 n'y sont pas | Liste validée, place des cinq métiers à valider |
+| D-014 | À l'ouverture, les familles sont repliées et une recherche trouve le métier. Le choix et le bouton « Continuer » restent à l'écran | 51 métiers affichés d'un coup font une page trop longue sur un téléphone | À valider |
+| D-015 | Le module Matériel parle d'appareils, de véhicules ou d'éléments selon le métier. Pour les huit métiers de l'automobile et du cycle, il s'appelle « Véhicules » | Un garagiste ne cherche pas une voiture dans « Matériel », un maçon ne suit pas des « appareils » | À valider |
+| D-016 | Trois prestations ne sont pas proposées : supprimer un dispositif antipollution, teinter les vitres avant, vidanger une fosse septique | La première est interdite ([Code de la route, L318-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047053619)). La deuxième l'est quand la vitre laisse passer moins de 70 % de la lumière ([R316-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032401379)). La troisième demande un agrément du préfet : un artisan agréé peut l'ajouter à son catalogue | À valider |
 
 ## À faire relire par un artisan
 
 Les prestations proposées viennent de fiches métiers et de sites de professionnels. Aucun artisan ne les a encore relues. Une question par métier suffit : « Dans cette liste, qu'est-ce qui manque ou ne se dit pas comme ça ? »
+
+À relire en premier : l'arrosage automatique et la réparation de consoles. Leurs prestations n'ont pas de source solide.
+
+## Question ouverte
+
+Une intervention se fait « sur place » ou « à distance ». Un garage, un carrossier ou un réparateur de smartphones travaille souvent dans son atelier. Faut-il ajouter « à l'atelier » ?
 
 ## Ce que l'application ne fait pas pour certains métiers
 
@@ -29,6 +39,16 @@ L'artisan doit continuer à remettre ces documents lui-même. Les ajouter est un
 | --- | --- | --- |
 | Chauffagiste, climaticien | Attestation d'entretien, dans les quinze jours après la visite | [Décret n° 2020-912](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000042164734) |
 | Ramoneur | Attestation de ramonage, dans les quinze jours ouvrés | [Décret n° 2023-641](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000047867286) |
+| Climaticien, frigoriste | Fiche d'intervention à chaque manipulation d'un fluide frigorigène (Cerfa 15497) | [Code de l'environnement, R543-82](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031790617) |
+| Métiers du bâtiment soumis à la garantie décennale | Attestation d'assurance jointe à chaque devis et à chaque facture | [Code des assurances, L243-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031010272) |
+| Autres métiers dont l'assurance est obligatoire | Assurance, coordonnées de l'assureur et zone couverte, écrites sur chaque devis et chaque facture. À confirmer en Alsace et en Moselle, qui ont leur propre droit de l'artisanat | [Code de l'artisanat, L132-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047362294) |
+| Réparation de voitures et de motos | Pièces d'occasion ou remises en état proposées à la place du neuf, avec le choix du client gardé par écrit | [Code de la consommation, L224-67](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041598772) et [décret n° 2024-823](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050000979) |
+| Réparation d'électroménager, d'informatique, de smartphones, de motoculture, de vélos et de trottinettes | Même proposition de pièces d'occasion | [Code de la consommation, L224-109](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041556143) et [décret n° 2023-295](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000047476672) |
+| Vidange de fosses septiques, sur agrément | Bordereau de suivi en trois volets à chaque vidange | [Arrêté du 7 septembre 2009](https://www.legifrance.gouv.fr/loda/id/LEGITEXT000021127071) |
+
+Pour l'assurance, la facture a un champ libre : « Mentions complémentaires ». L'estimation imprimée n'a encore rien de prévu. C'est à régler avec les devis.
+
+L'application ne vérifie aucune qualification. Trois exemples où la loi en demande une : la pose de certaines bornes de recharge ([décret n° 2017-26](https://www.legifrance.gouv.fr/jorf/id/JORFSCTA000033860627)), les produits contre les nuisibles ([arrêté du 9 octobre 2013](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000028214219)) et les fluides frigorigènes.
 
 ## Avant d'ouvrir au public
 

@@ -7,7 +7,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{border:0;background:none;text-align:inherit;padding:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
 button:disabled{opacity:.55;cursor:progress}
-button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .revenue button:focus-visible,.revenue select:focus{outline-color:#fff}
 .day:focus-visible,.month-days button:focus-visible{position:relative;z-index:1;outline-offset:2px}
 .bill-stats button:focus-visible{outline-offset:-3px}
@@ -395,7 +395,7 @@ dialog,dialog.wide{margin:auto 0 0;min-width:100vw;max-height:94dvh;border-radiu
 .access-page{margin:0;display:grid;place-items:center;min-height:100dvh;padding:20px}
 .access-card{width:min(100%,410px);padding:28px;box-shadow:0 12px 50px #102f550d}
 .access-card h1{font-size:1.55rem;margin-top:27px}
-.access-card p{color:var(--muted);font-size:1rem}
+.access-card p:not(.errorblock){color:var(--muted);font-size:1rem}
 .start-work{max-width:435px;margin:auto 0 4px}
 .start-work p{font-size:1rem;line-height:1.4;margin:8px 0 17px;color:#e3efff}
 .start-work .btn{min-height:44px;background:white;color:#0b419d}

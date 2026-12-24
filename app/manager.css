@@ -206,12 +206,30 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .options label b,.options label small{display:block}
 .options label b{font-weight:630}
 .options label small{margin-top:2px;font-weight:450}
-.form .family label{min-height:46px;padding-block:9px}
+.families{display:grid;gap:9px}
+.families,.family .options{grid-template-columns:minmax(0,1fr)}
+.family{border:1px solid var(--stroke);border-radius:14px}
+.family summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border-radius:14px;font-weight:630;cursor:pointer;list-style:none}
+.family summary::-webkit-details-marker{display:none}
+.family summary small{margin-left:auto;font-weight:450;white-space:nowrap}
+.family summary svg{flex-shrink:0;color:var(--muted)}
+.family[open] summary svg{transform:rotate(180deg)}
+.family .options{padding:2px 8px 8px}
+.form .family label{min-height:46px;padding-block:9px;gap:10px}
+/* Le métier choisi et « Continuer » restent à l'écran, même au milieu d'une longue famille. */
+.form:has(>.advance){display:flex;flex-direction:column}
+.advance{position:sticky;bottom:0;z-index:1;display:grid;gap:10px;padding-block:12px max(12px,env(safe-area-inset-bottom));background:var(--surface)}
+.access-card .advance p{margin:0}
+.chosen b{color:var(--text)}
+/* Alignée en haut : la recherche ne bouge pas quand le nombre de résultats change. */
+.access-page:has(.searchbox){align-items:start}
+.access-card .searchbox+.form{margin-top:12px}
 @media (min-width:760px){
- .access-card:has(.family){width:min(100%,720px)}
- .family{grid-template-columns:1fr 1fr}
+ .access-page:has(.searchbox){padding-top:9vh}
+ .access-card:has(.searchbox){width:min(100%,640px)}
+ .family .options{grid-template-columns:1fr 1fr}
 }
-.access-card .options:not(.family) legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.access-card .options legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .steps{display:block;text-align:center;margin-top:14px}
 .rate small{display:block;margin-top:3px}
 .first-client{grid-column:1/-1}

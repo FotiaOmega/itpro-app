@@ -7,11 +7,13 @@ import {openSite} from './support/site.mjs';
 import {recordsRequest} from '../lib/records-service.ts';
 import {arrange,newPerson,newVisit,newTask,newDevice,newExpense,normalized,recordSchema} from '../app/model.ts';
 import {newCompany,suggestions,visible,visitFor} from '../app/company.ts';
-import {modules,trades} from '../app/trades.ts';
+import {families,modules,tradeIds,trades} from '../app/trades.ts';
+import {findTrades} from '../app/findTrades.ts';
 import {Workspace,menuFor} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
 import {MonthCalendar} from '../app/operations.tsx';
+import {ModuleChoice,TradeChoice} from '../app/Setup.tsx';
 import {Welcome} from '../app/Welcome.tsx';
 
 const day='2026-12-24';
@@ -28,8 +30,8 @@ const rows=[client,
   {...newDevice(client.id),label:'Ballon 200 litres',maintenance:day},
   {...newExpense(day),label:'Achat de raccords',category:'Autre',amount:100}];
 // Même contenu que l'application : les fiches d'un module désactivé sont retirées avant l'affichage.
-function render(company,{page='home',panel,view}={}){
-  const store=visible(arrange(rows),company);
+function render(company,{page='home',panel,view,entries=rows}={}){
+  const store=visible(arrange(entries),company);
   const value={day,date:day,page,company,rows:store,online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens)));
 }
@@ -57,6 +59,38 @@ test('La fiche matériel propose les types du métier, puis « Autre »',()=>{
     assert.deepEqual(types,devices,trade);
     assert.ok(types.length>=4&&types.at(-1)==='Autre'&&new Set(types).size===types.length,trade);
     for(const family of types)assert.ok(recordSchema.safeParse({...newDevice(client.id),label:'Essai',family}).success,trade+' : '+family);
+  }
+});
+
+test('Le module Matériel emploie les mots du métier : véhicule, élément ou appareil',()=>{
+  const expected={
+    mecanicien:['Véhicules','Véhicule','Nouveau véhicule','Fiche véhicule','Aucun véhicule enregistré','Ajouter le premier véhicule','Marque et modèle','Immatriculation ou n° de série'],
+    macon:['Matériel','Élément','Nouvel élément','Fiche élément','Aucun élément enregistré','Ajouter le premier élément','Désignation','Référence'],
+    plombier:['Matériel','Appareil','Nouvel appareil','Fiche appareil','Aucun appareil enregistré','Ajouter le premier appareil','Marque et modèle','Numéro de série']
+  };
+  const all=Object.values(expected).flat();
+  for(const [trade,words] of Object.entries(expected)){
+    const company={...plumber,trade},known={...newDevice(client.id),label:'Essai',rev:1};
+    const seen=[render(company),render(company,{page:'devices'}),render(company,{page:'devices',entries:[client]}),render(company,{page:'devices',entries:[]}),
+      render(company,{panel:{type:'device',row:newDevice()},entries:[]}),
+      ...[{type:'new'},{type:'more'},{type:'search'},{type:'contact',id:client.id},{type:'device',row:newDevice(client.id)},{type:'device',row:known}].map(panel=>render(company,{panel})),
+      html(el(ModuleChoice,{trade,active:[],choose(){}}))].join('\n').toLowerCase();
+    for(const word of words)assert.ok(seen.includes(word.toLowerCase()),trade+' : '+word);
+    for(const word of all.filter(w=>!words.includes(w)))assert.ok(!seen.includes(word.toLowerCase()),trade+' parle de : '+word);
+    assert.equal(menuFor(company).find(m=>m.id==='devices').name,words[0]);
+  }
+});
+
+test('Un numéro de série ou une immatriculation en double est signalé, pas une référence commune à plusieurs clients',()=>{
+  const twice={...newDevice(client.id),label:'Déjà enregistré',serial:'AB-123',rev:1};
+  const seen=trade=>{
+    const company={...plumber,trade},entries=[client,twice];
+    return [render(company,{page:'devices',entries}),render(company,{entries,panel:{type:'device',row:{...newDevice(client.id),serial:'ab 123'}}})];
+  };
+  for(const [trade,line,warned] of [['plombier','>Nº AB-123<',true],['mecanicien','>AB-123<',true],['peintre','>Réf. AB-123<',false]]){
+    const [list,form]=seen(trade);
+    assert.ok(list.includes(line),trade+' : '+line);
+    assert.equal(/figure déjà sur la fiche « Déjà enregistré »/.test(form),warned,trade);
   }
 });
 
@@ -129,23 +163,92 @@ test('Une entreprise enregistrée avant les métiers s’ouvre encore',async()=>
   assert.deepEqual((await answer.json()).company,newCompany());
 });
 
-test('Quinze métiers sont proposés à l’ouverture, par famille, sans en cocher un d’avance',()=>{
+const text=markup=>markup.replaceAll('&amp;','&');
+const radios=markup=>[...text(markup).matchAll(/<input[^>]*type="radio"[^>]*><b>([^<]*)<\/b>/g)].map(m=>m[1]);
+test('Cinquante et un métiers sont proposés à l’ouverture, par famille, sans en cocher un d’avance',()=>{
   const view=html(el(Welcome,{submit:async()=>''}));
-  const groups=[...view.matchAll(/<fieldset[^>]*><legend>([^<]*)<\/legend>(.*?)<\/fieldset>/g)];
-  assert.deepEqual(groups.map(([,family,list])=>[family,[...list.matchAll(/<b>([^<]*)<\/b>/g)].map(m=>m[1])]),[
-    ['Métiers du bâtiment',['Carreleur','Chauffagiste','Climaticien','Couvreur','Électricien','Menuisier','Peintre','Plombier','Serrurier','Vitrier']],
-    ['Services sur place',['Dépanneur informatique','Jardinier-paysagiste','Pisciniste','Ramoneur','Réparateur d’électroménager']]
+  const groups=[...text(view).matchAll(/<fieldset[^>]*><legend>([^<]*)<\/legend>(.*?)<\/fieldset>/g)].map(([,family,list])=>[family,radios(list)]);
+  assert.deepEqual(groups,[
+    ['Métiers du bâtiment',['Carreleur','Charpentier / Zingueur','Chauffagiste','Climaticien','Couvreur','Cuisiniste / Agenceur','Électricien','Façadier / ITE',
+      'Maçon','Menuisier','Métallier / Ferronnier / Soudeur','Parqueteur / Solier','Peintre','Plaquiste / Plâtrier','Plombier','Poseur fenêtres, stores & volets',
+      'Serrurier','Terrassier / Assainissement','Vitrier']],
+    ['Automobile, Moto & Mobilité',['Carrossier / Débosseleur','Mécanicien automobile','Mécanicien moto & scooter','Monteur de pneus à domicile',
+      'Préparateur esthétique auto (Detailing)','Préparateur moteur / Reprogrammation','Réparateur vélos & trottinettes','Vitrage auto / Covering & PPF']],
+    ['Énergie, Domotique & Sécurité',['Antenniste & installateur réseau','Installateur alarmes & vidéosurveillance','Installateur bornes de recharge (IRVE)',
+      'Installateur photovoltaïque','Installateur portails & automatismes','Intégrateur domotique']],
+    ['Hygiène & Traitement',['Déboucheur / Hydrocurage','Dératiseur / Désinsectiseur (3D)','Nettoyage pro & fin de chantier','Nettoyeur textiles à domicile',
+      'Nettoyeur toitures & façades','Ramoneur']],
+    ['Extérieurs & Espaces verts',['Élagueur / Arboriste','Installateur arrosage & robots tondeuses','Jardinier-paysagiste','Pisciniste',
+      'Poseur pergolas, clôtures & terrasses']],
+    ['Tech & Maintenance spécialisée',['Dépanneur informatique','Électromécanicien / Maintenance industrielle','Frigoriste / Maintenance CHR',
+      'Installateur audiovisuel & sono','Réparateur d’électroménager','Réparateur motoculture','Réparateur smartphones & consoles']]
   ]);
-  const radios=view.match(/<input[^>]*type="radio"[^>]*>/g);
-  assert.equal(radios.length,15);
-  assert.ok(radios.every(input=>!/checked/.test(input)&&/required/.test(input)));
+  assert.equal(groups.flatMap(([,names])=>names).length,51);
+  for(const [family,names] of groups)assert.deepEqual(names,names.toSorted((a,b)=>a.localeCompare(b,'fr')),family+' : ordre alphabétique');
+  assert.doesNotMatch(view,/checked|Ton choix/);
+});
+
+test('Les familles sont repliées à l’ouverture. Un métier choisi garde sa famille ouverte et son nom affiché',()=>{
+  const opened=markup=>[...text(markup).matchAll(/<details([^>]*)><summary>([^<]*)/g)].filter(([,attributes])=>/ open/.test(attributes)).map(m=>m[2].trim());
+  const first=html(el(Welcome,{submit:async()=>''}));
+  assert.equal(first.match(/<details/g)?.length,families.length);
+  assert.deepEqual(opened(first),[]);
+  const back=html(el(TradeChoice,{trade:'frigoriste',query:'',choose(){}}));
+  assert.deepEqual(opened(back),['Tech & Maintenance spécialisée']);
+  assert.match(back,/Ton choix[^<]*<b>Frigoriste \/ Maintenance CHR<\/b>/);
+});
+
+test('La recherche trouve un métier par son nom, son activité ou une prestation',()=>{
+  for(const id of tradeIds)assert.equal(findTrades(trades[id].name)[0],id,id);
+  const first={
+    'électricité':'electricien','plomberie':'plombier','menuiserie':'menuisier','serrurerie':'serrurier','vitrerie':'vitrier','couverture':'couvreur',
+    'maçonnerie':'macon','placo':'plaquiste','garage':'mecanicien','garagiste':'mecanicien','jardinage':'jardinier','ménage':'nettoyage',
+    'rats':'nuisible','téléphone':'smartphone','ordinateur':'informatique','lave-linge':'electromenager','jardin':'jardinier','salle de bain':'plombier','gros oeuvre':'macon','caméra':'alarme','panneaux solaires':'photovoltaique','clim':'climaticien'
+  };
+  for(const [typed,id] of Object.entries(first))assert.equal(findTrades(typed)[0],id,typed);
+  // Sans accent, en majuscules, au pluriel, avec un petit mot ou un trait d'union.
+  for(const typed of ['velo','VÉLO','vélos','réparateur de vélo'])assert.equal(findTrades(typed)[0],'velo',typed);
+  assert.deepEqual(findTrades('canapés'),['textile']);
+  assert.deepEqual(findTrades('punaise de lit'),['nuisible']);
+  assert.deepEqual(findTrades('wifi'),findTrades('Wi-Fi'));
+  assert.ok(findTrades('wifi').includes('antenniste')&&findTrades('wifi').includes('informatique'));
+  // Un mot se cherche depuis son début : « eau » ne ramène ni tableau ni réseau.
+  assert.ok(!findTrades('eau').some(id=>['electricien','antenniste','vitrier'].includes(id)));
+  // Le nom d'une famille montre toute la famille, et précise un métier.
+  assert.deepEqual(findTrades('bâtiment'),tradeIds.filter(id=>trades[id].family==='Métiers du bâtiment'));
+  assert.deepEqual(findTrades('peintre en bâtiment'),['peintre']);
+  // « Installateur » ou « réparateur » dit peu : le mot suivant décide.
+  const said={'installateur de cuisine':'cuisiniste','réparateur de chaudière':'chauffagiste','poseur de parquet':'parqueteur','monteur de cuisine':'cuisiniste',
+    'dépanneur chauffage':'chauffagiste','artisan plombier':'plombier','laveur de vitres':'nettoyage','nettoyeur de vitres':'nettoyage','femme de ménage':'nettoyage'};
+  for(const [typed,id] of Object.entries(said))assert.equal(findTrades(typed)[0],id,typed);
+  assert.equal(findTrades('installateur').length,7);
+  // Deux métiers dans la même entreprise : les deux sont proposés.
+  assert.deepEqual(findTrades('plombier chauffagiste'),['chauffagiste','plombier']);
+  assert.equal(findTrades('fosse septique')[0],'terrassier');
+  // Une ou deux lettres : les noms suffisent, sinon presque tout ressort.
+  assert.ok(findTrades('p').includes('plombier')&&!findTrades('p').includes('vitrier'));
+  assert.deepEqual([findTrades('TV')[0],findTrades('PC')[0],findTrades('WC')[0]],['antenniste','informatique','plombier']);
+  for(const typed of ['coiffeur','coiffeur à domicile'])assert.deepEqual(findTrades(typed),[],typed);
+});
+
+test('Pendant une recherche, seuls les métiers trouvés sont affichés, avec leur nombre',()=>{
+  const search=(query,trade='')=>html(el(TradeChoice,{trade,query,choose(){}}));
+  assert.deepEqual(radios(search('vélo')),['Réparateur vélos & trottinettes']);
+  assert.match(search('vélo'),/role="status">1 métier trouvé</);
+  assert.match(search('nettoyage'),/role="status">\d+ métiers trouvés</);
+  assert.doesNotMatch(search('vélo'),/<details/);
+  assert.deepEqual(radios(search('coiffeur')),[]);
+  assert.match(search('coiffeur'),/role="status">Aucun métier trouvé/);
+  // Le métier déjà choisi reste écrit, même s'il n'est pas dans les résultats.
+  assert.match(search('vélo','plombier'),/Ton choix[^<]*<b>Plombier<\/b>/);
+  assert.equal(search('  ').match(/<details/g)?.length,families.length);
 });
 
 test('Les réglages reprennent le métier actuel dans une liste courte, et annoncent le prévu comme tel',()=>{
   const settings=render(plumber,{panel:{type:'modules'}});
   assert.match(settings,/Prévu[^<]*appels ratés[^<]*cotisations/);
   assert.doesNotMatch(settings,/type="radio"/);
-  assert.equal(settings.match(/<optgroup/g)?.length,2);
-  assert.equal(settings.match(/<option /g)?.length,15);
+  assert.equal(settings.match(/<optgroup/g)?.length,families.length);
+  assert.equal(settings.match(/<option /g)?.length,tradeIds.length);
   assert.deepEqual(settings.match(/<option[^>]*selected=""[^>]*>[^<]*/g),['<option value="plombier" selected="">Plombier']);
 });

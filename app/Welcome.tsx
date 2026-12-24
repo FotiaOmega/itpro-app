@@ -3,23 +3,31 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {CompanyForm} from './CompanyForm';
 import {ModuleChoice,TradeChoice} from './Setup';
 import {newCompany,suggestions,type Company} from './company';
+import {SearchBox} from './ui';
 import type {Trade} from './trades';
 
 const titles=['Quel est ton métier\u00a0?','Quels modules veux-tu utiliser\u00a0?','Ton entreprise'];
 const texts=['Tes premières prestations et tes types de matériel en dépendent.','Tu pourras changer d’avis dans les réglages.','Ces informations signent tes devis, tes rapports et tes messages.'];
 // Premier réglage : le métier, les modules utiles, puis l'entreprise. Les réponses restent en place si on revient en arrière.
 export function Welcome({submit}:{submit:(next:Company)=>Promise<string>}){
- const [step,go]=useState(0),[trade,setTrade]=useState<Trade|''>(''),[active,setActive]=useState(()=>newCompany().modules);
+ const [step,go]=useState(0),[trade,setTrade]=useState<Trade|''>(''),[query,search]=useState(''),[error,warn]=useState(''),[active,setActive]=useState(()=>newCompany().modules);
  const title=useRef<HTMLHeadingElement>(null),shown=useRef(0);
  // Le lecteur d'écran annonce la nouvelle question.
  useEffect(()=>{if(shown.current!==step){shown.current=step;title.current?.focus()}},[step]);
- const next=(e:FormEvent)=>{e.preventDefault();go(step+1)};
+ const next=(e:FormEvent)=>{
+  e.preventDefault();
+  if(trade)go(step+1);
+  else warn('Choisis ton métier pour continuer.');
+ };
+ const proceed=<>{error&&<p className="errorblock" role="alert">{error}</p>}<button className="btn primary full">Continuer</button></>;
  return <>
   <h1 ref={title} tabIndex={-1}>{titles[step]}</h1>
   <p>{texts[step]}</p>
+  {/* Hors du formulaire : la touche Entrée ne passe pas à l'étape suivante. */}
+  {step===0&&<SearchBox value={query} set={search} placeholder="Chercher un métier…"/>}
   {step<2?<form className="form" onSubmit={next}>
-   {step===0?<TradeChoice trade={trade} choose={setTrade}/>:<ModuleChoice active={active} choose={setActive}/>}
-   <button className="btn primary full">Continuer</button>
+   {step===0||!trade?<TradeChoice trade={trade} query={query} choose={id=>{setTrade(id);warn('')}}>{proceed}</TradeChoice>
+   :<><ModuleChoice trade={trade} active={active} choose={setActive}/>{proceed}</>}
   </form>:null}
   <div hidden={step<2}><CompanyForm company={newCompany()} label="Ouvrir mon espace" submit={async company=>{
    const next={...company,trade:trade||company.trade,modules:active};

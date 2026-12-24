@@ -13,12 +13,36 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
 
     await page.goto(site.base+'/');
     await title('Quel est ton métier ?');
-    check(await page.getByRole('radio').count()===15&&await page.getByRole('radio',{checked:true}).count()===0,'quinze métiers proposés, aucun coché d’avance');
-    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'la liste des métiers tient dans la largeur de l’écran');
-    await capture('metier',full);
+    const radios=page.getByRole('radio'),search=page.getByRole('searchbox',{name:/Chercher un métier/}),building=page.locator('summary',{hasText:'Métiers du bâtiment'});
+    const wide=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    // Visible sans faire défiler la page.
+    const near=place=>place.evaluate(element=>{const {top,bottom}=element.getBoundingClientRect();return top>=0&&bottom<=innerHeight});
+    const further=page.getByRole('button',{name:'Continuer'}),stays=()=>page.getByRole('heading',{name:'Quel est ton métier ?'}).isVisible();
+    check(await page.locator('summary').count()===6&&await radios.count()===0&&await page.locator(':checked').count()===0,'six familles repliées, aucun métier coché d’avance');
+    check(await wide()&&await near(further),'l’écran tient en largeur, « Continuer » est visible sans défiler');
+    await capture('metier');
     await press('Continuer');
-    check(await page.getByRole('heading',{name:'Quel est ton métier ?'}).isVisible(),'impossible de continuer sans métier');
-    await page.getByRole('radio',{name:'Plombier'}).check();
+    check(await stays()&&await page.getByRole('alert').textContent()==='Choisis ton métier pour continuer.','impossible de continuer sans métier, et l’écran le dit');
+    await building.click();
+    check(await radios.count()===19,'la famille ouverte montre ses dix-neuf métiers');
+    await capture('metier-famille');
+    await building.click();
+    const place=()=>search.evaluate(element=>element.getBoundingClientRect().top),before=await place();
+    await search.fill('plomb');
+    check(await place()===before,'la recherche ne bouge pas quand la liste change');
+    check(await radios.count()>=1&&await page.getByText(/métiers? trouvés?/).isVisible(),'la recherche affiche les métiers trouvés');
+    await search.press('Enter');
+    check(await stays(),'la touche Entrée dans la recherche ne passe pas à la suite');
+    await capture('metier-recherche');
+    await page.getByRole('radio',{name:'Plombier',exact:true}).check();
+    check(await page.getByRole('alert').count()===0,'le message disparaît dès qu’un métier est choisi');
+    await search.fill('');
+    check(await page.getByRole('radio',{name:'Plombier',exact:true}).isChecked()&&await near(further)&&await near(page.getByText('Ton choix')),'recherche vidée : le choix et « Continuer » restent visibles sans défiler');
+    await capture('metier-choisi');
+    await press('Continuer');
+    await title(/Quels modules/);
+    await press('Revenir à l’étape précédente');
+    check(await page.getByRole('radio',{name:'Plombier',exact:true}).isChecked(),'le métier est gardé en revenant en arrière');
     await press('Continuer');
     await title(/Quels modules/);
     check(await focused(page.getByRole('heading',{level:1})),'la nouvelle question a le focus');
@@ -111,5 +135,33 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await page.getByRole('button',{name:/Nettoyage des gouttières/}).waitFor();
     check(await page.getByRole('button',{name:/Recherche et réparation de fuite.*90,50/}).count()===1&&await page.getByText('Prix à définir').count()===10,'changement de métier : prix gardé, cinq prestations ajoutées sans doublon');
     await capture('catalogue-couvreur',full);
+
+    // Le nom le plus long tient sur l'écran, et un garage voit des véhicules.
+    const become=async name=>{
+      await open('Réglages');
+      await press('Métier et modules');
+      await trade.selectOption(name);
+      await save();
+    };
+    await become('Électromécanicien / Maintenance industrielle');
+    check(await wide(),'le nom de métier le plus long tient dans les réglages');
+    await open('Catalogue');
+    await page.getByRole('button',{name:/Maintenance industrielle \(6\)/}).waitFor();
+    check(await wide(),'il tient aussi dans le catalogue');
+    await capture('catalogue-nom-long',full);
+    await become('Mécanicien automobile');
+    await open('Véhicules');
+    await title('Véhicules');
+    await press('Véhicule');
+    await title('Nouveau véhicule');
+    await page.getByRole('combobox',{name:'Client',exact:true}).selectOption('Camille Durand');
+    await page.getByLabel('Marque et modèle').fill('Renault Clio');
+    await page.getByLabel('Type').selectOption('Voiture');
+    await page.getByLabel('Immatriculation ou n° de série').fill('AB-123-CD');
+    await capture('vehicule');
+    await dialog.getByRole('button',{name:'Enregistrer'}).click();
+    await title('Fiche client');
+    check(await dialog.getByRole('button',{name:/Renault Clio.*Voiture.*AB-123-CD/}).count()===1,'le véhicule est enregistré avec son immatriculation');
+    await capture('fiche-client-vehicule');
   });
 }

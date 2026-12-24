@@ -30,7 +30,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Navigateur.** Une seule page, `app/page.tsx`, charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`.
 
-**Métiers et modules.** `app/trades.ts` ne contient que des données. Pour ajouter un métier, place-le dans sa famille, par ordre alphabétique, et complète la liste attendue dans `tests/trade.mjs` : l'ouverture, les réglages, le catalogue et le matériel suivent. L'identifiant d'un module est celui de sa page dans le menu. Un module désactivé est masqué par `visible()`, `menuFor()` et `useModules()`. Ses fiches restent en base et dans les sauvegardes.
+**Métiers et modules.** `app/trades.ts` ne contient que des données. Pour ajouter un métier, place-le dans sa famille, par ordre alphabétique, et complète la liste attendue dans `tests/trade.mjs` : l'ouverture, la recherche, les réglages, le catalogue et le matériel suivent. « follow » choisit les mots du module Matériel (appareil, véhicule ou élément). « search » donne les mots qu'un artisan peut taper et qui ne sont pas dans le nom du métier. L'identifiant d'un module est celui de sa page dans le menu. Un module désactivé est masqué par `visible()`, `menuFor()` et `useModules()`. Ses fiches restent en base et dans les sauvegardes.
 
 ## Règles
 

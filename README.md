@@ -10,12 +10,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
-- choix du métier, parmi 15 :
-  - bâtiment : carreleur, chauffagiste, climaticien, couvreur, électricien, menuisier, peintre, plombier, serrurier, vitrier ;
-  - services sur place : dépanneur informatique, jardinier-paysagiste, pisciniste, ramoneur, réparateur d'électroménager ;
+- choix du métier, parmi 51 rangés en six familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix ;
-- fiches clients, rappels et suivi du matériel ;
+- fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule ou élément ;
 - planning, interventions, compte rendu avec signature du client ;
 - estimations imprimables ;
 - factures et avoirs numérotés, avec PDF ;
@@ -29,7 +27,6 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- les métiers suivants, avec un objectif de 50 ;
 - plusieurs personnes dans la même entreprise ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
@@ -37,6 +34,19 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - la facture électronique, par une plateforme agréée.
 
 > **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
+
+## Les 51 métiers prêts
+
+| Famille | Nombre | Métiers |
+| --- | --- | --- |
+| Métiers du bâtiment | 19 | Carreleur ; Charpentier / Zingueur ; Chauffagiste ; Climaticien ; Couvreur ; Cuisiniste / Agenceur ; Électricien ; Façadier / ITE ; Maçon ; Menuisier ; Métallier / Ferronnier / Soudeur ; Parqueteur / Solier ; Peintre ; Plaquiste / Plâtrier ; Plombier ; Poseur fenêtres, stores & volets ; Serrurier ; Terrassier / Assainissement ; Vitrier |
+| Automobile, Moto & Mobilité | 8 | Carrossier / Débosseleur ; Mécanicien automobile ; Mécanicien moto & scooter ; Monteur de pneus à domicile ; Préparateur esthétique auto (Detailing) ; Préparateur moteur / Reprogrammation ; Réparateur vélos & trottinettes ; Vitrage auto / Covering & PPF |
+| Énergie, Domotique & Sécurité | 6 | Antenniste & installateur réseau ; Installateur alarmes & vidéosurveillance ; Installateur bornes de recharge (IRVE) ; Installateur photovoltaïque ; Installateur portails & automatismes ; Intégrateur domotique |
+| Hygiène & Traitement | 6 | Déboucheur / Hydrocurage ; Dératiseur / Désinsectiseur (3D) ; Nettoyage pro & fin de chantier ; Nettoyeur textiles à domicile ; Nettoyeur toitures & façades ; Ramoneur |
+| Extérieurs & Espaces verts | 5 | Élagueur / Arboriste ; Installateur arrosage & robots tondeuses ; Jardinier-paysagiste ; Pisciniste ; Poseur pergolas, clôtures & terrasses |
+| Tech & Maintenance spécialisée | 7 | Dépanneur informatique ; Électromécanicien / Maintenance industrielle ; Frigoriste / Maintenance CHR ; Installateur audiovisuel & sono ; Réparateur d’électroménager ; Réparateur motoculture ; Réparateur smartphones & consoles |
+
+Chaque métier apporte six prestations sans prix et ses types de matériel. Aucun artisan ne les a encore relus : voir `docs/decisions.md`.
 
 ## Lancer le projet
 

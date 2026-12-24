@@ -182,7 +182,8 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const {Dialogs}=await import('../app/dialogs.tsx');
  const {Billing}=await import('../app/Billing.tsx');
  const {book}=await read();
- const value={day,date:open.date,book,rows:arrange([p,visit]),getPerson:()=>p,sources:emptySources()};
+ const {newCompany}=await import('../app/company.ts');
+ const value={day,date:open.date,company:newCompany(),book,rows:arrange([p,visit]),getPerson:()=>p,sources:emptySources()};
  function view(panel){return renderToStaticMarkup(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Billing)))}
  assert.match(view(),/Brouillon/);
  for(const type of ['issuer','draft','issue','diary'])assert.doesNotMatch(view({type,id:visit.id}),/Information interne|Note privée|NaN|undefined/);
