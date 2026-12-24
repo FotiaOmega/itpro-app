@@ -77,6 +77,30 @@ npm run essai
 
 L'essai crée sa propre base, puis l'efface. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
+## Mise en ligne
+
+Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.
+
+1. Crée la base dans l'Union européenne, puis copie son identifiant dans `wrangler.jsonc` (`database_id`) :
+
+   ```sh
+   npx wrangler d1 create itpro-app --jurisdiction=eu
+   npx wrangler d1 migrations apply DB --remote
+   ```
+
+2. Pose les trois secrets. La mise en ligne est refusée tant qu'il en manque un.
+
+   ```sh
+   npx wrangler secret put COMPTES_AUTORISES
+   npx wrangler secret put BREVO_API_KEY
+   npx wrangler secret put EMAIL_EXPEDITEUR
+   ```
+
+3. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part.
+4. Lance `npm run build`, puis `npx wrangler deploy`.
+
+La liste de ce qui manque avant une ouverture au public est dans `docs/decisions.md`.
+
 ## Agents de Claude Code
 
 Le dossier `.claude/agents` contient six aides spécialisées : sécurité des données, essai dans le navigateur, relecture des écrans, contrôle des tests, préparation des métiers et règles françaises. `CLAUDE.md` dit quand les lancer.
