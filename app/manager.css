@@ -264,6 +264,10 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .form:has(>.advance){display:flex;flex-direction:column}
 .advance{position:sticky;bottom:0;z-index:1;display:grid;gap:10px;padding-block:12px max(12px,env(safe-area-inset-bottom));background:var(--surface)}
 .access-card .advance p{margin:0}
+/* Vérification contre les robots : sans rien à cocher, elle ne prend aucune place. */
+.human-check{margin-bottom:-15px}
+.human-check small{display:block}
+.access-card .form>.errorblock{margin:0}
 .chosen b{color:var(--text)}
 /* Alignée en haut : la recherche ne bouge pas quand le nombre de résultats change. */
 .access-page:has(.searchbox){align-items:start}

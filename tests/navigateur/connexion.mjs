@@ -1,5 +1,5 @@
-// Connexion par e-mail, écran par écran. Il faut paul@exemple.fr dans COMPTES_AUTORISES (.dev.vars) et une base locale.
-import {journey,until} from './outils.mjs';
+// Connexion par e-mail, écran par écran. Il faut une base locale (npm run db:local).
+import {journey,newPlace,until} from './outils.mjs';
 
 const email='paul@exemple.fr';
 await journey({dev:true},async site=>{
@@ -8,6 +8,7 @@ await journey({dev:true},async site=>{
   sqlite.prepare('DELETE FROM sessions WHERE account IN (SELECT id FROM accounts WHERE email=?)').run(email);
   sqlite.exec('DELETE FROM limits');
   const {page,context,capture}=await site.visitor();
+  await newPlace(page);
   const address=page.getByLabel('Adresse e-mail'),code=page.getByLabel('Code à 8 chiffres'),ask=page.getByRole('button',{name:'Recevoir mon code'});
   await page.goto(site.base+'/');
   await address.waitFor({timeout:60_000});
@@ -37,4 +38,15 @@ await journey({dev:true},async site=>{
   await until(async()=>(await context.cookies()).some(c=>c.name==='__Host-itpro-session'),'ouverture de la session');
   const cookies=await context.cookies();
   check(cookies.length===1&&cookies[0].httpOnly&&cookies[0].secure&&cookies[0].sameSite==='Strict','un seul cookie, protégé');
+
+  // Vingt demandes d'affilée depuis une autre connexion internet. Le compteur repart à chaque minute : l'essai ne la chevauche pas.
+  await newPlace(page);
+  await until(()=>new Date().getUTCSeconds()<55,'début d’une minute');
+  const answers=await page.evaluate(async()=>{
+    const list=[];
+    for(let i=0;i<20;i++)list.push((await fetch('/api/login/code',{method:'POST',body:JSON.stringify({email:'robot'+i+'@exemple.fr'}),
+      headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager'}})).status);
+    return list;
+  });
+  check(answers.join(' ')==='202 202 202 202 202'+' 429'.repeat(15),'vingt demandes d’affilée : la sixième est refusée');
 });

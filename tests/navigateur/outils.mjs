@@ -2,8 +2,8 @@
 // Rien ne touche ta base de développement. Plusieurs essais peuvent tourner en même temps.
 // Playwright n'est pas une dépendance du projet : il doit être installé sur la machine.
 import {execFile,spawn} from 'node:child_process';
-import {createHash,randomBytes,randomUUID} from 'node:crypto';
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {createHash,randomBytes,randomInt,randomUUID} from 'node:crypto';
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
@@ -48,12 +48,20 @@ async function builtApp(folder,accounts){
   const [port,inspector]=[await freePort(),await freePort()];
   return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false']]};
 }
-// Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion. Il utilise ta base locale.
-export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
+// Le serveur de développement, avec ta base locale. Ses réglages sont propres à l'essai : ton fichier .dev.vars n'est ni lu ni changé.
+async function devApp(folder,accounts,vars){
+  const config=join(folder,'wrangler.jsonc'),port=await freePort();
+  writeFileSync(config,readFileSync(join(root,'wrangler.jsonc'),'utf8').replace('"./worker/index.ts"',JSON.stringify(join(root,'worker/index.ts'))));
+  writeFileSync(join(folder,'.dev.vars'),Object.entries({COMPTES_AUTORISES:accounts.join(','),...vars}).map(([name,value])=>name+'='+value+'\n').join(''));
+  return {state:join(root,'.wrangler/state'),port,env:{CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH:config},command:[join(root,'node_modules/.bin/vinext'),['dev','--port',String(port)]]};
+}
+// Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion.
+// « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile.
+export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
-  const folder=mkdtempSync(join(tmpdir(),'itpro-essai-')),problems=[],port=dev?await freePort():0;
-  const app=dev?{state:join(root,'.wrangler/state'),port,command:[join(root,'node_modules/.bin/vinext'),['dev','--port',String(port)]]}:await builtApp(folder,accounts);
-  const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true});
+  const folder=mkdtempSync(join(tmpdir(),'itpro-essai-')),problems=[];
+  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts);
+  const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
   const stop=()=>{try{process.kill(-server.pid)}catch{}rmSync(folder,{recursive:true,force:true})};
@@ -112,6 +120,14 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
       if(problems.length)process.exitCode=1;
     }
   };
+}
+// Une nouvelle connexion internet, dans la plage réservée aux exemples : la limite par minute d'un essai ne gêne pas le suivant.
+// Seulement pour notre serveur : Cloudflare refuse une demande qui porte cet en-tête.
+const ours=url=>url.hostname==='localhost'&&url.pathname.startsWith('/api/');
+export async function newPlace(page){
+  const part=()=>randomInt(65_536).toString(16),address='2001:db8:'+part()+':'+part()+'::1';
+  await page.unroute(ours);
+  await page.route(ours,route=>route.continue({headers:{...route.request().headers(),'cf-connecting-ip':address}}));
 }
 // Un espace prêt à servir. L'ouverture elle-même est essayée en détail dans « ouverture.mjs ».
 export async function startCompany(site,page,{trade='Plombier',name='Martin Plomberie',contact='Léa Martin'}={}){

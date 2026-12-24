@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase,asD1} from './support/base.mjs';
-import {askCode,checkCode,signOut,currentAccount} from '../lib/login.ts';
+import {askCode,loginScreen,checkCode,signOut,currentAccount} from '../lib/login.ts';
 
 const minute=60_000,day=24*60*minute;
 const link='https://itpro.test/api/login';
@@ -10,8 +10,8 @@ const paul='paul@exemple.fr',lea='lea@exemple.fr',stranger='inconnu@exemple.fr';
 // Un navigateur garde ses cookies. Le courrier part dans « mails » au lieu de Brevo.
 function bench({allowed=paul+', '+lea}={}){
   const sqlite=openBase(),db=asD1(sqlite),mails=[];
-  const state={now:Date.UTC(2026,11,24,9),allowed,pending:[]};
-  const context=()=>({db,allowed:state.allowed,now:state.now,
+  const state={now:Date.UTC(2026,11,24,9),allowed,pending:[],guard:{site:'',human:async()=>true}};
+  const context=()=>({db,allowed:state.allowed,now:state.now,pace:state.pace,guard:state.guard,
     send:async(to,code)=>{mails.push({to,code});return true},background:work=>state.pending.push(work)});
   function browser(ip='203.0.113.1'){
     const jar=new Map();
@@ -38,6 +38,8 @@ function bench({allowed=paul+', '+lea}={}){
   return {state,mails,browser,enter,count,context,dump:()=>['accounts','sessions','login_codes','limits'].map(t=>JSON.stringify(sqlite.prepare('SELECT * FROM '+t).all())).join('\n')};
 }
 const wrong=code=>String((Number(code)+1)%100_000_000).padStart(8,'0');
+// Même contrat que la limite de débit de Cloudflare : un compteur par clé, sur une minute.
+function pacer(max){const keys=new Map();return {keys,async limit({key}){keys.set(key,(keys.get(key)??0)+1);return {success:keys.get(key)<=max}}}}
 
 test('Le code reçu par e-mail ouvre une session, gardée dans un cookie illisible par la page',async()=>{
   const {browser,mails}=bench(),b=browser();
@@ -169,6 +171,83 @@ test('Un même poste est arrêté à la treizième demande, sans pénaliser les 
   assert.equal((await browser('198.51.100.8').ask(paul)).status,202);assert.equal(mails.length,1);
   state.now+=15*minute;
   assert.equal((await noisy.ask(lea)).status,202);assert.equal(mails.length,2);
+});
+
+test('En IPv6, changer d’adresse sans changer de connexion ne remet pas le compteur à zéro',async()=>{
+  const {browser,count}=bench();
+  // Le même réseau, écrit de trois façons, puis le réseau du voisin.
+  for(let i=0;i<12;i++)assert.equal((await browser('2001:db8:1:2:'+i+'::1').ask('essai'+i+'@exemple.fr')).status,202);
+  assert.equal((await browser('2001:DB8:1:2:ffff:ffff:ffff:ffff').ask(paul)).status,429);
+  assert.equal((await browser('2001:0db8:0001:0002::9').ask(paul)).status,429);
+  assert.equal((await browser('2001:db8:1:3::1').ask(paul)).status,202);
+  // Des zéros raccourcis au début du réseau : deux connexions restent deux connexions.
+  const before=count('limits');
+  await browser('2001:db8::1').ask('a@exemple.fr');await browser('2001:db8:0:0:5::1').ask('b@exemple.fr');
+  assert.equal(count('limits')-before,1+2*2);
+  // Une adresse IPv4 écrite à la façon d'IPv6 est la même que l'adresse simple.
+  for(let i=0;i<12;i++)await browser('198.51.100.7').ask('autre'+i+'@exemple.fr');
+  assert.equal((await browser('::ffff:198.51.100.7').ask(paul)).status,429);
+  assert.equal((await browser('::ffff:198.51.100.8').ask(paul)).status,202);
+});
+
+test('La sixième demande de la minute est refusée sans toucher à la base',async()=>{
+  const {browser,mails,state,dump}=bench();state.pace=pacer(5);
+  const noisy=browser('198.51.100.7');
+  for(let i=0;i<5;i++)assert.equal((await noisy.ask('essai'+i+'@exemple.fr')).status,202);
+  const before=dump(),stopped=await noisy.ask(paul);
+  assert.equal(stopped.status,429);assert.match((await stopped.json()).message,/une minute/);
+  assert.equal(dump(),before);assert.equal(mails.length,0);
+  assert.equal((await browser('198.51.100.8').ask(paul)).status,202);
+  // Cloudflare compte sur une empreinte : l'adresse internet n'est écrite nulle part de plus.
+  for(const key of state.pace.keys.keys())assert.match(key,/^[0-9a-f]{64}$/);
+  // Une demande venue d'un autre site ne consomme rien.
+  const used=[...state.pace.keys.values()].join();
+  await noisy.ask(paul,{'Sec-Fetch-Site':'cross-site'});
+  assert.equal([...state.pace.keys.values()].join(),used);
+});
+
+test('Des essais de code en rafale s’arrêtent avant la base, et le bon code reste valable',async()=>{
+  const {browser,mails,state,dump}=bench(),b=browser();
+  await b.ask(paul);const {code}=mails[0];
+  state.pace=pacer(3);
+  for(let i=0;i<3;i++)assert.equal((await b.check(wrong(code))).status,401);
+  const before=dump(),stopped=await b.check(code);
+  assert.equal(stopped.status,429);assert.match((await stopped.json()).message,/une minute/);
+  assert.equal(dump(),before);
+  state.pace=pacer(3);
+  assert.equal((await b.check(code)).status,200);
+});
+
+test('L’écran de connexion lit la clé publique, et rien d’autre',async()=>{
+  const human=async()=>true;
+  for(const [guard,site] of [[{site:'cle',human,secret:'x'},'cle'],[{site:'',human},''],[null,'']])assert.deepEqual(await loginScreen(guard).json(),{site});
+});
+
+test('Sans la vérification contre les robots, aucun e-mail ne part et rien n’est écrit',async()=>{
+  const {browser,mails,state,dump,context}=bench(),b=browser('198.51.100.7'),seen=[],before=dump();
+  state.guard={site:'cle',async human(token,request){seen.push([token,new URL(request.url).pathname]);if(token==='panne')throw Error('réseau');return token==='bon'}};
+  const ask=human=>askCode(b.request('/code',{email:paul,...(human&&{human})}),context());
+  for(const token of ['',null,'mauvais']){
+    const refused=await ask(token);
+    assert.equal(refused.status,403);assert.match((await refused.json()).message,/vérification de sécurité/i);
+    assert.deepEqual(refused.headers.getSetCookie(),[]);
+  }
+  assert.equal((await ask('panne')).status,503);
+  assert.equal(dump(),before);assert.equal(mails.length,0);
+  assert.equal((await ask('bon')).status,202);
+  assert.equal(mails.length,1);assert.deepEqual(seen.at(-1),['bon','/api/login/code']);
+  // Une rafale s'arrête à la limite de débit : elle ne coûte aucune vérification.
+  state.pace=pacer(0);const checks=seen.length;
+  assert.equal((await ask('bon')).status,429);assert.equal(seen.length,checks);
+  // En ligne, sans clés, la connexion est fermée.
+  state.pace=undefined;
+  for(const guard of [null,undefined]){state.guard=guard;assert.equal((await ask('bon')).status,503)}
+  assert.equal(mails.length,1);
+});
+
+test('La limite de débit en panne n’empêche pas de se connecter',async()=>{
+  const {enter,state}=bench();state.pace={async limit(){throw Error('panne')}};
+  assert.equal((await (await enter(paul)).who()).email,paul);
 });
 
 test('La base ne contient ni code, ni jeton, ni adresse IP',async()=>{

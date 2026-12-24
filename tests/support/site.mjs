@@ -8,7 +8,7 @@ export function openSite(allowed){
   const sqlite=openBase(),db=asD1(sqlite),mail=new Map();
   const identity=request=>()=>currentAccount(request,{db,allowed});
   const routes={
-    '/api/login/code':request=>askCode(request,{db,allowed,send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
+    '/api/login/code':request=>askCode(request,{db,allowed,guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
     '/api/login/verify':request=>checkCode(request,{db,allowed}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db),

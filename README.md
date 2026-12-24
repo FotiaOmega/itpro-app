@@ -8,7 +8,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Existe** :
 
-- connexion par un code envoyé par e-mail, sans mot de passe, sur invitation ;
+- connexion par un code envoyé par e-mail, sans mot de passe, sur invitation, avec une protection contre les robots et les demandes en rafale ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
 - choix du métier, parmi 73 rangés en neuf familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
@@ -96,7 +96,7 @@ Il faut Node.js 22.13 ou plus récent.
 
 3. Ouvre http://localhost:5173 dans Chrome ou Firefox. Safari refuse la connexion sans HTTPS.
 
-Sans clé Brevo, aucun e-mail ne part : le code de connexion s'affiche dans le terminal.
+Sans clé Brevo, aucun e-mail ne part : le code de connexion s'affiche dans le terminal. Sans clé Turnstile, la vérification contre les robots est sautée.
 
 ## Contrôler avant d'envoyer
 
@@ -120,6 +120,8 @@ npm run essai
 
 L'essai ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
+La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
+
 ## Mise en ligne
 
 Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.
@@ -137,16 +139,26 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
    npx wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_master WHERE type='trigger'"
    ```
 
-2. Pose les trois secrets. La mise en ligne est refusée tant qu'il en manque un.
+2. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
+3. Crée la case Turnstile pour cette adresse. La commande donne deux clés, celle du site et la secrète :
+
+   ```sh
+   npx wrangler turnstile widget create itpro --domain [ADRESSE] --mode managed
+   ```
+
+4. Pose les cinq secrets. La mise en ligne est refusée tant qu'il en manque un. Avec les clés de test publiques de Cloudflare, la connexion reste fermée.
 
    ```sh
    npx wrangler secret put COMPTES_AUTORISES
    npx wrangler secret put BREVO_API_KEY
    npx wrangler secret put EMAIL_EXPEDITEUR
+   npx wrangler secret put TURNSTILE_CLE_SITE
+   npx wrangler secret put TURNSTILE_CLE_SECRETE
    ```
 
-3. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
-4. Lance `npm run build`, puis `npx wrangler deploy`.
+5. Lance `npm run build`, puis `npx wrangler deploy`.
+
+Vérifie aussi que `npx wrangler d1 info itpro-app` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info itpro-app` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
 

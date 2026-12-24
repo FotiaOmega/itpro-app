@@ -12,7 +12,7 @@ ITPRO est un outil de gestion pour artisans et indépendants. Chaque entreprise 
 | Tous les tests | `npm test` |
 | Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
 | Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
-| Essai dans un vrai navigateur | `npm run essai` |
+| Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
 | Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
 | Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
 
@@ -31,6 +31,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 **Règlements.** Un règlement est une ligne d'un journal (`app/payments.ts`), jamais une case de la fiche. `lib/payment-service.ts` l'ajoute à la suite, avec son numéro, l'heure du serveur, les totaux et l'empreinte de la ligne d'avant. Une correction est une ligne inverse. Les montants reçus, rendus et dus se calculent toujours depuis le journal (`received`, `refunded`, `owed`, `settled`). Trois verrous de la base (`drizzle/0001_journal.sql`) refusent de modifier ou d'effacer un règlement, une facture ou un avoir : une migration qui recrée la table `records` doit les remettre. `journalVersion` change si l'enregistrement, l'enchaînement, les totaux ou l'archive changent, car l'attestation de l'éditeur en dépend (`docs/attestation-reglements.md`). L'empreinte écrite en dur dans `tests/payments.mjs` ne doit jamais bouger : les journaux déjà écrits ne se vérifieraient plus.
 
 **Acomptes.** Un acompte est une ligne du journal dont la cible est le devis (`app/deposits.ts`). `lib/deposit-service.ts` écrit la ligne et sa facture, ou la correction et son avoir, dans une seule requête : les deux, ou rien. La facture d'acompte porte le numéro de sa ligne (`deposit.entry`), et c'est leur seul lien : ne les relie jamais par un numéro de facture. Elle n'est la facture d'aucun travail, `currentBills()` l'écarte. `received()` compte aussi les acomptes du devis, `kept()` compte une seule fiche : une correction ou un avoir se décide avec `kept()`. La facture finale déduit les acomptes lus par le serveur. `prepaid` dit la somme que l'écran a montrée : si elle a changé, rien n'est émis.
+
+**Connexion.** Une demande de code passe trois barrières, dans cet ordre : la limite de débit de Cloudflare (`wrangler.jsonc`), Turnstile (`app/human.ts` dans la page, `lib/turnstile.ts` au serveur), puis les compteurs de la base (`lib/login.ts`). Seuls ces compteurs sont exacts : ne les assouplis pas. Un nouveau secret s'ajoute à `secrets.required`, puis `npm run types`.
 
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps.
 

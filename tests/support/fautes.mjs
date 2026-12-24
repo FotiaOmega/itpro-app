@@ -12,7 +12,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const {tests=['tests/*.mjs'],fautes}=JSON.parse(readFileSync(process.argv[2],'utf8'));
 function copyProject(){
   const folder=mkdtempSync(join(tmpdir(),'itpro-fautes-'));
-  for(const part of ['app','lib','db','drizzle','tests','public','worker','package.json','tsconfig.json'])cpSync(join(root,part),join(folder,part),{recursive:true});
+  for(const part of ['app','lib','db','drizzle','tests','public','scripts','worker','package.json','tsconfig.json','wrangler.jsonc'])cpSync(join(root,part),join(folder,part),{recursive:true});
   symlinkSync(join(root,'node_modules'),join(folder,'node_modules'));
   return folder;
 }
