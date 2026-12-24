@@ -7,7 +7,6 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {arrange, recordSchema,newVisit,newTask,newDevice,newExpense,newPerson,conflict,shift} from '../app/model.ts';
 import {similarClient,daysApart,relative,monthGrid,shiftMonth,duplicate,eventFile,reportYear,movements,messageFor,needsService,endingWarranty,matchesDevice} from '../app/activity.ts';
 import {parisStart} from '../app/paris.ts';
-import {previewMobileImport} from '../app/importPlan.ts';
 import {change} from '../db/queries.ts';
 import {Workspace,menu} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
@@ -122,16 +121,6 @@ test('Brouillons distincts, sans notes privées et sans relancer un paiement re�
  assert.match(messageFor(job).body,/09 h 00/);
  assert.match(messageFor({...job,state:'devis'}).body,/estimation/);
  assert.doesNotMatch(messageFor(cash).body,/règlement|NOTE RAPPORT|M10,10/);
-});
-test('Aller-retour iPhone v1.1 préservant les fiches réservées à la version web',()=>{
- const local=arrange([{...p,rev:1},task,asset]);
- const file={format:1,day:date,source:'itpro68-ios',people:[{...p,rev:1}],visits:[job],expenses:[],changed:[job.id]};
- const result=previewMobileImport(file,local);
- assert.equal(result.items.length,1);assert.equal(result.items[0].problem,'');
- assert.equal(local.tasks[0].id,task.id);assert.equal(local.devices[0].id,asset.id);
- const other={...p,id:asset.id};
- assert.ok(previewMobileImport({...file,people:[other],visits:[],changed:[asset.id]},local).items[0].problem);
- assert.throws(()=>previewMobileImport({...file,people:[asset]},local));
 });
 test('Rendu des neuf écrans et des nouvelles fenêtres avec des fiches de contrôle',()=>{
  const rows=arrange([p,job,task,asset]);

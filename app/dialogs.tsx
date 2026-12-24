@@ -1,5 +1,4 @@
 'use client';
-import {ClientAccess} from './ClientAccess';
 import {DeviceEditor,DeviceLine,TaskEditor,TaskLine} from './tracker';
 import {DraftMessage,VisitTools,YearReport} from './operations';
 import {matchesDevice} from './activity';
@@ -7,7 +6,6 @@ import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook} from './invoicing';
 import {BackupExport,BackupRestore} from './Backups';
-import {MobileExchange} from './MobileExchange';
 import {useState} from 'react';
 import {AlarmClock,MonitorSmartphone,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Monitor,Clock3,Printer,PenLine,Trash2,Play,SquarePen,UserRound,ShieldCheck,CreditCard,BookOpen,Settings2,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Empty,useWork,menu,Badge,SearchBox,Brand,type Panel} from './ui';
@@ -39,7 +37,6 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'print':return <Document row={panel.row}/>;
   case 'backup':return <BackupExport/>;
   case 'restore':return <BackupRestore/>;
-  case 'phoneImport':return <MobileExchange/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button onClick={()=>show({type:'visit',row:newVisit(chosen)})}><span className="tile lightblue"><CalendarPlus/></span>Intervention</button>
@@ -87,7 +84,6 @@ function Contact({id}:{id:string}){
  {p.notes&&<p className="notes">{p.notes}</p>}
  <div className="totals"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
  <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:newVisit(day,id)})}><Plus/>Intervention</button><button className="btn outline" onClick={()=>show({type:'visit',row:{...newVisit(day,id),state:'devis'}})}><Plus/>Devis</button></div>
- <ClientAccess key={p.id+":"+p.rev} person={p}/>
  <div className="section-title subsection"><h3>Matériel · {devices.length}</h3><button className="link" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>Appareil</button></div>
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  <div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>

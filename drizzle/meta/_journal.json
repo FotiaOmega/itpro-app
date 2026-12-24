@@ -8,13 +8,6 @@
       "when": 1797614342057,
       "tag": "0000_smiling_praxagora",
       "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1797801685533,
-      "tag": "0001_acces_client",
-      "breakpoints": true
     }
   ]
 }

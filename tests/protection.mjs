@@ -171,7 +171,7 @@ test('La session côté navigateur exige le même espace et ne met pas de donné
   hook.mock.mockImplementation(async()=>new Response(null,{status:503}));
   await assert.rejects(readSpace(snapshot.space,false),e=>!(e instanceof SessionChanged));
 });
-test('Réglages et confidentialité, sauvegarde chiffrée uniquement et import JSON iPhone',()=>{
+test('Réglages et confidentialité, sauvegarde chiffrée uniquement',()=>{
   const value={page:'settings',day:date,rows:snapshot.rows,online:true};
   const render=child=>renderToStaticMarkup(el(Workspace.Provider,{value},child));
   const html=render(el(Screens));
@@ -184,6 +184,5 @@ test('Réglages et confidentialité, sauvegarde chiffrée uniquement et import J
   assert.doesNotMatch(backup,/JSON|Note strictement privée/);
   assert.equal(panel('clearExport'),'');
   assert.match(panel('restore'),/Vérifier le fichier/);
-  assert.match(panel('phoneImport'),/accept="\.json,application\/json"/);
   assert.match(render(el(SessionGuard,{space:snapshot.space,expire:()=>{}})),/Vérification de ta session/);
 });

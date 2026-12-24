@@ -1,14 +1,14 @@
 'use client';
 import {useState} from 'react';
-import {CalendarClock,CalendarPlus,Download,Smartphone} from 'lucide-react';
+import {CalendarClock,CalendarPlus,Download} from 'lucide-react';
 import {download,eventFile,openVisit} from './activity';
-import {emptySources,eventLink,overlaps,period,phoneLinks,slots,type Sources} from './agenda';
+import {emptySources,eventLink,overlaps,period,slots,type Sources} from './agenda';
 import {newVisit,pretty,readable,type Visit} from './model';
 import {Notice,Sheet,useWork,type Message} from './ui';
 
 export function CalendarExport({items,month}:{items:Visit[];month?:string}){
  const {show}=useWork();
- if(!month&&!items.some(v=>openVisit(v)||v.state==='annule'))return null;
+ if(!month&&!items.some(openVisit))return null;
  return <div className="export-cal"><button className="btn outline" onClick={()=>show({type:'diary',id:month?undefined:items[0].id})}>
   <CalendarPlus/>{month?'Apple et Google Agenda':'Gérer dans mes agendas'}</button></div>
 }
@@ -39,7 +39,6 @@ export function Diary({id}:{id?:string}){
  const month=date.slice(0,7);
  const items=rows.visits.filter(v=>id?v.id===id:v.date.startsWith(month));
  const selected=items.filter(openVisit);
- const links=phoneLinks(items);
  const google=id&&selected.length?eventLink(selected[0]):'';
  function exportFile(){
   try{
@@ -61,11 +60,8 @@ export function Diary({id}:{id?:string}){
  }
  return <Sheet title="Apple et Google Agenda" blocked={loading} back={id?()=>show({type:'detail',id}):undefined}>
   <div className="info"><CalendarClock/><span>{id&&items.length?pretty(items[0].date)+' à '+items[0].time:pretty(date,{month:'long',year:'numeric'})} · {selected.length} {selected.length>1?'RDV ouverts':'RDV ouvert'}</span></div>
-  {links.length>0&&<><h3>Mettre à jour depuis l’iPhone</h3>
-   <p className="hint">Avec l’app iPhone ITPRO68 1.2 installée, envoie les horaires et les annulations. Choisis ensuite iCloud, Google ou les deux sur l’iPhone et confirme. Les noms et les adresses restent ici.</p>
-   {links.map((link,index)=><a key={index} className="btn primary full" href={link}><Smartphone/>Ouvrir ITPRO68 sur iPhone{links.length>1?' · '+(index+1)+'/'+links.length:''}</a>)}</>}
   {selected.length>0&&<>
-   <h3>Ajout ponctuel sans l’app</h3>
+   <h3>Ajouter à mon agenda</h3>
    <p className="hint">Choisis un seul mode d’ajout par agenda. Les exports et liens ne suivent pas les modifications ultérieures.</p>
    {google&&<a className="btn outline full" href={google} target="_blank" rel="noreferrer noopener"><CalendarPlus/>Ouvrir dans Google Agenda</a>}
    {google&&<p className="hint">Vérifie l’horaire puis enregistre dans Google. Le titre reste générique.</p>}

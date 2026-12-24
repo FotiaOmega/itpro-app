@@ -5,7 +5,6 @@ import {change,markBackup} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {writeBill} from './bill-service';
 import {privacyHeaders} from './private-response';
-import {portalAlerts,portalCommand,protectChange,publishClient,type Portal} from './client-portal';
 
 const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
@@ -64,8 +63,7 @@ async function readBody(request:Request):Promise<{value:unknown}|Response> {
 export async function recordsRequest(
   request:Request,
   identity:()=>Promise<{userId:string}|null>,
-  db:Pick<D1Database,'prepare'>,
-  portal?:Portal
+  db:Pick<D1Database,'prepare'>
 ) {
   try {
     const account=await identity();
@@ -77,9 +75,7 @@ export async function recordsRequest(
       if(new URL(request.url).searchParams.get('session')==='1') return reply({space});
       const {results}=await db.prepare('SELECT payload FROM records WHERE owner=?').bind(owner).all<{payload:string}>();
       const all=results.map(r=>JSON.parse(r.payload));
-      // Sans réponse du suivi des accès, le champ est absent : l'écran garde les alertes déjà connues.
-      const alerts=portal?await portalAlerts(db,owner).catch(()=>undefined):undefined;
-      return reply({space,rows:all.filter(r=>!isBilling(r)&&!isMark(r)),book:bookOf(all.filter(isBilling)),alerts,marks:marksOf(all)});
+      return reply({space,rows:all.filter(r=>!isBilling(r)&&!isMark(r)),book:bookOf(all.filter(isBilling)),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-itpro-request')!=='manager') return error('Requête refusée.',403);
@@ -87,12 +83,6 @@ export async function recordsRequest(
 
     const data=await readBody(request);
     if(data instanceof Response) return data;
-    if(portal && data.value && typeof data.value==='object' && 'portal' in data.value && Object.keys(data.value).length===1){
-      try{
-        const result=await portalCommand(db,owner,data.value.portal,portal);
-        return 'portal' in result?reply(result):error(result.message,result.status);
-      }catch{return error('Liaison non confirmée. Vérifie l’accès depuis la fiche client.',503)}
-    }
     if(data.value && typeof data.value==='object' && 'billing' in data.value && Object.keys(data.value).length===1){
       const outcome=await writeBill(db,owner,data.value.billing);
       return 'item' in outcome?reply(outcome):error(outcome.message,outcome.status);
@@ -110,18 +100,9 @@ export async function recordsRequest(
     if(!remove && row.kind==='visit' && row.paid && row.paid>today()) {
       return error('La date du règlement est dans le futur.',422);
     }
-    const mutationSql=change(owner,row,remove,at);
-    const {sql,params}=portal&&(row.kind==='person'||row.kind==='visit')?
-      protectChange(mutationSql.sql,mutationSql.params,owner,row,remove):mutationSql;
+    const {sql,params}=change(owner,row,remove,at);
     const result=await db.prepare(sql).bind(...params).run();
-    if(!result.meta.changes && portal && (row.kind==='person'||row.kind==='visit')){
-      return error('Vérifie la version et les liens de cette fiche. Désactive l’accès client avant de changer son e-mail, supprimer son dossier ou transférer une intervention.',409);
-    }
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
-    if(portal && row.kind==='visit'){
-      const synced=await publishClient(db,owner,row.clientId,portal).catch(()=>false);
-      if(!synced)return reply({row:{...row,rev:row.rev+1},portalPending:true});
-    }
     return reply({row:{...row,rev:row.rev+1},...(remove&&row.kind==='person'?{erasedAt:at}:{})});
   } catch {
     return error(request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',503);

@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {LockKeyhole,LogOut,FolderOpen,FileUp,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,CircleDollarSign,MapPin,Monitor,Wrench,Download,FileText,BookOpen,CalendarPlus,UsersRound,Wallet,ShieldCheck,RefreshCw,Printer,Search,SlidersHorizontal} from 'lucide-react';
+import {LockKeyhole,LogOut,FolderOpen,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,CircleDollarSign,MapPin,Monitor,Wrench,Download,FileText,BookOpen,CalendarPlus,UsersRound,Wallet,ShieldCheck,RefreshCw,Printer,Search,SlidersHorizontal} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,movements} from './activity';
@@ -226,14 +226,11 @@ function Settings(){
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde : {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
- <div className="subsection"><h3>Données de l’app iPhone</h3>
- <p className="hint">Le fichier JSON de l’app permet d’importer les clients, les interventions et les dépenses. Le registre de facturation reste dans Manager web.</p>
- <button className="btn outline full" onClick={()=>show({type:'phoneImport'})}><FileUp/>Importer depuis l’iPhone</button></div></section>
+ </section>
  <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO68 sur iPhone</h2><small>Accès à la version web</small></div></div>
  <ol className="installation"><li>Ouvre cette page dans Safari et connecte-toi.</li><li>Touche Partager, puis « Sur l’écran d’accueil ».</li><li>Active « Ouvrir comme app web » et touche Ajouter.</li></ol>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les estimations et rapports ne sont pas des factures.</p>
- <a className="link" download="ITPRO68-1024.png" href="/ITPRO68-1024.png"><Download size={17}/>Télécharger l’icône pour Xcode</a>
  <p className="muted">ITPRO68 Manager · Version 3.0</p></section></div>
 }

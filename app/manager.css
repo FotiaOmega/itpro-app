@@ -198,8 +198,3 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .export-cal .btn{width:100%;white-space:normal;text-align:center}
 .not-paper .btn,.sheet-body>.btn{white-space:normal;text-align:center}
 
-.portal-access{overflow-wrap:anywhere}
-.portal-access p,.portal-access [role=status]{font-size:.92rem;line-height:1.55;margin:6px 0 12px}
-.portal-access .section-title span{font-size:.875rem;font-weight:600;color:var(--blue)}
-.portal-access .tools{flex-wrap:wrap;margin:10px 0}
-.portal-access a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}

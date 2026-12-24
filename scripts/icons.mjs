@@ -9,8 +9,7 @@ for (const [file, size] of [
   ['apple-touch-icon.png', 180],
   ['icon-180.png', 180],
   ['icon-192.png', 192],
-  ['icon-512.png', 512],
-  ['ITPRO68-1024.png', 1024]
+  ['icon-512.png', 512]
 ]) {
   const img = await sharp(artwork, {density: 1152})
     .resize(size, size).flatten({background:'#115cef'}).removeAlpha().png().toFile('public/'+file);

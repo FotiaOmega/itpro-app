@@ -16,7 +16,6 @@ test('Les neuf écrans affichent seulement les données du compte',()=>{
  for(const page of menu){
   const html=render(page.id);
   assert.doesNotMatch(html,/démonstration|démo|données fictives|exemples/i);
-  if(page.id==='settings')assert.match(html,/ITPRO68-1024.png/);
   if(page.id==='home')assert.match(html,/Ajouter un client/);
  }
  const client={...newPerson(),name:'Contact de contrôle'};

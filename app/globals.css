@@ -186,11 +186,6 @@ textarea{min-height:94px;resize:vertical}
 .info.ok{background:#e5f8ee;color:#087654}
 .warning{background:#fff5da;color:#8e5307;display:block;margin:0}
 .errorblock{color:#ad1b35;background:#fff1f4}
-.portal-alerts{display:grid;gap:8px}
-.portal-alerts .errorblock{margin:0;overflow-wrap:anywhere}
-.portal-alerts .link{min-height:44px;color:inherit;text-decoration:underline}
-.wrap>.portal-alerts:not(:empty){margin-bottom:var(--g)}
-.sheet>.portal-alerts:not(:empty){padding:14px 24px 0}
 .toast,.saving{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:5;max-width:90%;width:max-content;background:#12243f;color:white;box-shadow:0 5px 16px #0c19322e}
 .toast.bad{background:#aa3544}
 dialog{padding:0;border:none;border-radius:24px;width:min(94vw,514px);max-width:100%;max-height:91dvh;background:#fff;color:var(--text);overscroll-behavior:contain;box-shadow:0 20px 70px #1129482f}
@@ -359,7 +354,6 @@ input,select,textarea{font-size:1rem}
 .totals{padding:14px 11px}
 dialog,dialog.wide{margin:auto 0 0;min-width:100vw;max-height:94dvh;border-radius:23px 23px 0 0}
 .sheet-body{padding:17px 17px calc(22px + env(safe-area-inset-bottom))}
-.sheet>.portal-alerts:not(:empty){padding:12px 17px 0}
 .sheet-head{padding:14px 16px 13px 17px}
 .sheet-head h2{font-size:1.1rem}
 .sheet-head .link{font-size:.85rem}

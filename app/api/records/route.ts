@@ -4,11 +4,11 @@ import {requireAdmin} from '../../../lib/admin-env';
 
 export const dynamic='force-dynamic';
 
-// Le contrôle du propriétaire précède toute lecture, écriture ou signature.
+// Le contrôle du propriétaire précède toute lecture ou écriture.
 async function handle(request:Request){
   const admin=await requireAdmin();
   if(admin instanceof Response)return admin;
-  return recordsRequest(request,async()=>admin,env.DB!,{key:env.PORTAL_SIGNING_KEY});
+  return recordsRequest(request,async()=>admin,env.DB!);
 }
 export async function GET(request:Request){
   return handle(request);

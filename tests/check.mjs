@@ -70,12 +70,12 @@ test('Le rapport signé reste figé au règlement et lors de sa correction',()=>
  assert.equal(write({...v,rev:2,paid:''}),1);
  assert.equal(write({...v,rev:3,signature:''}),0);
 });
-test('Lancement autonome avec des icônes iPhone et Xcode opaques',()=>{
+test('Lancement autonome avec des icônes opaques',()=>{
  const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8'));
  assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'/');
  assert.equal(manifest.short_name,'ITPRO68');
- for (const [filename,size] of [['apple-touch-icon.png',180],['ITPRO68-1024.png',1024],...manifest.icons.map(icon=>[icon.src.split('?')[0].slice(1),parseInt(icon.sizes)])]){
+ for (const [filename,size] of [['apple-touch-icon.png',180],...manifest.icons.map(icon=>[icon.src.split('?')[0].slice(1),parseInt(icon.sizes)])]){
   const bytes=fs.readFileSync('public/'+filename);
   assert.equal(bytes.toString('ascii',1,4),'PNG');
   assert.equal(bytes.readUInt32BE(16),size);

@@ -7,7 +7,6 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {recordsRequest} from '../lib/records-service.ts';
 import {arrange,newDevice,newExpense,newPerson,newTask,newVisit} from '../app/model.ts';
 import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
-import {previewMobileImport} from '../app/importPlan.ts';
 import {readSpace} from '../app/session.ts';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
@@ -23,7 +22,7 @@ const errand={...newTask(day,'','Acheter un câble')};
 // Vraies requêtes serveur sur une base en mémoire.
 function bench(){
   const local=new DatabaseSync(':memory:');
-  for(const name of ['0000_smiling_praxagora','0001_acces_client'])local.exec(readFileSync('drizzle/'+name+'.sql','utf8'));
+  local.exec(readFileSync('drizzle/0000_smiling_praxagora.sql','utf8'));
   const db={prepare(sql){const query=local.prepare(sql);return {bind(...params){return {
     first:()=>query.get(...params)??null,all:()=>({results:query.all(...params)}),run:()=>({meta:{changes:query.run(...params).changes}})
   }}}}};
@@ -88,15 +87,6 @@ test('Une ancienne sauvegarde ne recrée ni le client supprimé ni ses dossiers'
 test('Le registre reste hors du fichier de sauvegarde, dont le format ne change pas',async()=>{
   const snapshot={space:'a'.repeat(64),day,rows:arrange([{...other,rev:1}]),erased:[person.id]};
   assert.deepEqual(Object.keys(await openBackup(await sealBackup(snapshot,pass),pass)).sort(),['day','rows','space']);
-});
-
-test('Un import iPhone ne recrée pas non plus un client supprimé',()=>{
-  const data={format:1,source:'itpro68-ios',day,people:[person,other],visits:[visit],expenses:[],changed:[person.id,other.id,visit.id]};
-  const {items}=previewMobileImport(data,arrange([]),day,[person.id]);
-  const problem=Object.fromEntries(items.map(i=>[i.row.id,i.problem]));
-  assert.equal(problem[person.id],'Client supprimé');
-  assert.notEqual(problem[visit.id],'');
-  assert.equal(problem[other.id],'');
 });
 
 test('La date de sauvegarde est enregistrée par le serveur, sans apparaître dans les fiches',async()=>{

@@ -125,24 +125,19 @@ test('PDF téléchargeable, lisible et multipage avec montants en euros',async()
  const long={...b,draft:{...b.draft,lines:Array.from({length:30},()=>({...b.draft.lines[0],label:'Prestation longue '.repeat(8)}))}};
  assert.ok((await PDFDocument.load(await makePDF(long))).getPageCount()>1);
 });
-import {slots,emptySources,eventLink,phoneLinks} from '../app/agenda.ts';
+import {slots,emptySources,eventLink} from '../app/agenda.ts';
 import {eventFile} from '../app/activity.ts';
 import {readAvailability} from '../app/readAgenda.ts';
 const open={...visit,state:'plan',rev:4,date:'2027-01-08',time:'09:00'};
-test('Confidentialité des trois transferts, révisions et annulations sur iPhone',()=>{
+test('Lien Google et fichier d’agenda : aucun nom, aucune note, aucun prix',()=>{
  const google=new URL(eventLink(open));
  assert.equal(google.searchParams.get('dates'),'20270108T080000Z/20270108T090000Z');
  const ics=eventFile([open],[p],0,false,0);
  assert.doesNotMatch(ics,/VALARM/);
- const links=phoneLinks([open,{...open,id:crypto.randomUUID(),date:'2027-06-01',state:'annule'}]);
- assert.equal(links.length,1);assert.match(links[0],/\.4\.a,.*\.4\.c$/);
- for(const text of [google.href,ics,...links]){
+ for(const text of [google.href,ics]){
   assert.doesNotMatch(text,/Note privée|Client fictif|Information interne|12000|Box Internet/);
  }
- assert.equal(phoneLinks(Array(21).fill(open)).length,2);
  assert.equal(eventLink(visit),'');
- assert.equal(phoneLinks([visit]).length,0);
- writeArtifact('agenda-url.txt',links[0]);
 });
 test('Import iCalendar, plages françaises, indisponibilité, récurrence et filtre privé',()=>{
  const file=['BEGIN:VCALENDAR','VERSION:2.0',

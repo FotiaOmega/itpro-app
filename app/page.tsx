@@ -2,8 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {RefreshCw,Search,CloudCheck,CloudOff,Plus,Menu,LockKeyhole} from 'lucide-react';
 import {arrange,recordSchema,today,type Entry} from './model';
-import {Brand,HomeButton,PortalAlerts,Workspace,menu,type Page,type Panel} from './ui';
-import {afterAccess,afterSave,type PortalAlert} from './alerts';
+import {Brand,HomeButton,Workspace,menu,type Page,type Panel} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';
 import {Dialogs} from './dialogs';
@@ -18,7 +17,6 @@ export default function App(){
  const [sources,setSources]=useState(emptySources);
  const [book,setBook]=useState(emptyBook);
  const [live,setLive]=useState<Entry[]>([]);
- const [alerts,setAlerts]=useState<PortalAlert[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
  const [access,setAccess]=useState<'guest'|'unavailable'|'ready'>('unavailable');
  const [online,setOnline]=useState(true);
@@ -37,7 +35,7 @@ export default function App(){
   space.current='';
   editing.current=false;
   setAccess('guest');
-  setLive([]);setAlerts([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setPanel(null);setIssue('');setNotice('');
+  setLive([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setPanel(null);setIssue('');setNotice('');
   setLoading(false);setOnline(false);setPage('home');setFinanceView(undefined);
  },[]);
  async function snapshot(){
@@ -47,7 +45,7 @@ export default function App(){
   try{
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
-   setLive(data.rows);setBook(data.book);if(data.alerts)setAlerts(data.alerts);if(data.marks)setMarks(data.marks);setOnline(true);
+   setLive(data.rows);setBook(data.book);if(data.marks)setMarks(data.marks);setOnline(true);
    return {space:expected,rows:arrange(data.rows),day:today(),book:data.book,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)requireLogin();throw e}
  }
@@ -60,7 +58,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(n!==sequence.current)return;
    space.current=data.space;
-   setAccess('ready');setOnline(true);setLive(data.rows);setBook(data.book);if(data.alerts)setAlerts(data.alerts);if(data.marks)setMarks(data.marks);
+   setAccess('ready');setOnline(true);setLive(data.rows);setBook(data.book);if(data.marks)setMarks(data.marks);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){
    if(e instanceof SessionChanged)requireLogin();
@@ -139,13 +137,13 @@ export default function App(){
     const r=await fetch('/api/records',{method:'POST',cache:'no-store',mode:'same-origin',credentials:'same-origin',headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':expected},body:JSON.stringify({row,remove}),signal:abort.signal,redirect:'error'});
     if(expected!==space.current)return null;
     if([401,403,412].includes(r.status)){requireLogin();return null}
-    const data=await r.json() as {row:Entry,message?:string,portalPending?:boolean,erasedAt?:string};
+    const data=await r.json() as {row:Entry,message?:string,erasedAt?:string};
     if(space.current!==expected)return null;
     if(!r.ok){setIssue(data.message||'La modification a échoué.');return null}
     if(data.row?.id!==row.id||data.row.kind!==row.kind||data.row.rev!==row.rev+1)throw Error();
-    setLive(prev=>update(prev,data.row));setAlerts(old=>afterSave(old,row,remove,!!data.portalPending));setOnline(true);
+    setLive(prev=>update(prev,data.row));setOnline(true);
     const {erasedAt}=data;if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
-    msg(data.portalPending?'Enregistré. Relance la synchronisation depuis la fiche client.':remove?'Fiche supprimée':'Enregistré dans ton espace');return data.row;
+    msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return data.row;
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');return null}
   finally{clearTimeout(timer);writing.current=false;setBusy(false)}
  }
@@ -165,7 +163,7 @@ export default function App(){
    </section>
  </main>;
  const onHome=page==='home';
- return <Workspace.Provider value={{space:activeSpace,rows,day,date,selectDate,page,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,alerts,trackAccess:(id,state)=>setAlerts(old=>afterAccess(old,id,state)),sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,rows,day,date,selectDate,page,go,financeView,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>
@@ -192,7 +190,6 @@ export default function App(){
      </div>
     </div>
     <div role="alert">{!online&&<button className="errorblock" onClick={()=>load(true)}>Connexion interrompue. Appuie ici pour actualiser.</button>}</div>
-    <PortalAlerts/>
     <Screens key={page}/>
 
   </div></main>
