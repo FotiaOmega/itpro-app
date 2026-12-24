@@ -13,7 +13,7 @@ export const lineSchema=z.object({label:required(160),qty:z.number().min(.01).ma
  unit:z.number().int().min(1).max(999999999),rate:z.number().int().refine(n=>rates.some(r=>r===n)),
  measure:z.enum(measures).optional()}).strict().refine(l=>{const gross=worth(l.qty,l.unit);return gross>=1&&gross<=299999997});
 export type Line=z.infer<typeof lineSchema>;
-export const rateText=(bps:number)=>(bps/100).toLocaleString('fr-FR')+' %';
+export const rateText=(bps:number)=>(bps/100).toLocaleString('fr-FR')+'\u00a0%';
 export function amounts(line:Line){
  const gross=worth(line.qty,line.unit);
  const net=Math.round(gross*10000/(10000+line.rate));
@@ -38,4 +38,4 @@ export function quantity(line:Pick<Line,'qty'|'measure'>,plain=''){
  // Un avoir compte en négatif : −3 jours.
  return line.qty.toLocaleString('fr-FR',{maximumFractionDigits:2})+' '+(Math.abs(line.qty)>=2&&plural[word]||word);
 }
-export const unitPrice=(cents:number)=>(cents/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:6})+' €';
+export const unitPrice=(cents:number)=>(cents/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:6})+'\u00a0€';

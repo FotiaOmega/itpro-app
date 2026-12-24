@@ -8,19 +8,21 @@ import {currentBills,emptyBook} from './invoicing';
 import {BackupExport,BackupRestore} from './Backups';
 import {ServiceForm,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
+import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './Payments';
+import {owed,payable,paymentsOf,received} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './Quotes';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Check,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,due,normalized,quoteNumber,type Visit,type Person,type Entry} from './model';
+import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Person,type Entry} from './model';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
-import {ExpenseForm,PersonForm,VisitForm,Payment,Report} from './forms';
+import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
@@ -43,7 +45,10 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'message':return <DraftMessage id={panel.id}/>;
   case 'year':return <YearReport year={panel.year}/>;
   case 'expense':return <ExpenseForm row={panel.row}/>;
-  case 'payment':return <Payment row={panel.row}/>;
+  case 'payment':return <PaymentForm row={panel.row}/>;
+  case 'entry':return <EntrySheet seq={panel.seq}/>;
+  case 'correct':return <CorrectForm key={panel.seq} seq={panel.seq}/>;
+  case 'journal':return <Journal/>;
   case 'report':return <Report row={panel.row}/>;
   case 'remove':return <Remove row={panel.row}/>;
   case 'print':return <Document row={panel.row}/>;
@@ -104,7 +109,7 @@ function Contact({id}:{id:string}){
  const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const quotes=has('estimates')?rows.quotes.filter(q=>q.clientId===id):[];
  const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
- const paid=visits.reduce((s,v)=>s+(v.paid?total(v):0),0),waiting=visits.filter(due).reduce((s,v)=>s+total(v),0);
+ const paid=visits.reduce((s,v)=>s+received(rows,v),0),waiting=visits.reduce((s,v)=>s+owed(rows,v),0);
  return <Sheet title="Fiche client">
  <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
  <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
@@ -133,7 +138,8 @@ function VisitDetail({id}:{id:string}){
  if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
  const finished=v.state==='fini',approved=!!v.signature;
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
- const editable=!approved&&!v.paid&&!invoiced;
+ const entries=paymentsOf(rows,v.id),left=owed(rows,v);
+ const editable=!approved&&!received(rows,v)&&!invoiced;
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
@@ -141,20 +147,21 @@ function VisitDetail({id}:{id:string}){
  <Contacts p={p} route={v.place==='onsite'}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
- {v.paid&&<div className="info ok"><Check/>Réglé{job.e} le {pretty(v.paid)} · {v.method}</div>}
+ <MoneyState v={v} e={job.e}/>
+ {entries.map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
  {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
  {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
- {due(v)&&<button className="btn primary" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
+ {left>0&&<button className="btn primary" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  <div className="tools split">
  {editable&&<button className="btn outline" onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
  {(finished||v.state==='devis')&&<button className="btn outline" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
  {quote&&<button className="btn outline" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
  <BillLink v={v}/>
  <VisitTools v={v}/>
- {v.paid&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Corriger le règlement</button>}
- {editable&&<button className="link minor" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
+ {!left&&payable(rows,v)>0&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
+ {editable&&!entries.length&&<button className="link minor" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
  </div>
  </Sheet>
 }
@@ -179,7 +186,7 @@ function Document({row:v}:{row:Visit}){
 }
 function Remove({row}:{row:Entry}){
  const {save,show,busy}=useWork();
- return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement « {row.kind==='person'?row.name:row.label} » de {row.kind==='expense'?'tes dépenses':'ton espace'} ?</p>
- {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents : ils contiennent encore ses données.</p>}
+ return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement «&nbsp;{row.kind==='person'?row.name:row.label}&nbsp;» de {row.kind==='expense'?'tes dépenses':'ton espace'}&nbsp;?</p>
+ {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents&nbsp;: ils contiennent encore ses données.</p>}
  <div className="tools split"><button className="btn outline" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>
 }

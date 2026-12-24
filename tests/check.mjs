@@ -2,21 +2,23 @@ import fs from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
+import {journal} from './support/journal.mjs';
+import {owed} from '../app/payments.ts';
 import {change} from '../db/queries.ts';
-import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,due,week,parseMoney,pretty,slide,shift,today,csvCell} from '../app/model.ts';
+import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,week,parseMoney,pretty,slide,shift,today,csvCell} from '../app/model.ts';
 
 const day='2026-12-18',p={...newPerson(),city:'Mulhouse',name:'Client test'};
 const job={...newVisit(day,p.id),label:'Contrôle',price:6500,travel:1000};
-test('Un règlement vaut une seule recette et aucune avance fictive',()=>{
- let v={...job,state:'fini'};
- assert.ok(due(v));assert.equal(total(v),7500);
- const spend={...newExpense(day),amount:725,label:'Essence'};
- const stats=x=>monthStats(arrange([p,x,spend]),'2026-12');
- assert.equal(stats(v).income,0);
- v.paid=day;assert.ok(!due(v));assert.deepEqual(stats(v),{income:7500,spend:725,net:6775,count:1});
- assert.equal(stats({...v,paid:'2027-01-03'}).income,0);
- assert.equal(stats({...v,paid:''}).income,0);
- assert.equal(recordSchema.safeParse({...v,state:'devis'}).success,false);
+test('Un règlement vaut une seule recette et aucune avance fictive',async()=>{
+ const v={...job,state:'fini'},spend={...newExpense(day),amount:725,label:'Essence'};
+ const rows=payments=>arrange([p,v,spend],payments),stats=payments=>monthStats(rows(payments),'2026-12');
+ assert.equal(total(v),7500);assert.equal(owed(rows([]),v),7500);assert.equal(stats([]).income,0);
+ const paid=await journal({v,at:day+'T10:00:00.000Z'});
+ assert.equal(owed(rows(paid),v),0);assert.deepEqual(stats(paid),{income:7500,spend:725,net:6775,count:1});
+ assert.equal(stats(await journal({v,at:'2027-01-03T10:00:00.000Z'})).income,0);
+ const signed={...v,signature:'M10,10L15,15L20,20',signer:'Test',work:'Essai'};
+ assert.ok(recordSchema.safeParse(signed).success);
+ assert.equal(recordSchema.safeParse({...signed,state:'devis'}).success,false);
  assert.equal(recordSchema.safeParse({...v,travel:-1}).success,false);
  assert.equal(parseMoney('7,25'),725);assert.ok(Number.isNaN(parseMoney('8,999')));
  assert.equal(csvCell('=2+2'),"\"'=2+2\"");
@@ -35,29 +37,24 @@ test('Isolation des comptes, révision, doublons et contacts liés',()=>{
  const write=(r,owner='g',remove=false)=>{const a=change(owner,recordSchema.parse(r),remove);return db.prepare(a.sql).run(...a.params).changes};
  assert.equal(write(p),1);assert.equal(write(p),0);assert.equal(write(job,'x'),0);
  assert.equal(write(job),1);assert.equal(write({...p,rev:1},'g',true),0);
- const paid={...job,state:'fini',paid:day,rev:1};
- assert.equal(write(paid),1);assert.equal(write(paid),0);assert.equal(write({...paid,rev:2},'x'),0);
+ const done={...job,state:'fini',rev:1};
+ assert.equal(write(done),1);assert.equal(write(done),0);assert.equal(write({...done,rev:2},'x'),0);
  const data=arrange(db.prepare('select payload from records where owner=?').all('g').map(x=>JSON.parse(x.payload)));
- assert.equal(monthStats(data,'2026-12').income,7500);
- assert.equal(write({...paid,rev:2},'g',true),0);
- assert.equal(write({...paid,rev:2,price:9999}),0);
- assert.equal(write({...paid,rev:2,paid:''}),1);
- assert.equal(write({...paid,rev:3,paid:''},'g',true),1);assert.equal(write({...p,rev:1},'g',true),1);
+ assert.equal(monthStats(data,'2026-12').count,1);
+ assert.equal(write({...done,rev:1},'g',true),0);assert.equal(write({...done,rev:2},'x',true),0);
+ assert.equal(write({...done,rev:2},'g',true),1);assert.equal(write({...p,rev:1},'g',true),1);
 });
 test('Un espace neuf ne contient aucune donnée et les indicateurs sont à zéro',()=>{
  const empty=arrange([]);
- assert.deepEqual(empty,{people:[],visits:[],quotes:[],expenses:[],devices:[],tasks:[]});
+ assert.deepEqual(empty,{people:[],visits:[],quotes:[],expenses:[],devices:[],tasks:[],payments:[]});
  assert.deepEqual(monthStats(empty,'2026-12'),{income:0,spend:0,net:0,count:0});
 });
-test('Le rapport signé reste figé au règlement et lors de sa correction',()=>{
+test('Un rapport signé reste figé',()=>{
  const db=openBase('owner');
  const write=r=>{const a=change('owner',recordSchema.parse(r),false);return db.prepare(a.sql).run(...a.params).changes};
  const v={...job,state:'fini',signature:'M10,10L15,15L20,20',work:'Essai',signer:'Test'};
  assert.equal(write(p),1);assert.equal(write(v),1);
- assert.equal(write({...v,rev:1,work:'Changé'}),0);
- assert.equal(write({...v,rev:1,paid:day}),1);
- assert.equal(write({...v,rev:2,paid:''}),1);
- assert.equal(write({...v,rev:3,signature:''}),0);
+ for(const more of [{work:'Changé'},{signature:''},{state:'annule',signature:'',signer:''},{price:1}])assert.equal(write({...v,rev:1,...more}),0);
 });
 test('Lancement autonome avec des icônes opaques',()=>{
  const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8'));

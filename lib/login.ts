@@ -1,4 +1,5 @@
-import {digest,error,fromApp,readBody,reply} from './requests';
+import {digest} from '../app/seal';
+import {error,fromApp,readBody,reply} from './requests';
 
 // Connexion par code envoyé par e-mail. Même méthode que l'espace client d'itpro68.com :
 // ni mot de passe à retenir, ni secret en clair dans la base.

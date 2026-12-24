@@ -1,6 +1,6 @@
 // Du devis à la facture : Léa prépare un devis avec TVA, son client signe au doigt, elle planifie, termine et facture.
 import {readFileSync} from 'node:fs';
-import {identity,journey,sizes} from './outils.mjs';
+import {identity,journey,sizes,startCompany} from './outils.mjs';
 
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nDu devis à la facture, '+size);
@@ -25,14 +25,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       await page.mouse.up();
     };
 
-    await page.goto(site.base+'/');
-    await page.getByRole('searchbox',{name:/Chercher un métier/}).fill('plombier');
-    await page.getByRole('radio',{name:'Plombier',exact:true}).check();
-    await press('Continuer',page);await page.getByRole('heading',{name:/Quels modules/}).waitFor();await press('Continuer',page);
-    await page.getByLabel('Nom de l’entreprise').fill('Martin Plomberie');
-    await page.getByLabel('Ton prénom et ton nom').fill('Léa Martin');
-    await press('Ouvrir mon espace',page);
-    await page.getByRole('heading',{name:'Bonjour Léa'}).waitFor();
+    await startCompany(site,page);
 
     // Le premier devis demande l'identité légale, puis reprend.
     await open('Devis');
@@ -89,7 +82,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await capture('accord');
     await press('Enregistrer l’accord');
     await sheet('Devis D-000001');
-    await paper.getByText(/^Empreinte : [0-9a-f]{64}$/).waitFor();
+    await paper.getByText(/^Empreinte\s: [0-9a-f]{64}$/).waitFor();
     const [signed]=stored('quote');
     check(signed.accepted&&signed.signature.startsWith('M')&&signed.proof?.hash.length===64&&!!signed.proof.device,'la signature, l’heure, l’appareil et l’empreinte sont en base');
     check(await dialog.getByRole('button',{name:'Modifier',exact:true}).count()===0,'le devis signé ne se modifie plus');

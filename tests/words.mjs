@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
-import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift} from '../app/model.ts';
+import {journal} from './support/journal.mjs';
+import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift,total} from '../app/model.ts';
 import {newCompany,newService,suggestions,usualPlace,visible,visitFor} from '../app/company.ts';
 import {families,modules,tradeIds,trades} from '../app/trades.ts';
 import {deviceTable,eventFile,messageFor} from '../app/activity.ts';
@@ -24,7 +25,10 @@ const client={...newPerson(),rev:1,name:'Cliente de contrôle',street:'3 rue des
 const visit=(label,state,more={})=>({...newVisit(day,client.id),rev:1,label,state,price:9000,...more});
 const quote=visit('Offre en attente','devis'),planned=visit('Visite prévue','plan',{parts:1500}),started=visit('Visite en cours','actif'),
   late=visit('Visite oubliée','plan',{date:shift(day,-3)}),done=visit('Visite finie','fini',{date:shift(day,-40),work:'Fait'}),
-  paid=visit('Visite réglée','fini',{paid:day,work:'Fait'}),dropped=visit('Visite annulée','annule');
+  paid=visit('Visite réglée','fini',{work:'Fait'}),dropped=visit('Visite annulée','annule');
+// Un journal avec chaque sorte de ligne : reçu, annulé, rendu et archivé.
+const log=await journal({v:paid,at:day+'T08:00:00.000Z',method:'Chèque'},{v:paid,at:day+'T08:05:00.000Z',action:'cancel',amount:-9000,method:'Chèque',original:1,reason:'Mauvais mode'},{v:paid,at:day+'T08:06:00.000Z'},
+  {v:late,at:day+'T09:00:00.000Z'},{v:late,at:day+'T10:00:00.000Z',action:'refund',amount:-1000,reason:'Geste'},{at:day+'T11:00:00.000Z',action:'archive',method:'',original:5});
 const task={...newTask(day,client.id),rev:1,label:'Rappeler'},followed={...newDevice(client.id),rev:1,label:'Rex',serial:'AB-123',maintenance:day,warranty:day},cost={...newExpense(day),rev:1,label:'Achat',amount:100};
 const rows=[client,quote,planned,started,late,done,paid,dropped,task,followed,cost];
 const seller={kind:'issuer',rev:1,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
@@ -37,8 +41,8 @@ function offers(firm){
   return [offer(firm,'Offre ouverte',1),offer(firm,'Offre dépassée',2,{date:shift(day,-60),until:shift(day,-30)}),agreed,followed,offer(firm,'Offre refusée',5,{refused:day}),{...agreed,id:'devis-6',seq:6,label:'Offre abandonnée',refused:day}];
 }
 
-function render(firm,{page='home',panel,view,tab,entries=rows,book=emptyBook()}={}){
-  const store=visible(arrange(entries),firm);
+function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook()}={}){
+  const store=visible(arrange(entries,payments),firm);
   const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
 }
@@ -49,7 +53,7 @@ function everything(trade){
   const panels=[...['new','more','search','modules','company','travel','backup','restore','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
-    {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},{type:'payment',row:paid},{type:'print',row:quote},{type:'print',row:done},
+    {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
     {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'person',row:newPerson(),back:planned},{type:'remove',row:planned},
     {type:'task',row:newTask(day)},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
   const bills=[{type:'issuer'},{type:'draft',id:done.id},{type:'issue',id:done.id}].map(panel=>render(firm,{panel,book}));
@@ -100,8 +104,19 @@ test('La phrase s’accorde avec le mot du métier',()=>{
   assert.match(render(company('plombier'),{panel:{type:'detail',id:paid.id}}),/Réglée le 24 décembre 2026/);
 });
 
+test('Aucun signe ne passe seul à la ligne : « deux-points », point d’interrogation, guillemets, pourcentage',()=>{
+  // Ce que l'œil lit : les textes, et les exemples écrits dans les champs vides.
+  const read=screen=>[...screen.matchAll(/ placeholder="([^"]*)"/g)].map(m=>m[1]).concat(screen.replace(/<(style|script)[\s\S]*?<\/\1>/g,'').split(/<[^>]*>/));
+  const alone=new Set();
+  for(const trade of ['plombier','coiffeur','graphiste'])
+    for(const screen of everything(trade))for(const text of read(screen)){
+      const found=text.match(/.{0,40}(?: [:;?!»%€]|« ).{0,20}/);
+      if(found)alone.add(found[0]);
+    }
+  assert.deepEqual([...alone],[]);
+});
 test('Le client reçoit un message avec les mots du métier',()=>{
-  const said=(trade,v)=>{const {subject,body}=messageFor(v,company(trade));return subject+'\n'+body};
+  const said=(trade,v)=>{const {subject,body}=messageFor(v,company(trade),v===done?total(v):0);return subject+'\n'+body};
   assert.match(said('coiffeur',done),/pour le rendez-vous du 14 novembre 2026/);
   assert.match(said('graphiste',done),/pour la mission du 14 novembre 2026/);
   assert.match(said('plombier',done),/pour l’intervention du 14 novembre 2026/);
@@ -109,8 +124,8 @@ test('Le client reçoit un message avec les mots du métier',()=>{
   assert.match(said('graphiste',paid),/Suite à ma mission[\s\S]*lors de la mission du 24 décembre 2026/);
   assert.match(said('plombier',paid),/Suite à mon intervention[\s\S]*lors de l’intervention du 24 décembre 2026/);
   // Une chaudière fonctionne. Un mur, une coupe ou un logo plaît.
-  for(const trade of ['plombier','mecanicien','smartphone'])assert.match(said(trade,paid),/Tout fonctionne-t-il comme prévu \?/,trade);
-  for(const trade of ['peintre','menage','coiffeur','toiletteur','graphiste'])assert.match(said(trade,paid),/Le résultat vous convient-il \?/,trade);
+  for(const trade of ['plombier','mecanicien','smartphone'])assert.match(said(trade,paid),/Tout fonctionne-t-il comme prévu\s\?/,trade);
+  for(const trade of ['peintre','menage','coiffeur','toiletteur','graphiste'])assert.match(said(trade,paid),/Le résultat vous convient-il\s\?/,trade);
   const written=(trade,q)=>{const {subject,body}=quoteMessage(q,company(trade),day);return subject+'\n'+body};
   for(const trade of tradeIds)for(const text of [...[quote,planned,done,paid].map(v=>said(trade,v)),...offers(company(trade)).map(q=>written(trade,q))])
     assert.doesNotMatch(text,trades[trade].family===appointments||trades[trade].family===desk?/intervention/i:/(?<!\p{L})mission/iu,trade);
@@ -136,7 +151,7 @@ test('Le troisième lieu : l’atelier pour les artisans, « dans mes locaux » 
     shown.forEach((text,i)=>{assert.ok(text.includes(right),trade+' : écran '+i);assert.ok(!text.includes(wrong),trade+' : écran '+i)});
     // Sur un document remis au client, « mes locaux » prêterait à confusion.
     assert.ok(render(firm,{panel:{type:'print',row:here},entries:[client,here]}).includes('<p>'+right.replace('mes','nos')+'</p>'),trade+' : document');
-    assert.ok(messageFor(here,firm).body.includes(' '+right[0].toLowerCase()+right.slice(1)+' (12 rue du Test, 68000 Colmar) pour'),trade);
+    assert.ok(messageFor(here,firm,0).body.includes(' '+right[0].toLowerCase()+right.slice(1)+' (12 rue du Test, 68000 Colmar) pour'),trade);
     assert.ok(eventFile([here],[client],trade,0).includes('LOCATION:'+right),trade);
     if(!trades[trade].follow?.object)continue;
     const kept={...followed,status:'À l’atelier'};

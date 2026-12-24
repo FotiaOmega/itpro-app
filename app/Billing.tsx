@@ -6,13 +6,16 @@ import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
 import {bookCsv,currentBills,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,reference,sellerSchema,terms,type Bill,type Book} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
+import {MoneyState} from './Payments';
+import {owed,received,settled} from './payments';
 import {download} from './activity';
 
 const active=(book:Book,v:Visit)=>currentBills(book).get(v.id);
-function status(b:Bill,v:Visit|undefined,cancelled:boolean,day:string){
+// « left » : ce que le client doit encore sur cette facture. « kept » : l'argent reçu et non rendu.
+function status(b:Bill,left:number,kept:number,cancelled:boolean,day:string){
  if(b.kind==='credit')return 'Avoir';
  if(cancelled)return 'Annulée';
- if(v?.paid)return 'Réglée';
+ if(!left)return kept?'Réglée':'Remboursée';
  return b.draft.due<day?'En retard':'À encaisser';
 }
 export function Billing(){
@@ -22,11 +25,12 @@ export function Billing(){
  const current=useMemo(()=>currentBills(book),[book]);
  const visits=new Map(rows.visits.map(v=>[v.id,v]));
  const open=rows.visits.filter(v=>v.state==='fini'&&total(v)>0&&!current.has(v.id)).reverse();
- const unpaid=[...current.values()].filter(b=>!visits.get(b.draft.visitId)?.paid);
+ const left=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?owed(rows,v):sums(b.draft.lines).gross},kept=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?received(rows,v):0};
+ const unpaid=[...current.values()].filter(left);
  const due=unpaid.filter(b=>b.draft.due<day);
- const sum=(docs:Bill[])=>docs.reduce((n,b)=>n+sums(b.draft.lines).gross,0);
+ const sum=(docs:Bill[])=>docs.reduce((n,b)=>n+left(b),0);
  const selected=book.docs.filter(b=>!period||b.day.startsWith(period));
- const label=(b:Bill)=>status(b,visits.get(b.draft.visitId),current.get(b.draft.visitId)?.id!==b.id,day);
+ const label=(b:Bill)=>status(b,left(b),kept(b),current.get(b.draft.visitId)?.id!==b.id,day);
  const found=selected.filter(b=>(filter==='Toutes'||filter==='Impayées'&&['En retard','À encaisser'].includes(label(b))||label(b)===filter)&&normalized([b.draft.buyer,b.number,b.draft.purchase,b.draft.buyerSiren].join(' ')).includes(normalized(query)));
  const cleared=new Set(book.docs.filter(b=>b.kind==='invoice').map(b=>b.draft.visitId+':'+b.draft.rev));
  return <div className="billing-board">
@@ -50,13 +54,13 @@ export function Billing(){
      return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
       <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
-      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':v.paid?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
+      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':settled(rows,v)?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
     })}
    </section></div>
    <section id="ledger" className="card pad">
-    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('ITPRO-registre-'+(period||day)+'.csv',bookCsv(found,rows.visits),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('ITPRO-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?settled(rows,v)?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
-    <div className="bill-filters"><select aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
+    <div className="bill-filters"><select aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
     {!found.length&&<Empty title="Aucun document">Seules les factures émises et les avoirs apparaissent ici.</Empty>}
     {found.map(b=><button className="bill-row" key={b.id} onClick={()=>show({type:'document',bill:b})}>
@@ -91,7 +95,7 @@ export function IssuerForm({next}:{next?:Panel}){
   <label>SIREN<input name="siren" required inputMode="numeric" readOnly={locked} maxLength={11} defaultValue={s?.siren}/></label>
   <label>Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address??company.address}/></label>
   <div className="pair contactfields"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" defaultValue={s?.phone??company.phone}/></label><label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email??company.email}/></label></div>
-  <small>Un client particulier doit pouvoir te joindre : ils sont écrits sur tes devis.</small>
+  <small>Un client particulier doit pouvoir te joindre&nbsp;: ils sont écrits sur tes devis.</small>
   <label>Régime de TVA<select value={tax} required onChange={e=>setTax(e.target.value)}><option value="">À vérifier</option><option value="franchise">Franchise en base</option><option value="tva">TVA facturée</option></select></label>
   {tax==='tva'&&<><label>Numéro de TVA français<input name="vatId" maxLength={18} required defaultValue={s?.vatId}/></label>
   <label className="check"><input type="checkbox" name="debits" defaultChecked={s?.debits}/>Option pour les débits</label></>}
@@ -129,7 +133,7 @@ export function DraftForm({id}:{id:string}){
   if(out)show({type:'issue',id});
  }
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit}>
-  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{v.paid?' · Déjà réglé'+job.e:''}</span></div>
+  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{settled(rows,v)?' · Déjà réglé'+job.e:''}</span></div>
   <label>Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
   <label>Adresse de facturation<textarea name="address" rows={2} maxLength={320} defaultValue={d.address}/></label>
   <label className="check"><input type="checkbox" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
@@ -199,26 +203,27 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
  const [feedback,say]=useState<Message|null>(null);
  const v=rows.visits.find(x=>x.id===b.draft.visitId);
  const live=!archive&&v&&active(book,v)?.id===b.id;
+ const gross=sums(b.draft.lines).gross,left=v?owed(rows,v):gross,given=v?received(rows,v):0;
  const seq=nextSeq(book);
- const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(sums(b.draft.lines).gross)+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
+ const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(left<gross?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
  const email=v?getPerson(v.clientId)?.email:'';
  async function reverse(){
-  if(!checked||!live||!v||!reason.trim())return;
+  if(!checked||!live||!v||given||!reason.trim())return;
   const item=await billAction({action:'credit',visitId:v.id,visitRev:v.rev,invoiceId:b.id,day,seq,reason,confirmed:true});
   if(item?.kind==='credit')show({type:'document',bill:item});
  }
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
   <Paper bill={b}/><BillPDF bill={b}/>
   {!archive&&<div className="not-paper">
-  {live&&v&&(v.paid?<p className="info">Réglée le {pretty(v.paid)} · {v.method}</p>:
-   <><button className="btn outline full" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
+  {live&&v&&<><MoneyState v={v} e="e"/>{left>0&&<>
+    <button className="btn outline full" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
     <a className="btn outline full" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
     <button className="btn outline full" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
-    <Notice message={feedback}/>
+    <Notice message={feedback}/></>}
     <button className="link minor full" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>
-    {credit&&<div className="form"><label>Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
+    {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label>Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
      <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
-     <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>}</>)}
+     <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
   {!live&&b.kind==='invoice'&&<p className="warning">Facture annulée par avoir.</p>}
   {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
   </div>}

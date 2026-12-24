@@ -10,6 +10,7 @@ import {arrange,newPerson,newVisit,quoteNumber,recordSchema,shift,today} from '.
 import {newCompany,newService} from '../app/company.ts';
 import {accept,depositOf,jobFrom,newQuote,quoteMessage,filterQuotes,quoteState,quoteTerms,quoteTotal,repeatQuote,signedText,usualWithdrawal,withdrawalAdvice} from '../app/quotes.ts';
 import {makeQuotePDF} from '../app/quotePdf.ts';
+import {openPaper} from '../app/pdfKit.ts';
 import {emptyBook,issueProblem,makeInvoice,newDraft,terms} from '../app/invoicing.ts';
 import {visible} from '../app/company.ts';
 import {withdrawalForm,withdrawalNotice} from '../app/withdrawal.ts';
@@ -164,10 +165,11 @@ test('Un devis abandonné ne se planifie pas, et le devis d’une autre entrepri
 });
 
 test('Une fiche sans devis reste comme avant',async()=>{
-  const me=await ready(),{row}=await me.write({...newVisit(day,client.id),label:'Contrôle',state:'fini',price:5000,work:'Fait',signature:'M10,10L30,30L50,20',signer:'Cliente'});
+  const me=await ready(),{row}=await me.write({...newVisit(day,client.id),label:'Contrôle',state:'fini',price:5000,work:'Fait'});
   assert.ok(!('quote' in row));
-  assert.equal((await me.write({...row,paid:day})).status,200);
-  assert.equal((await me.write({...row,rev:2,paid:day,label:'Autre'})).status,409);
+  const {status,row:done}=await me.write({...row,signature:'M10,10L30,30L50,20',signer:'Cliente'});
+  assert.equal(status,200);
+  assert.equal((await me.write({...done,label:'Autre'})).status,409);
 });
 
 test('L’accord est daté et scellé par le serveur, jamais par le téléphone',async()=>{
@@ -409,7 +411,7 @@ test('La facture reprend les lignes du devis accepté, sans rien retaper',()=>{
   assert.match(draft.note,/^Devis D-000012 accepté le /);
   assert.equal(draft.delivery,q.address);
   // L'assureur va sur toutes les factures, le médiateur sur celles des particuliers. Une facture émise avant garde ses mentions.
-  const firm={...seller,insurance:'Assureur fictif',mediator:'Médiateur fictif'},says=(s,business)=>terms(makeInvoice(s,{...draft,business},day,day,1)).join('\n');
+  const firm={...seller,insurance:'Assureur fictif',mediator:'Médiateur fictif'},says=(s,business)=>flat(terms(makeInvoice(s,{...draft,business},day,day,1)).join('\n'));
   assert.match(says(firm,false),/Assurance professionnelle : Assureur fictif\nMédiateur de la consommation : Médiateur fictif/);
   assert.match(says(firm,true),/Assurance professionnelle : Assureur fictif/);
   assert.doesNotMatch(says(firm,true),/Médiateur/);
@@ -592,6 +594,15 @@ test('Le PDF du devis : lignes, total, places pour signer, puis le formulaire à
   // Trente lignes longues, et des caractères que la police du PDF ne connaît pas : le document s'ouvre quand même.
   const long=await read({...one,lines:Array.from({length:30},()=>({...tiles,label:'Prestation longue '.repeat(8)}))});
   assert.ok(long.pages>1);
+});
+
+test('Dans un PDF, aucun signe ne passe seul à la ligne, même dans une note tapée par l’artisan',async()=>{
+  const paper=await openPaper({title:'Essai',author:'Martin Plomberie',dated:'Le 24 décembre 2026'});
+  // Un mot de plus en plus long : la fin de ligne tombe tour à tour devant chaque signe.
+  for(let n=150;n<=232;n++)paper.paragraph('i'.repeat(n)+' mot : « suite » ? 10 % ; 5 € !');
+  const lines=pdfText(await paper.save()).split('\n');
+  assert.ok(lines.filter(line=>/^i+/.test(line)).length===83&&lines.some(line=>/^suite|^« suite/.test(line)),'le texte est bien coupé en deux lignes');
+  assert.deepEqual([...new Set(lines.filter(line=>/^[:;?!»%€]|«$/.test(line)))],[]);
 });
 
 test('Un travail issu d’un devis le rappelle, et la recherche retrouve un devis par son numéro',()=>{

@@ -127,7 +127,7 @@ test('L’accueil et les réglages affichent le rappel, la suppression prévient
   assert.match(render(el(Screens),{page:'home'}),/À traiter <span class="count">1</);
   const recent={...marks,backupAt:'2026-12-21T09:00:00.000Z'};
   assert.doesNotMatch(render(el(Screens),{page:'home',marks:recent}),/À traiter/);
-  assert.match(render(el(Screens),{page:'settings',marks:recent}),/Dernière sauvegarde : 21 décembre 2026/);
+  assert.match(render(el(Screens),{page:'settings',marks:recent}),/Dernière sauvegarde\s: 21 décembre 2026/);
   const warning=/ancienne sauvegarde ne pourra pas recréer/;
   assert.match(render(el(Dialogs,{panel:{type:'remove',row:{...person,rev:1}}})),warning);
   assert.doesNotMatch(render(el(Dialogs,{panel:{type:'remove',row:{...errand,rev:1}}})),warning);

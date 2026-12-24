@@ -1,5 +1,6 @@
-import {cap,categories,csvCell,due,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
+import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
 import {parisStart} from './paris';
+import {live} from './payments';
 import {signature,type Company} from './company';
 import {device,trades,type Trade} from './trades';
 import {jobFor,placeName} from './words';
@@ -54,20 +55,21 @@ export function deviceTable(devices:Device[],people:Person[],words:typeof device
  return [['Client',words.name,'Catégorie',words.serial,...(words.object?['Situation','Fin de garantie']:[]),words.care],
   ...devices.map(d=>[names.get(d.clientId)||'',d.label,d.family,d.serial,...(words.object?[d.status,d.warranty]:[]),d.maintenance])];
 }
-export function messageFor(v:Visit,company:Company){
+// « left » : ce que le client doit encore pour ce travail.
+export function messageFor(v:Visit,company:Company,left:number){
  const job=jobFor(company.trade),place=placeName(v.place,company.trade);
  const appointment='le '+pretty(v.date)+' à '+v.time.replace(':',' h ');
  // À l'atelier, le client a besoin de l'adresse.
  const address=v.place==='workshop'&&company.address.split('\n').map(line=>line.trim()).filter(Boolean).join(', ');
  const where=' '+place[0].toLowerCase()+place.slice(1)+(address?' ('+address+')':'');
- const action=due(v)
-  ? 'Sauf erreur de ma part, le règlement de '+euros(total(v))+' pour '+job.the+' du '+pretty(v.date)+' (« '+v.label+' ») reste en attente. Pouvez-vous me confirmer si le paiement a été effectué ? Si nos messages se sont croisés, merci de ne pas tenir compte de cette relance.'
+ const action=left
+  ? 'Sauf erreur de ma part, le règlement de '+euros(left)+' pour '+job.the+' du '+pretty(v.date)+' («\u00a0'+v.label+'\u00a0») reste en attente. Pouvez-vous me confirmer si le paiement a été effectué\u00a0? Si nos messages se sont croisés, merci de ne pas tenir compte de cette relance.'
   : v.state==='devis'
-  ? 'Je reviens vers vous au sujet de l’estimation de '+euros(total(v))+' pour la prestation « '+v.label+' ». Souhaitez-vous que nous convenions d’un rendez-vous ?'
+  ? 'Je reviens vers vous au sujet de l’estimation de '+euros(total(v))+' pour la prestation «\u00a0'+v.label+'\u00a0». Souhaitez-vous que nous convenions d’un rendez-vous\u00a0?'
   : v.state==='fini'
-  ? 'Merci pour votre confiance lors '+job.of+' du '+pretty(v.date)+' (« '+v.label+' »). '+(trades[company.trade].follow?.works?'Tout fonctionne-t-il comme prévu ?':'Le résultat vous convient-il ?')
-  : 'Je vous confirme notre rendez-vous '+appointment+where+' pour « '+v.label+' ». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
- const subject=due(v)?'Suivi de règlement':v.state==='devis'?'Suivi de votre devis':v.state==='fini'?'Suite à '+job.mine:'Confirmation du rendez-vous';
+  ? 'Merci pour votre confiance lors '+job.of+' du '+pretty(v.date)+' («\u00a0'+v.label+'\u00a0»). '+(trades[company.trade].follow?.works?'Tout fonctionne-t-il comme prévu\u00a0?':'Le résultat vous convient-il\u00a0?')
+  : 'Je vous confirme notre rendez-vous '+appointment+where+' pour «\u00a0'+v.label+'\u00a0». Prévoyez environ '+readable(v.minutes)+'. Merci de me prévenir en cas d’empêchement.';
+ const subject=left?'Suivi de règlement':v.state==='devis'?'Suivi de votre devis':v.state==='fini'?'Suite à '+job.mine:'Confirmation du rendez-vous';
  return {subject:company.name+' · '+subject,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
 }
 export function reportYear(db:Store,year:string) {
@@ -83,10 +85,14 @@ export function csv(rows:string[][]){
  return '\uFEFF'+rows.map(line=>line.map(csvCell).join(';')).join('\r\n');
 }
 export function movements(db:Store,period:string) {
- const people=new Map(db.people.map(p=>[p.id,p.name]));
+ const people=new Map(db.people.map(p=>[p.id,p.name])),visits=new Map(db.visits.map(v=>[v.id,v]));
  const amount=(n:number)=>(n/100).toFixed(2).replace('.',',');
  const data=[
-  ...db.visits.filter(v=>v.paid&&v.paid.startsWith(period+'-')).map(v=>[v.paid,'Recette',people.get(v.clientId)||'',v.label,v.method,amount(total(v))]),
+  // Une saisie annulée n'est pas un mouvement d'argent. Le journal des règlements, lui, garde tout.
+  ...live(db.payments).filter(p=>p.day.startsWith(period+'-')).map(p=>{
+   const v=visits.get(p.target);
+   return [p.day,p.amount>0?'Recette':'Remboursement',people.get(v?.clientId??'')??'',v?.label??p.lines[0].label,p.method,amount(p.amount)];
+  }),
   ...db.expenses.filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
  ];
  return csv([['Date','Mouvement','Client','Libellé','Mode ou catégorie','Montant EUR'],...data.sort((a,b)=>a[0].localeCompare(b[0]))]);

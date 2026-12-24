@@ -28,6 +28,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Devis.** Une fiche `quote` a ses lignes (`app/lines.ts`) et son numéro, donné par la base pendant l'écriture. `app/quotes.ts` contient les règles : état, accord, mentions, dates de rétractation, passage au travail. À l'accord, `accept()` copie l'entreprise et le client dans le devis, puis `lib/quote-proof.ts` y pose l'heure du serveur, l'empreinte, l'appareil et l'adresse IP. Ensuite, la base ne laisse plus passer qu'un abandon. L'empreinte couvre tous les champs, sauf la révision, l'abandon et la preuve : un champ ajouté plus tard doit rester facultatif, sinon les devis déjà signés ne se reconnaissent plus. Les textes de rétractation (`app/withdrawal.ts`) et d'attestation de TVA sont repris des modèles officiels : s'ils changent, garde les anciens pour les devis déjà signés. `app/pdfKit.ts` dessine les PDF des devis et des factures, `app/paper.tsx` les affiche et les imprime.
 
+**Règlements.** Un règlement est une ligne d'un journal (`app/payments.ts`), jamais une case de la fiche. `lib/payment-service.ts` l'ajoute à la suite, avec son numéro, l'heure du serveur, les totaux et l'empreinte de la ligne d'avant. Une correction est une ligne inverse. Les montants reçus, rendus et dus se calculent toujours depuis le journal (`received`, `refunded`, `owed`, `settled`). Trois verrous de la base (`drizzle/0001_journal.sql`) refusent de modifier ou d'effacer un règlement, une facture ou un avoir : une migration qui recrée la table `records` doit les remettre. `journalVersion` change si l'enregistrement, l'enchaînement, les totaux ou l'archive changent, car l'attestation de l'éditeur en dépend (`docs/attestation-reglements.md`). L'empreinte écrite en dur dans `tests/payments.mjs` ne doit jamais bouger : les journaux déjà écrits ne se vérifieraient plus.
+
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps.
 
 **Navigateur.** Une seule page, `app/page.tsx`, charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`.
@@ -39,7 +41,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 ## Règles
 
 - Seule la session désigne l'entreprise. Un identifiant envoyé par le navigateur ne choisit jamais `owner`. L'en-tête `X-ITPRO-Space` détecte un changement de compte, il ne donne aucun droit.
-- Une facture émise et un devis accepté ne changent plus et ne s'effacent pas. Le serveur recalcule les montants.
+- Un règlement, une facture émise et un devis accepté ne changent plus et ne s'effacent pas. Le serveur recalcule les montants.
 - Montants en centimes, journées `AAAA-MM-JJ` à l'heure de Paris (`app/paris.ts`).
 - Un client effacé ne revient pas, même avec une ancienne sauvegarde (`app/retention.ts`).
 - Aucune adresse, aucun nom et aucun code dans les journaux. Seule exception : le code de connexion dans le terminal de développement.
@@ -51,6 +53,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 ## Écrans et textes
 
 - En français clair, avec le tutoiement. Ce que reçoit le client de l'artisan (devis, facture, message) le vouvoie.
+- Pas d'espace ordinaire avant `: ; ? ! » % €` ni après `«`, sinon le signe passe seul à la ligne : `&nbsp;` dans le texte d'un écran, `\u00a0` dans une chaîne. `tests/words.mjs` et `tests/quotes.mjs` le vérifient.
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.
 - Champs d'au moins `1rem`, sinon l'iPhone zoome. Contour visible au clavier. Toute erreur est dans un `role="alert"`. `tests/ergonomics.mjs` le vérifie.
 - Styles écrits à la main dans `app/globals.css` et `app/manager.css`, avec les variables de `:root`.

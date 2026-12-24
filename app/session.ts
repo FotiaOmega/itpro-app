@@ -1,6 +1,7 @@
 import type {Company} from './company';
 import {emptyBook,type Book} from './invoicing';
 import type {Entry} from './model';
+import type {Payment} from './payments';
 import type {Marks} from './retention';
 
 export type Step='email'|'code'|'company'|'reload';
@@ -24,11 +25,11 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
       if(setup) throw new SessionChanged('company');
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,marks?:Marks};
+    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     if(!sessionOnly && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),marks:sessionOnly?undefined:data.marks};
+    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks};
   } finally {clearTimeout(timer)}
 }
 

@@ -18,6 +18,9 @@ function sameQuote(owner:string,q:Quote,value:string):Part{
  return {sql:" AND json_extract(payload,'$.seq')=? AND "+same.sql+" AND (?='' OR NOT EXISTS ("+job+'))',
   params:[q.seq,...same.params,q.refused,owner,q.id,q.id]};
 }
+// Une fiche signée, facturée ou réglée ne change plus. Une facture annulée par avoir et de l'argent rendu la libèrent.
+const free="(kind!='visit' OR (json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))"+
+ " AND COALESCE((SELECT SUM(json_extract(pay.payload,'$.amount')) FROM records pay WHERE pay.owner=records.owner AND pay.client=records.id AND pay.kind='payment'),0)=0))";
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
 // « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
 export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString(),kept=r){
@@ -29,7 +32,7 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,r.id,r.rev,owner,r.id]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?) AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')='')) AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
+  sql:"DELETE FROM records WHERE owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
   params:[owner,r.id,r.kind,r.rev,owner,r.id]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});
@@ -54,8 +57,8 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
  // Le devis d'origine d'un travail ne change pas après coup.
  return {
   sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+link.sql+
-   " AND json_extract(payload,'$.quote') IS ? AND (kind!='visit' OR (json_extract(payload,'$.paid')='' AND json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))) OR json_remove(payload,'$.rev','$.paid','$.method')=json_remove(?,'$.rev','$.paid','$.method'))",
-  params:[value,client,owner,r.id,r.kind,r.rev,client,owner,client,...link.params,r.kind==='visit'?r.quote??null:null,value]
+   " AND json_extract(payload,'$.quote') IS ? AND "+free,
+  params:[value,client,owner,r.id,r.kind,r.rev,client,owner,client,...link.params,r.kind==='visit'?r.quote??null:null]
  };
 }
 

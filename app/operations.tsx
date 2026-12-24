@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
 import {Notice,Sheet,useJob,useModules,useWork,type Message} from './ui';
-import {cap,due,euros,newTask,pretty,shift,type Visit} from './model';
+import {cap,euros,newTask,pretty,shift,type Visit} from './model';
+import {live,owed} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
@@ -10,8 +11,8 @@ import {QuotePDF} from './Quotes';
 import {parties,quoteMessage} from './quotes';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
- const {day,show}=useWork(),has=useModules();
- const title=due(v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
+ const {day,show,rows}=useWork(),has=useModules();
+ const title=owed(rows,v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
  const duplicateDate=v.date>day?v.date:day;
  return <div className="visit-extras">
   <CalendarExport items={[v]}/>
@@ -25,7 +26,7 @@ export function VisitTools({v}:{v:Visit}){
 export function DraftMessage({id}:{id:string}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork();
  const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
- const template=v?messageFor(v,company):q?quoteMessage(q,company,day):{body:'',subject:''};
+ const template=v?messageFor(v,company,owed(rows,v)):q?quoteMessage(q,company,day):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
  if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
  const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer;
@@ -39,7 +40,7 @@ export function DraftMessage({id}:{id:string}){
  }
  const mail='mailto:'+encodeURIComponent(p?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
  return <Sheet title={q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
-  {paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, « Partager le PDF » l’envoie directement.</small></div>}
+  {paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>}
   <div className="form" data-draft=""><strong>{p?.name}</strong>
   <label>Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
   <label>Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
@@ -83,8 +84,8 @@ export function YearReport({year}:{year:string}){
  const [current,select]=useState(year);
  const {months,summary,costs}=reportYear(rows,current);
  const top=Math.max(1,...months.map(m=>Math.max(m.income,m.spend)));
- const paid=rows.visits.filter(v=>v.paid.startsWith(current+'-'));
- const average=paid.length?Math.round(summary.income/paid.length):0;
+ const taken=live(rows.payments).filter(p=>p.amount>0&&p.day.startsWith(current+'-'));
+ const average=taken.length?Math.round(taken.reduce((n,p)=>n+p.amount,0)/taken.length):0;
  const exportYear=()=>download('ITPRO-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
  return <Sheet title="Bilan annuel" wide>
   <div className="month-jump year-switch">
@@ -98,10 +99,10 @@ export function YearReport({year}:{year:string}){
   <div className="calendar-key year-key"><span><i/> Recettes</span><span><i className="for-task"/> Dépenses</span></div>
   <div className="month-bars">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}
    aria-label={m.label+' '+current+' · recettes '+euros(m.income)+' · dépenses '+euros(m.spend)+' · solde '+euros(m.net)}>
-    <span>{m.label}</span><div className="bars"><span style={{width:100*m.income/top+'%'}}/><span style={{width:100*m.spend/top+'%'}}/></div>
+    <span>{m.label}</span><div className="bars"><span style={{width:100*Math.max(0,m.income)/top+'%'}}/><span style={{width:100*m.spend/top+'%'}}/></div>
     <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b>
    </button>)}</div>
-  {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)} %</small><b>{euros(c.amount)}</b></div>)}</>}
+  {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)}&nbsp;%</small><b>{euros(c.amount)}</b></div>)}</>}
   <button className="btn primary full" onClick={exportYear}><Download/>Exporter les mouvements de {current}</button>
  </Sheet>
 }

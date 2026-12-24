@@ -21,14 +21,16 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - factures et avoirs numérotés, avec PDF ;
-- dépenses, règlements et bilan annuel ;
+- règlements, en une ou plusieurs fois. Une correction ou un remboursement est une nouvelle ligne : rien ne se modifie ni ne s'efface, et la base le refuse aussi ;
+- journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
+- dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur.
 
 **En cours** :
 
 - l'acompte : encaissé avec sa propre facture, puis déduit de la facture finale. Aujourd'hui, le devis ne fait que l'annoncer ;
-- des règlements qui ne se modifient plus, comme le demande la loi contre la fraude à la TVA ;
+- l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
 - le design.
 
 **Prévu**, pas encore commencé :
@@ -116,7 +118,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai ouvre une entreprise, mène un devis jusqu'à la facture, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre une entreprise, mène un devis jusqu'à la facture, encaisse et corrige un règlement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 ## Mise en ligne
 
@@ -127,6 +129,12 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
    ```sh
    npx wrangler d1 create itpro-app --jurisdiction=eu
    npx wrangler d1 migrations apply DB --remote
+   ```
+
+   Vérifie ensuite que les trois verrous de la comptabilité sont là. La réponse doit donner `kept_update`, `kept_delete` et `kept_insert` :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_master WHERE type='trigger'"
    ```
 
 2. Pose les trois secrets. La mise en ligne est refusée tant qu'il en manque un.

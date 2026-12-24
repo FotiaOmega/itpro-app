@@ -113,6 +113,20 @@ export async function launch({dev=false,accounts=['paul@exemple.fr','lea@exemple
     }
   };
 }
+// Un espace prêt à servir. L'ouverture elle-même est essayée en détail dans « ouverture.mjs ».
+export async function startCompany(site,page,{trade='Plombier',name='Martin Plomberie',contact='Léa Martin'}={}){
+  const press=name=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto(site.base+'/');
+  await page.getByRole('searchbox',{name:/Chercher un métier/}).fill(trade);
+  await page.getByRole('radio',{name:trade,exact:true}).check();
+  await press('Continuer');
+  await page.getByRole('heading',{name:/Quels modules/}).waitFor();
+  await press('Continuer');
+  await page.getByLabel('Nom de l’entreprise').fill(name);
+  await page.getByLabel('Ton prénom et ton nom').fill(contact);
+  await press('Ouvrir mon espace');
+  await page.getByRole('heading',{name:'Bonjour '+contact.split(' ')[0]}).waitFor();
+}
 // L'identité légale, demandée avant le premier devis ou la première facture. Le SIREN est fictif, sa clé est juste.
 export async function identity(dialog,{legal='Léa Martin',address='1 rue de l’Essai\n68000 Colmar',vat=''}={}){
   await dialog.getByLabel('Statut').selectOption('EI');

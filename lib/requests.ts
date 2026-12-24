@@ -1,3 +1,4 @@
+import {digest} from '../app/seal';
 import {privacyHeaders} from './private-response';
 
 // Outils communs à toutes les routes : origine, taille, format et réponses sans cache.
@@ -7,11 +8,6 @@ export function reply(data:unknown,status=200,cookies:string[]=[]) {
   return Response.json(data,{status,headers});
 }
 export const error = (message:string,status:number) => reply({message},status);
-
-export async function digest(text:string) {
-  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
-  return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
-}
 
 // Repère de l'entreprise ouverte dans l'onglet. Il détecte un changement de compte entre lecture et écriture.
 // Il ne donne aucun droit : seule la session désigne l'entreprise dans les requêtes SQL.

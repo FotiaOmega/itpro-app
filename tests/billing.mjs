@@ -24,10 +24,10 @@ async function setup(){
   return {status:res.status,...await res.json()};
  };
  const save=(row,remove=false)=>post({row,remove});
- const bill=(billing,id)=>post({billing},id);
+ const bill=(billing,id)=>post({billing},id),pay=payment=>post({payment});
  for(const row of [p,visit])assert.equal((await save(row)).status,200);
  for(const cmd of [profile,prep])assert.equal((await bill(cmd)).status,200);
- return {save,bill,read};
+ return {save,bill,read,pay};
 }
 test('Calcul TTC à taux multiples, sommes au centime et prestations sans TVA',()=>{
  const lines=[{unit:350,qty:3,rate:2000},{unit:1055,qty:1,rate:550},{unit:111,qty:2,rate:0}];
@@ -39,7 +39,7 @@ test('Calcul TTC à taux multiples, sommes au centime et prestations sans TVA',(
  assert.equal(issueProblem(seller,draft,visit,day),'');
 });
 test('Deux appareils, une seule émission, séquence par propriétaire et profil figé',async()=>{
- const {bill,read,save}=await setup();
+ const {bill,read,save,pay}=await setup();
  const races=await Promise.all([bill(issue),bill(issue)]);
  assert.deepEqual(races.map(r=>r.status).sort(),[200,409]);
  const a=(await read()).book;
@@ -50,8 +50,8 @@ test('Deux appareils, une seule émission, séquence par propriétaire et profil
  assert.equal((await bill({action:'seller',value:{...seller,rev:1,initial:50}})).status,422);
  assert.equal((await save({...visit,rev:1,price:20000})).status,409);
  assert.equal((await save({...visit,rev:1},true)).status,409);
- assert.equal((await save({...visit,rev:1,paid:day})).status,200);
- assert.equal((await bill({action:'credit',visitId:visit.id,invoiceId:a.docs[0].id,visitRev:2,seq:44,day,reason:'Rectification',confirmed:true})).status,422);
+ assert.equal((await pay({action:'take',seq:1,target:visit.id,rev:1,day,method:'Carte',amount:12000})).status,200);
+ assert.equal((await bill({action:'credit',visitId:visit.id,invoiceId:a.docs[0].id,visitRev:1,seq:44,day,reason:'Rectification',confirmed:true})).status,422);
  assert.equal((await read()).rows.length,2);
 });
 test('Avoir lié, série continue, réémission après nouveau brouillon, archive et CSV',async()=>{
@@ -70,7 +70,9 @@ test('Avoir lié, série continue, réémission après nouveau brouillon, archiv
  assert.equal(book.docs.length,3);
  assert.equal(book.docs[2].draft.buyer,p.name);
  assert.equal(currentBills(book).get(visit.id).number,'F-000045');
- assert.match(bookCsv(book.docs,[]),/-120,00/);
+ assert.match(bookCsv(book.docs,()=>''),/-120,00/);
+ // Le jour du règlement va sur la facture en cours, pas sur celle qui est annulée ni sur son avoir.
+ assert.deepEqual(bookCsv(book.docs,id=>id===visit.id?'2026-12-24':'').split('\r\n').slice(1).map(l=>[l.split(';')[0],l.split(';')[10]]),[['"F-000045"','"2026-12-24"'],['"F-000044"','""'],['"F-000043"','""']]);
  assert.doesNotMatch(terms(original).join(' '),/40 €/);
  const pass='châtaigne test voyage';
  const snap={book,space,day,rows:arrange(rows)};

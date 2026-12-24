@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Plus,RotateCcw,UserRound,Wallet} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
@@ -10,6 +10,7 @@ import {cap,custody,newDevice,newPerson,newTask,normalized,shift,shortDate,type 
 import {csv,deviceTable,download,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
 import {jobOf,quoteState} from './quotes';
+import {archiveMissing,yearList} from './payments';
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -31,7 +32,8 @@ export function Focus(){
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
- const count=pending.length+alerts.length+missed.length+agreed.length+(backup?1:0);
+ const years=archiveMissing(rows.payments,day);
+ const count=pending.length+alerts.length+missed.length+agreed.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
@@ -41,6 +43,7 @@ export function Focus(){
   {agreed.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
   {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
   {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
+  {years.length>0&&<button className="clientline" onClick={()=>show({type:'journal'})}><span className="tile lightblue"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
  </section>
 }
 
@@ -175,7 +178,7 @@ export function DeviceEditor({row:d}:{row:Device}){
    <label>{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>
    <label>Type<select name="family" defaultValue={d.family}>{types.map(l=><option key={l}>{l}</option>)}</select></label>
    <label>{words.serial}<input value={serial} onChange={e=>setSerial(e.target.value)} maxLength={100} autoComplete="off" autoCapitalize="none"/></label>
-   {same&&<div className="warning">Ce numéro figure déjà sur la fiche « {same.label} ».</div>}
+   {same&&<div className="warning">Ce numéro figure déjà sur la fiche «&nbsp;{same.label}&nbsp;».</div>}
    {words.object&&<label>Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
    <div className={words.object?'pair':undefined}>{words.object&&<label>Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label>{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
    <label>{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>

@@ -5,6 +5,8 @@ import {Notice,Sheet,useWork,type Message} from './ui';
 import {cap,pretty,type Entry} from './model';
 import {device,trades,type Trade} from './trades';
 import {jobFor} from './words';
+import {actions,paymentNumber,type Payment} from './payments';
+import {signed} from './Payments';
 import {BackupError,fileLimit,minPass,openBackup,restorePlan,sealBackup} from './backup';
 import {excludedText,markDay} from './retention';
 
@@ -46,8 +48,8 @@ export function BackupExport(){
       <p>{file.name}</p>
       <a className="btn primary full" href={file.url} download={file.name} onClick={async()=>setUndated(!await recordBackup())}><Download/>Télécharger le fichier</a>
       <Notice message={undated?{text:'La date de cette sauvegarde n’a pas été enregistrée. Le rappel restera affiché.',error:true}:null}/>
-      <small>{file.purge?'Détruis ensuite tous les fichiers précédents : ils contiennent encore les données d’un client supprimé le '+markDay(file.purge)+'.':'Garde tes deux derniers fichiers et détruis les plus anciens.'}</small>
-      <small>Garde la phrase secrète séparément. Tu peux vérifier le fichier dans « Vérifier ou restaurer ».</small>
+      <small>{file.purge?'Détruis ensuite tous les fichiers précédents\u00a0: ils contiennent encore les données d’un client supprimé le '+markDay(file.purge)+'.':'Garde tes deux derniers fichiers et détruis les plus anciens.'}</small>
+      <small>Garde la phrase secrète séparément. Tu peux vérifier le fichier dans «&nbsp;Vérifier ou restaurer&nbsp;».</small>
       <button className="btn outline full" onClick={()=>show(null)}>Fermer</button>
     </div>:<>
       <div className="form">
@@ -66,23 +68,23 @@ export function BackupExport(){
 }
 
 // Une fiche de matériel peut rester dans une sauvegarde après un changement de métier : elle garde un nom.
-export const kindNames=(trade:Trade)=>({person:'Client',quote:'Devis',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel'});
-function Details({rows,label}:{rows:Entry[];label:string}){
+export const kindNames=(trade:Trade)=>({person:'Client',quote:'Devis',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel',payment:'Règlement'});
+function Details({rows,label}:{rows:(Entry|Payment)[];label:string}){
   const kinds=kindNames(useWork().company.trade);
   const [limit,more]=useState(40);
   if(!rows.length)return null;
   return <details className="restore-list">
     <summary>{label} ({rows.length})</summary>
-    <div className="import-preview">{rows.slice(0,limit).map(r=><div key={r.id}>
-      <b>{r.kind==='person'?r.name:r.label}</b>
-      <small>{kinds[r.kind]}{'date' in r?' · '+pretty(r.date):''}</small>
-    </div>)}</div>
+    <div className="import-preview">{rows.slice(0,limit).map(r=>{
+      const [name,day]=r.kind==='payment'?[paymentNumber(r)+(r.action==='archive'?'':' · '+signed(r.amount)),r.day]:[r.kind==='person'?r.name:r.label,'date' in r?r.date:''];
+      return <div key={r.kind==='payment'?r.seq:r.id}><b>{name}</b><small>{r.kind==='payment'?actions[r.action]:kinds[r.kind]}{day&&' · '+pretty(day)}</small></div>
+    })}</div>
     {limit<rows.length&&<button className="link full" onClick={()=>more(limit+40)}>Voir la suite</button>}
   </details>
 }
 
 export function BackupRestore(){
-  const {snapshot,save,saveCompany,show,busy}=useWork();
+  const {snapshot,save,payAction,saveCompany,show,busy}=useWork();
   const pass=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null);
   const [plan,preview]=useState<ReturnType<typeof restorePlan>|null>(null);
   const [running,mark]=useState(false),[finished,finish]=useState(false);
@@ -107,7 +109,7 @@ export function BackupRestore(){
     mark(true);
     try{
       for(const row of plan.pending){
-        if(!await save(row))throw Error();
+        if(!await (row.kind==='payment'?payAction({action:'restore',entry:row}):save(row)))throw Error();
         count(n=>n+1);
       }
       notify({text:'Restauration terminée. Les fiches existantes ont été conservées.'});
@@ -132,7 +134,7 @@ export function BackupRestore(){
     </div>:<>
       <div className="info"><FileCheck2/><span>Sauvegarde du {pretty(plan.day)} vérifiée<br/>{plan.total} fiches · {plan.identical} identiques</span></div>
       {plan.profile&&<div className="subsection"><h3>Profil et catalogue</h3>
-       <p className="hint">Ceux de la sauvegarde sont différents : {plan.profile.name}, {plan.profile.services.length} {plan.profile.services.length>1?'prestations':'prestation'}. Les reprendre remplace ton profil, ton métier, tes modules et tes prix actuels.</p>
+       <p className="hint">Ceux de la sauvegarde sont différents&nbsp;: {plan.profile.name}, {plan.profile.services.length} {plan.profile.services.length>1?'prestations':'prestation'}. Les reprendre remplace ton profil, ton métier, tes modules et tes prix actuels.</p>
        <button className="btn outline full" disabled={running||busy} onClick={restoreProfile}><Building2/>Reprendre le profil et le catalogue</button></div>}
       {!!plan.archive?.docs.length&&<details className="restore-list">
        <summary>Archives de facturation ({plan.archive.docs.length})</summary>

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
+import {journal} from './support/journal.mjs';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {arrange, recordSchema,newVisit,newTask,newDevice,newExpense,newPerson,conflict,shift} from '../app/model.ts';
@@ -19,7 +20,7 @@ const p={...newPerson(),name:'Établissements Test',notes:'NE PAS EXPORTER',stre
 const job={...newVisit(date,p.id),label:'Contrôle Wi-Fi',price:6500,travel:1000,work:'NOTE RAPPORT'};
 const asset={...newDevice(p.id),label:'Portable',serial:'PC-243',maintenance:date,warranty:shift(date,30),notes:'NOTE TECHNIQUE'};
 const task={...newTask(date,p.id,'Relancer le fournisseur'),important:true};
-const cash={...job,state:'fini',paid:date,signature:'M10,10L30,30',signer:'Client'};
+const cash={...job,state:'fini',signature:'M10,10L30,30',signer:'Client'};
 function memory(){
  const db=openBase('a','b');
  function write(row,owner='a',remove=false){
@@ -102,12 +103,13 @@ test('Une duplication ne conserve ni ID, ni règlement, ni rapport, ni signature
  const copy=duplicate({...cash,rev:4,parts:546},'2027-01-01');
  assert.equal(copy.rev,0);assert.notEqual(copy.id,cash.id);assert.equal(copy.clientId,p.id);
  assert.equal(copy.state,'plan');assert.equal(copy.parts,546);assert.equal(copy.travel,1000);
- for(const k of ['signer','signature','work','paid'])assert.equal(copy[k],'');
+ for(const k of ['signer','signature','work'])assert.equal(copy[k],'');
  assert.equal(duplicate({...job,state:'devis'},date).state,'devis');
 });
-test('Bilan et CSV annuels ventilés sur les bonnes dates de mouvement',()=>{
+test('Bilan et CSV annuels ventilés sur les bonnes dates de mouvement',async()=>{
+ const next={...newVisit(date,p.id),label:'Suite',price:6500,state:'fini'},payments=await journal({v:cash,at:date+'T10:00:00.000Z'},{v:next,at:'2027-01-02T10:00:00.000Z'});
  const cost={...newExpense(date),amount:725,label:'=test'};
- const entries=arrange([p,cash,cost,{...newExpense('2027-01-01'),label:'Autre',amount:900},{...newVisit(date,p.id),price:6500,state:'fini',paid:'2027-01-02'},asset,task]);
+ const entries=arrange([p,cash,cost,{...newExpense('2027-01-01'),label:'Autre',amount:900},next,asset,task],payments);
  const data=reportYear(entries,'2026');
  assert.equal(data.months.length,12);assert.deepEqual(data.summary,{income:7500,spend:725,net:6775,count:2});
  assert.equal(data.costs[0].amount,725);assert.equal(data.months[11].net,6775);
@@ -117,10 +119,10 @@ test('Bilan et CSV annuels ventilés sur les bonnes dates de mouvement',()=>{
  assert.match(text,/'=test/);assert.match(text,/75,00/);assert.doesNotMatch(text,/2027|NE PAS EXPORTER|NOTE TECHNIQUE/);
 });
 test('Brouillons distincts, sans notes privées et sans relancer un paiement reçu',()=>{
- assert.match(messageFor({ ...cash,paid:''},company).body,/75.*€/);
- assert.match(messageFor(job,company).body,/09 h 00/);
- assert.match(messageFor({...job,state:'devis'},company).body,/estimation/);
- assert.doesNotMatch(messageFor(cash,company).body,/règlement|NOTE RAPPORT|M10,10/);
+ assert.match(messageFor(cash,company,7500).body,/75.*€/);
+ assert.match(messageFor(job,company,0).body,/09 h 00/);
+ assert.match(messageFor({...job,state:'devis'},company,0).body,/estimation/);
+ assert.doesNotMatch(messageFor(cash,company,0).body,/règlement|NOTE RAPPORT|M10,10/);
 });
 test('Rendu des neuf écrans et des nouvelles fenêtres avec des fiches de contrôle',()=>{
  const rows=arrange([p,job,task,asset]);

@@ -266,4 +266,4 @@ export const modules=[
  {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.'}
 ] as const;
 export type ModuleId=typeof modules[number]['id'];
-export const planned='Prévu : appels ratés et demandes, estimation des cotisations.';
+export const planned='Prévu\u00a0: appels ratés et demandes, estimation des cotisations.';

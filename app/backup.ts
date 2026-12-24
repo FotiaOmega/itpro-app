@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {companySchema,type Company} from './company';
 import {bookSchema,type Book} from './invoicing';
 import {recordSchema, type Entry, type Store} from './model';
+import {paymentSchema,type Payment} from './payments';
 
 // « erased » vient du registre du serveur et ne va jamais dans le fichier.
 export type Snapshot={space:string;day:string;rows:Store;company?:Company;book?:Book;erased?:string[]};
@@ -20,8 +21,8 @@ const layout=z.object({
   space:z.string().regex(/^[a-f0-9]{64}$/),day:z.string().date(),
   company:companySchema.optional(),book:bookSchema.optional(),
   rows:z.object({
-    // Les fichiers faits avant les devis n'ont pas cette liste.
-    quotes:z.array(z.unknown()).default([]),
+    // Les fichiers faits avant les devis, ou avant le journal des règlements, n'ont pas ces listes.
+    quotes:z.array(z.unknown()).default([]),payments:z.array(paymentSchema).default([]),
     people:z.array(z.unknown()),visits:z.array(z.unknown()),expenses:z.array(z.unknown()),
     devices:z.array(z.unknown()),tasks:z.array(z.unknown())
   }).strict()
@@ -30,8 +31,8 @@ const layout=z.object({
 function checked(value:unknown):Snapshot {
   const {space,day,rows,company,book}=layout.parse(value);
   const known=new Set<string>(), people=new Set<string>(), agreed=new Map<string,string>();
-  const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[]};
-  for(const name of Object.keys(lists) as (keyof Store)[]){
+  const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[],payments:rows.payments};
+  for(const name of Object.keys(lists) as (keyof typeof lists)[]){
     const output:Entry[]=result[name];
     for(const input of rows[name]){
       const row=recordSchema.parse(input);
@@ -115,7 +116,7 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
     (row.kind==='quote'&&!!row.accepted&&numbers.has(row.seq))||
     (row.kind==='visit'&&!!row.quote&&(blocked.has(row.quote)||planned.has(running(row)))));
   const erased=new Set(current.erased);
-  const pending:Entry[]=[],conflicts:Entry[]=[];
+  const pending:(Entry|Payment)[]=[],conflicts:(Entry|Payment)[]=[];
   let identical=0,excluded=0;
   // Les clients passent avant les fiches liées. Les créations utilisent toujours
   // la révision zéro pour interdire tout remplacement, même après l'aperçu.
@@ -130,8 +131,14 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
       if(row.kind==='person'||row.kind==='quote')blocked.add(row.id);
     }else pending.push({...row,rev:0});
   }
+  // Le journal des règlements se reprend après les fiches, dans l'ordre, à la suite exacte de celui qui existe déjà.
+  // Si les deux journaux ont pris des chemins différents, celui d'aujourd'hui reste seul.
+  const journal=backup.rows.payments,own=current.rows.payments;
+  const fork=journal.findIndex((p,i)=>p.hash!==own[i]?.hash),same=fork<0?journal.length:fork;
+  identical+=same;
+  (own.length>same?conflicts:pending).push(...journal.slice(same));
   // Profil, métier, modules et catalogue : proposés s'ils diffèrent, avec la révision actuelle pour pouvoir être enregistrés.
   const kept=backup.company&&current.company?{...backup.company,rev:current.company.rev}:undefined;
   const profile=JSON.stringify(kept)===JSON.stringify(current.company)?undefined:kept;
-  return {day:backup.day,total:incoming.length,pending,conflicts,identical,excluded,profile,archive:backup.book};
+  return {day:backup.day,total:incoming.length+journal.length,pending,conflicts,identical,excluded,profile,archive:backup.book};
 }

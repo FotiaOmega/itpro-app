@@ -17,14 +17,15 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 | A5 | Connexion protégée | **Fait** : quatre codes par adresse e-mail et douze demandes par connexion internet en quinze minutes. Un code dure dix minutes et accepte cinq essais | **À écrire** : la limite de débit de Cloudflare. **Pour Guillaume** : un compte pour Turnstile, la protection contre les robots |
 | A6 | E-mails authentifiés | L'envoi par Brevo est écrit | **Pour Guillaume** : le compte Brevo et le domaine (DKIM, DMARC, SPF). Ensuite, lire l'en-tête d'un code reçu sur Gmail et sur Outlook |
 | A7 | Devis et factures conformes | **Fait** : voir « Mentions des documents » plus bas. Les numéros se suivent, et une facture se corrige par un avoir | **Pour Guillaume** : faire contrôler un devis et une facture par un expert-comptable, en franchise et avec TVA |
-| A8 | Règlements impossibles à modifier | Pas encore. Aujourd'hui, « Corriger le règlement » efface l'ancien | **À écrire** : un journal où l'on ajoute sans jamais effacer, des clôtures et une archive. Puis le modèle d'attestation de l'éditeur. En attendant, réserver la bêta aux artisans en franchise de TVA, et l'écrire |
+| A8 | Règlements impossibles à modifier | **Fait** : un journal où l'on ajoute sans jamais modifier ni effacer, des corrections par une ligne inverse, les totaux du jour, du mois et de l'année, et une archive à télécharger et à vérifier. L'attestation de l'éditeur est en brouillon dans `docs/attestation-reglements.md` | **Pour Guillaume** : faire relire le brouillon, puis signer une attestation par artisan. D'ici là, réserver la bêta aux artisans en franchise de TVA. **À écrire** : cette limite dans l'invitation et les conditions |
 | A9 | Preuve de la signature | **Fait** : heure du serveur, empreinte du contenu, nom et contact du client, appareil et adresse IP. Un devis signé ne se modifie plus | **Pour Guillaume** : faire relire par un avocat |
 | A10 | Données personnelles (RGPD) | Pas commencé | **À écrire** : contrat de sous-traitance, registre, politique de confidentialité, liste des sous-traitants, marche à suivre en cas de fuite. **Pour Guillaume** : les faire relire |
 | A11 | Mentions légales et conditions de la bêta | Pas commencé | **À écrire** : une page lisible sans se connecter. **Pour Guillaume** : l'hébergeur et l'adresse à y mettre, puis une relecture |
 
-Deux points s'ajoutent à cette liste :
+Trois points s'ajoutent à cette liste :
 
 - une adresse de contact pour l'aide et pour les demandes sur les données personnelles ;
+- **à écrire** : l'avoir partiel, pour une remise accordée après une facture. Aujourd'hui, l'application ne sait annuler qu'une facture entière ;
 - l'installation, l'impression, le PDF et le partage essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium.
 
 ## Avant l'ouverture payante

@@ -1,16 +1,19 @@
 import {z} from 'zod';
 import {newCompany} from '../app/company';
-import {recordSchema, today, withPlace} from '../app/model';
+import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
 import {change,markBackup} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {writeBill} from './bill-service';
+import {writePayment} from './payment-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
 import {error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
+// Une demande qui n'a qu'un seul champ : { billing: … }, { payment: … } ou { backup: true }.
+const only=<K extends string>(value:unknown,key:K):value is Record<K,unknown> => !!value && typeof value==='object' && key in value && Object.keys(value).length===1;
 
 export async function recordsRequest(
   request:Request,
@@ -34,7 +37,8 @@ export async function recordsRequest(
       const all=records.results.map(r=>JSON.parse(r.payload));
       // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
       const company={...newCompany(),...JSON.parse(companies.results[0].payload)};
-      return reply({space,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)).map(withPlace),book:bookOf(all.filter(isBilling)),marks:marksOf(all)});
+      return reply({space,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment').map(renewed),
+        book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-itpro-request')!=='manager') return error('Requête refusée.',403);
@@ -42,12 +46,16 @@ export async function recordsRequest(
 
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;
-    if(data.value && typeof data.value==='object' && 'billing' in data.value && Object.keys(data.value).length===1){
+    if(only(data.value,'billing')){
       const outcome=await writeBill(db,owner,data.value.billing);
       return 'item' in outcome?reply(outcome):error(outcome.message,outcome.status);
     }
+    if(only(data.value,'payment')){
+      const outcome=await writePayment(db,owner,data.value.payment);
+      return 'entry' in outcome?reply(outcome):error(outcome.message,outcome.status);
+    }
     const at=new Date().toISOString();
-    if(data.value && typeof data.value==='object' && 'backup' in data.value && data.value.backup===true && Object.keys(data.value).length===1){
+    if(only(data.value,'backup') && data.value.backup===true){
       const mark=markBackup(owner,at);
       await db.prepare(mark.sql).bind(...mark.params).run();
       return reply({at});
@@ -56,9 +64,6 @@ export async function recordsRequest(
     if(!parsed.success) return error('Vérifie les champs du formulaire.',422);
     const {row,remove}=parsed.data;
     if(remove && row.rev===0) return error('Fiche non enregistrée.',422);
-    if(!remove && row.kind==='visit' && row.paid && row.paid>today()) {
-      return error('La date du règlement est dans le futur.',422);
-    }
     if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
       return error('La réponse du client est datée dans le futur.',422);
     }

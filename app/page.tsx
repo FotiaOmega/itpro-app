@@ -12,6 +12,7 @@ import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
 import {emptyBook,updateBook,type BillingRow,type BillingCommand} from './invoicing';
+import type {Payment,PaymentCommand} from './payments';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage} from './device';
 
@@ -20,7 +21,7 @@ export default function App(){
  const [view,setView]=useState<View|undefined>();
  const [sources,setSources]=useState(emptySources);
  const [book,setBook]=useState(emptyBook);
- const [live,setLive]=useState<Entry[]>([]);
+ const [live,setLive]=useState<Entry[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
  const [company,setCompany]=useState(newCompany);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
@@ -40,7 +41,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setPanel(null);setIssue('');setNotice('');
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setPanel(null);setIssue('');setNotice('');
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -53,8 +54,8 @@ export default function App(){
   try{
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
-   setLive(data.rows);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);setOnline(true);
-   return {space:expected,rows:arrange(data.rows),day:today(),company:data.company,book:data.book,erased:data.marks?.erased};
+   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);setOnline(true);
+   return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -66,7 +67,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(n!==sequence.current)return;
    space.current=data.space;
-   setAccess('ready');setOnline(true);setLive(data.rows);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);
+   setAccess('ready');setOnline(true);setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){
    if(e instanceof SessionChanged)leave(e.step);
@@ -101,21 +102,32 @@ export default function App(){
   else return false;
   return true;
  }
- async function billAction(command:BillingCommand):Promise<BillingRow|null>{
+ // Une facture ou un règlement : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
+ async function record<T>(body:object,answer:'item'|'entry',failure:string,doubt:string):Promise<T|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-   const {ok,status,data}=await send<{item:BillingRow}>('/api/records',{billing:command},expected);
+   const {ok,status,data}=await send<{item:T,entry:T}>('/api/records',body,expected);
    if(space.current!==expected||refused(status))return null;
-   if(!ok){setIssue(data.message||'La facture n’a pas pu être enregistrée.');return null}
-   const {item}=data;
-   if(!item)throw Error();
-   setBook(old=>updateBook(old,item));setOnline(true);return item;
+   if(!ok){setIssue(data.message||failure);return null}
+   const written=data[answer];
+   if(!written)throw Error();
+   setOnline(true);return written;
   }catch{
-   if(space.current===expected){setOnline(false);setIssue('Résultat non confirmé. Actualise le registre avant toute nouvelle émission.')}
+   if(space.current===expected){setOnline(false);setIssue(doubt)}
    return null;
   }finally{writing.current=false;setBusy(false)}
+ }
+ async function billAction(command:BillingCommand){
+  const item=await record<BillingRow>({billing:command},'item','La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.');
+  if(item)setBook(old=>updateBook(old,item));
+  return item;
+ }
+ async function payAction(command:PaymentCommand){
+  const entry=await record<Payment>({payment:command},'entry','Le règlement n’a pas pu être enregistré.','Résultat non confirmé. Actualise les données et regarde le journal avant de recommencer.');
+  if(entry)setPayments(old=>[...old,entry]);
+  return entry;
  }
  // Date du téléchargement, conservée par le serveur pour tous les appareils.
  async function recordBackup():Promise<boolean>{
@@ -173,7 +185,7 @@ export default function App(){
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');return null}
   finally{writing.current=false;setBusy(false)}
  }
- const rows=useMemo(()=>visible(arrange(live),company),[live,company]);
+ const rows=useMemo(()=>visible(arrange(live,payments),company),[live,payments,company]);
  const entries=useMemo(()=>menuFor(company),[company]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
  const late=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
@@ -196,7 +208,7 @@ export default function App(){
  </main>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  <div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>

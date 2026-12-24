@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,LockKeyhole,LogOut,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,Check,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
+import {Building2,LockKeyhole,LogOut,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,movements,openVisit} from './activity';
@@ -10,8 +10,10 @@ import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
 import {Avatar,Badge,Empty,SearchBox,useJob,useModules,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './Quotes';
+import {EntryLine} from './Payments';
+import {journalVersion,live,owed} from './payments';
 import {filterQuotes,quoteState,quoteTotal} from './quotes';
-import {due,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
+import {total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {trades} from './trades';
 import {placeName} from './words';
@@ -36,7 +38,7 @@ export function Screens(){
 }
 function Home(){
  const {rows,day,go}=useWork(),has=useModules(),job=useJob(),month=day.slice(0,7);
- const waiting=rows.visits.filter(due),amount=waiting.reduce((a,v)=>a+total(v),0);
+ const waiting=rows.visits.filter(v=>owed(rows,v)>0),amount=waiting.reduce((a,v)=>a+owed(rows,v),0);
  const stats=monthStats(rows,month);
  return <div className="dashboard">
  {has('finance')?<><Revenue/>
@@ -71,7 +73,8 @@ function Revenue(){
  const series=useMemo(()=>Array.from({length:range},(_,i)=>{
   const m=slide(day.slice(0,7),1+i-range);return {m,y:monthStats(rows,m).income}
  }),[rows,day,range]);
- const max=Math.max(...series.map(s=>s.y),1),min=Math.min(...series.map(s=>s.y))*0.74;
+ // Un mois peut finir en négatif, quand plus d'argent est rendu que reçu.
+ const lowest=Math.min(...series.map(s=>s.y)),max=Math.max(...series.map(s=>s.y),1),min=lowest*(lowest<0?1:0.74);
  const months=series.map(s=>s.m),pick=chartPick(months,preview,chosen),kept=chartPick(months,'',chosen);
  const coords=series.map(({y},i)=>({x:8+i*584/(range-1),y:99-86*(y-min)/Math.max(max-min,1)}));
  const curve=coords.map(({x,y},i)=>{
@@ -86,7 +89,7 @@ function Revenue(){
    <label className="period"><select aria-label="Période du graphique" value={range} onChange={e=>setRange(Number(e.target.value))}><option value="6">6 mois</option><option value="12">12 mois</option><option value="3">3 mois</option></select><ChevronDown size={16}/></label>
   </div>
   <div className="revenue-value"><button onClick={()=>go('finance',{month:series[pick].m,tab:1})} aria-label={'Voir les finances · '+euros(amount)}>{euros(amount)}</button>
-   {prior>0&&<span className={'gain '+(growth<0?'negative':'')} title="Écart par rapport au mois précédent">{growth>=0?<ArrowUpRight size={16}/>:<ArrowDownLeft size={16}/>} {growth>0?'+':''}{growth} %</span>}
+   {prior>0&&<span className={'gain '+(growth<0?'negative':'')} title="Écart par rapport au mois précédent">{growth>=0?<ArrowUpRight size={16}/>:<ArrowDownLeft size={16}/>} {growth>0?'+':''}{growth}&nbsp;%</span>}
   </div>
   {!rows.people.length&&!rows.visits.length&&!rows.expenses.length?<div className="start-work"><FirstClient/></div>:<div className="graph" onPointerLeave={()=>setPreview('')}>
    <svg viewBox="0 0 600 119" preserveAspectRatio="none" aria-hidden="true">
@@ -102,8 +105,8 @@ function Revenue(){
  </section>
 }
 function DueLine({v}:{v:Visit}){
- const {day,getPerson,show}=useWork(),job=useJob();const name=getPerson(v.clientId)?.name||'Client';
- return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis '+job.the}</small></div><strong>{euros(total(v))}</strong></button>
+ const {day,rows,getPerson,show}=useWork(),job=useJob();const name=getPerson(v.clientId)?.name||'Client';
+ return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis '+job.the}</small></div><strong>{euros(owed(rows,v))}</strong></button>
 }
 export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:boolean;finance?:boolean}){
  const {getPerson,show,company}=useWork();
@@ -112,7 +115,7 @@ export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:bo
   <span className="timecell"><b>{withDate?shortDate(v.date):v.time}</b><small>{withDate?v.time:readable(v.minutes)}</small></span>
   <span className="stripe"/>
   <div className="grow"><b>{v.label}</b><small>{p?.name||'Client'}{where&&<><em>·</em>{where}</>}</small></div>
-  {finance?<div className="moneyend"><b>{euros(total(v))}</b><small>{v.paid?v.method:v.state==='devis'?'Estimation':'À encaisser'}</small></div>:<Badge v={v}/>}
+  {finance?<div className="moneyend"><b>{euros(total(v))}</b><small>Estimation</small></div>:<Badge v={v}/>}
  </button>
 }
 function Calendar({monthly=false}:{monthly?:boolean}){
@@ -177,7 +180,7 @@ function Estimates(){
  return <section className="card pad"><div className="section-title"><h2>Devis</h2><button className="btn primary compact" onClick={()=>draft()}><Plus/>Devis</button></div>
  <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>
  <div className="tabs quote-tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
- {tab<2&&sum>0&&<p className="hint">{'Total : '+euros(sum)}</p>}
+ {tab<2&&sum>0&&<p className="hint">{'Total\u00a0: '+euros(sum)}</p>}
  {quotes.map(x=><QuoteLine key={x.id} q={x}/>)}{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
  {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]}/>}</section>
 }
@@ -189,13 +192,13 @@ export function ExpenseLine({e}:{e:Expense}){
  return <button className="clientline" onClick={()=>show({type:'expense',row:e})}><span className="tile purple"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
 }
 function Finance(){
- const {rows,day,show,getPerson,view,go}=useWork(),has=useModules(),job=useJob();
+ const {rows,day,show,view,go}=useWork(),has=useModules(),job=useJob();
  const [m,select]=useState(view?.month||day.slice(0,7)),[tab,setTab]=useState(view?.tab??0);
  const [older,setOlder]=useState(false);
  useEffect(()=>{if(view){if(view.month)select(view.month);setTab(view.tab)}},[view]);
  const stats=monthStats(rows,m);
- const payments=rows.visits.filter(v=>v.paid.startsWith(m)).sort((a,b)=>b.paid.localeCompare(a.paid)),unpaid=rows.visits.filter(v=>due(v)&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
- const netPending=unpaid.reduce((s,v)=>s+total(v),0);
+ const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>owed(rows,v)>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
+ const netPending=unpaid.reduce((s,v)=>s+owed(rows,v),0);
  const options=['En attente','Recettes','Dépenses'];
  const exportCSV=()=>download('ITPRO-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">
@@ -205,13 +208,14 @@ function Finance(){
  <button className="annual-link" onClick={()=>show({type:'year',year:m.slice(0,4)})}><span className="tile lightblue"><Wallet/></span><span className="grow">Bilan de {m.slice(0,4)}<small>Solde mensuel et répartition des dépenses</small></span><ChevronRight size={17}/></button>
  <div className="tools split"><button className="btn primary" onClick={()=>show({type:'expense',row:newExpense(day)})}><Plus/>Dépense</button><button className="btn outline" onClick={exportCSV}><Download/>Export CSV</button></div>
  {has('billing')&&<button className="btn outline full" onClick={()=>go('billing')}><FileText/>Facturation et avoirs</button>}
+ <button className="btn outline full" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  </section>
  <section className="card pad"><div className="tabs">{options.map((l,i)=><button key={l} className={tab===i?'on':''} onClick={()=>setTab(i)}>{l}</button>)}</div>
  <div className="section-title"><h2>{tab===0?'À encaisser':tab===1?'Règlements':'Dépenses'}</h2><b>{euros([netPending,stats.income,stats.spend][tab])}</b></div>
  <p className="hint">{tab===0?'Toutes périodes, '+job.many+' terminé'+job.e+'s uniquement.':monthName(m)+' · Date du mouvement'}</p>
  {tab===0&&<div className="choices aging"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>{job.all}</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
  {tab===0&&unpaid.map(v=><DueLine v={v} key={v.id}/>)}
- {tab===1&&payments.map(v=><button className="dueline" key={v.id} onClick={()=>show({type:'detail',id:v.id})}><span className="tile mint"><Check/></span><div className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.paid)}<em>·</em>{v.method}<em>·</em>{v.label}</small></div><strong>{euros(total(v))}</strong></button>)}
+ {tab===1&&payments.map(p=><EntryLine key={p.seq} p={p} full/>)}
  {tab===2&&costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
  {![unpaid,payments,costs][tab].length&&<Empty title={tab===0&&older?job.none+' en attente depuis 30 jours':'Aucun mouvement'}/>}
  </section></div>
@@ -224,12 +228,13 @@ function Settings(){
  <div className="info"><ShieldCheck/><span>Espace privé. Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur.</span></div>
  <button className="btn outline full" onClick={()=>show({type:'company'})}><Building2/>Modifier mon entreprise</button>
  <button className="btn outline full" onClick={()=>show({type:'modules'})}><SlidersHorizontal/>Métier et modules</button>
+ <button className="btn outline full" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  <button className="btn outline full" onClick={reload}><RefreshCw/>Actualiser les données</button>
  <button className="btn outline full" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
  <button className="link full" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .itpro inclut les fiches, les signatures et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
- {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde : {markDay(marks.backupAt)}.</p>}
+ <p className="hint">Le fichier chiffré .itpro inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  </section>
@@ -238,5 +243,5 @@ function Settings(){
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
- <p className="muted">ITPRO · Version 0.1, en construction</p></section></div>
+ <p className="muted">ITPRO · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
 }

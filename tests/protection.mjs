@@ -7,7 +7,7 @@ import {recordsRequest} from '../lib/records-service.ts';
 import {protectPage} from '../lib/private-response.ts';
 import {sealBackup,openBackup,restorePlan} from '../app/backup.ts';
 import {readSpace,SessionChanged} from '../app/session.ts';
-import {arrange,newPerson,newVisit,newTask,newDevice,newExpense,today,shift} from '../app/model.ts';
+import {arrange,newPerson,newVisit,newTask,newDevice,newExpense} from '../app/model.ts';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
@@ -16,7 +16,7 @@ import {newCompany} from '../app/company.ts';
 
 const date='2025-08-29';
 const person={...newPerson(),name:'Cliente de contrôle',notes:'Note strictement privée',rev:7};
-const visit={...newVisit(date,person.id),label:'Entretien annuel',price:6500,state:'fini',paid:date,rev:4,signature:'M10,10L50,50',work:'Entretien',signer:'Cliente'};
+const visit={...newVisit(date,person.id),label:'Entretien annuel',price:6500,state:'fini',rev:4,signature:'M10,10L50,50',work:'Entretien',signer:'Cliente'};
 const device={...newDevice(person.id),label:'Ordinateur',rev:1};
 const task={...newTask(date,person.id,'À rappeler'),rev:2};
 const cost={...newExpense(date),label:'Batterie',amount:501,rev:2};
@@ -88,7 +88,7 @@ test('Requêtes de même origine, format JSON, champs stricts et taille en octet
   assert.deepEqual((await read('a')).rows,[]);
   assert.equal((await post('a',space,payload,{'Content-Type':'application/json; charset=utf-8'})).status,200);
 });
-test('Enregistrement atomique, conflit de révision, saisie de règlement futur',async()=>{
+test('Enregistrement atomique et conflit de révision',async()=>{
   const {read,post}=fixture();
   const {space}=await read('a');
   const save=(row,remove=false)=>post('a',space,JSON.stringify({row,remove}));
@@ -97,7 +97,6 @@ test('Enregistrement atomique, conflit de révision, saisie de règlement futur'
   const current={...p,notes:'La plus récente'};
   assert.equal((await save(current)).status,200);
   assert.equal((await save(p)).status,409);
-  assert.equal((await save({...visit,rev:0,paid:shift(today(),1)})).status,422);
   assert.equal((await save({...visit,rev:0})).status,200);
   assert.equal((await save({...visit,rev:1,work:'Différent'})).status,409);
   assert.equal((await save({...current,rev:2},true)).status,409);

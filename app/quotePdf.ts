@@ -10,7 +10,7 @@ export async function makeQuotePDF(q:Quote,{issuer:s,buyer,address,place}:Partie
  const page=await openPaper({title:'DEVIS '+quoteNumber(q),author:s.legal,dated:'Établi le '+pretty(q.date)});
  page.parties(['ENTREPRISE',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.phone??'',s.email].filter(Boolean)],['CLIENT',[buyer,address]]);
  page.paragraph(q.label,true);
- page.paragraph('Lieu : '+place);
+ page.paragraph('Lieu\u00a0: '+place);
  page.gap(10);
  page.table(taxed?176:230,taxed?[{name:'QTÉ',right:290},{name:'PRIX TTC',right:388,size:9},{name:'TVA',right:445,size:9},{name:'TOTAL TTC',right:547,strong:true}]
   :[{name:'QTÉ',right:354},{name:'PRIX UNITAIRE',right:450,size:9},{name:'TOTAL',right:547,strong:true}],
@@ -20,7 +20,7 @@ export async function makeQuotePDF(q:Quote,{issuer:s,buyer,address,place}:Partie
   {label:'Total TTC',value:euros(t.gross),strong:true}]:[{label:'Total',value:euros(t.gross),strong:true}]);
  for(const line of quoteTerms(q,s,buyer))page.paragraph(line);
  if(q.accepted)page.agreement(agreementText(q),q.signature);
- else page.signHere(['Pour l’entreprise','Date et signature :'],['Pour le client','Date, signature et mention « Bon pour accord » :'],q.withdrawal?earlyRequest:'');
+ else page.signHere(['Pour l’entreprise','Date et signature\u00a0:'],['Pour le client','Date, signature et mention «\u00a0Bon pour accord\u00a0»\u00a0:'],q.withdrawal?earlyRequest:'');
  if(q.withdrawal){
   // Sur sa propre feuille, pour que le client puisse la détacher.
   page.start();

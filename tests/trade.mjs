@@ -95,7 +95,7 @@ test('Un numéro de série ou une immatriculation en double est signalé, pas un
   for(const [trade,line,warned] of [['plombier','>Nº AB-123<',true],['mecanicien','>AB-123<',true],['peintre','>Réf. AB-123<',false]]){
     const [list,form]=seen(trade);
     assert.ok(list.includes(line),trade+' : '+line);
-    assert.equal(/figure déjà sur la fiche « Déjà enregistré »/.test(form),warned,trade);
+    assert.equal(/figure déjà sur la fiche «\sDéjà enregistré\s»/.test(form),warned,trade);
   }
 });
 

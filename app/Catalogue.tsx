@@ -52,7 +52,7 @@ export function ServiceForm({row}:{row:Service}){
   <small>Laisse le prix vide si tu le fixes à chaque devis.</small>
   <label>Lieu<select name="place" defaultValue={row.place}><PlaceOptions/></select></label>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  {removing?<div className="unsaved" role="alert"><strong>Retirer cette prestation du catalogue ?</strong> Tes fiches déjà enregistrées ne changent pas.
+  {removing?<div className="unsaved" role="alert"><strong>Retirer cette prestation du catalogue&nbsp;?</strong> Tes fiches déjà enregistrées ne changent pas.
    <div className="tools split"><button type="button" className="btn outline" onClick={()=>remove(false)}>Annuler</button><button type="button" className="btn delete" disabled={busy} onClick={()=>store({services:others},'Prestation retirée')}>Retirer</button></div></div>
   :<div className="tools footer">{saved&&<button type="button" className="iconbtn danger" aria-label="Retirer du catalogue" onClick={()=>remove(true)}><Trash2/></button>}<button className="btn primary grow" disabled={busy}><Check/>Enregistrer</button></div>}
  </form>

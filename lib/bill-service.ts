@@ -7,6 +7,7 @@ const reject=(message:string)=>({message,status:422});
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
+const money="SELECT SUM(json_extract(payload,'$.amount')) FROM records WHERE owner=? AND client=? AND kind='payment'";
 export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,command:unknown):Promise<Outcome>{
  const parsed=commandSchema.safeParse(command);
  if(!parsed.success)return reject('Vérifie les champs et les montants de facturation.');
@@ -14,7 +15,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
  const vid=cmd.action==='seller'?'':cmd.action==='draft'?cmd.value.visitId:cmd.visitId;
  const draftId='draft:'+vid;
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit') AND (client=? OR revision=("+last+"))))")
+ const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind IN ('invoice','credit') AND revision=("+last+")))")
    .bind(owner,vid,draftId,vid,owner).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const book=bookOf(records);
@@ -54,7 +55,10 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
     if(problem)return reject(problem);
     item=makeInvoice(issuer,draft,visit.date,day,cmd.seq);
    }else{
-    if(!current||current.id!==cmd.invoiceId||visit.paid)return reject('Seule une facture non réglée et sans avoir peut être annulée ici.');
+    if(!current||current.id!==cmd.invoiceId)return reject('Seule une facture sans avoir peut être annulée ici.');
+    // L'argent reçu se rend, ou sa saisie s'annule, avant l'avoir. Un règlement noté au même moment arrête l'avoir.
+    if(records.reduce((n,r)=>r.kind==='payment'?n+r.amount:n,0))return reject('Un règlement est enregistré pour ce travail. Annule sa saisie ou note l’argent rendu avant l’avoir.');
+    where.push('COALESCE(('+money+'),0)=0');checks.push(owner,vid);
     item=makeCredit(current,day,cmd.seq,cmd.reason);
    }
    link=vid;revision=cmd.seq;key=item.id;

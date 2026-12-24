@@ -1,6 +1,6 @@
 import type {Quote} from '../app/model';
 import {signedText} from '../app/quotes';
-import {digest} from './requests';
+import {digest} from '../app/seal';
 
 // L'heure, l'empreinte, l'appareil et l'adresse viennent du serveur : l'horloge ou la page du téléphone ne peuvent pas les inventer.
 // Renvoie null quand un devis signé ne correspond pas à son empreinte.

@@ -1,0 +1,151 @@
+'use client';
+import {useEffect,useState,type FormEvent} from 'react';
+import {Archive,Ban,Check,ChevronRight,Download,Info,ShieldCheck,Undo2} from 'lucide-react';
+import {Avatar,Empty,Notice,Sheet,useWork,type Message} from './ui';
+import {centsText} from './forms';
+import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,live,moment,nextEntry,owed,payable,paymentNumber,paymentsOf,readArchive,received,refunded,settled,yearList,type Payment} from './payments';
+import {amounts,quantity,rateText,rates} from './lines';
+import {currentBills,emptyBook,legalName} from './invoicing';
+import {cap,euros,modes,parseMoney,pretty,shortDate,today,total,type Visit} from './model';
+import {download} from './activity';
+
+const looks={take:{tile:'mint',icon:Check},refund:{tile:'peach',icon:Undo2},cancel:{tile:'purple',icon:Ban},archive:{tile:'lightblue',icon:Archive}} as const;
+export const signed=(cents:number)=>cents<0?'−\u00a0'+euros(-cents):euros(cents);
+const scope=(period:string)=>period?'Année '+period:'Depuis le début';
+const plural=(n:number,word:string)=>n+' '+word+(n>1?'s':'');
+// Une ligne du journal. « full » nomme le client et le travail, pour une liste qui mélange plusieurs fiches.
+export function EntryLine({p,full=false}:{p:Payment;full?:boolean}){
+ const {rows,day,getPerson,show}=useWork(),{tile,icon:Icon}=looks[p.action];
+ const v=full?rows.visits.find(x=>x.id===p.target):undefined,name=v&&getPerson(v.clientId)?.name;
+ const when=p.day.slice(0,4)===day.slice(0,4)?shortDate(p.day):pretty(p.day);
+ const facts=[paymentNumber(p),full&&name&&p.action!=='take'&&actions[p.action],when,p.method,full&&v?.label,p.action==='archive'&&scope(p.reason)];
+ return <button className="dueline" onClick={()=>show({type:'entry',seq:p.seq})}><span className={'tile '+tile}><Icon/></span>
+  <div className="grow"><b>{name??actions[p.action]}</b><small>{facts.filter(Boolean).join('\u00a0· ')}</small></div>
+  {p.action!=='archive'&&<strong>{signed(p.amount)}</strong>}</button>
+}
+// Où en est l'argent d'un travail : réglé, en partie ou rendu. « e » accorde le mot « réglé ».
+const returned=(cents:number)=>euros(cents)+(cents<200?' rendu':' rendus')+' au client';
+export function MoneyState({v,e}:{v:Visit;e:string}){
+ const {rows}=useWork(),done=settled(rows,v),left=owed(rows,v),back=refunded(rows,v);
+ return <>{done?<div className="info ok"><Check/>{'Réglé'+e+' le '+pretty(done.day)+' · '+done.method}</div>:left>0&&left<total(v)&&<div className="info">{'Reste à régler '+euros(left)}</div>}
+  {back>0&&<div className="info">{returned(back)}</div>}</>
+}
+const ModeField=()=><label>Mode de règlement<select name="method" required defaultValue=""><option value="">Choisir</option>{modes.map(m=><option key={m}>{m}</option>)}</select></label>;
+const method=(f:FormData)=>f.get('method') as typeof modes[number];
+export function PaymentForm({row:v}:{row:Visit}){
+ const {rows,day,book=emptyBook(),show,payAction,busy,getPerson}=useWork();
+ const [error,warn]=useState('');
+ const left=owed(rows,v),most=payable(rows,v),given=received(rows,v),back=refunded(rows,v);
+ const known=detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:rows.quotes.find(q=>q.id===v.quote),paid:paymentsOf(rows,v.id)});
+ const close=()=>show({type:'detail',id:v.id});
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  const f=new FormData(e.currentTarget),amount=parseMoney(String(f.get('amount')));
+  const right=amount>0&&amount<=most;
+  warn(right?'':'Indique un montant entre 0,01\u00a0€ et '+euros(most)+'.');
+  if(right&&await payAction({action:'take',seq:nextEntry(rows),target:v.id,rev:v.rev,day:String(f.get('day')),method:method(f),amount,...(known?{}:{rate:Number(f.get('rate'))})}))close();
+ }
+ return <Sheet title="Enregistrer un règlement" back={close}><form className="form" onSubmit={submit}>
+  <div className="billtotal"><span>{getPerson(v.clientId)?.name}</span><b>{euros(total(v))}</b></div>
+  {(given>0||back>0)&&<div className="info">{[given>0&&'Déjà reçu\u00a0: '+euros(given)+' sur '+euros(total(v)),back>0&&returned(back),left>0&&'Reste à régler\u00a0: '+euros(left)].filter(Boolean).join('. ')+'.'}</div>}
+  <div className="pair"><label>Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(left||most)}/></label>
+  <label>Reçu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div>
+  <ModeField/>
+  {!known&&<label>TVA de ce travail<select name="rate" required defaultValue=""><option value="">Choisir</option>{[...rates].reverse().filter(r=>r>0||!book.issuer).map(r=><option key={r} value={r}>{r?rateText(r):'Pas de TVA, franchise en base'}</option>)}</select></label>}
+  <div className="info"><Info/><span>Vérifie avant d’enregistrer&nbsp;: un règlement ne se modifie plus. Une erreur se corrige par une nouvelle ligne. Aucune carte n’est débitée.</span></div>
+  {error&&<p className="errorblock" role="alert">{error}</p>}
+  <button className="btn primary" disabled={busy}><Check/>Enregistrer le règlement</button>
+ </form></Sheet>
+}
+// Le détail d'une ligne du journal, avec ce qu'elle corrige ou ce qui la corrige.
+export function EntrySheet({seq}:{seq:number}){
+ const {rows,getPerson,show}=useWork(),p=rows.payments.find(x=>x.seq===seq);
+ if(!p)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
+ const v=rows.visits.find(x=>x.id===p.target),name=getPerson(v?.clientId??'')?.name??'Client';
+ const own=paymentsOf(rows,p.target),undone=own.find(x=>x.action==='cancel'&&x.original===seq);
+ const other=(n:number,text:string)=><button className="btn outline full" onClick={()=>show({type:'entry',seq:n})}>{text+' '+paymentNumber({seq:n})}</button>;
+ return <Sheet title={actions[p.action]+' '+paymentNumber(p)}>
+  {p.action==='archive'?<p>{'Archive téléchargée\u00a0: '+scope(p.reason).toLowerCase()+', jusqu’à '+paymentNumber({seq:p.original})+'.'}</p>:<>
+   <div className="balance">{signed(p.amount)}</div>
+   {p.action!=='cancel'&&<p>{(p.action==='take'?'Reçu le ':'Rendu le ')+pretty(p.day)+' · '+p.method}</p>}
+   {p.action==='cancel'&&other(p.original,'Annule')}{undone&&other(undone.seq,'Annulé par')}
+   {p.reason&&<p className="notes">{'Motif\u00a0: '+p.reason}</p>}
+   {v&&<button className="customer clickable" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{v.label+' · '+shortDate(v.date)}</small></div><ChevronRight size={17}/></button>}
+   <div className="bill">{p.lines.map((l,i)=><div key={i}><span>{[l.label,l.qty!==1&&quantity(l),l.rate>0&&'TVA '+rateText(l.rate)].filter(Boolean).join(' · ')}</span><b>{euros(amounts(l).gross)}</b></div>)}
+   <div className="billtotal"><span>{p.doc?'Facture '+p.doc:'Total du travail'}</span><b>{euros(p.total)}</b></div></div></>}
+  <p className="hint">{'Enregistré le '+moment(p.at)+'. Cette ligne ne se modifie plus.'}{p.restored&&' Restaurée depuis une sauvegarde le '+moment(p.restored)+'.'}</p>
+  {v&&live(own).includes(p)&&<button className="btn outline full" onClick={()=>show({type:'correct',seq})}><Undo2/>Corriger</button>}
+ </Sheet>
+}
+export function CorrectForm({seq}:{seq:number}){
+ const {rows,day,book=emptyBook(),show,payAction,busy}=useWork(),p=rows.payments.find(x=>x.seq===seq),v=rows.visits.find(x=>x.id===p?.target);
+ const [refund,choose]=useState(false),[error,warn]=useState('');
+ if(!p||!v)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
+ const number=paymentNumber(p),given=received(rows,v),target=v.id,bill=currentBills(book).get(target);
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  const f=new FormData(e.currentTarget),reason=String(f.get('reason')).trim(),amount=refund?parseMoney(String(f.get('amount'))):0,next=nextEntry(rows);
+  const problem=!reason?'Écris le motif.':refund&&!(amount>0&&amount<=given)?'Indique un montant entre 0,01\u00a0€ et '+euros(given)+'.':'';
+  warn(problem);if(problem)return;
+  if(await payAction(refund?{action:'refund',seq:next,target,rev:v!.rev,day:String(f.get('day')),method:method(f),amount,reason}:{action:'cancel',seq:next,target,original:seq,reason}))show({type:'detail',id:target});
+ }
+ const pick=(next:boolean)=>{choose(next);warn('')};
+ return <Sheet title={'Corriger '+number} back={()=>show({type:'entry',seq})}><form className="form" onSubmit={submit}>
+  {p.action==='take'&&<><strong>Que s’est-il passé&nbsp;?</strong><div className="choices">{['Erreur de saisie','J’ai rendu de l’argent'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div></>}
+  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. ITPRO ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
+  {refund&&bill&&<div className="info"><Info/><span>{'La facture '+bill.number+' ne change pas. Si tu rends tout, fais ensuite son avoir. Si tu n’en rends qu’une partie, il faut un avoir du même montant\u00a0: ITPRO ne sait pas encore le faire, vois avec ton comptable.'}</span></div>}
+  {refund&&<><div className="pair"><label>Montant rendu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(Math.min(p.amount,given))}/></label>
+  <label>Rendu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div><ModeField/></>}
+  <label>Motif<input name="reason" required maxLength={300} placeholder={refund?'Ex. geste commercial':'Ex. mauvais montant'}/></label>
+  {error&&<p className="errorblock" role="alert">{error}</p>}
+  <button className="btn primary" disabled={busy}><Check/>{refund?'Enregistrer le remboursement':'Annuler '+number}</button>
+ </form></Sheet>
+}
+
+const step=40;
+// Toutes les lignes, les clôtures et l'archive. La suite entière est vérifiée à chaque ouverture.
+export function Journal(){
+ const {rows:{payments:list},day,book=emptyBook(),company,payAction,busy}=useWork(),years=archiveMissing(list,day);
+ const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0),[limit,more]=useState(step);
+ const [period,choose]=useState(''),[made,tell]=useState<Message|null>(null),[checked,report]=useState<Message|null>(null);
+ useEffect(()=>{let current=true;void brokenAt(list).then(n=>{if(current)setBroken(n)});return ()=>{current=false}},[list]);
+ const periods=tab?closures(list,(['day','month','year'] as const)[tab-1]):[];
+ const named=(at:string)=>at.length===4?at:at.length===7?cap(pretty(at+'-01',{month:'long',year:'numeric'})):pretty(at);
+ // Le journal garde la trace de chaque archive, avant même que le fichier soit prêt.
+ async function archive(){
+  tell(null);
+  const trace=await payAction({action:'archive',seq:nextEntry({payments:list}),period,last:list.at(-1)!.seq});
+  if(!trace)return;
+  const me={name:book.issuer?legalName(book.issuer):company.name,siren:book.issuer?.siren??'',period,at:trace.at};
+  download('ITPRO-reglements-'+(period||'complet')+'-'+today(new Date(trace.at))+'.csv',archiveCsv(list,me),'text/csv;charset=utf-8');
+  tell({text:'Archive téléchargée. Le journal en garde la trace\u00a0: '+paymentNumber(trace)+'.'});
+ }
+ async function verify(file?:File){
+  report(null);if(!file)return;
+  const found=readArchive(await file.text().catch(()=>'')),from=found[0]?.seq;
+  if(!found.length){report({text:'Ce fichier n’est pas une archive des règlements d’ITPRO.',error:true});return}
+  const wrong=await brokenAt(found,from);
+  if(wrong)report({text:'Archive modifiée ou abîmée\u00a0: la ligne '+paymentNumber({seq:wrong})+' ne correspond plus à son empreinte.',error:true});
+  else if(!found.every(p=>list[p.seq-1]?.hash===p.hash))report({text:'Ce fichier n’est pas abîmé, mais il ne vient pas de ce journal.',error:true});
+  else report({text:'Archive intacte\u00a0: '+plural(found.length,'ligne')+', de '+paymentNumber(found[0])+' à '+paymentNumber(found.at(-1)!)+', comme dans ton journal.'});
+ }
+ return <Sheet title="Journal des règlements" wide>
+  <p className="hint">Chaque règlement s’ajoute ici, dans l’ordre. Une ligne ne se modifie pas et ne s’efface pas. Une correction est une nouvelle ligne.</p>
+  {!list.length?<Empty title="Aucun règlement">Le premier apparaîtra ici dès que tu l’enregistres.</Empty>:<>
+   {broken===null?<div className="info" role="status">Vérification du journal…</div>:broken?<p className="errorblock" role="alert">{'Le journal ne correspond plus à ses empreintes à partir de la ligne '+paymentNumber({seq:broken})+'. Fais une sauvegarde avant toute autre action.'}</p>
+    :<div className="info ok" role="status"><ShieldCheck/>{'Journal intact, '+plural(list.length,'ligne')+' vérifiée'+(list.length>1?'s':'')+'.'}</div>}
+   <div className="billtotal"><span>Total depuis le début</span><b>{signed(list.at(-1)!.totals.ever)}</b></div>
+   <div className="tabs journal-tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>{setTab(i);more(step)}}>{name}</button>)}</div>
+   {!tab&&[...list].reverse().slice(0,limit).map(p=><EntryLine key={p.seq} p={p} full/>)}
+   {periods.slice(0,limit).map(c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>)}
+   {limit<(tab?periods:list).length&&<button className="link full" onClick={()=>more(limit+step)}>Voir la suite</button>}
+   <div className="subsection form"><h3>Archive</h3>
+    <p className="hint">Le fichier à garder et à montrer en cas de contrôle. Fais-en un au moins une fois par an et garde-le six ans.</p>
+    {years.length>0&&<p className="warning">Il manque l’archive de {yearList(years)}.</p>}
+    <label>Période<select value={period} onChange={e=>choose(e.target.value)}><option value="">Depuis le début</option>{closures(list,'year').map(c=><option key={c.period} value={c.period}>{scope(c.period)}</option>)}</select></label>
+    <button className="btn primary" disabled={busy} onClick={archive}><Download/>Télécharger l’archive</button>
+    <Notice message={made}/></div></>}
+  <div className="subsection form"><label>Vérifier une archive<input type="file" accept=".csv,text/csv" onChange={e=>void verify(e.target.files?.[0])}/></label>
+   <Notice message={checked}/></div>
+ </Sheet>
+}

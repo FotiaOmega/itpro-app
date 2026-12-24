@@ -39,6 +39,12 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-033 | Pour commencer avant la fin des 14 jours, le client coche une demande écrite sur l'écran ou sur le papier. La phrase dit aussi ce qu'il perd | La loi demande une demande claire du client, gardée par écrit | À faire valider par un avocat |
 | D-034 | Avec un taux réduit de TVA, l'artisan coche « logement achevé depuis plus de deux ans » et le devis porte l'attestation que le client signe | Ce texte suit le modèle de l'administration ([BOI-LETTRE-000280](https://bofip.impots.gouv.fr/doctrine/pgp/14834-PGP)) | À faire valider par un expert-comptable |
 | D-035 | Quand le module Devis est désactivé, un devis signé reste lisible depuis le travail qui en vient | Ce que le client a signé ne disparaît pas avec un réglage | À valider |
+| D-036 | Un règlement s'ajoute à un journal et ne change plus. Une erreur se corrige par une ligne inverse, avec son motif. L'application n'a aucun bouton pour modifier ou effacer une ligne, une facture ou un avoir, et la base le refuse aussi. C'est pareil pour toutes les entreprises, même en franchise de TVA | Demande du document de Guillaume du 24 décembre 2026 (point A8). La [règle des impôts](https://bofip.impots.gouv.fr/bofip/10691-PGP.html) l'impose aux entreprises soumises à la TVA. Une seule façon de faire évite un changement le jour où un artisan quitte la franchise | Principe demandé, méthode à faire valider par un expert-comptable |
+| D-037 | Chaque ligne porte l'empreinte de celle d'avant. Le journal et l'archive se vérifient sur l'écran, et aussi sans ITPRO. Une ligne reprise d'une sauvegarde garde la date de cette reprise | Une ligne changée, ajoutée ou retirée se voit. Il n'y a pas de clé secrète : un journal entièrement fabriqué, puis repris dans une entreprise vide, ne serait signalé que par sa date de reprise | À faire valider par un expert-comptable |
+| D-038 | Les totaux du jour, du mois, de l'année et depuis le début sont écrits dans chaque ligne. Rien à clôturer à la main. L'artisan télécharge une archive par an, et l'accueil le rappelle tant qu'elle manque | Une clôture à faire chaque soir serait oubliée. La règle demande au moins une archive par an, à garder six ans | À faire valider par un expert-comptable |
+| D-039 | ITPRO demande le taux de TVA et le mode de paiement quand il ne les connaît pas, sans rien cocher d'avance. L'argent rendu n'est pas réclamé de nouveau. Un chèque refusé s'annule comme une erreur, au jour où il avait été noté | Un choix fait par l'application serait faux sans que l'artisan le voie. Aucun texte officiel n'a été trouvé pour le chèque refusé | À valider |
+| D-040 | Un avoir attend que l'argent soit rendu, ou que la saisie soit annulée. Un travail noté dans le journal ne s'efface plus, et son client non plus | Sinon, une facture annulée resterait payée, et le journal parlerait d'une fiche disparue. Un client peut demander l'effacement de ses données : la comptabilité doit pourtant être gardée | À faire valider par un avocat |
+| D-041 | Les règlements ont leur propre numéro de version, 1 aujourd'hui, écrit dans chaque archive. Il ne change que si l'enregistrement, l'enchaînement, les totaux ou l'archive changent | L'attestation de l'éditeur vaut pour une version. Un écran corrigé ne doit pas obliger à la refaire. Le brouillon est dans `docs/attestation-reglements.md` | À faire valider par un expert-comptable |
 
 ## À faire relire par un artisan
 
@@ -86,6 +92,15 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 - Une petite entreprise cliente (cinq salariés au plus) peut avoir le même droit de rétractation qu'un particulier. L'application ne le signale pas.
 - Le délai de 14 jours s'allonge quand il finit un week-end ou un jour férié. L'application écrit « au moins ».
 - L'attestation pour la TVA réduite est sur le devis, pas sur la facture.
+
+## Ce que les règlements ne font pas encore
+
+- L'attestation de l'éditeur n'est pas signée. ITPRO ne peut donc pas se dire « conforme » ni « certifié ».
+- Une remise accordée après une facture demande un avoir partiel ([règle](https://bofip.impots.gouv.fr/bofip/142-PGP.html)). L'application ne sait annuler qu'une facture entière.
+- Un paiement qui couvre deux travaux se note en deux lignes.
+- L'année des totaux est l'année civile, même pour une entreprise dont les comptes finissent un autre mois.
+- Fermer un compte demandera d'abord de remettre l'archive à l'artisan, puis de lever les verrous de la base. Rien n'est écrit pour cela.
+- Les verrous sont essayés sur la base locale de Cloudflare, pas encore sur une vraie base en ligne.
 
 ## Avant d'ouvrir au public
 

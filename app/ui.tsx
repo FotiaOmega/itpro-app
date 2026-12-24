@@ -8,6 +8,7 @@ import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
+import type {Payment,PaymentCommand} from './payments';
 import {initials,places} from './model';
 
 export const menu=[
@@ -32,11 +33,11 @@ export function menuFor(company:Company){
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person,back?:Visit|Quote}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
- |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}
+ |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'correct',seq:number}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'quote'|'agreement',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
- |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'backup'|'restore'|'company'|'modules'|'travel'};
+ |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'company'|'modules'|'travel'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
 export type Work={
@@ -46,7 +47,7 @@ export type Work={
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
- book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;
+ book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
  snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
 };
@@ -107,7 +108,7 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
   <section className="sheet"><div className="sheet-sticky"><div className="sheet-head"><div className="grow"><h2 id="modal-heading">{title}</h2></div>
   {back&&<button className="link" onClick={()=>leave('back')} disabled={busy||blocked}>Retour</button>}<button className="iconbtn" aria-label="Fermer" disabled={busy||blocked} onClick={()=>leave('close')}><X/></button></div>
   {leaving&&<div className="unsaved" role="alert">
-    <strong>Quitter sans garder tes modifications ?</strong>
+    <strong>Quitter sans garder tes modifications&nbsp;?</strong>
     <div className="tools split"><button className="btn outline" onClick={()=>setLeaving(null)}>Continuer</button><button className="btn delete" onClick={()=>leave(leaving,true)}>Abandonner</button></div>
    </div>}</div>
   <div className="sheet-body" onInputCapture={()=>setLeaving(null)}>{children}</div>{issue&&<div className="errorblock" role="alert">{issue}</div>}{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>

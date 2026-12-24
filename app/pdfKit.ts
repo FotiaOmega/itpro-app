@@ -2,6 +2,8 @@ import {LineCapStyle,PDFDocument,StandardFonts,rgb,type PDFPage,type PDFFont} fr
 
 // La mise en page commune des factures, des avoirs et des devis.
 const clean=(s:string)=>s.normalize('NFC').replace(/[\u00A0\u202F\t]/g,' ').replace(/\r/g,'');
+// Un signe reste avec son mot : « Total : », « 10 % ». L'espace insécable redevient ordinaire au moment d'écrire.
+const tied=(s:string)=>s.normalize('NFC').replace(/ (?=[:;?!»%€])|(?<=«) |\u202F/g,'\u00A0').replace(/[\t\r]/g,' ');
 const width=595,height=842,ink=rgb(.06,.13,.23),blue=rgb(.06,.31,.82),dim=rgb(.24,.32,.43),paper=rgb(.94,.96,1),white=rgb(1,1,1);
 export type Column={name:string;right:number;size?:number;strong?:boolean};
 export type Amount={label:string;value:string;strong?:boolean};
@@ -20,15 +22,15 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  }
  function wrap(value:string,max:number,font:PDFFont=regular,size=10){
   const rows:string[]=[];
-  for(const para of clean(value).split('\n')){
+  for(const para of tied(value).split('\n')){
    let line='';
-   for(const word of para.split(/\s+/)){
+   for(const word of para.split(/ +/)){
     const full=line?line+' '+word:word;
-    if(font.widthOfTextAtSize(full,size)<=max){line=full;continue}
+    if(font.widthOfTextAtSize(clean(full),size)<=max){line=full;continue}
     if(line)rows.push(line);
     line='';
     for(const c of word){
-     if(font.widthOfTextAtSize(line+c,size)>max){rows.push(line);line=''}
+     if(font.widthOfTextAtSize(clean(line+c),size)>max){rows.push(line);line=''}
      line+=c;
     }
    }
@@ -119,7 +121,7 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  }
  // Un formulaire à découper : un trait pointillé, puis une ligne à remplir sous chaque question.
  function form(name:string,lines:string[]){
-  const rows=lines.map(line=>({line,parts:wrap(line,516)})),tall=(line:string)=>/ :$/.test(line)?line.startsWith('Signature')?34:10:4;
+  const rows=lines.map(line=>({line,parts:wrap(line,516)})),tall=(line:string)=>/\s:$/.test(line)?line.startsWith('Signature')?34:10:4;
   ensure(rows.reduce((n,{line,parts})=>n+parts.length*14+tall(line),46));
   y+=12;page.drawLine({start:{x:38,y:height-y},end:{x:557,y:height-y},thickness:.8,color:dim,dashArray:[4,4]});y+=8;
   paragraph(name,true);

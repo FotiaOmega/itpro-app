@@ -32,7 +32,7 @@
 .tracker-tabs{margin-top:16px}
 .tracker-tabs button{font-size:.875rem}
 .choices{gap:8px;flex-wrap:wrap}
-.choices button{padding:9px 13px;border-radius:12px;background:#eef3fb;font-size:.875rem;font-weight:560;min-height:42px;color:#314c75}
+.choices button{text-align:center;padding:9px 13px;border-radius:12px;background:#eef3fb;font-size:.875rem;font-weight:560;min-height:42px;color:#314c75}
 .choices button.selected{background:#125be6;color:#fff}
 .filter-chips{margin:16px 0 6px}
 .form .choices{margin-top:-6px}
@@ -168,6 +168,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .bill-terms{font-size:.875rem;color:#354963}
 .bill-terms p{margin-block:9px}
 .bill-paper+.not-paper,.not-paper+.bill-paper,.not-paper.form{margin-top:20px}
+.pdf-buttons+.not-paper>.info:first-child{margin-top:12px}
 .bill-paper .billtotal{margin-top:13px}
 .billing-board .link svg{height:18px;width:18px}
 @media(max-width:620px){
@@ -200,6 +201,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .not-paper .btn,.sheet-body>.btn{white-space:normal;text-align:center}
 /* Devis */
 .quote-tabs{margin-block:14px 4px}
+.journal-tabs{margin-top:14px}
 .agreed{border:1px solid var(--stroke);border-radius:12px;padding:14px;margin-top:16px;break-inside:avoid;overflow-wrap:anywhere}
 .agreed small{display:block;margin-top:4px}
 .agreed svg{display:block;width:100%;max-width:300px;margin-top:8px}

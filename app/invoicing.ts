@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {csvCell,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
-import {lineSchema,required,sums,text} from './lines';
+import {lineSchema,required,sums,text,type Line} from './lines';
 import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
@@ -43,13 +43,16 @@ export function currentBills(book:Book){
 }
 export function nextSeq(book:Book){return book.docs.length?book.docs[0].seq+1:book.issuer?.initial??1}
 export function reference(s:Seller,seq:number){return s.prefix+String(seq).padStart(6,'0')}
+// Le détail d'une fiche, à un seul taux.
+export function visitLines(v:Visit,rate:number):Line[]{
+ const line=(label:string,unit:number)=>({label,qty:1,unit,rate});
+ return [line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0);
+}
 // Un travail issu d'un devis reprend ses lignes telles que le client les a acceptées.
 export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote):Draft{
- const rate=s.tax==='tva'?2000:0;
- const line=(label:string,unit:number)=>({label,qty:1,unit,rate});
  return {kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
  business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:q?.address??'',purchase:'',operation:v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
- due:shift(day,s.delay),note:q?'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.':'',lines:q?q.lines:[line(v.label,v.price),line('Déplacement',v.travel),line('Pièces et matériel',v.parts)].filter(l=>l.unit>0)};
+ due:shift(day,s.delay),note:q?'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.':'',lines:q?q.lines:visitLines(v,s.tax==='tva'?2000:0)};
 }
 export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){
  if(v.state!=='fini'||d.visitId!==v.id||d.clientId!==v.clientId||!total(v))return 'Vérifie le client. Le travail doit être terminé.';
@@ -61,7 +64,7 @@ export function issueProblem(s:Seller,d:Draft,v:Visit,day:string){
   return 'Vérifie la TVA du client professionnel. Ce modèle est réservé aux opérations françaises prises en charge.';
  if(d.lines.some(l=>s.tax==='franchise'?l.rate!==0:l.rate===0))return 'Les taux des lignes ne correspondent pas au régime de TVA.';
  if(sums(d.lines).gross!==total(v))return 'Le total TTC doit correspondre au montant de la fiche.';
- if(d.lines.some(l=>l.label==='Pièces et matériel'))return 'Remplace « Pièces et matériel » par la référence et la nature de ce que tu factures.';
+ if(d.lines.some(l=>l.label==='Pièces et matériel'))return 'Remplace «\u00a0Pièces et matériel\u00a0» par la référence et la nature de ce que tu factures.';
  return '';
 }
 export function makeInvoice(issuer:Seller,draft:Draft,serviceDay:string,day:string,seq:number):Bill{
@@ -84,21 +87,21 @@ export function terms(b:Bill){
  s.tax==='franchise'?franchiseText(b.day):s.debits?'Option pour le paiement de la taxe d’après les débits.':'',
  b.kind==='invoice'?s.instructions:'',
  b.kind==='invoice'?'Aucun escompte pour paiement anticipé.':'',
- b.kind==='invoice'&&d.business?'Retard de paiement dès le lendemain de l’échéance. Taux de refinancement de la BCE applicable au semestre, majoré de 10 points. Indemnité forfaitaire pour frais de recouvrement de 40 € par facture impayée.':'',
+ b.kind==='invoice'&&d.business?'Retard de paiement dès le lendemain de l’échéance. Taux de refinancement de la BCE applicable au semestre, majoré de 10 points. Indemnité forfaitaire pour frais de recouvrement de 40\u00a0€ par facture impayée.':'',
  b.kind==='invoice'&&!d.business&&d.operation!==operations[0]?'Les biens concernés bénéficient de la garantie légale de conformité de deux ans à compter de leur délivrance.':'',
- b.kind==='invoice'&&s.insurance?'Assurance professionnelle : '+s.insurance:'',
- b.kind==='invoice'&&!d.business&&s.mediator?'Médiateur de la consommation : '+s.mediator:'',
+ b.kind==='invoice'&&s.insurance?'Assurance professionnelle\u00a0: '+s.insurance:'',
+ b.kind==='invoice'&&!d.business&&s.mediator?'Médiateur de la consommation\u00a0: '+s.mediator:'',
  s.mentions,d.note].filter(Boolean);
 }
-export function bookCsv(docs:Bill[],visits:Visit[]){
- const byId=new Map(visits.map(v=>[v.id,v]));
+// « paidOn » donne le jour où un travail a été entièrement réglé.
+export function bookCsv(docs:Bill[],paidOn:(visitId:string)=>string){
  const reversed=new Set(docs.filter(b=>b.kind==='credit').map(b=>b.original));
  const rows=[['Numéro','Type','Émission','Prestation','Échéance','Client','SIREN','HT EUR','TVA EUR','TTC EUR','Règlement','Référence corrigée']];
  for(const b of docs){
   const {net,tax,gross}=sums(b.draft.lines),credit=b.kind==='credit';
   const euro=(n:number)=>((credit?-n:n)/100).toFixed(2).replace('.',',');
   rows.push([b.number,credit?'Avoir':'Facture',b.day,b.serviceDay,credit?'':b.draft.due,b.draft.buyer,b.draft.buyerSiren,
-    euro(net),euro(tax),euro(gross),credit||reversed.has(b.number)?'':byId.get(b.draft.visitId)?.paid??'',b.original]);
+    euro(net),euro(tax),euro(gross),credit||reversed.has(b.number)?'':paidOn(b.draft.visitId),b.original]);
  }
  return '\ufeff'+rows.map((row,i)=>row.map((x,j)=>i&&j>=7&&j<=9?x:csvCell(x)).join(';')).join('\r\n');
 }

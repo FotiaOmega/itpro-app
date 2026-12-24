@@ -76,7 +76,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   e.preventDefault();
   if(!person){setErr('Sélectionne un client ou crée sa fiche.');return}
   const wrong=numbers.findIndex(l=>!Number.isFinite(l.qty)||l.qty<.01||!Number.isFinite(l.unit)||l.unit<1);
-  if(wrong>=0){setErr('Ligne '+(wrong+1)+' : indique une quantité et un prix positifs, avec au plus deux décimales.');return}
+  if(wrong>=0){setErr('Ligne '+(wrong+1)+'\u00a0: indique une quantité et un prix positifs, avec au plus deux décimales.');return}
   const next=current();
   if(!Number.isFinite(next.fee)){setErr('Indique un prix de devis positif, ou laisse la case vide si le devis est gratuit.');return}
   if(await save(next))show({type:'quote',id:q.id});
@@ -95,14 +95,14 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   <div className="pair dates"><label>Date du devis<input type="date" lang="fr" required min="2000-01-01" max={day} value={q.date} onChange={e=>{const date=e.target.value;update(date&&q.date&&q.until?{date,until:shift(date,daysApart(q.until,q.date))}:{date})}}/></label>
   <label>Valable jusqu’au<input type="date" lang="fr" required min={q.date||undefined} max="2099-12-31" value={q.until} onChange={e=>update({until:e.target.value})}/></label></div>
   <label>Délai ou date de réalisation<input maxLength={160} value={q.timing} placeholder="Ex. 3 jours, à partir du 12 janvier" onChange={e=>update({timing:e.target.value})}/></label>
-  {site&&<label>Déchets du chantier<textarea rows={2} maxLength={500} value={q.waste} onChange={e=>update({waste:e.target.value})} placeholder="Quantité estimée, qui les enlève, point de collecte et coût"/><small>À remplir pour des travaux du bâtiment ou de jardinage : la loi le demande sur le devis.</small></label>}
+  {site&&<label>Déchets du chantier<textarea rows={2} maxLength={500} value={q.waste} onChange={e=>update({waste:e.target.value})} placeholder="Quantité estimée, qui les enlève, point de collecte et coût"/><small>À remplir pour des travaux du bâtiment ou de jardinage&nbsp;: la loi le demande sur le devis.</small></label>}
   {person&&person.plan!=='Professionnel'&&<label>Droit de rétractation<select value={q.withdrawal} onChange={e=>update({withdrawal:e.target.value as Quote['withdrawal']})}>
    <option value="services">Formulaire joint, main-d’œuvre seule</option><option value="goods">Formulaire joint, avec du matériel fourni</option><option value="">Pas de formulaire</option></select>
    <small>{q.withdrawal==='goods'?'Ton client a 14 jours après la livraison pour changer d’avis. Tu reprends alors le matériel à tes frais.':q.withdrawal?'Un particulier qui signe chez lui ou à distance a 14 jours pour changer d’avis.':'À choisir seulement s’il signe dans tes locaux, ou pour une réparation urgente qu’il t’a demandée.'}</small></label>}
   <details className="fold" open={!!(row.deposit||row.address||row.fee||row.note)}><summary>Acompte, adresse, note<ChevronDown size={18}/></summary><div className="form">
    <label>Acompte demandé (%)<input type="number" inputMode="numeric" min={0} max={100} value={q.deposit||''} placeholder="0" onChange={e=>update({deposit:Math.trunc(Number(e.target.value))})}/>{q.deposit>0&&Number.isFinite(t.gross)&&<small>Soit {euros(depositOf({lines:numbers,deposit:q.deposit}))}</small>}</label>
    {q.place==='onsite'&&<label>Adresse {job.of}, si elle est différente<textarea rows={2} maxLength={320} value={q.address} onChange={e=>update({address:e.target.value})}/></label>}
-   <label>Prix de ce devis (€)<input inputMode="decimal" maxLength={9} value={fee} placeholder="Vide : devis gratuit" onChange={e=>{setFee(e.target.value);setErr('')}}/></label>
+   <label>Prix de ce devis (€)<input inputMode="decimal" maxLength={9} value={fee} placeholder="Vide&nbsp;: devis gratuit" onChange={e=>{setFee(e.target.value);setErr('')}}/></label>
    <label>Note pour ton client<textarea rows={3} maxLength={600} value={q.note} onChange={e=>update({note:e.target.value})}/></label>
   </div></details>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} label="Enregistrer le devis"/>
@@ -123,7 +123,7 @@ export function QuotePaper({q}:{q:Quote}){
    <div><small>Entreprise</small><b>{legalName(s)}</b><div>{s.address}</div>{'SIREN '+s.siren}{s.vatId&&<div>{'TVA '+s.vatId}</div>}<div>{s.phone}</div><div>{s.email}</div></div>
    <div><small>Client</small><b>{buyer}</b><div>{address}</div></div>
   </div>
-  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu : '+placeText(q,company.trade)}</p>
+  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu\u00a0: '+placeText(q,company.trade)}</p>
   {q.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
    <small>{quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?' · TVA '+rateText(l.rate):'')}</small></div><b>{euros(amounts(l).gross)+ttc}</b></div>)}
   {taxed&&<><div className="bill-line"><span>Total HT</span><b>{euros(t.net)}</b></div>
@@ -133,7 +133,7 @@ export function QuotePaper({q}:{q:Quote}){
   {q.accepted?<div className="agreed">{agreementText(q).map((line,i)=>i?<small key={i}>{line}</small>:<b key={i}>{line}</b>)}
    {q.signature&&<svg viewBox="0 0 500 170" role="img" aria-label={'Signature de '+q.signer}><path d={q.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
   :<div className="only-paper sign-here">{q.withdrawal&&<p><span/>{earlyRequest}</p>}
-   <div><b>Pour l’entreprise</b><small>Date et signature :</small></div><div><b>Pour le client</b><small>Date, signature et mention « Bon pour accord » :</small></div></div>}
+   <div><b>Pour l’entreprise</b><small>Date et signature&nbsp;:</small></div><div><b>Pour le client</b><small>Date, signature et mention «&nbsp;Bon pour accord&nbsp;»&nbsp;:</small></div></div>}
   {rights&&<><details className="fold withdrawal not-paper"><summary>Droit de rétractation et formulaire<ChevronDown size={18}/></summary><div>{rights}</div></details>
    <section className="withdrawal only-paper"><h3>Droit de rétractation</h3>{rights}</section></>}
  </article>
@@ -202,7 +202,7 @@ export function Agreement({id}:{id:string}){
   <form onSubmit={submit} className="not-paper form">
    <label>Nom du signataire<input name="signer" required maxLength={120} defaultValue={p.name}/></label>
    <label className="check"><input type="checkbox" checked={written} onChange={e=>{setWritten(e.target.checked);warn('')}}/>Devis déjà signé sur papier, ou accepté par écrit</label>
-   {written?<label>Date de l’accord<input type="date" name="date" lang="fr" required min={q.date} max={day} defaultValue={day}/><small>Le papier signé ou le message du client reste la preuve : il faut le garder.</small></label>
+   {written?<label>Date de l’accord<input type="date" name="date" lang="fr" required min={q.date} max={day} defaultValue={day}/><small>Le papier signé ou le message du client reste la preuve&nbsp;: il faut le garder.</small></label>
    :<SignaturePad label="Signature du client" ink={ink} draw={next=>{draw(next);warn('')}}/>}
    {q.withdrawal&&<label className="check"><input type="checkbox" name="early"/>{earlyRequest}</label>}
    <small>Une fois l’accord enregistré, le devis ne changera plus. ITPRO garde l’heure, l’appareil, l’adresse internet et une empreinte du devis comme preuve.</small>

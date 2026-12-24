@@ -7,7 +7,7 @@ import {parisStart} from './paris';
 import {PlaceOptions,useJob,useModules,useWork,Sheet,type Panel} from './ui';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
-import {type Expense,type Visit,type Quote,type Person,type Place,type Entry,plans,categories,modes,newPerson,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {type Expense,type Visit,type Quote,type Person,type Place,type Entry,plans,categories,newPerson,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -32,7 +32,7 @@ export function PersonForm({row,back}:{row:Person;back?:Visit|Quote}){
  <label>Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
  <label>Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
  <div className="pair contactfields"><label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label>E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
- {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche « {existing.name} ». Vérifie qu’il s’agit bien d’un autre client.</div>}
+ {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
@@ -72,7 +72,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
-  {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté : '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
+  {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <div className="tools bottom"><label className="grow">Client<select aria-label="Client" disabled={!!v.quote} value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
   {!v.quote&&<button type="button" className="btn outline" onClick={()=>show({type:'person',row:newPerson(),back:v})}><Plus/>Client</button>}</div>
@@ -108,21 +108,6 @@ export function ExpenseForm({row}:{row:Expense}){
  <label>Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  <label>Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
  <Submit row={row} canRemove/></form></Sheet>
-}
-export function Payment({row}:{row:Visit}){
- const {day,show,save,getPerson}=useWork();
- const back=()=>show({type:'detail',id:row.id});
- async function submit(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();const f=new FormData(e.currentTarget);
-  if(await save({...row,paid:row.paid?'':stringValue(f,'date'),method:row.paid?row.method:stringValue(f,'method') as Visit['method']}))back()
- }
- return <Sheet title={row.paid?'Annuler la saisie du règlement':'Enregistrer un règlement'} back={back}><form className="form" onSubmit={submit}>
- <div className="info"><Info/><span>{row.paid?'Cette correction retire la recette du suivi. Elle ne rembourse pas le client.':'À utiliser après réception de la totalité du paiement. Aucune carte ne sera débitée.'}</span></div>
- <div className="billtotal"><span>{getPerson(row.clientId)?.name}</span><b>{euros(total(row))}</b></div>
- {!row.paid&&<><label>Mode de règlement<select name="method" defaultValue={row.method}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
- <label>Encaissé le<input required type="date" name="date" min="2000-01-01" max={day} defaultValue={day}/></label></>}
- <Submit row={row} label={row.paid?'Retirer la recette':'Confirmer l’encaissement'}/>
- </form></Sheet>
 }
 // Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
 export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';

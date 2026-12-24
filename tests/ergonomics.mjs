@@ -28,7 +28,7 @@ test('La semaine place les flèches et les sept jours sur deux rangées',()=>{
     assert.doesNotMatch(days,/Semaine (précédente|suivante)/,page);
     const [,arrows]=html.match(/<div class="month-jump">([\s\S]*?)<\/div>/);
     assert.match(arrows,/Semaine précédente[\s\S]*Semaine suivante/,page);
-    assert.match(arrows,/21 déc\.[\s\S]*27 déc\./,page);
+    assert.match(arrows,/21\sdéc\.[\s\S]*27\sdéc\./,page);
   }
 });
 

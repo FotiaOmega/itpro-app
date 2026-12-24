@@ -14,7 +14,7 @@ export function withdrawalNotice(q:Quote,s:Seller){
   'Le délai de rétractation expire quatorze jours après le jour '+(goods?'où vous-même, ou un tiers autre que le transporteur et désigné par vous, prend physiquement possession du bien.':'de la conclusion du contrat.'),
   'Pour exercer le droit de rétractation, vous devez nous notifier ('+us(s,s.phone??'')+') votre décision de rétractation du présent contrat au moyen d’une déclaration dénuée d’ambiguïté (par exemple, lettre envoyée par la poste ou courrier électronique). Vous pouvez utiliser le modèle de formulaire de rétractation mais ce n’est pas obligatoire.',
   'Pour que le délai de rétractation soit respecté, il suffit que vous transmettiez votre communication relative à l’exercice du droit de rétractation avant l’expiration du délai de rétractation.',
-  'En cas de rétractation de votre part du présent contrat, nous vous rembourserons tous les paiements reçus de vous, y compris les frais de livraison (à l’exception des frais supplémentaires découlant du fait que vous avez choisi, le cas échéant, un mode de livraison autre que le mode moins coûteux de livraison standard proposé par nous) sans retard excessif et, en tout état de cause, au plus tard quatorze jours à compter du jour où nous sommes informés de votre décision de rétractation du présent contrat. Nous procéderons au remboursement en utilisant le même moyen de paiement que celui que vous aurez utilisé pour la transaction initiale, sauf si vous convenez expressément d’un moyen différent ; en tout état de cause, ce remboursement n’occasionnera pas de frais pour vous.',
+  'En cas de rétractation de votre part du présent contrat, nous vous rembourserons tous les paiements reçus de vous, y compris les frais de livraison (à l’exception des frais supplémentaires découlant du fait que vous avez choisi, le cas échéant, un mode de livraison autre que le mode moins coûteux de livraison standard proposé par nous) sans retard excessif et, en tout état de cause, au plus tard quatorze jours à compter du jour où nous sommes informés de votre décision de rétractation du présent contrat. Nous procéderons au remboursement en utilisant le même moyen de paiement que celui que vous aurez utilisé pour la transaction initiale, sauf si vous convenez expressément d’un moyen différent\u00a0; en tout état de cause, ce remboursement n’occasionnera pas de frais pour vous.',
   ...(goods?['Nous récupérerons le bien. Nous prendrons en charge les frais de renvoi du bien. Votre responsabilité n’est engagée qu’à l’égard de la dépréciation du bien résultant de manipulations autres que celles nécessaires pour établir la nature, les caractéristiques et le bon fonctionnement de ce bien.']:[]),
   'Si vous avez demandé de commencer la prestation de services pendant le délai de rétractation, vous devrez nous payer un montant proportionnel à ce qui vous a été fourni jusqu’au moment où vous nous avez informé de votre rétractation du présent contrat, par rapport à l’ensemble des prestations prévues par le contrat.'
  ];
@@ -23,13 +23,13 @@ export function withdrawalForm(q:Quote,s:Seller){
  const number=quoteNumber(q);
  return [
   '(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)',
-  'À l’attention de : '+us(s,''),
-  'Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous : devis '+(number?number+', ':'')+'« '+q.label+' »',
-  'Commandé le (*)/reçu le (*) :',
-  'Nom du (des) consommateur(s) :',
-  'Adresse du (des) consommateur(s) :',
-  'Signature du (des) consommateur(s) (uniquement en cas de notification du présent formulaire sur papier) :',
-  'Date :',
+  'À l’attention de\u00a0: '+us(s,''),
+  'Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous\u00a0: devis '+(number?number+', ':'')+'«\u00a0'+q.label+'\u00a0»',
+  'Commandé le (*)/reçu le (*)\u00a0:',
+  'Nom du (des) consommateur(s)\u00a0:',
+  'Adresse du (des) consommateur(s)\u00a0:',
+  'Signature du (des) consommateur(s) (uniquement en cas de notification du présent formulaire sur papier)\u00a0:',
+  'Date\u00a0:',
   '(*) Rayez la mention inutile.'
  ];
 }

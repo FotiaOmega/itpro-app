@@ -39,9 +39,11 @@ export function openSite(allowed){
       records:()=>call('/api/records'),
       read:async()=>(await call('/api/records')).json(),
       company:(company,space)=>call('/api/company',post({company},inSpace(space))),
-      write:(row,space,remove=false,headers={})=>call('/api/records',post({row,remove},{...inSpace(space),...headers}))
+      write:(row,space,remove=false,headers={})=>call('/api/records',post({row,remove},{...inSpace(space),...headers})),
+      // Une facture ou un règlement : { billing: … } ou { payment: … }.
+      send:(body,space)=>call('/api/records',post(body,inSpace(space)))
     };
   }
-  return {browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
+  return {sqlite,browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
 }
 export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...headers}});

@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
+import type {Payment} from './payments';
 import {sellerSchema} from './seller';
 
 const day = z.string().date();
@@ -20,6 +21,12 @@ export function withPlace(row:unknown):unknown{
  const {remote,...rest}=row;
  return {place:remote?'remote':'onsite',...rest};
 }
+// Avant le journal des règlements, une fiche disait elle-même si elle était réglée. Sans règlement, elle s'ouvre encore.
+// Avec un règlement, elle est refusée : il ne doit pas disparaître sans que personne ne le voie.
+export function renewed(row:unknown):unknown{
+ if(!row||typeof row!=='object'||!('paid' in row)||row.paid!=='')return withPlace(row);
+ return withPlace(Object.fromEntries(Object.entries(row).filter(([k])=>k!=='paid'&&k!=='method')));
+}
 export const personSchema = base.extend({
   kind:z.literal('person'),name:title, plan:z.enum(plans),
   email:z.union([z.literal(''),z.string().email().max(254)]),
@@ -33,7 +40,7 @@ const visitSchema=base.extend({
   date:day, time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), minutes:z.number().int().min(5).max(1440),
   state:z.enum(states),place:z.enum(places),price:cents,travel:cents,parts:cents,
   work:z.string().trim().max(3000), signature:ink,
-  signer:z.string().max(120),paid:optionalDay,method:z.enum(modes),
+  signer:z.string().max(120),
   // Le devis accepté dont ce travail est issu. Absent quand il n'y en a pas.
   quote:z.string().guid().optional()
 }).strict();
@@ -79,10 +86,10 @@ function quoteProblems(q:Quote){
     agreed&&issuer&&q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0))&&'Les taux des lignes ne correspondent pas au régime de TVA.'
   ].filter(m=>typeof m==='string');
 }
-export const recordSchema=z.preprocess(withPlace,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
+export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;
-  if((row.paid||row.signature) && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord le travail.'});
+  if(row.signature && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord le travail.'});
   if(row.place!=='onsite' && row.travel)ctx.addIssue({code:'custom',message:'Un trajet ne se compte que sur place.'});
   if(row.signature && (!row.signer.trim() || !row.work))ctx.addIssue({code:'custom',message:'Le rapport et le nom du signataire sont requis.'});
 }));
@@ -93,20 +100,21 @@ export type Expense=z.infer<typeof expenseSchema>;
 export type Device=z.infer<typeof deviceSchema>;
 export type Task=z.infer<typeof taskSchema>;
 export type Entry=Person|Visit|Quote|Expense|Task|Device;
-export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expense[],tasks:Task[],devices:Device[]};
-export function arrange(rows:Entry[]):Store{
+// « payments » est le journal des règlements, de la première ligne à la dernière.
+export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expense[],tasks:Task[],devices:Device[],payments:Payment[]};
+export function arrange(rows:Entry[],payments:Payment[]=[]):Store{
   return {people:rows.filter((r):r is Person=>r.kind==='person').sort((a,b)=>a.name.localeCompare(b.name,'fr')),
   visits:rows.filter((r):r is Visit=>r.kind==='visit').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),
   quotes:rows.filter((r):r is Quote=>r.kind==='quote').sort((a,b)=>b.seq-a.seq),
   tasks:rows.filter((r):r is Task=>r.kind==='task').sort((a,b)=>a.date.localeCompare(b.date)||Number(b.important)-Number(a.important)||a.label.localeCompare(b.label,'fr')),
   devices:rows.filter((r):r is Device=>r.kind==='device').sort((a,b)=>a.label.localeCompare(b.label,'fr')),
-  expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date))};
+  expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date)),payments};
 }
 export function total(v:Visit){return v.price+v.parts+v.travel}
 export const quoteNumber=(q:Pick<Quote,'seq'>)=>q.seq?'D-'+String(q.seq).padStart(6,'0'):'';
-export function due(v:Visit){return v.state==='fini'&&!v.paid&&total(v)>0}
+// Une recette compte le jour où l'argent est reçu. Une annulation ou un remboursement compte en moins.
 export function monthStats(s:Store,month:string){
- const income=s.visits.filter(v=>v.paid.startsWith(month)&&v.paid!=='').reduce((n,v)=>n+total(v),0);
+ const income=s.payments.filter(p=>p.day.startsWith(month)).reduce((n,p)=>n+p.amount,0);
  const spend=s.expenses.filter(e=>e.date.startsWith(month)).reduce((n,e)=>n+e.amount,0);
  return {income,spend,net:income-spend,count:s.visits.filter(v=>v.date.startsWith(month)&&v.state==='fini').length};
 }
@@ -120,9 +128,8 @@ export function parseMoney(value:string){const s=value.trim().replace(',','.');r
 export function euros(value:number){
  return (value/100).toLocaleString('fr-FR',{minimumFractionDigits:value%100?2:0,maximumFractionDigits:2})+'\u00a0€'
 }
-export function today(d=new Date()){
- return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'}).format(d)
-}
+const parisDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'});
+export const today=(d=new Date())=>parisDay.format(d);
 function asDate(day:string){return new Date(day+'T12:00:00Z')}
 export function pretty(d:string,options:Intl.DateTimeFormatOptions={day:'numeric', month:'long',year:'numeric'}){
  // En français, le premier jour du mois s'écrit « 1er ».
@@ -132,14 +139,15 @@ export function shift(d:string,n:number){return new Date(asDate(d).valueOf()+n*8
 export function slide(month:string,n:number){const d=asDate(month+'-01');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)}
 export function week(d:string){const mon=shift(d,-((asDate(d).getUTCDay()+6)%7));return Array.from({length:7},(_,i)=>shift(mon,i))}
 export const cap=(s:string)=>s?s[0].toLocaleUpperCase('fr-FR')+s.slice(1):'';
-export const shortDate=(d:string)=>pretty(d,{day:'numeric',month:'short'});
+export const shortDate=(d:string)=>pretty(d,{day:'numeric',month:'short'}).replace(' ','\u00a0');
 export const readable=(n:number)=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+String(n%60).padStart(2,'0'):'');
 export const normalized=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/[- ]/g,'');
 export const initials=(s:string)=>s.split(' ').map(part=>part.charAt(0)).slice(0,2).join('').toUpperCase();
 export const blankId=()=>({id:crypto.randomUUID(),rev:0});
 export const newPerson=():Person=>({...blankId(),kind:'person',name:'',phone:'',email:'',plan:'Particulier',street:'',city:'',notes:''});
-export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'custom',label:'',date:d,time:'09:00',minutes:60,state:'plan',place:'onsite',price:0,travel:0,parts:0,work:'',paid:'',method:'Carte',signature:'',signer:''});
+export const newVisit=(d:string,id=''):Visit=>({...blankId(),kind:'visit',clientId:id,service:'custom',label:'',date:d,time:'09:00',minutes:60,state:'plan',place:'onsite',price:0,travel:0,parts:0,work:'',signature:'',signer:''});
 export const newExpense=(d:string):Expense=>({...blankId(),kind:'expense',date:d,category:'Matériel',amount:0,label:'',notes:''});
 export const newDevice=(clientId=''):Device=>({...blankId(),kind:'device',clientId,label:'',family:'Autre',serial:'',status:'Chez le client',warranty:'',maintenance:'',notes:''});
 export const newTask=(date:string,clientId='',label=''):Task=>({...blankId(),kind:'task',clientId,label:label.slice(0,120),date,important:false,completed:'',notes:''});
-export const csvCell=(s:string)=>'"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
+// Un texte qui commence comme une formule est neutralisé. Un montant négatif reste un nombre.
+export const csvCell=(s:string)=>'"'+(/^\s*[=+@-]/.test(s)&&!/^-\d+(,\d+)?$/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
