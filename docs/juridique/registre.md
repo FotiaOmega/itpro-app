@@ -18,9 +18,9 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Personnes | Les artisans invités |
 | Données | Adresse e-mail, date de création, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
 | Base légale | Le contrat (article 6.1.b) |
-| Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail et code de connexion) |
+| Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail, code de connexion, messages de fermeture et d'effacement du compte) |
 | Hors de l'Union européenne | Possible : l'application s'exécute près de la personne connectée. Clauses types et cadre de protection des données. La base reste dans l'Union |
-| Durée | Tant que le compte est ouvert, puis 30 jours. **À construire** : la fermeture du compte |
+| Durée | Tant que le compte est ouvert, puis 30 jours. Une tâche de nuit efface ensuite tout de la base. Un compte sans entreprise s'efface quand sa connexion prend fin. L'adresse reste sur la liste des invités jusqu'à ce que Guillaume l'en retire, dans le mois qui suit (README, « Fermer un compte ») |
 
 ### Protection de la connexion
 
@@ -28,11 +28,11 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | --- | --- |
 | But | Écarter les robots et les essais répétés |
 | Personnes | Toute personne qui demande un code |
-| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session. Signaux lus par Turnstile, chez Cloudflare |
+| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session, nombre de fermetures du compte. Signaux lus par Turnstile, chez Cloudflare |
 | Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes |
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
-| Durée | Compteurs : 15 minutes. Code : 10 minutes. Session : 30 jours au plus. L'effacement se fait à la demande de code suivante |
+| Durée | Compteurs de la connexion : 15 minutes. Compteur des fermetures : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
 
 ### Journal des pannes
 
@@ -66,6 +66,7 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
 | Prestataire | Cloudflare, annexe IV du contrat |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
+| Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus |
 | Sécurité | Annexe III du contrat |
 
 ## Quand le mettre à jour

@@ -11,7 +11,8 @@ import {compose,inspect,left,open,rows,tables} from '../scripts/offsite/archive.
 import {restore} from '../scripts/offsite/restore.ts';
 import {save} from '../scripts/offsite/save.ts';
 import {launch} from '../scripts/offsite/wrangler.ts';
-import {openBase} from './support/base.mjs';
+import {asD1,openBase} from './support/base.mjs';
+import {eraseClosed} from '../lib/closing-service.ts';
 import {at,bookmark,deployed,emptyBase,exported,filled,ledger,migrationText,migrations,newId,online} from './support/offsite.mjs';
 
 // Un dossier jetable, effacé à la fin du test : le projet et l'endroit des copies y sont deux dossiers voisins.
@@ -119,6 +120,16 @@ test('les lignes tirées de la copie remplissent une base neuve à l’identique
   // Un texte différent se voit, même d'un seul caractère.
   fresh.exec("UPDATE records SET revision=revision+1 WHERE kind='task'");
   assert.notEqual(rows(fresh),text);
+});
+test('un compte fermé revient fermé, et la nuit l’efface aussi dans la base restaurée',async()=>{
+  const real=await filled(),fresh=openBase(),closed=Date.now()-40*86_400_000,names=()=>all(fresh,'accounts').map(row=>row.email);
+  real.prepare("UPDATE companies SET closed=? WHERE id=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='artisan@exemple.fr')").run(closed);
+  fresh.exec(rows(open(archive(real))));
+  assert.deepEqual(all(fresh,'companies').map(row=>row.closed).sort(),[closed,null]);
+  assert.deepEqual(names().sort(),['artisan@exemple.fr','voisin@exemple.fr']);
+  await eraseClosed({db:asD1(fresh),post:async()=>true});
+  assert.deepEqual(names(),['voisin@exemple.fr']);
+  assert.equal(all(fresh,'records').length,all(real,'records').filter(row=>row.owner===all(fresh,'companies')[0].id).length);
 });
 test('une copie saine se compte et ne signale rien',async()=>{
   const {counts,problems}=await inspect(open(archive(await filled())));
@@ -237,6 +248,18 @@ test('une copie qui a perdu des factures ou des règlements est signalée',async
   writeFileSync(join(last.copies,'burodepoche-2026-12-23-080000.json'),'abîmé');
   assert.deepEqual((await last.save()).problems,[]);
 });
+test('un compte que la nuit aurait dû effacer se voit dans la copie en ligne',async t=>{
+  const here=await ready(t),close=days=>here.base.exec(`UPDATE companies SET closed=${Date.parse(at)-days*86_400_000} WHERE rowid=1`);
+  // Trente jours, puis la fin du dernier jour et l'heure de la tâche : rien d'anormal avant le trente-deuxième.
+  close(31.9);
+  assert.deepEqual((await here.save()).problems,[]);
+  close(32.1);
+  const {problems}=await here.save();
+  assert.equal(problems.length,1);
+  assert.match(problems[0],/toujours là : 1\. .*tâche de nuit.*« Fermer un compte »/);
+  // Sur l'ordinateur, aucune tâche ne tourne la nuit : ce n'est pas une panne.
+  assert.deepEqual((await here.save({online:false})).problems,[]);
+});
 test('une copie de plus de 90 jours s’efface, et rien d’autre',async t=>{
   const old=['burodepoche-2026-09-25-110923','burodepoche-2025-12-25-000000'],kept=['burodepoche-2026-09-26-000000','burodepoche-2026-12-24-235959'];
   const others=['burodepoche-local-2025-01-01-000000.sql.age','mes-photos-2020-01-01-000000.sql.age','burodepoche-2020-01-01.sql.age','burodepoche-2020-01-01-000000.sql.age.txt','cle.txt'];
@@ -324,7 +347,7 @@ test('une base restaurée qui diffère de la copie, même d’une fiche, est ref
   for(const file of here.files)assert.ok(!existsSync(dirname(file)));
 });
 test('une vieille copie revient avec ses migrations à elle',async t=>{
-  const here=await copied(t),extra=join(here.project,'drizzle','0002_plus.sql');
+  const here=await copied(t),extra=join(here.project,'drizzle','9999_plus.sql');
   writeFileSync(extra,'CREATE TABLE plus (id text);');
   assert.deepEqual((await here.restore()).problems,[]);
   assert.ok(!here.bases.DB.prepare("SELECT 1 FROM sqlite_master WHERE name='plus'").get());

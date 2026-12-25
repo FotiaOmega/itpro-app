@@ -14,7 +14,8 @@ type Access={db:Db;allowed:string|null|undefined;now?:number};
 // Limite de débit de Cloudflare. Elle est rapide mais approximative : elle épargne la base, les compteurs de la base décident.
 type Pace={pace?:Pick<RateLimit,'limit'>};
 export type Send=(to:string,code:string)=>Promise<boolean>;
-export type Account={account:string;email:string;company:string|null};
+// « closed » : l'instant de la fermeture du compte, vide quand il est ouvert.
+export type Account={account:string;email:string;company:string|null;closed:number|null};
 
 const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
 function readCookie(request:Request,name:string){
@@ -149,7 +150,7 @@ export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
 export async function currentAccount(request:Request,{db,allowed,now=Date.now()}:Access):Promise<Account|null>{
   const token=readCookie(request,sessionCookie);
   if(!token)return null;
-  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id WHERE s.id=? AND s.expires>?')
+  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company,c.closed AS closed FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id LEFT JOIN companies c ON c.id=m.company WHERE s.id=? AND s.expires>?')
     .bind(await digest(token),now).first<Account>();
   return row&&invited(allowed,row.email)?row:null;
 }

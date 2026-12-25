@@ -16,6 +16,8 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 8 | L'adresse IP et le type d'appareil gardés à la signature d'un devis : la base légale est-elle bien choisie, et la durée ? | Gardés avec le devis, tant que l'espace est ouvert |
 | 9 | Les conditions tutoient l'artisan. Est-ce gênant pour un contrat ? | Tutoiement, sauf dans le contrat de sous-traitance |
 | 10 | L'adresse publiée est celle d'ITPRO68, déjà visible sur itpro68.com. Peut-on en publier une autre ? | La même adresse |
+| 11 | Un artisan ferme son compte : attendre 30 jours avant de tout effacer convient-il, même s'il demande l'effacement immédiat ? | 30 jours, pour emporter ses fiches ou changer d'avis |
+| 12 | Un e-mail automatique suffit-il pour « certifier » l'effacement, comme le demande la clause 10, point d ? | Oui, envoyé après l'effacement |
 
 ## Pour l'expert-comptable
 
@@ -25,6 +27,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 2 | L'attestation des règlements : ce brouillon convient-il, et qui peut la signer (`docs/attestation-reglements.md`) ? |
 | 3 | Une bêta gratuite a-t-elle une conséquence sur les déclarations ? |
 | 4 | Pour la version payante : franchise de TVA, seuils, et mentions à écrire sur les factures d'abonnement |
+| 5 | Un artisan ferme son compte. Burodepoche exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
 
 ## Pour l'assureur
 

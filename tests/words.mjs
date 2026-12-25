@@ -15,6 +15,7 @@ import {kindNames} from '../app/Backups.tsx';
 import {Workspace,menuFor} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
+import {ClosedAccount} from '../app/Closing.tsx';
 import {MonthCalendar} from '../app/operations.tsx';
 import {ModuleChoice} from '../app/Setup.tsx';
 
@@ -42,9 +43,9 @@ function offers(firm){
   return [offer(firm,'Offre ouverte',1),offer(firm,'Offre dépassée',2,{date:shift(day,-60),until:shift(day,-30)}),agreed,followed,offer(firm,'Offre refusée',5,{refused:day}),{...agreed,id:'devis-6',seq:6,label:'Offre abandonnée',refused:day}];
 }
 
-function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook()}={}){
+function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
 }
 // Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
@@ -73,7 +74,7 @@ function deposits(firm){
 function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','modules','company','travel','backup','restore','handover','diary'].map(type=>({type})),
+  const panels=[...['new','more','search','modules','company','travel','backup','restore','handover','closing','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
@@ -84,7 +85,7 @@ function everything(trade){
   const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
   return [
     ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
-    render(firm,{view:MonthCalendar}),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
+    render(firm,{view:MonthCalendar}),render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z')}),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),

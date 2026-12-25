@@ -1,12 +1,12 @@
 import {z} from 'zod';
 import {companySchema} from '../app/company';
 import type {Account} from './login';
-import {error,fromApp,readBody,reply,spaceFor} from './requests';
+import {closedAccount,error,fromApp,readBody,reply,spaceFor} from './requests';
 
 const envelope=z.object({company:companySchema}).strict();
 
 // Crée l'entreprise d'un nouveau compte, ou modifie la sienne. L'identifiant ne vient jamais du navigateur.
-export async function companyRequest(request:Request,identity:()=>Promise<Pick<Account,'account'|'company'>|null>,db:Pick<D1Database,'prepare'|'batch'>){
+export async function companyRequest(request:Request,identity:()=>Promise<Pick<Account,'account'|'company'|'closed'>|null>,db:Pick<D1Database,'prepare'|'batch'>){
   try{
     const user=await identity();
     if(!user)return error('Connexion requise.',401);
@@ -18,7 +18,8 @@ export async function companyRequest(request:Request,identity:()=>Promise<Pick<A
     const {rev}=parsed.data.company,company={...parsed.data.company,rev:rev+1},payload=JSON.stringify(company);
     if(rev){
       if(!user.company||request.headers.get('x-app-space')!==await spaceFor(user.company))return error('Espace modifié. Rouvre l’application.',412);
-      const saved=await db.prepare('UPDATE companies SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(payload,user.company,rev).run();
+      if(user.closed)return closedAccount();
+      const saved=await db.prepare('UPDATE companies SET payload=?,revision=revision+1 WHERE id=? AND revision=? AND closed IS NULL').bind(payload,user.company,rev).run();
       return saved.meta.changes?reply({company}):error('Profil modifié ailleurs. Ferme cette fenêtre et actualise avant de continuer.',409);
     }
     // Double clic ou second onglet : l'entreprise déjà créée reste intacte.

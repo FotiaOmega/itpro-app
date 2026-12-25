@@ -1,6 +1,7 @@
 import {euros,recordSchema,today,total,type Quote} from '../app/model';
 import {bookOf,currentBills} from '../app/invoicing';
 import {detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,received,seal,type Payment} from '../app/payments';
+import {stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 const unclear=reject('Vérifie le montant, la date et le motif.');
@@ -20,7 +21,8 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
  const journal:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
  const previous=journal.at(-1),top=previous?.seq??0;
  // Le numéro fait partie de la clé : deux lignes ne peuvent pas suivre la même.
- const where=['1'],checks:(string|number)[]=[];
+ // Compte fermé : seule la trace d'une archive entre encore, pour emporter ses fiches jusqu'au dernier jour.
+ const where=cmd.action==='archive'?['1']:[stillOpen],checks:(string|number)[]=cmd.action==='archive'?[]:[owner];
  let entry:Payment;
  if(cmd.action==='restore'){
   if(cmd.entry.seq!==top+1)return stale;

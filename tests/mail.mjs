@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {codeSender} from '../lib/mail.ts';
+import {codeSender,letterSender} from '../lib/mail.ts';
 
 const ready={BREVO_API_KEY:'cle-de-test',EMAIL_EXPEDITEUR:'connexion@exemple.fr'};
 
@@ -32,8 +32,22 @@ test('Le code ne s’affiche dans la console qu’en développement et sans clé
   for(const env of [{},{BREVO_API_KEY:'cle-de-test'},{EMAIL_EXPEDITEUR:'connexion@exemple.fr'},{BREVO_API_KEY:'',EMAIL_EXPEDITEUR:''}])
     assert.equal(codeSender(env,false),null);
   assert.equal(await codeSender({},true)('paul@exemple.fr','01234567'),true);
-  assert.equal(log.mock.callCount(),1);assert.match(log.mock.calls[0].arguments.join(' '),/01234567/);assert.equal(hook.mock.callCount(),0);
+  assert.equal(log.mock.callCount(),1);assert.equal(hook.mock.callCount(),0);
+  // L'essai de connexion lit cette ligne dans le terminal.
+  assert.deepEqual(log.mock.calls[0].arguments,['Code de connexion pour paul@exemple.fr : 01234567']);
   await codeSender(ready,true)('paul@exemple.fr','01234567');
   await codeSender(ready,false)('paul@exemple.fr','01234567');
   assert.equal(log.mock.callCount(),1);assert.equal(hook.mock.callCount(),2);
+});
+
+test('Les autres e-mails partent aussi par Brevo, et ne montrent jamais l’adresse dans la console',async t=>{
+  const calls=[],log=t.mock.method(console,'log',()=>{}),letter={subject:'Objet',text:'Première ligne\n\nSuite'};
+  t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push(options.body);return new Response('{}',{status:201})});
+  assert.equal(await letterSender(ready,false)('paul@exemple.fr',letter),true);
+  assert.deepEqual(JSON.parse(calls[0]),{sender:{name:'Burodepoche',email:'connexion@exemple.fr'},to:[{email:'paul@exemple.fr'}],subject:'Objet',textContent:'Première ligne\n\nSuite'});
+  // Sans clé : rien en production, le texte seul dans le terminal en développement.
+  assert.equal(letterSender({},false),null);
+  assert.equal(await letterSender({},true)('paul@exemple.fr',letter),true);
+  const shown=log.mock.calls.map(call=>call.arguments.join(' ')).join('\n');
+  assert.match(shown,/Première ligne/);assert.doesNotMatch(shown,/paul@/);assert.equal(calls.length,1);
 });

@@ -27,13 +27,14 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
 - « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Burodepoche. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
+- « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur ;
 - quatre pages lisibles sans compte : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus.
 
 **En cours** :
 
-- ce que les textes juridiques demandent encore à l'application : garder l'accord de l'artisan, fermer un compte et tout effacer ;
+- ce que les textes juridiques demandent encore à l'application : garder l'accord de l'artisan, avec sa date ;
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
 - le design.
 
@@ -123,7 +124,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, ferme un compte jusqu'à son effacement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
@@ -190,6 +191,30 @@ Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture a
 - `public/licences.txt` rassemble les licences des logiciels libres. Il se refait avec `node scripts/licences.mjs`.
 
 Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marche à suivre en cas de fuite, les questions pour l'avocat et l'expert-comptable, et la base des conditions payantes.
+
+## Fermer un compte
+
+L'artisan le fait seul, dans les réglages. Il garde 30 jours pour se connecter, emporter ses fiches ou rouvrir. La nuit suivante, une tâche efface tout de la base, et un e-mail le lui confirme.
+
+**À chaque fermeture**, un e-mail arrive à l'adresse de contact d'ITPRO68. Il ne dit pas de qui il s'agit. Cette commande donne l'adresse de chaque compte fermé, et le jour à partir duquel la retirer des invités :
+
+```sh
+npx wrangler d1 execute DB --remote --command "SELECT a.email,date(c.closed/1000,'unixepoch','+32 days') AS a_retirer_le FROM companies c JOIN members m ON m.company=c.id JOIN accounts a ON a.id=m.account WHERE c.closed IS NOT NULL ORDER BY c.closed"
+```
+
+- Note l'adresse avant ce jour : ensuite, la base ne la connaît plus.
+- Ne la retire pas plus tôt : l'artisan ne pourrait plus emporter ses fiches.
+- Retire-la dans le mois : la page « Confidentialité » le promet. Cloudflare [ne montre plus cette liste](https://developers.cloudflare.com/workers/configuration/secrets/) une fois posée. Garde-la aussi dans une note privée, et renvoie-la en entier avec `npx wrangler secret put COMPTES_AUTORISES`.
+
+**Si un artisan le demande par écrit**, parce qu'il ne peut plus se connecter par exemple, vérifie que la demande vient bien de lui. Cette commande ferme son compte, et les 30 jours commencent :
+
+```sh
+npx wrangler d1 execute DB --remote --command "UPDATE companies SET closed=unixepoch()*1000 WHERE closed IS NULL AND id=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='[ADRESSE EN MINUSCULES]')"
+```
+
+Elle n'envoie aucun e-mail et ne vérifie pas qu'il a l'archive de ses règlements. Écris-lui la date, et rappelle-lui de garder ses factures 10 ans et cette archive 6 ans.
+
+**La tâche de nuit** passe vers 3 h 17 en hiver et 4 h 17 en été. Pour voir ses derniers passages chez Cloudflare : « Workers & Pages », `burodepoche`, « Settings », « Trigger Events », puis « View events ». Une nuit ratée n'efface rien, et la suivante recommence. La copie de secours le signale aussi, si un compte aurait dû disparaître.
 
 ## Copies de secours
 
@@ -264,6 +289,7 @@ La commande donne un repère qui permet d'annuler ce retour. Une base effacée p
 
 - ce qui a été saisi après ce moment manque. Chaque entreprise compare son dernier numéro de facture avec la dernière facture envoyée. S'il en manque une, vois avec un comptable avant d'en refaire ;
 - un client effacé depuis est revenu : efface-le encore ;
+- un compte fermé ou effacé depuis est revenu lui aussi : referme-le (« Fermer un compte ») ;
 - chacun peut avoir à se reconnecter.
 
 ## Agents de Claude Code

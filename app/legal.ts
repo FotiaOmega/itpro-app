@@ -39,12 +39,13 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
     `Pour ton compte et le profil de ton entreprise, c’est ${publisher.name} (${publisher.brand}), ${publisher.address}. Tu peux écrire à ${mail} ou appeler le ${publisher.phone}.`,
     'Pour les fiches de tes clients, c’est toi. Burodepoche les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.']},
   {title:'Ce qui est gardé, et combien de temps',level:2,body:[]},
-  {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert.']},
-  {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert.']},
-  {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée à la demande de code suivante.']},
-  {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il garde pour cela une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes.']},
+  {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert, puis 30 jours. Si tu ne crées pas d’entreprise, il s’efface quand ta connexion prend fin. Ton adresse est aussi sur la liste des invités : elle en est retirée dans le mois qui suit l’effacement.']},
+  {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
+  {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
+  {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
+  {title:'Quand tu fermes ton compte',level:3,body:['Dans les réglages, « Fermer mon compte » le ferme tout de suite, sur tous tes appareils. Tu as 30 jours pour emporter tes fiches ou rouvrir ton compte. La nuit suivante, ton compte, ton entreprise et toutes tes fiches sont effacés de la base. Un e-mail te le confirme.']},
   {title:'Les copies de secours',level:3,body:['Une donnée effacée peut encore se trouver 30 jours au plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées. Elles servent seulement à réparer une panne.']},
   {title:'Pourquoi c’est permis',level:2,body:[
     [
@@ -56,7 +57,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
     `Elles ne sont ni vendues, ni louées, ni utilisées pour de la publicité. ${publisher.name} est la seule personne à pouvoir ouvrir la base, et seulement pour réparer une panne ou répondre à ta demande écrite. Trois prestataires interviennent :`,
     [
       'Cloudflare (États-Unis) héberge l’application et la base, vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
-      'Brevo (France) envoie ton code de connexion. Il reçoit ton adresse e-mail et le code, rien d’autre. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
+      'Brevo (France) envoie les e-mails de Burodepoche : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
       'Google (Gmail) reçoit les e-mails d’aide que tu envoies.'
     ]]},
   {title:'Hors de l’Union européenne',level:2,body:[
@@ -75,8 +76,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
     'L’écran de connexion utilise Turnstile, de Cloudflare. Il vérifie qu’une vraie personne demande le code. Cloudflare reçoit ton adresse IP, des informations techniques sur ton navigateur et l’adresse du site. Il peut utiliser le stockage de ton navigateur pendant le contrôle. Il ne reçoit pas ton adresse e-mail.',
     'Cloudflare se sert aussi de ces signaux pour mieux reconnaître les robots. Il en est alors responsable, selon [ses propres règles](https://www.cloudflare.com/turnstile-privacy-policy/) (en anglais).']},
   {title:'Tes droits',level:2,body:[
-    'Tu peux demander à voir tes données, à les corriger, à les effacer, à en limiter l’usage ou à en recevoir une copie réutilisable. Tu peux t’opposer à un usage fondé sur l’intérêt légitime, et donner des consignes pour après ton décès. Dans les réglages, tu corriges toi-même ton entreprise, et « Emporter mes fiches » t’en donne une copie.',
-    '[À CONSTRUIRE AVANT LA BÊTA : un bouton pour fermer ton compte et tout effacer.]',
+    'Tu peux demander à voir tes données, à les corriger, à les effacer, à en limiter l’usage ou à en recevoir une copie réutilisable. Tu peux t’opposer à un usage fondé sur l’intérêt légitime, et donner des consignes pour après ton décès. Dans les réglages, tu corriges toi-même ton entreprise, « Emporter mes fiches » t’en donne une copie et « Fermer mon compte » les efface.',
     `Écris à ${mail} depuis l’adresse de ton compte. La réponse est gratuite et arrive en un mois au plus. Si la demande est complexe, ce délai peut être prolongé de deux mois : tu en reçois la raison pendant le premier mois.`,
     'Si la réponse ne te convient pas, tu peux te plaindre à la CNIL : [www.cnil.fr/fr/plaintes](https://www.cnil.fr/fr/plaintes), 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.']},
   // Un client de l'artisan peut arriver ici : il est vouvoyé, comme dans les documents qu'il reçoit.
@@ -114,7 +114,7 @@ const terms:LegalText={updated:'2026-12-25',intro:[
     [
       'Tu vérifies chaque devis et chaque facture avant de les remettre : prix, TVA et mentions.',
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
-      'Tu gardes tes factures 10 ans, même si tu quittes Burodepoche.',
+      'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Burodepoche.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
@@ -124,10 +124,9 @@ const terms:LegalText={updated:'2026-12-25',intro:[
     'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Burodepoche. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
     'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, que Burodepoche sait relire.']},
   {title:'Arrêter',level:2,body:[
-    'Tu peux arrêter quand tu veux, sans donner de raison et sans frais.',
+    'Tu peux arrêter quand tu veux, sans donner de raison et sans frais : « Fermer mon compte » est dans les réglages. Si tu as noté des règlements, Burodepoche te demande d’abord de télécharger leur archive.',
     `${publisher.brand} peut arrêter la bêta ou fermer ton accès en te prévenant par e-mail 30 jours avant. En cas de danger pour les données ou d’usage interdit, l’accès peut être coupé tout de suite, et un e-mail te dit pourquoi.`,
-    'Après la fermeture, tu as 30 jours pour récupérer tes données. Elles sont ensuite effacées de la base, puis des copies de secours 90 jours plus tard au plus.',
-    '[À CONSTRUIRE AVANT LA BÊTA : la fermeture du compte depuis les réglages.]']},
+    'Après la fermeture, tu as 30 jours pour récupérer tes données. Si c’est toi qui as fermé ton compte, tu peux aussi le rouvrir. La nuit suivante, tout est effacé de la base, et un e-mail te le confirme. Les copies de secours suivent, 90 jours plus tard au plus.']},
   {title:'Responsabilité',level:2,body:[
     `Burodepoche est prêté gratuitement, pour être essayé. Dans la limite permise par la loi, ${publisher.brand} ne répond pas des pertes indirectes : un client perdu, une vente manquée, une amende due à un document non vérifié.`,
     'Rien dans ces conditions ne limite la responsabilité en cas de fraude ou de faute lourde, ni les obligations sur les données personnelles.',
@@ -179,7 +178,7 @@ const annexes:readonly Section[]=[
   {title:'Finalités',level:3,body:[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
-    'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. Elles sont ensuite effacées de la base. Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
+    'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
     'Le sous-traitant ultérieur héberge l’application et la base pendant la même durée (annexe IV).']},
   {title:'ANNEXE III. Mesures techniques et organisationnelles',level:2,body:[]},
   {title:'Accès aux données',level:3,body:[
@@ -234,7 +233,7 @@ const annexes:readonly Section[]=[
       `Transferts hors de l’Union européenne : clauses types de la Commission européenne et cadre de protection des données entre l’Union européenne et les États-Unis, selon [son contrat](${cloudflareTerms}).`,
       'Cloudflare publie [ses propres sous-traitants](https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/).'
     ],
-    'Brevo n’est pas dans cette liste : il envoie les codes de connexion et ne reçoit aucune donnée des clients du responsable du traitement.',
+    'Brevo n’est pas dans cette liste : il envoie les codes de connexion et les messages sur la fermeture du compte. Il ne reçoit aucune donnée des clients du responsable du traitement.',
     '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']}
 ];
 

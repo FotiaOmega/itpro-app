@@ -6,7 +6,7 @@ import {client,credit,day,firm,invoice,refund,seller,shop,take,vat,work} from '.
 import {newPerson,newTask} from '../../app/model.ts';
 import {accept,depositOf,newQuote} from '../../app/quotes.ts';
 
-export const migrations=['0000_depart.sql','0001_journal.sql'];
+export const migrations=readdirSync('drizzle').filter(name=>name.endsWith('.sql')).sort();
 // La table où Wrangler note les migrations déjà passées, telle qu'il la crée.
 export const ledger='CREATE TABLE "d1_migrations"(\n\t\tid         INTEGER PRIMARY KEY AUTOINCREMENT,\n\t\tname       TEXT UNIQUE,\n\t\tapplied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n)';
 // En ligne, Cloudflare range une table à lui dans chaque base, même neuve.

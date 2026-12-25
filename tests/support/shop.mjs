@@ -22,7 +22,7 @@ export async function shop(issuer=seller,site=bench(),email='artisan@exemple.fr'
   const log=async()=>(await user.read()).payments;
   // Le navigateur annonce le numéro attendu : celui qui suit la dernière ligne qu'il connaît.
   const next=async command=>({seq:(await log()).length+1,...command});
-  const me={site,send,log,read:user.read,write:(row,remove=false)=>send({row,remove}),bill:billing=>send({billing}),
+  const me={site,user,send,log,read:user.read,write:(row,remove=false)=>send({row,remove}),bill:billing=>send({billing}),
     pay:async command=>send({payment:await next(command)}),advance:async command=>send({deposit:await next(command)})};
   assert.equal((await me.write(client)).status,200);
   if(issuer)assert.equal((await me.bill({action:'seller',value:issuer})).status,200);

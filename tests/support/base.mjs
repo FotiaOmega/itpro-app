@@ -7,7 +7,7 @@ export function openBase(...companies){
   const sqlite=new DatabaseSync(':memory:');
   for(const file of readdirSync('drizzle').filter(name=>name.endsWith('.sql')).sort())
     sqlite.exec(readFileSync('drizzle/'+file,'utf8'));
-  for(const id of companies)sqlite.prepare("INSERT INTO companies VALUES (?,1,'{}',0)").run(id);
+  for(const id of companies)sqlite.prepare("INSERT INTO companies (id,revision,payload,created) VALUES (?,1,'{}',0)").run(id);
   return sqlite;
 }
 

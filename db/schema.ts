@@ -8,11 +8,13 @@ export const accounts = sqliteTable('accounts', {
 });
 
 // Une entreprise. Son profil, son métier, ses modules et son catalogue sont dans « payload ».
+// « closed » : l'instant où le compte a été fermé, vide tant qu'il est ouvert. Le verrou « kept_delete » le lit aussi.
 export const companies = sqliteTable('companies', {
   id: text('id').primaryKey(),
   revision: integer('revision').notNull(),
   payload: text('payload').notNull(),
-  created: integer('created').notNull()
+  created: integer('created').notNull(),
+  closed: integer('closed')
 });
 
 // Le compte est la clé : une personne n'appartient qu'à une entreprise.

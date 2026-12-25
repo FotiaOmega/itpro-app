@@ -38,7 +38,8 @@ export type Panel=
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
- |{type:'service',row:Service}|{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'handover'|'company'|'modules'|'travel'};
+ |{type:'service',row:Service}|{type:'handover',closing?:boolean}
+ |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
 export type Work={
@@ -52,6 +53,8 @@ export type Work={
  depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
  snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
+ // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
+ closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);

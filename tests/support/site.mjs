@@ -1,17 +1,24 @@
 import {openBase,asD1} from './base.mjs';
 import {askCode,checkCode,currentAccount,signOut} from '../../lib/login.ts';
 import {companyRequest} from '../../lib/company-service.ts';
+import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
 export function openSite(allowed){
-  const sqlite=openBase(),db=asD1(sqlite),mail=new Map();
+  const sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[];
+  // Les e-mails qui ne sont pas un code. « site.post » à null : aucun service d'envoi.
+  const site={sqlite,db,browser,mail,letters,enter,post:async(to,letter)=>{letters.push({to,...letter});return true},
+    count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,
+    // La tâche de nuit, telle que Cloudflare la lance.
+    night:now=>eraseClosed({db,post:site.post,now})};
   const identity=request=>()=>currentAccount(request,{db,allowed});
   const routes={
     '/api/login/code':request=>askCode(request,{db,allowed,guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
     '/api/login/verify':request=>checkCode(request,{db,allowed}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db),
+    '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
     '/api/records':request=>recordsRequest(request,identity(request),db)
   };
   // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.
@@ -41,9 +48,10 @@ export function openSite(allowed){
       company:(company,space)=>call('/api/company',post({company},inSpace(space))),
       write:(row,space,remove=false,headers={})=>call('/api/records',post({row,remove},{...inSpace(space),...headers})),
       // Une facture, un règlement ou un acompte : { billing: … }, { payment: … } ou { deposit: … }.
-      send:(body,space)=>call('/api/records',post(body,inSpace(space)))
+      send:(body,space)=>call('/api/records',post(body,inSpace(space))),
+      closing:(close,space)=>call('/api/closing',post({close},inSpace(space)))
     };
   }
-  return {sqlite,browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
+  return site;
 }
 export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager',...headers}});

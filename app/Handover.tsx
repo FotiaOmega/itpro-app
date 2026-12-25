@@ -6,8 +6,9 @@ import {archivedAll,nextEntry} from './payments';
 
 type Ready={url:string;name:string;notes:string[]};
 // Un seul dossier, préparé sur l'appareil : aucune fiche ne passe par un autre service.
-export function HandoverSheet(){
-  const {snapshot,payAction,rows,show}=useWork(),job=useJob();
+// « closing » : ouvert depuis « Fermer mon compte », il y ramène.
+export function HandoverSheet({closing}:{closing?:boolean}){
+  const {snapshot,payAction,rows,show,closed}=useWork(),job=useJob(),back=()=>show({type:'closing'});
   const [progress,advance]=useState<{done:number;total:number}|null>(null),[error,warn]=useState('');
   const [file,setFile]=useState<Ready|null>(null),open=useRef(false);
   useEffect(()=>{
@@ -34,7 +35,7 @@ export function HandoverSheet(){
     }catch{warn('Impossible de préparer le dossier. Vérifie ta connexion et réessaie.')}
     finally{advance(null)}
   }
-  return <Sheet title="Emporter mes fiches">
+  return <Sheet title="Emporter mes fiches" back={closing?back:undefined}>
     {file?<div className="file-ready">
       <FileCheck2 size={30}/><h3>Dossier prêt à enregistrer</h3>
       <p>{file.name}</p>
@@ -42,7 +43,7 @@ export function HandoverSheet(){
       {file.notes.map(note=><p className="warning" role="alert" key={note}>{note}</p>)}
       <small>Commence par LISEZ-MOI.txt&nbsp;: il explique chaque fichier.</small>
       <small>Range ce dossier en lieu sûr. Il n’est pas protégé par un mot de passe.</small>
-      <button className="btn outline full" onClick={()=>show(null)}>Fermer</button>
+      <button className="btn outline full" onClick={closing?back:()=>show(null)}>{closing?'Revenir à la fermeture du compte':'Fermer'}</button>
     </div>:<>
       <div className="form handover">
         <p>Un seul dossier, qui s’ouvre sans Burodepoche. Tu y trouves&nbsp;:</p>
@@ -53,7 +54,7 @@ export function HandoverSheet(){
         </ul>
         <p className="warning">Il contient les coordonnées de tes clients et n’est pas protégé par un mot de passe. À préparer sur ton propre appareil.</p>
         {rows.payments.length>0&&<p className="hint">L’archive de tes règlements est dedans. Le journal en garde la trace.</p>}
-        <p className="hint">Il ne remplace pas la sauvegarde chiffrée&nbsp;: Burodepoche ne sait pas le relire.</p>
+        {!closed&&<p className="hint">Il ne remplace pas la sauvegarde chiffrée&nbsp;: Burodepoche ne sait pas le relire.</p>}
       </div>
       <Notice message={error?{text:error,error:true}:null}/>
       {progress&&<div className="making"><p role="status">Préparation du dossier…</p>

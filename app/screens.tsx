@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
+import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,movements,openVisit} from './activity';
@@ -15,6 +15,7 @@ import {journalVersion,live,owed} from './payments';
 import {filterQuotes,quoteState,quoteTotal} from './quotes';
 import {total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
+import {keptDays} from './closing';
 import {trades} from './trades';
 import {placeName} from './words';
 import {InstallGuide} from './Install';
@@ -241,6 +242,9 @@ function Settings(){
  <div className="subsection"><h3>Emporter mes fiches</h3>
  <p className="hint">Un dossier qui s’ouvre sans Burodepoche&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
  <button className="btn outline full" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
+ <div className="subsection"><h3>Quitter Burodepoche</h3>
+ <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tout est effacé.</p>
+ <button className="btn outline full" onClick={()=>show({type:'closing'})}><UserX/>Fermer mon compte</button></div>
  </section>
  <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>

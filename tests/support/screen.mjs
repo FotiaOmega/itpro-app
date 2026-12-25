@@ -4,13 +4,14 @@ import {arrange} from '../../app/model.ts';
 import {Workspace} from '../../app/ui.tsx';
 import {Screens} from '../../app/screens.tsx';
 import {Dialogs} from '../../app/dialogs.tsx';
+import {ClosedAccount} from '../../app/Closing.tsx';
 import {firm} from './shop.mjs';
 
 // Une page ou une fenêtre, telle que l'artisan la voit, avec ses fiches et son journal.
 export const flat=text=>text.replace(/[\u00a0\u202f]/g,' ');
-export function render({entries=[],payments=[],page='finance',panel,book,company=firm,tab,at='2026-12-24'}={}){
+export function render({entries=[],payments=[],page='finance',panel,book,company=firm,tab,closed=0,at='2026-12-24'}={}){
   const rows=arrange(entries,payments);
-  const value={day:at,date:at,page,view:tab===undefined?undefined:{tab},company,rows,book,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
-  return flat(html(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&').replaceAll('&#x27;','’').replaceAll('&quot;','"'));
+  const value={day:at,date:at,page,view:tab===undefined?undefined:{tab},company,rows,book,closed,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
+  return flat(html(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):closed?el(ClosedAccount):el(Screens))).replaceAll('&amp;','&').replaceAll('&#x27;','’').replaceAll('&quot;','"'));
 }
 export const text=markup=>markup.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');

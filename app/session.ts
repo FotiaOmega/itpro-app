@@ -25,11 +25,11 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
       if(setup) throw new SessionChanged('company');
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks};
+    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     if(!sessionOnly && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks};
+    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null};
   } finally {clearTimeout(timer)}
 }
 

@@ -8,6 +8,8 @@ export function reply(data:unknown,status=200,cookies:string[]=[]) {
   return Response.json(data,{status,headers});
 }
 export const error = (message:string,status:number) => reply({message},status);
+// 412 : l'appareil recharge la page et montre l'écran d'un compte fermé.
+export const closedAccount = () => error('Ton compte est fermé. Rouvre-le pour continuer.',412);
 
 // Repère de l'entreprise ouverte dans l'onglet. Il détecte un changement de compte entre lecture et écriture.
 // Il ne donne aucun droit : seule la session désigne l'entreprise dans les requêtes SQL.

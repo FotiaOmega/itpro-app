@@ -9,7 +9,7 @@ import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
-import {error,readBody,reply,sameApp,spaceFor} from './requests';
+import {closedAccount,error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
@@ -18,7 +18,7 @@ const only=<K extends string>(value:unknown,key:K):value is Record<K,unknown> =>
 
 export async function recordsRequest(
   request:Request,
-  identity:()=>Promise<Pick<Account,'company'>|null>,
+  identity:()=>Promise<Pick<Account,'company'|'closed'>|null>,
   db:Pick<D1Database,'prepare'|'batch'>
 ) {
   try {
@@ -31,14 +31,14 @@ export async function recordsRequest(
     const space=await spaceFor(owner);
     if(request.method==='GET'){
       if(new URL(request.url).searchParams.get('session')==='1') return reply({space});
-      const [records,companies]=await db.batch<{payload:string}>([
+      const [records,companies]=await db.batch<{payload:string;closed:number|null}>([
         db.prepare('SELECT payload FROM records WHERE owner=?').bind(owner),
-        db.prepare('SELECT payload FROM companies WHERE id=?').bind(owner)
+        db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner)
       ]);
       const all=records.results.map(r=>JSON.parse(r.payload));
       // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
-      const company={...newCompany(),...JSON.parse(companies.results[0].payload)};
-      return reply({space,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment').map(renewed),
+      const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
+      return reply({space,closed:own.closed,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment').map(renewed),
         book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
@@ -47,6 +47,8 @@ export async function recordsRequest(
 
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;
+    // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
+    if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
     if(only(data.value,'billing')){
       const outcome=await writeBill(db,owner,data.value.billing);
       return 'item' in outcome?reply(outcome):error(outcome.message,outcome.status);

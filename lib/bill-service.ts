@@ -2,8 +2,8 @@ import {recordSchema,today} from '../app/model';
 import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,prepaid,type BillingRow} from '../app/invoicing';
 import {deducted} from '../app/deposits';
 import {kept,type Payment} from '../app/payments';
+import {stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
-
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
@@ -26,7 +26,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
  const payments:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
  const day=today(),top=book.docs[0]?.seq??0;
  let item:BillingRow,key:string,revision:number,link:string|null=null;
- const where:string[]=[],checks:(string|number)[]=[];
+ const where=[stillOpen],checks:(string|number)[]=[owner];
  const requireRev=(id:string,rev:number)=>{
   where.push('COALESCE((SELECT revision FROM records WHERE owner=? AND id=?),0)=?');
   checks.push(owner,id,rev);

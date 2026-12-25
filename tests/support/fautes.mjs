@@ -15,7 +15,7 @@ const files=tests??readdirSync(join(root,'tests')).filter(name=>name.endsWith('.
 function copyProject(){
   const room=mkdtempSync(join(tmpdir(),'burodepoche-fautes-')),folder=join(room,'projet');
   for(const part of [folder,join(room,'temp')])mkdirSync(part);
-  for(const part of ['app','lib','db','drizzle','tests','public','scripts','worker','package.json','package-lock.json','tsconfig.json','wrangler.jsonc'])cpSync(join(root,part),join(folder,part),{recursive:true});
+  for(const part of ['app','lib','db','drizzle','tests','public','scripts','worker','README.md','package.json','package-lock.json','tsconfig.json','wrangler.jsonc'])cpSync(join(root,part),join(folder,part),{recursive:true});
   symlinkSync(join(root,'node_modules'),join(folder,'node_modules'));
   return room;
 }

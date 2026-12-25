@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {keptDays as closedDays} from '../../app/closing';
 import {shift} from '../../app/model';
 import {inTemp,read,type Wrangler} from './base';
 import {keyFile,outside,seal} from './vault';
@@ -14,7 +15,7 @@ const kept=({counts:{bills,payments}}:Note)=>bills+payments;
 export async function save({wrangler,online,project,into}:{wrangler:Wrangler;online:boolean;project:string;into:string}){
   const folder=outside(into,project),key=join(project,keyFile);
   if(!existsSync(key))throw new Error('Le projet n’a pas encore de clé. Crée-la avec « npm run copie:cle ».');
-  const {text,at,bookmark,counts,problems}=await inTemp(temp=>read({wrangler,config:join(project,'wrangler.jsonc'),name:'DB',online,drizzle:join(project,'drizzle')},temp));
+  const {text,copy,at,bookmark,counts,problems}=await inTemp(temp=>read({wrangler,config:join(project,'wrangler.jsonc'),name:'DB',online,drizzle:join(project,'drizzle')},temp));
 
   // Une copie de la base locale sert à s'entraîner : son nom la tient à l'écart des vraies.
   const family='burodepoche-'+(online?'':'local-'),pattern=new RegExp(`^${family}(\\d{4}-\\d\\d-\\d\\d)-\\d{6}\\.(sql\\.age|json)$`);
@@ -24,6 +25,10 @@ export async function save({wrangler,online,project,into}:{wrangler:Wrangler;onl
     try{return kept(JSON.parse(readFileSync(join(folder,name),'utf8')) as Note)>kept({counts})}catch{return false}
   });
   if(richer)problems.push(`Il y a moins de factures et de règlements que dans la copie du ${richer.day}. Après une restauration, commence un nouveau dossier de copies.`);
+
+  // Le dernier jour se termine, la nuit passe : deux jours de plus suffisent. Au-delà, la tâche de Cloudflare ne fait plus son travail.
+  const late=online?Number(copy.prepare('SELECT COUNT(*) AS n FROM companies WHERE closed<?').get(Date.parse(at)-(closedDays+2)*86_400_000)?.n):0;
+  if(late)problems.push(`Comptes fermés qui devraient être effacés, et toujours là : ${late}. La tâche de nuit ne passe plus : regarde « Fermer un compte » dans le README.`);
 
   const box=await seal(text,readFileSync(key,'utf8')),stem=join(folder,family+at.slice(0,10)+'-'+at.slice(11,19).replaceAll(':','')),file=stem+'.sql.age';
   // Le vrai nom n'apparaît qu'une fois le fichier entier : un disque débranché trop tôt ne laisse pas une moitié de copie.

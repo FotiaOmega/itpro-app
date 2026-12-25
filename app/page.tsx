@@ -5,6 +5,7 @@ import {arrange,initials,recordSchema,today,type Entry} from './model';
 import {firstName,newCompany,visible,type Company} from './company';
 import {Welcome} from './Welcome';
 import {Login} from './Login';
+import {ClosedAccount} from './Closing';
 import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel,type View} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';
@@ -25,6 +26,7 @@ export default function App(){
  const [live,setLive]=useState<Entry[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
  const [company,setCompany]=useState(newCompany);
+ const [closed,setClosed]=useState<number|null>(null);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
  const [online,setOnline]=useState(true);
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
@@ -42,7 +44,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setPanel(null);setIssue('');setNotice('');
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setClosed(null);setPanel(null);setIssue('');setNotice('');
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -55,7 +57,7 @@ export default function App(){
   try{
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
-   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);setOnline(true);
+   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setClosed(data.closed);if(data.marks)setMarks(data.marks);setOnline(true);
    return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
@@ -70,7 +72,7 @@ export default function App(){
    space.current=data.space;
    // L'espace vient de s'ouvrir : le bouton qui l'a ouvert pouvait être tout en bas de l'écran d'avant.
    if(!expected)window.scrollTo(0,0);
-   setAccess('ready');setOnline(true);setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);
+   setAccess('ready');setOnline(true);setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setClosed(data.closed);if(data.marks)setMarks(data.marks);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){
    if(e instanceof SessionChanged)leave(e.step);
@@ -79,13 +81,16 @@ export default function App(){
    if(n===sequence.current)setLoading(false);if(explicit)spin(false)
   }
  }
+ // Un compte fermé n'a plus que sa propre page : la recherche au clavier ne s'y ouvre pas.
+ const shut=useRef(false);
+ useEffect(()=>{shut.current=!!closed},[closed]);
  useEffect(()=>{
   const now=today();setDay(now);selectDate(now);
   keepOfflinePage();
   void load();
   let previous=now;
   const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(!editing.current)void load()}};
-  function keys(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}}
+  function keys(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!shut.current&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}}
   document.addEventListener('visibilitychange',check);window.addEventListener('online',check);window.addEventListener('keydown',keys);
   const interval=window.setInterval(()=>{
     if(document.hidden||writing.current)return;
@@ -155,6 +160,22 @@ export default function App(){
   }catch{return 'Enregistrement non confirmé. Vérifie ta connexion et réessaie.'}
   finally{writing.current=false;setBusy(false)}
  }
+ // Ferme ou rouvre le compte. Renvoie le problème à afficher, ou un texte vide. Recommencer après un doute ne change rien.
+ async function closeAccount(close:boolean):Promise<string>{
+  const expected=activeSpace,doubt='Demande non confirmée. Vérifie ta connexion et réessaie.';
+  if(writing.current)return 'Un enregistrement est déjà en cours. Réessaie dans un instant.';
+  if(!expected||space.current!==expected)return '';
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data}=await send<{closed:number|null}>('/api/closing',{close},expected);
+   if(space.current!==expected||refused(status))return '';
+   if(!ok||data.closed===undefined)return data.message||doubt;
+   go('home');setClosed(data.closed);setOnline(true);
+   if(!close)msg('Ton compte est rouvert');
+   return '';
+  }catch{return doubt}
+  finally{writing.current=false;setBusy(false)}
+ }
  async function signOut(everywhere:boolean){
   if(writing.current)return;
   setIssue('');setBusy(true);
@@ -208,8 +229,8 @@ export default function App(){
  </main>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
- <div className="shell">
+ return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ {closed?<ClosedAccount/>:<div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>
    <div className="navgroup">{entries.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} aria-current={id===current.id?'page':undefined} onClick={()=>go(id)}><Icon/>{id==='home'?'Tableau de bord':name}{id==='tasks'&&late>0&&<b className="nav-count">{late}</b>}</button>)}</div>
@@ -241,7 +262,7 @@ export default function App(){
   <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}
   <button className="float" aria-label="Ajouter" onClick={()=>show({type:'new'})}><Plus size={27}/></button>
   </nav>
- </div>
+ </div>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}
  <SessionGuard space={activeSpace} expire={leave}/>
  {!panel&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}

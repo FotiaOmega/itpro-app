@@ -17,6 +17,7 @@ import {Screens} from '../app/screens.tsx';
 import {newCompany} from '../app/company.ts';
 import {pretty} from '../app/model.ts';
 import {keptDays} from '../scripts/offsite/save.ts';
+import * as closing from '../app/closing.ts';
 import {openSite,post} from './support/site.mjs';
 
 const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
@@ -46,7 +47,7 @@ test('Les textes se trouvent avant la connexion et dans les réglages',()=>{
 
 test('Ce que les textes promettent dans les réglages s’y trouve, sous le même nom',()=>{
   const screen=plain(settings());
-  for(const [name,...pages] of [['Emporter mes fiches','/confidentialite','/conditions']]){
+  for(const [name,...pages] of [['Emporter mes fiches','/confidentialite','/conditions'],['Fermer mon compte','/confidentialite','/conditions']]){
     assert.ok(screen.includes(name),name);
     for(const path of pages)assert.ok(said(path).includes('« '+name+' »'),path+' ne parle pas de '+name);
   }
@@ -91,6 +92,13 @@ test('Les cookies et les durées annoncés sont ceux du code',async()=>{
   for(const text of [privacy,contract])assert.ok(text.includes(words(Math.round(longest/60_000)*60)));
   // Copies de secours : la même durée dans les trois textes et dans le programme qui les efface.
   for(const path of ['/confidentialite','/conditions','/sous-traitance'])assert.ok(said(path).includes(keptDays+' jours'),path);
+  // Fermer son compte : le même délai partout, et l'e-mail promis par la clause 10 du contrat.
+  for(const path of ['/confidentialite','/conditions','/sous-traitance']){
+    const text=said(path);
+    assert.match(text,new RegExp('(tu as|puis) '+closing.keptDays+' jours pour','i'),path);
+    assert.match(text,/la nuit suivante/i,path);
+    assert.match(text,/un e-mail (te )?le confirme/i,path);
+  }
   const [,tries,perAddress,perPlace]=readFileSync('lib/login.ts','utf8').match(/attempts=(\d+);[\s\S]*maxPerAddress=(\d+),maxPerPlace=(\d+)/);
   for(const rule of [tries+' essais',perAddress+' codes par adresse',perPlace+' demandes'])assert.ok(contract.includes(rule),rule);
 });

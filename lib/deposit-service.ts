@@ -3,6 +3,7 @@ import {bookOf,buyerProblem,currentBills,isBilling,makeCredit,nextSeq,type Bill}
 import {depositBill,depositCommand,makeDeposit,maxDeposits} from '../app/deposits';
 import {held,kept,paymentSchema,seal,type Payment} from '../app/payments';
 import {quoteTotal} from '../app/quotes';
+import {stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // L'acompte d'un devis accepté, avec sa facture. Une correction écrit la ligne inverse et l'avoir.
@@ -25,8 +26,8 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
  // Un numéro d'une autre page, ou une horloge en retard sur la dernière facture : l'écran n'est plus à jour.
  const next=(seq:number)=>seq===nextSeq(book)&&day>=(docs[0]?.day??'');
  if(cmd.seq!==top+1)return stale;
- const where=['COALESCE(('+lastEntry+'),0)=?','COALESCE(('+lastBill+'),0)=?',"COALESCE((SELECT revision FROM records WHERE owner=? AND id='issuer'),0)=?","COALESCE((SELECT revision FROM records WHERE owner=? AND id=? AND kind='quote'),0)=?"];
- const checks=[owner,top,owner,docs[0]?.seq??0,owner,issuer?.rev??0,owner,quote.id,quote.rev];
+ const where=[stillOpen,'COALESCE(('+lastEntry+'),0)=?','COALESCE(('+lastBill+'),0)=?',"COALESCE((SELECT revision FROM records WHERE owner=? AND id='issuer'),0)=?","COALESCE((SELECT revision FROM records WHERE owner=? AND id=? AND kind='quote'),0)=?"];
+ const checks=[owner,owner,top,owner,docs[0]?.seq??0,owner,issuer?.rev??0,owner,quote.id,quote.rev];
  let entry:Payment,item:Bill|null=null;
  if(cmd.action==='take'){
   const left=quoteTotal(quote)-kept({payments},quote.id);
