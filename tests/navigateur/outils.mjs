@@ -76,8 +76,15 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
   }catch(error){stop();throw error}
   const sqlite=localBase(app.state);
   mkdirSync(captures,{recursive:true});
+  // Ouvre une session dans un navigateur : le code reçu par e-mail n'est pas rejoué. Elle remplace celle qui y était.
+  async function signIn(context,email){
+    const token=randomBytes(32).toString('hex');
+    sqlite.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING').run(randomUUID(),email,Date.now());
+    sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
+    await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
+  }
   return {
-    base,problems,sqlite,
+    base,problems,sqlite,signIn,
     journal:()=>journal,
     // Codes affichés par le serveur de développement.
     codes:email=>[...journal.matchAll(/Code de connexion pour (\S+) : (\d{8})/g)].filter(m=>m[1]===email).map(m=>m[2]),
@@ -85,16 +92,11 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
     // Le navigateur léger de « visitor » répond toujours oui, même quand il manque les icônes.
     async fullBrowser(){return full=await chromium.launchPersistentContext(join(folder,'profil'),{channel:'chromium',locale:'fr-FR',args:['--lang=fr-FR','--enable-devtools-pwa-handler']})},
     check(condition,text){console.log((condition?'  ok    ':'  RATÉ  ')+text);if(!condition)problems.push(text)},
-    // Ouvre un navigateur neuf. Avec une adresse, la session est déjà ouverte : le code reçu par e-mail n'est pas rejoué.
+    // Ouvre un navigateur neuf. Avec une adresse, la session est déjà ouverte.
     // « expected » : message d'erreur attendu par l'essai. Le reste (« userAgent », par exemple) passe tel quel au navigateur.
     async visitor(email,{size='ordinateur',name=email?.split('@')[0]??'visiteur',expected,...more}={}){
       const context=await browser.newContext({...sizes[size],locale:'fr-FR',timezoneId:'Europe/Paris',acceptDownloads:true,...more});
-      if(email){
-        const token=randomBytes(32).toString('hex');
-        sqlite.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING').run(randomUUID(),email,Date.now());
-        sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
-        await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
-      }
+      if(email)await signIn(context,email);
       const page=await context.newPage();
       page.setDefaultTimeout(15_000);
       page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));

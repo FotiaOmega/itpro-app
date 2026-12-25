@@ -94,17 +94,19 @@ export default function App(){
   keepOfflinePage();
   void load();
   let previous=now;
-  const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(!editing.current)void load()}};
+  // Une fiche ouverte garde sa saisie : on vérifie seulement que la session est toujours la même.
+  const sameSession=()=>{
+   const expected=space.current;
+   if(expected)void readSpace(expected,true).catch(e=>{
+    if(e instanceof SessionChanged&&space.current===expected)leave(e.step);
+   });
+  };
+  const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(editing.current)sameSession();else void load()}};
   function keys(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!shut.current&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}}
   document.addEventListener('visibilitychange',check);window.addEventListener('online',check);window.addEventListener('keydown',keys);
   const interval=window.setInterval(()=>{
     if(document.hidden||writing.current)return;
-    const expected=space.current;
-    if(editing.current&&expected){
-      void readSpace(expected,true).catch(e=>{
-       if(e instanceof SessionChanged&&space.current===expected)leave(e.step);
-      });
-    }else check();
+    if(editing.current)sameSession();else check();
   },60000);
   return ()=>{++sequence.current;window.clearInterval(interval);document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('keydown',keys)}
  },[]);
