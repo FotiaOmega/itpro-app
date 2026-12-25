@@ -19,8 +19,8 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 | A7 | Devis et factures conformes | **Fait** : voir « Mentions des documents » plus bas. Les numéros se suivent, et une facture se corrige par un avoir. Un acompte a sa propre facture, déduite de la facture finale | **Pour Guillaume** : faire contrôler un devis, une facture d'acompte et une facture finale par un expert-comptable, en franchise et avec TVA |
 | A8 | Règlements impossibles à modifier | **Fait** : un journal où l'on ajoute sans jamais modifier ni effacer, des corrections par une ligne inverse, les totaux du jour, du mois et de l'année, et une archive à télécharger et à vérifier. L'attestation de l'éditeur est en brouillon dans `docs/attestation-reglements.md` | **Pour Guillaume** : faire relire le brouillon, puis signer une attestation par artisan. D'ici là, réserver la bêta aux artisans en franchise de TVA. **À écrire** : cette limite dans l'invitation et les conditions |
 | A9 | Preuve de la signature | **Fait** : heure du serveur, empreinte du contenu, nom et contact du client, appareil et adresse IP. Un devis signé ne se modifie plus | **Pour Guillaume** : faire relire par un avocat |
-| A10 | Données personnelles (RGPD) | Pas commencé | **À écrire** : contrat de sous-traitance, registre, politique de confidentialité, liste des sous-traitants, marche à suivre en cas de fuite. **Pour Guillaume** : les faire relire |
-| A11 | Mentions légales et conditions de la bêta | Pas commencé | **À écrire** : une page lisible sans se connecter, avec Cloudflare comme hébergeur. **Pour Guillaume** : l'adresse de l'entreprise à y mettre, puis une relecture |
+| A10 | Données personnelles (RGPD) | **Brouillons écrits** : la page « Confidentialité », le contrat de sous-traitance avec le texte de la Commission européenne, la liste des prestataires, le registre et la marche à suivre en cas de fuite (`docs/juridique`). Le journal de Cloudflare ne garde plus l'adresse IP des visiteurs | **À écrire** : l'accord de l'artisan gardé avec sa date, l'export lisible de ses fiches, la fermeture du compte avec effacement. **Pour Guillaume** : la durée du journal d'envoi dans Brevo, le lieu des copies de secours, la double authentification, puis la relecture par un avocat |
+| A11 | Mentions légales et conditions de la bêta | **Brouillons écrits**, lisibles sans se connecter, avec Cloudflare comme hébergeur. L'adresse et le téléphone sont ceux déjà publiés sur itpro68.com | **Pour Guillaume** : dire si cette adresse convient, puis faire relire. Les questions sont prêtes dans `docs/juridique/questions.md` |
 
 Trois points s'ajoutent à cette liste :
 
@@ -32,12 +32,12 @@ Trois points s'ajoutent à cette liste :
 
 | N° | Point | État |
 | --- | --- | --- |
-| B1 | Conditions de vente et d'utilisation entre professionnels | **Pour Guillaume** : un avocat. Un brouillon peut se préparer ici |
+| B1 | Conditions de vente et d'utilisation entre professionnels | Une base de travail est dans `docs/juridique/conditions-payantes.md`, avec les règles sur les retards de paiement et sur le départ d'un client. **Pour Guillaume** : le prix, l'engagement, puis un avocat |
 | B2 | Plateforme agréée partenaire, puis label « solution compatible » | **Pour Guillaume** : choisir au premier semestre 2027 et signer. C'est le chantier le plus long |
 | B3 | Assurance responsabilité civile professionnelle et assurance cyber | **Pour Guillaume** : comparer deux assureurs, et vérifier l'exclusion « erreurs logicielles » |
 | B4 | Nom « Burodepoche » | Choisi par Guillaume le 25 décembre 2026. Ce jour-là, aucune adresse n'était prise dans les 28 extensions regardées. Aucune entreprise française ne portait ce nom, ni aucune application de l'App Store ou de Google Play. **Pour Guillaume** : recherche à l'INPI et à l'EUIPO (classes 9 et 42), avant d'acheter l'adresse, analysée par un conseil en propriété industrielle |
 | B5 | Les propres factures de Burodepoche | **Pour Guillaume** : choisir sa plateforme agréée. Elle sert déjà à recevoir, elle servira à émettre au 1er septembre 2027 |
-| B6 | Données qui sortent de l'Union européenne chez Cloudflare et Brevo | **À écrire** dans la politique de confidentialité et le contrat |
+| B6 | Données qui sortent de l'Union européenne chez Cloudflare et Brevo | **Brouillon écrit**, dans la page « Confidentialité » et l'annexe IV du contrat. **Pour Guillaume** : relecture par un avocat |
 | B7 | Offre payante de Brevo | **Pour Guillaume** : à prendre quand on approche de 300 e-mails par jour |
 
 ## Peut attendre, avec une échéance

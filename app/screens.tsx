@@ -18,6 +18,7 @@ import {signature,visitFor} from './company';
 import {trades} from './trades';
 import {placeName} from './words';
 import {InstallGuide} from './Install';
+import {LegalLinks} from './legal-links';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
@@ -243,5 +244,6 @@ function Settings(){
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
+ <h3>Textes juridiques</h3><LegalLinks/>
  <p className="muted">Burodepoche · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
 }

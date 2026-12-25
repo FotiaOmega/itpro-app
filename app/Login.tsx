@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {KeyRound,Mail} from 'lucide-react';
 import {InstallFold} from './Install';
+import {LegalLinks} from './legal-links';
 import {CheckFailed,openCheck,type Check} from './human';
 import {send} from './session';
 
@@ -49,5 +50,5 @@ export function Login({step,go,enter}:{step:LoginStep;go:(step:LoginStep)=>void;
   {asking?<small>Burodepoche est en construction. L’accès se fait sur invitation.</small>
    :<button type="button" className="link full" onClick={()=>move('email')}>Demander un nouveau code</button>}
  </form>
- {asking&&<InstallFold/>}</>
+ {asking&&<><InstallFold/><LegalLinks/></>}</>
 }

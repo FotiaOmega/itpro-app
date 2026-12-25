@@ -27,10 +27,12 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
-- installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur.
+- installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur ;
+- quatre pages lisibles sans compte : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus.
 
 **En cours** :
 
+- ce que les textes juridiques demandent encore à l'application : garder l'accord de l'artisan, exporter ses fiches dans des fichiers lisibles, fermer un compte et tout effacer ;
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
 - le design.
 
@@ -120,7 +122,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
@@ -129,6 +131,8 @@ La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler rempl
 ## Mise en ligne
 
 Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.
+
+Avant de commencer, active la double authentification sur les comptes Cloudflare, Brevo, OVH, GitHub et sur la boîte Gmail. Ces cinq comptes ouvrent toutes les données. Le contrat de sous-traitance le promet.
 
 1. Crée la base dans l'Union européenne, puis copie son identifiant dans `wrangler.jsonc` (`database_id`) :
 
@@ -147,6 +151,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
    - Achète-la chez OVH, puis ajoute-la à ton compte Cloudflare.
    - Chez OVH, remplace ses serveurs DNS par ceux que Cloudflare donne ([marche à suivre](https://developers.cloudflare.com/dns/nameservers/update-nameservers/)).
    - Ajoute l'adresse dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part.
+   - Chez Cloudflare, active « [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) » pour cette adresse : la toute première visite est alors chiffrée aussi.
 3. Crée la case Turnstile pour cette adresse. La commande donne deux clés, celle du site et la secrète :
 
    ```sh
@@ -168,6 +173,22 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
+
+## Textes juridiques
+
+| Page | Contenu | Où l'écrire |
+| --- | --- | --- |
+| `/mentions-legales` | Éditeur, hébergeur, logiciels libres | `app/publisher.ts` et `app/legal.ts` |
+| `/confidentialite` | Ce qui est gardé sur l'artisan, et ses droits | `app/legal.ts` |
+| `/conditions` | Les règles de la bêta | `app/legal.ts` |
+| `/sous-traitance` | Le contrat de l'article 28 du RGPD, avec ses annexes | `app/clauses.ts` et `app/legal.ts` |
+
+- Ces pages sont des **brouillons**, et elles le disent. Une ligne entre crochets signale ce qui reste à construire ou à confirmer. Quand il n'en reste aucune et qu'un avocat a relu, `draft` passe à `false` dans `app/legal.ts`. Un test refuse alors tout crochet oublié.
+- Les clauses du contrat sont celles de la Commission européenne. Elles ne se modifient pas : un test compare leur empreinte à celle du texte officiel.
+- Les durées et les cookies annoncés sont comparés au code par les tests.
+- `public/licences.txt` rassemble les licences des logiciels libres. Il se refait avec `node scripts/licences.mjs`.
+
+Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marche à suivre en cas de fuite, les questions pour l'avocat et l'expert-comptable, et la base des conditions payantes.
 
 ## Copies de secours
 

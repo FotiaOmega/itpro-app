@@ -1,0 +1,75 @@
+# Registre des données personnelles
+
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 25 décembre 2026.
+
+Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
+
+## Qui tient ce registre
+
+Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « Mentions légales ». Il n'y a pas de délégué à la protection des données.
+
+## 1. Données dont ITPRO68 est responsable
+
+### Comptes des artisans
+
+| Point | Réponse |
+| --- | --- |
+| But | Ouvrir un accès, reconnaître l'artisan, signer ses documents |
+| Personnes | Les artisans invités |
+| Données | Adresse e-mail, date de création, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
+| Base légale | Le contrat (article 6.1.b) |
+| Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail et code de connexion) |
+| Hors de l'Union européenne | Possible : l'application s'exécute près de la personne connectée. Clauses types et cadre de protection des données. La base reste dans l'Union |
+| Durée | Tant que le compte est ouvert, puis 30 jours. **À construire** : la fermeture du compte |
+
+### Protection de la connexion
+
+| Point | Réponse |
+| --- | --- |
+| But | Écarter les robots et les essais répétés |
+| Personnes | Toute personne qui demande un code |
+| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session. Signaux lus par Turnstile, chez Cloudflare |
+| Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes |
+| Qui les reçoit | Cloudflare |
+| Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
+| Durée | Compteurs : 15 minutes. Code : 10 minutes. Session : 30 jours au plus. L'effacement se fait à la demande de code suivante |
+
+### Journal des pannes
+
+| Point | Réponse |
+| --- | --- |
+| But | Voir qu'une page plante ou qu'un e-mail ne part pas |
+| Personnes | Aucune directement : ni fiche, ni nom, ni adresse e-mail |
+| Base légale | L'intérêt légitime (article 6.1.f) |
+| Qui les reçoit | Cloudflare |
+| Hors de l'Union européenne | Possible : Cloudflare garde les journaux sur ses serveurs, dans le monde |
+| Durée | 7 jours au plus |
+
+### Demandes d'aide par e-mail
+
+| Point | Réponse |
+| --- | --- |
+| But | Répondre |
+| Personnes | Les artisans, et parfois un de leurs clients |
+| Données | Adresse e-mail et contenu du message |
+| Base légale | L'intérêt légitime (article 6.1.f) |
+| Qui les reçoit | Cloudflare (transfert de l'e-mail), Google (boîte Gmail) |
+| Hors de l'Union européenne | Oui. Clauses types et cadre de protection des données |
+| Durée | 3 ans après le dernier échange, comme sur itpro68.com. L'effacement se fait à la main |
+
+## 2. Données gardées pour les artisans
+
+| Point | Réponse |
+| --- | --- |
+| Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
+| Ce que fait Burodepoche | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
+| Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
+| Prestataire | Cloudflare, annexe IV du contrat |
+| Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
+| Sécurité | Annexe III du contrat |
+
+## Quand le mettre à jour
+
+Le même jour que le code, quand un écran demande une donnée de plus, quand un prestataire arrive ou part, ou quand une durée change. La page « Confidentialité » et l'annexe du contrat changent alors aussi.
+
+Sources lues le 25 décembre 2026 : [le registre, par la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) et [l'état d'Omnibus IV](https://www.leto.legal/news/omnibus-iv-registre-traitements-article-30-dispense-1000-salaries-2026).

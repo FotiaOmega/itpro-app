@@ -1,0 +1,114 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {createElement as el} from 'react';
+import {renderToStaticMarkup as html} from 'react-dom/server';
+import ts from 'typescript';
+import {LegalPage} from '../app/LegalPage.tsx';
+import {LegalLinks,legalPages} from '../app/legal-links.tsx';
+import {draft,legalTexts} from '../app/legal.ts';
+import {clauses} from '../app/clauses.ts';
+import {host,publisher} from '../app/publisher.ts';
+import {Login} from '../app/Login.tsx';
+import {Workspace} from '../app/ui.tsx';
+import {Screens} from '../app/screens.tsx';
+import {newCompany} from '../app/company.ts';
+import {pretty} from '../app/model.ts';
+import {keptDays} from '../scripts/offsite/save.ts';
+import {openSite,post} from './support/site.mjs';
+
+const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
+const page=path=>html(el(LegalPage,{path})),plain=markup=>markup.replace(/<[^>]*>/g,'\n').replaceAll('&#x27;','\'').replaceAll('&quot;','"').replaceAll('&amp;','&').replace(/[\u00a0\u202f]/g,' ');
+const said=path=>plain(page(path)),everything=()=>paths.map(said).join('\n');
+const links=markup=>[...markup.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]);
+
+test('Chaque texte a sa page, son titre, sa date et un retour vers l’application',()=>{
+  assert.deepEqual(legalPages.map(([path])=>path),paths);
+  for(const [path,title] of legalPages){
+    const markup=page(path),{updated}=legalTexts[path];
+    assert.ok(existsSync(join('app',path,'page.tsx')),path);
+    assert.deepEqual([...markup.matchAll(/<h1[^>]*>([^<]*)/g)].map(m=>m[1]),[title]);
+    assert.match(updated,/^\d{4}-\d\d-\d\d$/);
+    assert.ok(plain(markup).includes(pretty(updated)),path);
+    // Dans l'application installée, il n'y a pas de bouton « précédent ».
+    assert.ok(links(markup).includes('/'),path);
+    for(const other of paths)if(other!==path)assert.ok(links(markup).includes(other),path+' ne mène pas à '+other);
+  }
+});
+
+test('Les textes se trouvent avant la connexion et dans les réglages',()=>{
+  const login=html(el(Login,{step:'email',go(){},enter:async()=>{}})),value={page:'settings',day:'2026-12-25',rows:{},company:newCompany(),online:true};
+  const settings=html(el(Workspace.Provider,{value},el(Screens)));
+  for(const markup of [login,settings,html(el(LegalLinks))])for(const path of paths)assert.ok(links(markup).includes(path),path);
+});
+
+test('Les clauses de la Commission européenne sont mot pour mot celles du Journal officiel',()=>{
+  // Empreinte calculée depuis le texte officiel de la décision (UE) 2021/915, une fois les options choisies.
+  const text=clauses.flatMap(({title,body})=>[title,...body]).join('\n');
+  assert.equal(createHash('sha256').update(text).digest('hex'),'9ce949e2c0ab7f746a52f1b2bc18355ba38f64b4a1bf0f25d7b78c0dda991371');
+  const contract=said('/sous-traitance');
+  for(const paragraph of text.split('\n'))assert.ok(contract.includes(paragraph),paragraph.slice(0,80));
+  for(const annex of ['I','II','III','IV'])assert.match(contract,new RegExp('ANNEXE '+annex+'\\. '));
+});
+
+test('L’éditeur et l’hébergeur sont complets, et écrits à un seul endroit',()=>{
+  const notices=said('/mentions-legales');
+  // Mentions demandées par https://entreprendre.service-public.gouv.fr/vosdroits/F37351.
+  for(const value of [publisher.name,'entrepreneur individuel',publisher.address,publisher.email,publisher.phone,publisher.siren,host.name,host.address,host.phone])assert.ok(notices.includes(value),value);
+  const files=['app','lib','db','worker','scripts','public'].flatMap(folder=>readdirSync(folder,{recursive:true,withFileTypes:true}).filter(entry=>entry.isFile()&&!entry.name.endsWith('.png')).map(entry=>join(entry.parentPath,entry.name)));
+  for(const value of [publisher.address,publisher.siren,publisher.phone,publisher.email])
+    assert.deepEqual(files.filter(file=>readFileSync(file,'utf8').includes(value)),[join('app','publisher.ts')],value);
+});
+
+test('Un texte pas encore relu le dit, et rien ne peut rester entre crochets ensuite',()=>{
+  const open=everything().match(/\[À [^\]]*\]/g)??[];
+  if(draft)for(const path of paths)assert.match(said(path),/Brouillon/,path);
+  else assert.deepEqual(open,[]);
+});
+
+test('Les cookies et les durées annoncés sont ceux du code',async()=>{
+  const site=openSite('paul@exemple.fr'),call=site.browser(),privacy=said('/confidentialite'),contract=said('/sous-traitance'),start=Date.now();
+  const words=seconds=>seconds>=86400?seconds/86400+' jours':seconds/60+' minutes';
+  const answers=[await call('/api/login/code',post({email:'paul@exemple.fr'})),await call('/api/login/verify',post({code:site.mail.get('paul@exemple.fr')}))];
+  const cookies=answers.flatMap(answer=>answer.headers.getSetCookie()).map(line=>line.match(/^([^=]+)=.*Max-Age=(\d+)/)).filter(m=>m[2]!=='0');
+  assert.equal(cookies.length,2);
+  assert.deepEqual([...new Set(privacy.match(/__Host-\w+/g))].sort(),cookies.map(m=>m[1]).sort());
+  for(const [,name,life] of cookies){
+    assert.ok(privacy.split('\n').some(line=>line.includes(name)&&line.includes(words(Number(life)))),name);
+    assert.ok(contract.includes(words(Number(life))),name);
+  }
+  const longest=Math.max(...site.sqlite.prepare('SELECT expires FROM limits').all().map(row=>row.expires-start));
+  for(const text of [privacy,contract])assert.ok(text.includes(words(Math.round(longest/60_000)*60)));
+  // Copies de secours : la même durée dans les trois textes et dans le programme qui les efface.
+  for(const path of ['/confidentialite','/conditions','/sous-traitance'])assert.ok(said(path).includes(keptDays+' jours'),path);
+  const [,tries,perAddress,perPlace]=readFileSync('lib/login.ts','utf8').match(/attempts=(\d+);[\s\S]*maxPerAddress=(\d+),maxPerPlace=(\d+)/);
+  for(const rule of [tries+' essais',perAddress+' codes par adresse',perPlace+' demandes'])assert.ok(contract.includes(rule),rule);
+});
+
+test('Le journal de Cloudflare ne garde ni l’adresse IP des visiteurs ni les requêtes de la base',()=>{
+  const {config}=ts.parseConfigFileTextToJson('wrangler.jsonc',readFileSync('wrangler.jsonc','utf8')),{logs,traces}=config.observability;
+  // Par défaut, Cloudflare écrit une ligne par demande, avec l'adresse IP, pendant sept jours.
+  assert.deepEqual([logs.enabled,logs.invocation_logs,traces.enabled],[true,false,false]);
+});
+
+test('Les textes suivent la typographie des écrans et ne promettent pas d’accès à vie',()=>{
+  for(const path of paths){
+    const markup=page(path).replace(/href="[^"]*"/g,'');
+    assert.deepEqual(markup.match(/.{0,25}(?: [:;?!»%€]|« ).{0,10}/g)??[],[],path);
+    assert.doesNotMatch(markup,/\]\(|undefined|\[object/,path);
+  }
+  assert.match(said('/conditions'),/pas un accès à vie/);
+  // Les liens vers l'extérieur sont tous chiffrés.
+  for(const path of paths)for(const link of links(page(path)))assert.match(link,/^(\/|https:\/\/|mailto:|tel:)/);
+});
+
+test('Les licences des logiciels livrés au navigateur sont fournies avec l’application',()=>{
+  const file=readFileSync('public/licences.txt','utf8'),{dependencies}=JSON.parse(readFileSync('package.json','utf8'));
+  assert.ok(links(page('/mentions-legales')).includes('/licences.txt'));
+  for(const name of Object.keys(dependencies))assert.ok(file.includes('\n'+name+'\n'),name);
+  assert.ok(file.split('Permission is hereby granted').length>5);
+  // La licence de ical.js demande de dire où trouver son code source.
+  assert.match(file,/ical\.js[\s\S]*https:\/\/github\.com\/kewisch\/ical\.js/);
+});

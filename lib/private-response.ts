@@ -8,6 +8,8 @@ export function privacyHeaders(api: boolean) {
     'Referrer-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    // Après une première visite, le navigateur refuse toute connexion non chiffrée à cette adresse, pendant un an.
+    'Strict-Transport-Security': 'max-age=31536000',
   });
   headers.set('Content-Security-Policy', api
     ? "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

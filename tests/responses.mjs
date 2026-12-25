@@ -10,6 +10,8 @@ function closed(r,label){
   assert.equal(r.headers.get('x-content-type-options'),'nosniff',label);
   assert.equal(r.headers.get('referrer-policy'),'same-origin',label);
   assert.match(r.headers.get('x-robots-tag'),/noindex/,label);
+  // Une fois venu en HTTPS, le navigateur ne repasse plus par une connexion ouverte, pendant un an.
+  assert.equal(r.headers.get('strict-transport-security'),'max-age=31536000',label);
 }
 
 test('Toute réponse dynamique non HTML est privée et sans cache',async()=>{
