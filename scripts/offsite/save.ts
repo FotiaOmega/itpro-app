@@ -1,0 +1,38 @@
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {shift} from '../../app/model';
+import {inTemp,read,type Wrangler} from './base';
+import {keyFile,outside,seal} from './vault';
+
+// Assez long pour découvrir une erreur, assez court pour qu'un client effacé disparaisse aussi des copies.
+export const keptDays=90;
+type Note={counts:{bills:number;payments:number}};
+const kept=({counts:{bills,payments}}:Note)=>bills+payments;
+
+// Copie toute la base dans « into », fermée avec la clé publique du projet, avec à côté un résumé lisible sans la clé.
+export async function save({wrangler,online,project,into}:{wrangler:Wrangler;online:boolean;project:string;into:string}){
+  const folder=outside(into,project),key=join(project,keyFile);
+  if(!existsSync(key))throw new Error('Le projet n’a pas encore de clé. Crée-la avec « npm run copie:cle ».');
+  const {text,at,bookmark,counts,problems}=await inTemp(temp=>read({wrangler,config:join(project,'wrangler.jsonc'),name:'DB',online,drizzle:join(project,'drizzle')},temp));
+
+  // Une copie de la base locale sert à s'entraîner : son nom la tient à l'écart des vraies.
+  const family='burodepoche-'+(online?'':'local-'),pattern=new RegExp(`^${family}(\\d{4}-\\d\\d-\\d\\d)-\\d{6}\\.(sql\\.age|json)$`);
+  const earlier=readdirSync(folder).sort().flatMap(name=>{const [,day,type]=name.match(pattern)??[];return type?[{name,day,type}]:[]});
+  const richer=earlier.findLast(({name,type})=>{
+    if(type!=='json')return false;
+    try{return kept(JSON.parse(readFileSync(join(folder,name),'utf8')) as Note)>kept({counts})}catch{return false}
+  });
+  if(richer)problems.push(`Il y a moins de factures et de règlements que dans la copie du ${richer.day}. Après une restauration, commence un nouveau dossier de copies.`);
+
+  const box=await seal(text,readFileSync(key,'utf8')),stem=join(folder,family+at.slice(0,10)+'-'+at.slice(11,19).replaceAll(':','')),file=stem+'.sql.age';
+  // Le vrai nom n'apparaît qu'une fois le fichier entier : un disque débranché trop tôt ne laisse pas une moitié de copie.
+  try{writeFileSync(file+'.part',box);renameSync(file+'.part',file)}
+  catch(problem){rmSync(file+'.part',{force:true});throw problem}
+  writeFileSync(stem+'.json',JSON.stringify({at,bookmark,sha256:createHash('sha256').update(box).digest('hex'),size:box.length,counts,problems},null,1)+'\n');
+
+  // Au moindre problème, les vieilles copies restent : l'une d'elles est peut-être la dernière bonne.
+  const limit=shift(at.slice(0,10),-keptDays),erased=problems.length?[]:earlier.filter(({day,type})=>type==='sql.age'&&day<limit).map(({name})=>name);
+  for(const name of erased)for(const old of [name,name.replace(/sql\.age$/,'json')])rmSync(join(folder,old),{force:true});
+  return {file,at,bookmark,counts,problems,erased};
+}

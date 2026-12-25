@@ -57,6 +57,11 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-051 | La nouvelle icône montre une feuille qui dépasse d'une poche, avec les mêmes couleurs | L'ancienne écrivait « IT ». Celle-ci se reconnaît sans texte, même en petit | À valider |
 | D-052 | Les cookies et les en-têtes techniques ne portent plus le nom de l'application. Une sauvegarde se termine par `.burodepoche`, et un fichier `.itpro` ne s'ouvre plus | Si le nom change encore, personne ne sera déconnecté. L'application n'a jamais été en ligne : seuls des fichiers d'essai peuvent porter l'ancien nom | À valider |
 | D-053 | L'application et sa base iront chez Cloudflare. Guillaume achètera seulement l'adresse internet chez OVH | Choix de Guillaume, le 25 décembre 2026, après comparaison avec un serveur à gérer soi-même (VPS) chez OVH et chez Hostinger. Le prix est proche, mais personne n'a de serveur à mettre à jour ni à réparer. Cloudflare est une société américaine : ce qui sort de l'Union européenne reste à écrire (B6 dans `docs/lancement.md`) | Validée |
+| D-054 | Toute la base se copie hors de Cloudflare, dans un fichier fermé au format ouvert « age ». La clé publique est dans le projet et ferme les copies. La clé privée les ouvre : Guillaume la crée et la garde | Celui qui prend le projet ou une copie ne lit rien. Une copie s'ouvre aussi sans ce projet, avec l'outil « age » | À valider |
+| D-055 | Une copie ne contient ni session, ni code de connexion, ni compteur de tentatives | Une copie ouverte ne permet pas d'entrer dans l'application. Après un retour, chacun se reconnecte | À valider |
+| D-056 | Une copie s'efface après 90 jours, sauf si la suivante signale un problème | Assez long pour découvrir une erreur ancienne, assez court pour qu'un client effacé disparaisse aussi des copies. La durée reste à confirmer avec les textes sur les données personnelles | À valider |
+| D-057 | Une copie ne se remet que dans une base neuve, vide et limitée à l'Union européenne | Une commande n'écrase jamais la base en service, et les données ne sortent pas de l'Union par erreur | À valider |
+| D-058 | Pour commencer, Guillaume lance la copie une fois par semaine sur son ordinateur. Une copie automatique viendra quand la base existera | Gratuit, et aucune autre machine ne voit la base en clair. Les autres voies : GitHub chaque nuit, qui verrait les données et garderait une clé de Cloudflare, ou un programme chez Cloudflare vers un stockage en Europe, à écrire et à payer | À valider |
 
 ## À faire relire par un artisan
 
@@ -115,6 +120,14 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 - L'année des totaux est l'année civile, même pour une entreprise dont les comptes finissent un autre mois.
 - Fermer un compte demandera d'abord de remettre l'archive à l'artisan, puis de lever les verrous de la base. Rien n'est écrit pour cela.
 - Les verrous sont essayés sur la base locale de Cloudflare, pas encore sur une vraie base en ligne.
+
+## Ce que les copies de secours ne font pas encore
+
+- Rien ne les lance tout seul, et rien ne prévient si une semaine est oubliée.
+- Elles sont essayées sur des bases locales de Cloudflare, jamais en ligne ni sous Windows.
+- Une copie ne prouve pas qui l'a faite : celui qui peut écrire dans le dossier peut y glisser la sienne, fermée avec la même clé publique.
+- Un client effacé après la copie revient avec elle. Rien n'en garde la liste ailleurs : il faut l'effacer encore.
+- Toute la base tient en un seul texte pendant la copie. Node s'arrête vers 500 Mo : il faudra l'écrire autrement avant.
 
 ## Avant d'ouvrir au public
 

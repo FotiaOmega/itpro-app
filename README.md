@@ -25,17 +25,18 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - règlements, en une ou plusieurs fois. Une correction ou un remboursement est une nouvelle ligne : rien ne se modifie ni ne s'efface, et la base le refuse aussi ;
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
-- export et import d'agenda, sauvegarde chiffrée ;
+- export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
+- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur.
 
 **En cours** :
 
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
-- la copie de secours chiffrée de toute la base, gardée hors de Cloudflare. Seul l'outil de chiffrement est ajouté, la copie et sa restauration ne sont pas encore écrites ;
 - le design.
 
 **Prévu**, pas encore commencé :
 
+- la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
 - plusieurs personnes dans la même entreprise ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
@@ -123,6 +124,8 @@ L'essai ouvre une entreprise, mène un devis jusqu'à la facture avec son acompt
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
+La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
+
 ## Mise en ligne
 
 Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.
@@ -165,6 +168,81 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
+
+## Copies de secours
+
+Avec l'offre payante, Cloudflare sait remettre la base comme elle était à n'importe quelle minute des 30 derniers jours ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). Cela ne protège ni d'une erreur plus ancienne, ni de la perte du compte. La copie de secours sert à ces deux cas : un fichier fermé, rangé ailleurs, qui recrée toute la base.
+
+Elle contient les entreprises et toutes leurs fiches. Elle ne contient rien pour se connecter : ni session, ni code.
+
+La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases locales. Rien n'est encore essayé en ligne. Mets des guillemets autour d'un chemin qui contient une espace.
+
+**Une seule fois** :
+
+1. Connecte ton ordinateur à Cloudflare avec `npx wrangler login`.
+2. Crée les deux clés. La clé publique ferme les copies et reste dans le projet. La clé privée les ouvre :
+
+   ```sh
+   npm run copie:cle [DOSSIER HORS DU PROJET]/cle-privee-copies.txt
+   ```
+
+3. Range la clé privée à deux endroits sûrs, jamais avec les copies. Si tu la perds, aucune copie ne s'ouvrira plus. Ne la colle dans aucun message ni aucune conversation.
+4. Envoie `cle-publique-copies.txt` sur GitHub, avec le projet.
+
+**Une fois par semaine**, à une heure calme, car l'application attend pendant la copie :
+
+```sh
+npm run copie [DOSSIER DES COPIES]
+```
+
+La commande relit la copie et finit par une erreur si quelque chose cloche : journal des règlements abîmé, numéro de facture manquant, devis signé modifié, verrou enlevé. Pour t'entraîner avec la base de ton ordinateur, lance `npm run copie:locale [DOSSIER]`.
+
+**Une fois par mois**, vérifie qu'une copie s'ouvre vraiment. La commande recrée toute la base sur ton ordinateur, compare chaque fiche, puis efface tout :
+
+```sh
+npm run copie:relire [COPIE] [CLÉ PRIVÉE]
+```
+
+À respecter :
+
+- garde le dossier des copies pour toi, hors du projet, sur un disque à toi ou un stockage en Europe. Une copie ne prouve pas qui l'a faite ;
+- la base passe un instant en clair sur ton ordinateur, dans un dossier effacé aussitôt. Chiffre son disque, avec BitLocker ou FileVault ;
+- une copie de plus de 90 jours s'efface quand la suivante est saine. Si tu en gardes ailleurs, efface-les aussi : un client effacé doit disparaître partout.
+
+Sans ce projet, l'outil [age](https://github.com/FiloSottile/age) ouvre aussi une copie : `age --decrypt --identity [CLÉ PRIVÉE] [COPIE] > base.sql`.
+
+### Revenir à une copie
+
+Préviens d'abord les artisans : ce qu'ils saisissent pendant ce temps sera perdu.
+
+**L'erreur a moins de 30 jours.** Reviens en arrière chez Cloudflare : c'est plus précis qu'une copie. Fais d'abord une copie de l'état actuel, puis donne le jour et l'heure voulus :
+
+```sh
+npm run copie [DOSSIER DES COPIES]
+npx wrangler d1 time-travel restore DB --timestamp=2027-01-15T10:00:00+01:00
+```
+
+La commande donne un repère qui permet d'annuler ce retour. Une base effacée par erreur se récupère pendant 7 jours, avec un autre outil de Cloudflare ([`cf d1 undelete`](https://developers.cloudflare.com/d1/cli-commands/)).
+
+**L'erreur est plus ancienne, ou la base est perdue.** Repars d'une copie, dans une base neuve. L'ancienne n'est jamais touchée.
+
+1. Crée la base, puis remplis-la :
+
+   ```sh
+   npx wrangler d1 create burodepoche-2 --jurisdiction=eu
+   npm run copie:restaurer [COPIE] [CLÉ PRIVÉE] burodepoche-2
+   ```
+
+2. Dans `wrangler.jsonc`, remplace `database_name` et `database_id` par ceux de la base neuve. Ne change pas `binding`.
+3. Ajoute les changements arrivés dans le projet depuis cette copie : `npx wrangler d1 migrations apply DB --remote`.
+4. Lance `npm run build`, puis `npx wrangler deploy`.
+5. Commence un nouveau dossier de copies.
+
+**Dans les deux cas, avant de reprendre** :
+
+- ce qui a été saisi après ce moment manque. Chaque entreprise compare son dernier numéro de facture avec la dernière facture envoyée. S'il en manque une, vois avec un comptable avant d'en refaire ;
+- un client effacé depuis est revenu : efface-le encore ;
+- chacun peut avoir à se reconnecter.
 
 ## Agents de Claude Code
 

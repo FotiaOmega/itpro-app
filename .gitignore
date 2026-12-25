@@ -45,6 +45,9 @@ DerivedData/
 
 # Fichiers locaux et exports de dossiers
 *.burodepoche
+# Copies de secours et leurs clés privées. La clé publique, cle-publique-copies.txt, s'envoie.
+*.age
+*cle-privee*
 *.itpro68
 *.sqlite
 *.sqlite-*

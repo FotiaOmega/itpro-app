@@ -28,6 +28,9 @@ jobs:
         run: npm run typecheck
       - name: Tests
         run: npm test
+      # Avec le vrai Wrangler, sur une base jetable : copier, fermer, rouvrir et recréer.
+      - name: Copie de secours
+        run: npm run essai:copie
       - name: Build
         run: npm run build
       # Wrangler relit l'application construite et s'arrête là : ni compte, ni déploiement.

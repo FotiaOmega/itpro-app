@@ -13,6 +13,7 @@ Burodepoche est un outil de gestion pour artisans et indépendants. Chaque entre
 | Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
 | Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
 | Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
+| Essai de la copie de secours, avec le vrai Wrangler | `npm run essai:copie` |
 | Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
 | Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
 
@@ -35,6 +36,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 **Connexion.** Une demande de code passe trois barrières, dans cet ordre : la limite de débit de Cloudflare (`wrangler.jsonc`), Turnstile (`app/human.ts` dans la page, `lib/turnstile.ts` au serveur), puis les compteurs de la base (`lib/login.ts`). Seuls ces compteurs sont exacts : ne les assouplis pas. Un nouveau secret s'ajoute à `secrets.required`, puis `npm run types`.
 
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps.
+
+**Copies de secours.** `scripts/copie.ts` copie toute la base dans un fichier fermé, hors de Cloudflare, et la recrée dans une base neuve. Rien de `scripts/` n'est livré avec l'application. Une table ajoutée va dans `tables` ou dans `left` (`scripts/offsite/archive.ts`), sinon un test échoue. La base en clair ne s'écrit que dans `inTemp()`, qui l'efface même après un arrêt. La clé privée est créée par Guillaume : elle n'entre ni dans le projet, ni dans un test, ni dans une conversation. Une migration déjà passée ne change plus, sinon les vieilles copies ne se recréent pas à l'identique.
 
 **Navigateur.** Une seule page, `app/page.tsx`, charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`.
 
