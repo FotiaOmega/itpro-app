@@ -6,6 +6,7 @@ import {activeModules,modulesFor,type Company,type Service} from './company';
 import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
+import type {Given} from './agreement';
 import type {Block,Sources} from './agenda';
 import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
@@ -55,6 +56,8 @@ export type Work={
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
+ // Chaque version des conditions et du contrat que l'artisan a acceptée. « agree » accepte celle du jour.
+ agreements:Given[];agree:()=>Promise<string>;
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);

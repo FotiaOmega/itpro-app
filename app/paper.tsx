@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {Download,Plus,Printer,Share2,Trash2} from 'lucide-react';
+import {Download,Plus,Share2,Trash2} from 'lucide-react';
+import {PrintButton} from './PrintButton';
 import {Notice} from './ui';
 import {amounts,measures,parseQty,rateText,rates,type Line,type Measure} from './lines';
 import {euros,parseMoney} from './model';
@@ -55,6 +56,6 @@ export function PDFButtons({name,title,build,print=true}:{name:string;title:stri
     {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" onClick={share}><Share2/>Partager le PDF</button>}</>:
     failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
   <Notice message={message?{text:message,error:true}:null}/>
-  {print&&<button type="button" className="btn outline full" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer</button>}
+  {print&&<PrintButton full/>}
  </div>
 }

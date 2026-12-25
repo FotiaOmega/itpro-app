@@ -6,9 +6,11 @@ import {signedText} from '../../app/quotes';
 import {digest} from '../../app/seal';
 
 // Ce qui part dans une copie. Une table passe avant celles qui en dépendent.
-export const tables=['accounts','companies','members','records'] as const;
+export const tables=['accounts','companies','members','agreements','records'] as const;
 // Ce qui n'y part jamais : une copie ne doit connecter personne. Après une restauration, chaque appareil demande un nouveau code.
 export const left=['sessions','login_codes','limits'] as const;
+// Celles que cette base a vraiment. Une copie faite avant l'ajout d'une table ne la connaît pas, et doit se relire quand même.
+export const present=(plan:{name:string}[])=>tables.filter(table=>plan.some(({name})=>name===table));
 
 // Un fichier SQL complet : il recrée la base dans n'importe quel outil SQLite, même sans ce projet.
 export const compose=({at,bookmark,schema,data}:{at:string;bookmark:string;schema:string[];data:string})=>[
@@ -26,7 +28,7 @@ export function open(text:string){
 
 // Chaque fiche en une ligne SQL, toujours dans le même ordre : deux bases identiques donnent le même texte.
 function lines(db:DatabaseSync){
-  return tables.flatMap(table=>{
+  return present(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[]).flatMap(table=>{
     const names=(db.prepare(`PRAGMA table_info(${table})`).all() as {name:string}[]).map(column=>`"${column.name}"`);
     return (db.prepare(`SELECT ${names.map(name=>`quote(${name})`).join("||','||")} AS line FROM ${table} ORDER BY 1`).all() as {line:string}[])
       .map(({line})=>`INSERT INTO "${table}" (${names.join()}) VALUES(${line});`);

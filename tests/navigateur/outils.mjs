@@ -129,6 +129,8 @@ export async function newPlace(page){
   await page.unroute(ours);
   await page.route(ours,route=>route.continue({headers:{...route.request().headers(),'cf-connecting-ip':address}}));
 }
+// La case de l'accord, à la dernière étape. Ce qu'elle engage est essayé dans « accord.mjs ».
+export const consent=/J’accepte les conditions de la bêta/;
 // Un espace prêt à servir. L'ouverture elle-même est essayée en détail dans « ouverture.mjs ».
 export async function startCompany(site,page,{trade='Plombier',name='Martin Plomberie',contact='Léa Martin'}={}){
   const press=name=>page.getByRole('button',{name,exact:true}).click();
@@ -140,6 +142,7 @@ export async function startCompany(site,page,{trade='Plombier',name='Martin Plom
   await press('Continuer');
   await page.getByLabel('Nom de l’entreprise').fill(name);
   await page.getByLabel('Ton prénom et ton nom').fill(contact);
+  await page.getByLabel(consent).check();
   await press('Ouvrir mon espace');
   await page.getByRole('heading',{name:'Bonjour '+contact.split(' ')[0]}).waitFor();
 }

@@ -183,7 +183,7 @@ test('Une seule chose à la fois : les étapes, ou le bouton du navigateur, ou �
 
 test('L’aide est à la connexion, dans les réglages et dans le menu du téléphone',()=>{
   const company={...newCompany(),rev:1,name:'Studio Martin',contact:'Léa Martin'};
-  const inside=(child,more={})=>html(el(Workspace.Provider,{value:{day:'2026-12-24',date:'2026-12-24',page:'home',rows:arrange([]),company,online:true,getPerson:()=>undefined,...more}},child));
+  const inside=(child,more={})=>html(el(Workspace.Provider,{value:{day:'2026-12-24',date:'2026-12-24',page:'home',rows:arrange([]),company,agreements:[],online:true,getPerson:()=>undefined,...more}},child));
   // Avant la connexion : sur iPhone, l'application installée demande son propre code.
   const login=step=>html(el(Login,{step,go(){},enter(){}}));
   assert.match(login('email'),/<details[^>]*><summary>Installer Burodepoche sur cet appareil/);

@@ -1,6 +1,6 @@
 // Installation sur chaque appareil, puis ouverture sans réseau. « npm run build » d'abord.
 // Un vrai iPhone, un vrai Mac et un vrai PC restent à essayer à la main : ici, seul le nom du navigateur change pour lire les étapes.
-import {journey,until} from './outils.mjs';
+import {consent,journey,until} from './outils.mjs';
 
 const apple='AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2',mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ';
 const phone={size:'telephone'};
@@ -91,6 +91,7 @@ await journey({},async site=>{
   await press('Continuer');
   await page.getByLabel('Nom de l’entreprise').fill('Plomberie Martin');
   await page.getByLabel('Ton prénom et ton nom').fill('Paul Martin');
+  await page.getByLabel(consent).check();
   await press('Ouvrir mon espace');
   await page.getByRole('heading',{name:'Bonjour Paul'}).waitFor();
   await press('Plus d’options');

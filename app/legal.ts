@@ -1,3 +1,4 @@
+import {current} from './agreement';
 import {clauses} from './clauses';
 import type {LegalPath} from './legal-links';
 import {host,publisher} from './publisher';
@@ -5,12 +6,15 @@ import {host,publisher} from './publisher';
 // Un paragraphe, ou une liste. « [texte](adresse) » donne un lien.
 export type Block=string|readonly string[];
 export type Section={title:string;level:2|3|4;body:readonly Block[]};
-export type LegalText={updated:string;intro:readonly Block[];sections:readonly Section[]};
+// « from » : le jour où une nouvelle version vaut pour un compte déjà ouvert.
+export type LegalText={updated:string;from?:string;intro:readonly Block[];sections:readonly Section[]};
 
 // Vrai tant qu'un avocat n'a pas relu ces textes et qu'il reste une ligne entre crochets.
 export const draft=true;
 
 const mail=`[${publisher.email}](mailto:${publisher.email})`,who=`${publisher.name}, entrepreneur individuel (EI), sous le nom commercial ${publisher.brand}`;
+// Les deux textes que l'artisan accepte ensemble ont la même version. Les changer demande une ligne de plus dans « agreement.ts ».
+const agreed={updated:current.version,from:current.from};
 const cloudflareTerms='https://www.cloudflare.com/cloudflare-customer-dpa/';
 
 const notices:LegalText={updated:'2026-12-25',intro:[],sections:[
@@ -40,6 +44,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
     'Pour les fiches de tes clients, c’est toi. Burodepoche les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.']},
   {title:'Ce qui est gardé, et combien de temps',level:2,body:[]},
   {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert, puis 30 jours. Si tu ne crées pas d’entreprise, il s’efface quand ta connexion prend fin. Ton adresse est aussi sur la liste des invités : elle en est retirée dans le mois qui suit l’effacement.']},
+  {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
   {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
@@ -49,7 +54,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
   {title:'Les copies de secours',level:3,body:['Une donnée effacée peut encore se trouver 30 jours au plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées. Elles servent seulement à réparer une panne.']},
   {title:'Pourquoi c’est permis',level:2,body:[
     [
-      'Ton compte, ton entreprise et ta connexion : le contrat que tu acceptes en ouvrant ton espace (article 6.1.b du RGPD).',
+      'Ton compte, ton accord, ton entreprise et ta connexion : le contrat que tu acceptes en ouvrant ton espace (article 6.1.b du RGPD).',
       'La protection contre les abus, le journal des pannes, les copies de secours et tes messages : l’intérêt légitime de protéger le service et de te répondre (article 6.1.f). Tu peux t’y opposer.'
     ],
     'Ton adresse e-mail est obligatoire : sans elle, tu ne peux pas te connecter. Le nom et le contact de ton entreprise le sont aussi, car ils signent tes documents. Aucune décision automatique n’est prise à partir de tes données, à part le contrôle anti-robot.']},
@@ -87,7 +92,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
 ]};
 
-const terms:LegalText={updated:'2026-12-25',intro:[
+const terms:LegalText={...agreed,intro:[
   `Ces conditions lient ton entreprise et ${who}. Elles valent pour la bêta de Burodepoche : une version d’essai, gratuite et sur invitation.`
 ],sections:[
   {title:'Pour qui',level:2,body:[
@@ -97,6 +102,9 @@ const terms:LegalText={updated:'2026-12-25',intro:[
       'Les métiers de la santé et du droit ne sont pas prévus.',
       'L’invitation vaut pour une seule adresse e-mail. Garde ton accès pour toi.'
     ]]},
+  {title:'Ton accord',level:2,body:[
+    'Tu donnes ton accord en cochant la case, au moment d’ouvrir ton espace. Il vaut pour ces conditions et pour le [contrat de sous-traitance](/sous-traitance).',
+    `Burodepoche garde la date, l’heure et la version de ces textes. Tu les retrouves dans les réglages. Tu peux aussi imprimer ces pages ou les enregistrer. Pour relire une ancienne version, écris à ${mail}.`]},
   {title:'Gratuit pendant la bêta',level:2,body:[
     'Tu ne paies rien et tu ne donnes pas de carte bancaire. La bêta ne devient jamais payante toute seule.',
     'Une version payante est prévue. Tu verras son prix avant, et tu choisiras. L’accès gratuit dure le temps de la bêta : ce n’est pas un accès à vie.']},
@@ -134,7 +142,9 @@ const terms:LegalText={updated:'2026-12-25',intro:[
   {title:'Le nom et le code',level:2,body:[
     `Le nom, les écrans et le code de Burodepoche restent à ${publisher.name}. L’invitation te permet de t’en servir pendant la bêta.`]},
   {title:'Si ces conditions changent',level:2,body:[
-    'Tu reçois un e-mail 30 jours avant. Si le changement ne te convient pas, tu peux arrêter d’ici là.']},
+    'Tu reçois un e-mail 30 jours avant. Burodepoche te montre aussi ce qui change et te redemande ton accord. La même règle vaut pour le contrat de sous-traitance.',
+    'Jusqu’à la date annoncée, l’ancienne version reste valable et tu peux répondre plus tard. Ensuite, il faut accepter la nouvelle pour continuer.',
+    'Si le changement ne te convient pas, tu peux emporter tes fiches et fermer ton compte, avant ou après cette date.']},
   {title:'En cas de désaccord',level:2,body:[
     `Écris d’abord à ${mail} pour chercher une solution. Ces conditions suivent le droit français.`,
     '[À CONFIRMER PAR L’AVOCAT : le tribunal compétent.]']}
@@ -146,7 +156,7 @@ const annexes:readonly Section[]=[
   {title:'Responsable du traitement',level:3,body:[
     [
       'Nom, adresse et contact : ceux de l’entreprise qui a ouvert l’espace, inscrits dans son profil Burodepoche.',
-      'Signature et date d’adhésion : [À CONSTRUIRE AVANT LA BÊTA : l’accord donné dans l’application, gardé avec sa date et la version du texte.]'
+      'Signature et date d’adhésion : l’accord donné dans Burodepoche en cochant la case, à l’ouverture de l’espace, puis redemandé à chaque nouvelle version. Burodepoche garde la date, l’heure et la version de ce texte.'
     ]]},
   {title:'Sous-traitant',level:3,body:[
     [
@@ -237,7 +247,7 @@ const annexes:readonly Section[]=[
     '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']}
 ];
 
-const contract:LegalText={updated:'2026-12-25',intro:[
+const contract:LegalText={...agreed,intro:[
   `Ce contrat lie l’entreprise qui utilise Burodepoche (le responsable du traitement) et ${publisher.brand} (le sous-traitant). Il protège les données des clients de l’entreprise, comme le demande l’article 28 du RGPD.`,
   'Le texte des clauses est celui de la Commission européenne, sans aucun changement : [décision (UE) 2021/915 du 4 juin 2021](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32021D0915). Quand il laisse un choix, seul le choix retenu apparaît. La clause 5, facultative, n’est pas retenue. Les annexes décrivent Burodepoche.'
 ],sections:[...clauses,...annexes]};

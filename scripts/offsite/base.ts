@@ -2,7 +2,7 @@ import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {DatabaseSync} from 'node:sqlite';
-import {compose,inspect,open,tables} from './archive';
+import {compose,inspect,open,present} from './archive';
 
 // Une commande de Wrangler avec sa configuration : rend ce qu'elle affiche, ou s'arrête avec son message.
 export type Wrangler=(config:string,...args:string[])=>Promise<string>;
@@ -13,16 +13,16 @@ type Plan={name:string;sql:string}[];
 // Le plan de la base : ses tables, ses index et ses verrous, sans ceux que SQLite et Cloudflare ajoutent.
 export const plan="SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'";
 export const planOf=(db:DatabaseSync)=>db.prepare(plan).all() as Plan;
-const copied=[...tables,'d1_migrations'];
-const total='SELECT '+copied.map(table=>`(SELECT COUNT(*) FROM ${table})`).join('+')+' AS total';
 
 // Lit une base entière et la rend en un seul texte SQL, déjà rouvert et vérifié. La base passe en clair dans « folder », à effacer ensuite.
 export async function read({wrangler,config,name,online,drizzle}:Base,folder:string){
   const where=online?'--remote':'--local',file=join(folder,'donnees.sql');
-  const questions=[plan,'SELECT name FROM d1_migrations ORDER BY id',total+",strftime('%Y-%m-%dT%H:%M:%SZ','now') AS at"];
+  const ask=async(...questions:string[])=>JSON.parse(await wrangler(config,'d1','execute',name,where,'--json','--command',questions.join(';')));
+  const [{results:known},{results:applied}]=await ask(plan,'SELECT name FROM d1_migrations ORDER BY id') as [{results:Plan},{results:{name:string}[]}];
+  // Une table qui manque alors que sa migration est passée se voit plus bas, en comparant les plans.
+  const copied=[...present(known),'d1_migrations'],total='SELECT '+copied.map(table=>`(SELECT COUNT(*) FROM ${table})`).join('+')+' AS total';
   // L'heure vient de la base : une horloge déréglée sur l'ordinateur ferait effacer de bonnes copies.
-  const [{results:known},{results:applied},{results:[before]}]=JSON.parse(await wrangler(config,'d1','execute',name,where,'--json','--command',questions.join(';'))) as
-    [{results:Plan},{results:{name:string}[]},{results:{total:number;at:string}[]}];
+  const [{results:[before]}]=await ask(total+",strftime('%Y-%m-%dT%H:%M:%SZ','now') AS at") as [{results:{total:number;at:string}[]}];
   const migrations=migrationsOf(applied,drizzle).map(({name,sql})=>`-- Migration ${name}\n`+sql);
   const bookmark=online?(JSON.parse(await wrangler(config,'d1','time-travel','info',name,'--json')) as {bookmark:string}).bookmark:'';
   await wrangler(config,'d1','export',name,where,'--no-schema',...copied.flatMap(table=>['--table',table]),'--output',file);

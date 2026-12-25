@@ -48,7 +48,10 @@ test('Le contour de focus se voit sur fond clair et sur la carte sombre',()=>{
   const color=({outline='','outline-color':only})=>(only??outline.split(' ').at(-1)).replace(/^var\((--\w+)\)$/,(_,name)=>colors[name]);
   const focus=rules.filter(r=>r.selectors.some(s=>s.includes(':focus'))&&(r.style.outline||r.style['outline-color']));
   const dark=focus.filter(r=>r.selectors.every(s=>s.startsWith('.revenue ')));
-  const light=focus.filter(r=>!dark.includes(r));
+  // Seule exception : un titre lu à voix haute, que le clavier n'atteint pas. Ce n'est ni un bouton, ni un champ.
+  const spoken=focus.filter(r=>r.selectors.join()==='h1[tabindex="-1"]:focus');
+  assert.equal(spoken.length,1);
+  const light=focus.filter(r=>!dark.includes(r)&&!spoken.includes(r));
   for(const r of light)for(const background of ['#ffffff',colors['--bg']])
     assert.ok(contrast(color(r.style),background)>=3,r.selectors+' '+color(r.style));
   assert.ok(dark.length);

@@ -123,7 +123,7 @@ test('Le rappel de sauvegarde suit l’ancienneté et les suppressions',async()=
 
 test('L’accueil et les réglages affichent le rappel, la suppression prévient',()=>{
   const marks={erased:[],erasedAt:'',backupAt:'2026-12-01T09:00:00.000Z'};
-  const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,rows:arrange([other]),company:newCompany(),online:true,getPerson:()=>undefined,marks,...more}},child));
+  const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,rows:arrange([other]),company:newCompany(),agreements:[],online:true,getPerson:()=>undefined,marks,...more}},child));
   for(const page of ['home','settings'])assert.match(render(el(Screens),{page}),/Dernière sauvegarde il y a 21 jours/,page);
   assert.match(render(el(Screens),{page:'home'}),/À traiter <span class="count">1</);
   const recent={...marks,backupAt:'2026-12-21T09:00:00.000Z'};

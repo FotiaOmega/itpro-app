@@ -29,6 +29,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       const wide=await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(x=>x.getBoundingClientRect().right>document.documentElement.clientWidth+1).map(x=>x.textContent.slice(0,40)));
       check(wide.length===0,name+' : rien ne dépasse de l’écran'+(wide.length?' ('+wide[0]+')':''));
       check(await links.getByRole('link').count()===3,name+' : mène aux trois autres');
+      check(await page.getByRole('button',{name:'Imprimer ou enregistrer'}).isVisible(),name+' : se garde sur l’appareil');
       await capture(path.slice(1),{fullPage:true});
     }
     check(asked.length===0,'lire un texte n’interroge ni la connexion ni les fiches');
@@ -43,6 +44,6 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(/utilisés par Burodepoche/.test(text)&&/Mozilla Public License/.test(text),'les licences s’ouvrent à part, avec leurs accents');
 
     await page.emulateMedia({media:'print'});
-    check(await links.isHidden()&&await page.getByRole('heading',{level:1}).isVisible(),'à l’impression, il ne reste que le texte');
+    check(await links.isHidden()&&await page.getByRole('button').count()===0&&await page.getByRole('heading',{level:1}).isVisible(),'à l’impression, il ne reste que le texte');
   });
 }

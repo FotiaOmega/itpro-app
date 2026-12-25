@@ -16,7 +16,7 @@ const day='2026-12-19';
 const company={...newCompany(),rev:1,name:'Dupont Électricité',contact:'Paul Dupont',phone:'0389000000',email:'contact@exemple.fr',address:'1 rue du Test, 68000 Colmar'};
 function render(page,entries=[],panel){
  const rows=arrange(entries);
- const value={day,date:day,page,rows,company,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
+ const value={day,date:day,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
  return renderToStaticMarkup(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Screens)));
 }
 test('Les neuf écrans affichent seulement les données du compte',()=>{

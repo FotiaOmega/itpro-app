@@ -14,9 +14,9 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 
 | Point | Réponse |
 | --- | --- |
-| But | Ouvrir un accès, reconnaître l'artisan, signer ses documents |
+| But | Ouvrir un accès, reconnaître l'artisan, signer ses documents, garder la preuve de son accord |
 | Personnes | Les artisans invités |
-| Données | Adresse e-mail, date de création, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
+| Données | Adresse e-mail, date de création, date, heure et version des conditions et du contrat acceptés, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
 | Base légale | Le contrat (article 6.1.b) |
 | Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail, code de connexion, messages de fermeture et d'effacement du compte) |
 | Hors de l'Union européenne | Possible : l'application s'exécute près de la personne connectée. Clauses types et cadre de protection des données. La base reste dans l'Union |

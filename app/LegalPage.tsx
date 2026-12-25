@@ -1,8 +1,9 @@
 import type {ComponentProps} from 'react';
 import type {Metadata} from 'next';
-import {draft,legalTexts,type Block} from './legal';
+import {draft,legalTexts,type Block,type LegalText} from './legal';
 import {LegalLinks,legalPages,type LegalPath} from './legal-links';
 import {pretty} from './model';
+import {PrintButton} from './PrintButton';
 import {Brand} from './ui';
 
 // eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu : l'application vérifie la connexion avant d'afficher une fiche
@@ -24,12 +25,15 @@ const Text=({body}:{body:readonly Block[]})=>body.map((block,i)=>typeof block===
   ?<p key={i}><Line text={block}/></p>
   :<ul key={i}>{block.map((item,n)=><li key={n}><Line text={item}/></li>)}</ul>);
 
+// Une nouvelle version ne vaut pas tout de suite pour un compte déjà ouvert.
+export const versionOf=({updated,from=updated}:Pick<LegalText,'updated'|'from'>)=>'Version du '+pretty(updated)+(from>updated?', valable à partir du '+pretty(from)+' pour un compte déjà ouvert':'');
+
 export function LegalPage({path}:{path:LegalPath}){
-  const {updated,intro,sections}=legalTexts[path];
+  const {intro,sections}=legalTexts[path];
   return <main className="legal-page">
     <Home className="legal-home" aria-label="Burodepoche, accueil"><Brand/></Home>
     <h1>{titleOf(path)}</h1>
-    <p className="hint">{'Version du '+pretty(updated)}</p>
+    <p className="hint">{versionOf(legalTexts[path])}</p>
     {draft&&<p className="warning">Brouillon&nbsp;: ce texte n’a pas encore été relu par un avocat. Ce qui est entre crochets reste à faire.</p>}
     <Text body={intro}/>
     {sections.map(({title,level,body})=>{
@@ -37,6 +41,6 @@ export function LegalPage({path}:{path:LegalPath}){
       return <section key={title}><Heading>{spaced(title)}</Heading><Text body={body}/></section>;
     })}
     <LegalLinks except={path}/>
-    <Home className="btn outline">Revenir à Burodepoche</Home>
+    <div className="legal-actions"><Home className="btn outline">Revenir à Burodepoche</Home><PrintButton/></div>
   </main>
 }

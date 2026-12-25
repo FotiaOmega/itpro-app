@@ -5,6 +5,7 @@ import {renderToStaticMarkup as html} from 'react-dom/server';
 import {openSite} from './support/site.mjs';
 import {readSpace,send,SessionChanged} from '../app/session.ts';
 import {newCompany} from '../app/company.ts';
+import {current} from '../app/agreement.ts';
 import {Login} from '../app/Login.tsx';
 import {CompanyForm} from '../app/CompanyForm.tsx';
 
@@ -24,7 +25,7 @@ test('Parcours complet : adresse, code, entreprise, espace ouvert, puis déconne
   assert.equal(refused.ok,false);assert.match(refused.data.message,/Code incorrect/);
   assert.equal((await send('/api/login/verify',{code})).ok,true);
   await assert.rejects(readSpace('',false),opens('company'));
-  assert.equal((await send('/api/company',{company:{...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'}})).ok,true);
+  assert.equal((await send('/api/company',{company:{...newCompany(),name:'Dupont Électricité',contact:'Paul Dupont'},agreed:current.version})).ok,true);
   const opened=await readSpace('',false);
   assert.equal(opened.company.name,'Dupont Électricité');assert.deepEqual(opened.rows,[]);
   assert.equal((await send('/api/company',{company:{...opened.company,phone:'0389000000'}},opened.space)).ok,true);
@@ -37,7 +38,7 @@ test('Un autre compte ouvert dans le même navigateur : la page repart de zéro'
   const site=openSite(paul+' lea@exemple.fr');tab(t,site);
   const enter=async email=>{
     await send('/api/login/code',{email});await send('/api/login/verify',{code:site.mail.get(email)});
-    await send('/api/company',{company:{...newCompany(),name:email,contact:email}});
+    await send('/api/company',{company:{...newCompany(),name:email,contact:email},agreed:current.version});
     return (await readSpace('',false)).space;
   };
   const old=await enter(paul);await send('/api/logout',{});await enter('lea@exemple.fr');

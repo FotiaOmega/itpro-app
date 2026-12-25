@@ -1,5 +1,5 @@
 // Léa ouvre son entreprise : métier, modules, catalogue, premier client, premier devis, puis elle change de modules.
-import {identity,journey,sizes} from './outils.mjs';
+import {consent,identity,journey,sizes} from './outils.mjs';
 
 // Les deux tailles, ou une seule : « node tests/navigateur/ouverture.mjs telephone ».
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
@@ -57,10 +57,11 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Continuer');
     const company=page.getByLabel('Nom de l’entreprise');
     await company.fill('Martin Plomberie');
+    await page.getByLabel(consent).check();
     await press('Revenir à l’étape précédente');
     check(!await devices.isChecked(),'le choix des modules est gardé en revenant en arrière');
     await press('Continuer');
-    check(await company.inputValue()==='Martin Plomberie','le nom saisi est gardé aussi');
+    check(await company.inputValue()==='Martin Plomberie'&&await page.getByLabel(consent).isChecked(),'le nom saisi et l’accord sont gardés aussi');
     await page.getByLabel('Ton prénom et ton nom').fill('Léa Martin');
     await capture('entreprise',full);
     // Écran bas, comme sous la barre d'un téléphone : il faut descendre pour trouver le bouton.

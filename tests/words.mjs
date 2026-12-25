@@ -16,6 +16,8 @@ import {Workspace,menuFor} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
 import {ClosedAccount} from '../app/ClosingView.tsx';
+import {AgreementAsked} from '../app/AgreementView.tsx';
+import {Welcome} from '../app/Welcome.tsx';
 import {MonthCalendar} from '../app/operations.tsx';
 import {ModuleChoice} from '../app/Setup.tsx';
 
@@ -45,7 +47,7 @@ function offers(firm){
 
 function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,sources:emptySources(),online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,sources:emptySources(),agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
 }
 // Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
@@ -85,7 +87,8 @@ function everything(trade){
   const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
   return [
     ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
-    render(firm,{view:MonthCalendar}),render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z')}),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
+    render(firm,{view:MonthCalendar}),render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z')}),render(firm,{view:Welcome}),
+    ...[true,false].map(later=>render(firm,{view:()=>el(AgreementAsked,{asked:{missing:[{version:day,from:later?shift(day,30):day,changes:'Un délai plus court.'}],later},wait(){}})})),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),

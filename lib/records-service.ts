@@ -4,6 +4,8 @@ import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
 import {change,markBackup} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
+import type {Given} from '../app/agreement';
+import {given} from './agreement-service';
 import {writeBill} from './bill-service';
 import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
@@ -31,14 +33,15 @@ export async function recordsRequest(
     const space=await spaceFor(owner);
     if(request.method==='GET'){
       if(new URL(request.url).searchParams.get('session')==='1') return reply({space});
-      const [records,companies]=await db.batch<{payload:string;closed:number|null}>([
+      const [records,companies,agreements]=await db.batch<{payload:string;closed:number|null}&Given>([
         db.prepare('SELECT payload FROM records WHERE owner=?').bind(owner),
-        db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner)
+        db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner),
+        given(db,owner)
       ]);
       const all=records.results.map(r=>JSON.parse(r.payload));
       // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
       const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
-      return reply({space,closed:own.closed,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment').map(renewed),
+      return reply({space,closed:own.closed,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment').map(renewed),
         book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);

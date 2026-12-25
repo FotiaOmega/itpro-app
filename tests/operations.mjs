@@ -127,7 +127,7 @@ test('Brouillons distincts, sans notes privées et sans relancer un paiement re�
 test('Rendu des neuf écrans et des nouvelles fenêtres avec des fiches de contrôle',()=>{
  const rows=arrange([p,job,task,asset]);
  function view(page,panel,element){
-  const value={day:date,date,page,rows,company,online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
+  const value={day:date,date,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
   return renderToStaticMarkup(el(Workspace.Provider,{value},element?el(element):panel?el(Dialogs,{panel}):el(Screens)));
  }
  assert.equal(menu.length,10);

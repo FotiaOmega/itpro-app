@@ -23,6 +23,13 @@ export const members = sqliteTable('members', {
   company: text('company').notNull().references(() => companies.id)
 });
 
+// L'accord de l'artisan sur les conditions et le contrat : quelle version, et quand. Une ligne par version acceptée, jamais modifiée.
+export const agreements = sqliteTable('agreements', {
+  company: text('company').notNull().references(() => companies.id),
+  version: text('version').notNull(),
+  at: integer('at').notNull()
+}, table => [primaryKey({columns: [table.company, table.version]})]);
+
 // « id » est l'empreinte du jeton gardé dans le navigateur, jamais le jeton lui-même.
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(),

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import ts from 'typescript';
-import {LegalPage} from '../app/LegalPage.tsx';
+import {LegalPage,versionOf} from '../app/LegalPage.tsx';
 import {LegalLinks,legalPages} from '../app/legal-links.tsx';
 import {draft,legalTexts} from '../app/legal.ts';
 import {clauses} from '../app/clauses.ts';
@@ -15,6 +15,7 @@ import {Login} from '../app/Login.tsx';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {newCompany} from '../app/company.ts';
+import {current} from '../app/agreement.ts';
 import {pretty} from '../app/model.ts';
 import {keptDays} from '../scripts/offsite/save.ts';
 import * as closing from '../app/closing.ts';
@@ -23,7 +24,7 @@ import {openSite,post} from './support/site.mjs';
 const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
 const page=path=>html(el(LegalPage,{path})),plain=markup=>markup.replace(/<[^>]*>/g,'\n').replaceAll('&#x27;','\'').replaceAll('&quot;','"').replaceAll('&amp;','&').replace(/[\u00a0\u202f]/g,' ');
 const said=path=>plain(page(path)),everything=()=>paths.map(said).join('\n');
-const settings=()=>html(el(Workspace.Provider,{value:{page:'settings',day:'2026-12-25',rows:{},company:newCompany(),online:true}},el(Screens)));
+const settings=()=>html(el(Workspace.Provider,{value:{page:'settings',day:'2026-12-25',rows:{},company:newCompany(),agreements:[{version:current.version,at:Date.parse('2026-12-25T13:32:00Z')}],online:true}},el(Screens)));
 const links=markup=>[...markup.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]);
 
 test('Chaque texte a sa page, son titre, sa date et un retour vers l’application',()=>{
@@ -34,10 +35,19 @@ test('Chaque texte a sa page, son titre, sa date et un retour vers l’applicati
     assert.deepEqual([...markup.matchAll(/<h1[^>]*>([^<]*)/g)].map(m=>m[1]),[title]);
     assert.match(updated,/^\d{4}-\d\d-\d\d$/);
     assert.ok(plain(markup).includes(pretty(updated)),path);
-    // Dans l'application installée, il n'y a pas de bouton « précédent ».
+    // Le texte accepté doit pouvoir être gardé. Dans l'application installée, le navigateur n'a pas de menu pour l'imprimer.
+    assert.match(markup,/<button[^>]*>(?:<svg.*?<\/svg>)?Imprimer ou enregistrer<\/button>/,path);
+    // Il n'y a pas non plus de bouton « précédent ».
     assert.ok(links(markup).includes('/'),path);
     for(const other of paths)if(other!==path)assert.ok(links(markup).includes(other),path+' ne mène pas à '+other);
   }
+});
+
+test('Une nouvelle version dit à partir de quand elle vaut pour un compte déjà ouvert',()=>{
+  assert.equal(versionOf({updated:'2026-12-25'}),'Version du 25 décembre 2026');
+  assert.equal(versionOf({updated:'2026-12-25',from:'2026-12-25'}),'Version du 25 décembre 2026');
+  assert.equal(versionOf({updated:'2027-03-01',from:'2027-04-01'}),'Version du 1er mars 2027, valable à partir du 1er avril 2027 pour un compte déjà ouvert');
+  for(const path of ['/conditions','/sous-traitance'])assert.equal(legalTexts[path].from,current.from,path);
 });
 
 test('Les textes se trouvent avant la connexion et dans les réglages',()=>{
@@ -51,6 +61,16 @@ test('Ce que les textes promettent dans les réglages s’y trouve, sous le mêm
     assert.ok(screen.includes(name),name);
     for(const path of pages)assert.ok(said(path).includes('« '+name+' »'),path+' ne parle pas de '+name);
   }
+});
+
+// Le contrat promet de garder l'accord : le même mot sur l'écran, dans les conditions, dans le contrat et dans la page « Confidentialité ».
+test('Les textes disent comment l’accord est donné, gardé, et redemandé',()=>{
+  const terms=said('/conditions'),contract=said('/sous-traitance'),privacy=said('/confidentialite');
+  for(const text of [terms,contract])assert.match(text,/en cochant la case/);
+  for(const text of [terms,contract,privacy])assert.match(text,/la date, l’heure et la version/);
+  assert.match(terms,/redemande ton accord/);assert.match(terms,/30 jours avant/);
+  assert.match(terms,/l’ancienne version reste valable/);
+  assert.match(terms,/dans les réglages/);assert.match(plain(settings()),/Tu as accepté les conditions et le contrat le 25 décembre 2026 à 14:32/);
 });
 
 test('Les clauses de la Commission européenne sont mot pour mot celles du Journal officiel',()=>{

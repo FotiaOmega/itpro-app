@@ -356,6 +356,23 @@ test('une vieille copie revient avec ses migrations à elle',async t=>{
   await assert.rejects(lost.restore(),/0001_journal\.sql.*pas dans ce projet/);
   assert.deepEqual(lost.calls,[]);
 });
+test('une copie d’avant l’ajout d’une table se relit encore, et une base en retard se copie',async t=>{
+  // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
+  const before=await filled();
+  before.exec("DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
+  assert.deepEqual(problems,[]);
+  assert.ok(!here.calls.some(call=>call.includes('agreements')));
+  const done=await restore({wrangler:online(target).wrangler,file,identity:here.identity,project:here.project});
+  assert.deepEqual([done.counts,done.problems],[counts,[]]);
+  assert.equal(all(target.DB,'records').length,all(before,'records').length);
+  assert.equal(rows(target.DB),rows(before));
+  // La même table, enlevée d'une base qui devrait l'avoir, se voit.
+  const cut=await filled();
+  cut.exec('DROP TABLE agreements');
+  const {problems:[lost,...others]}=await (await ready(t,cut)).save();
+  assert.match(lost,/migrations du projet : agreements/);assert.deepEqual(others,[]);
+});
 test('un fichier fermé avec la bonne clé, mais qui n’est pas une copie, est refusé',async t=>{
   const here=await copied(t);
   writeFileSync(here.file,await seal("CREATE TABLE piege (id text);",here.open));

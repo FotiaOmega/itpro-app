@@ -12,3 +12,9 @@ export function LegalLinks({except}:{except?:LegalPath}){
     {legalPages.filter(([path])=>path!==except).map(([path,title])=><a key={path} href={path}>{title}</a>)}
   </nav>
 }
+
+// Les deux textes que l'artisan accepte. Ils s'ouvrent à part : ce qu'il a déjà saisi reste en place.
+const agreed:readonly LegalPath[]=['/conditions','/sous-traitance'];
+export const AgreedLinks=()=><nav className="legal-links" aria-label="Textes à lire, dans un nouvel onglet">
+  {legalPages.filter(([path])=>agreed.includes(path)).map(([path,title])=><a key={path} href={path} target="_blank" rel="noopener">{title}</a>)}
+</nav>;

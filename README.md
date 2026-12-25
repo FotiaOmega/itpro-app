@@ -30,11 +30,11 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur ;
-- quatre pages lisibles sans compte : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus.
+- quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
 **En cours** :
 
-- ce que les textes juridiques demandent encore à l'application : garder l'accord de l'artisan, avec sa date ;
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
 - le design.
 
@@ -124,7 +124,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, ferme un compte jusqu'à son effacement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, accepte les textes puis leur nouvelle version, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, ferme un compte jusqu'à son effacement, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
@@ -188,9 +188,30 @@ Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture a
 - Ces pages sont des **brouillons**, et elles le disent. Une ligne entre crochets signale ce qui reste à construire ou à confirmer. Quand il n'en reste aucune et qu'un avocat a relu, `draft` passe à `false` dans `app/legal.ts`. Un test refuse alors tout crochet oublié.
 - Les clauses du contrat sont celles de la Commission européenne. Elles ne se modifient pas : un test compare leur empreinte à celle du texte officiel.
 - Les durées et les cookies annoncés sont comparés au code par les tests.
+- Les conditions et le contrat ont une version, que l'artisan accepte. Un test échoue si un de leurs mots change sans suivre la marche à suivre, juste en dessous.
 - `public/licences.txt` rassemble les licences des logiciels libres. Il se refait avec `node scripts/licences.mjs`.
 
 Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marche à suivre en cas de fuite, les questions pour l'avocat et l'expert-comptable, et la base des conditions payantes.
+
+## Changer les conditions ou le contrat
+
+L'artisan accepte ces deux textes ensemble, en ouvrant son espace. Les conditions lui promettent 30 jours pour réagir quand ils changent.
+
+1. Ouvre `/conditions` et `/sous-traitance` en ligne, puis enregistre-les en PDF avec « Imprimer ou enregistrer ». Un artisan peut te redemander l'ancienne version.
+2. Change le texte dans `app/legal.ts`.
+3. Ajoute une ligne à `versions`, dans `app/agreement.ts` : `version` est le jour de la mise en ligne, `from` le jour où elle vaut pour les comptes déjà ouverts, 30 jours plus tard au moins, et `changes` dit en une phrase ce qui change.
+4. Lance `npm test`. Le test donne la nouvelle empreinte : ajoute-la dans `tests/agreement.mjs`, sans toucher aux anciennes.
+5. Mets en ligne, puis écris le jour même à chaque artisan. L'application n'envoie pas cet e-mail.
+
+Cette commande donne l'adresse de chaque compte ouvert, avec la dernière version acceptée :
+
+```sh
+npx wrangler d1 execute DB --remote --command "SELECT a.email,MAX(g.version) AS acceptee FROM companies c JOIN members m ON m.company=c.id JOIN accounts a ON a.id=m.account LEFT JOIN agreements g ON g.company=c.id WHERE c.closed IS NULL GROUP BY c.id ORDER BY a.email"
+```
+
+- Jusqu'au jour annoncé, l'artisan peut répondre « Plus tard ». Ensuite, il doit accepter pour continuer. Il peut toujours emporter ses fiches et fermer son compte.
+- Une application restée ouverte ne demande rien tant qu'elle n'a pas été rechargée.
+- Avant la bêta, personne n'a encore accepté : change seulement la date de la première ligne et son empreinte.
 
 ## Fermer un compte
 

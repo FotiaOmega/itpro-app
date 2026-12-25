@@ -32,7 +32,7 @@ const rows=[client,
 // Même contenu que l'application : les fiches d'un module désactivé sont retirées avant l'affichage.
 function render(company,{page='home',panel,view,entries=rows}={}){
   const store=visible(arrange(entries),company);
-  const value={day,date:day,page,company,rows:store,online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,company,rows:store,agreements:[],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens)));
 }
 

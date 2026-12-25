@@ -1,10 +1,10 @@
 'use client';
-import {useState,type FormEvent} from 'react';
+import {useState,type FormEvent,type ReactNode} from 'react';
 import {Check} from 'lucide-react';
 import {companySchema,type Company} from './company';
 
 // Sert à créer l'entreprise puis à modifier son profil. « submit » renvoie le problème à afficher, ou un texte vide.
-export function CompanyForm({company,label,submit}:{company:Company;label:string;submit:(next:Company)=>Promise<string>}){
+export function CompanyForm({company,label,submit,children}:{company:Company;label:string;submit:(next:Company)=>Promise<string>;children?:ReactNode}){
  const [busy,wait]=useState(false),[error,warn]=useState('');
  async function check(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
@@ -22,6 +22,7 @@ export function CompanyForm({company,label,submit}:{company:Company;label:string
   <label>E-mail<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={company.email}/></label></div>
   <label>Adresse<textarea name="address" rows={2} maxLength={320} autoComplete="street-address" defaultValue={company.address}/></label>
   <small>Le téléphone, l’e-mail et l’adresse sont facultatifs. Tes clients les verront sur tes devis et tes rapports.</small>
+  {children}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" disabled={busy}><Check/>{label}</button>
  </form>

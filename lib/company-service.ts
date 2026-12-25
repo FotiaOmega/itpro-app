@@ -1,11 +1,13 @@
 import {z} from 'zod';
+import {current} from '../app/agreement';
 import {companySchema} from '../app/company';
+import {agree,notAgreed} from './agreement-service';
 import type {Account} from './login';
 import {closedAccount,error,fromApp,readBody,reply,spaceFor} from './requests';
 
-const envelope=z.object({company:companySchema}).strict();
+const envelope=z.object({company:companySchema,agreed:z.string().optional()}).strict();
 
-// Crée l'entreprise d'un nouveau compte, ou modifie la sienne. L'identifiant ne vient jamais du navigateur.
+// Crée l'entreprise d'un nouveau compte, avec l'accord de l'artisan, ou modifie la sienne. L'identifiant ne vient jamais du navigateur.
 export async function companyRequest(request:Request,identity:()=>Promise<Pick<Account,'account'|'company'|'closed'>|null>,db:Pick<D1Database,'prepare'|'batch'>){
   try{
     const user=await identity();
@@ -22,11 +24,13 @@ export async function companyRequest(request:Request,identity:()=>Promise<Pick<A
       const saved=await db.prepare('UPDATE companies SET payload=?,revision=revision+1 WHERE id=? AND revision=? AND closed IS NULL').bind(payload,user.company,rev).run();
       return saved.meta.changes?reply({company}):error('Profil modifié ailleurs. Ferme cette fenêtre et actualise avant de continuer.',409);
     }
+    if(parsed.data.agreed!==current.version)return notAgreed();
     // Double clic ou second onglet : l'entreprise déjà créée reste intacte.
     const id=crypto.randomUUID();
     const [made]=await db.batch([
       db.prepare('INSERT INTO companies (id,revision,payload,created) SELECT ?,1,?,? WHERE NOT EXISTS (SELECT 1 FROM members WHERE account=?)').bind(id,payload,Date.now(),user.account),
-      db.prepare('INSERT INTO members (account,company) SELECT ?,id FROM companies WHERE id=?').bind(user.account,id)
+      db.prepare('INSERT INTO members (account,company) SELECT ?,id FROM companies WHERE id=?').bind(user.account,id),
+      agree(db,id)
     ]);
     return made.meta.changes?reply({company}):error('Ton entreprise existe déjà. Actualise la page.',409);
   }catch{return error('Enregistrement non confirmé. Réessaie dans un instant.',503)}

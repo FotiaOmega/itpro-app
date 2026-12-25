@@ -6,7 +6,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 
 | N° | Question | Choix écrit en attendant |
 | --- | --- | --- |
-| 1 | L'accord donné dans l'application (case, date, version du texte) suffit-il pour les conditions et pour le contrat de l'article 28 ? | Oui, avec une trace gardée. Pas encore construit |
+| 1 | L'accord donné dans l'application (une seule case, la date, l'heure et la version) suffit-il pour les conditions et pour le contrat de l'article 28 ? Faut-il aussi l'envoyer par e-mail, et en garder la preuve après l'effacement du compte ? | Oui, avec cette trace. Pas d'e-mail : l'artisan la lit dans ses réglages. Elle s'efface avec le compte |
 | 2 | La bêta sert à de vrais devis et à de vraies factures. Est-ce quand même une « version non destinée à la production », donc hors des règles sur le changement de fournisseur (règlement (UE) 2023/2854, article 31, paragraphe 2) ? | Dans le doute, les conditions donnent déjà l'essentiel : départ libre et sans frais, 30 jours pour récupérer, puis effacement |
 | 3 | Que peut-on limiter dans la responsabilité, pour un service gratuit entre professionnels ? Faut-il un plafond ? | Pertes indirectes exclues, sauf fraude, faute lourde et données personnelles |
 | 4 | Un artisan seul est-il protégé comme un consommateur (article L221-3 du code de la consommation, non vérifié) ? | Départ libre à tout moment |
@@ -18,6 +18,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 10 | L'adresse publiée est celle d'ITPRO68, déjà visible sur itpro68.com. Peut-on en publier une autre ? | La même adresse |
 | 11 | Un artisan ferme son compte : attendre 30 jours avant de tout effacer convient-il, même s'il demande l'effacement immédiat ? | 30 jours, pour emporter ses fiches ou changer d'avis |
 | 12 | Un e-mail automatique suffit-il pour « certifier » l'effacement, comme le demande la clause 10, point d ? | Oui, envoyé après l'effacement |
+| 13 | Quand les textes changent : faut-il redemander l'accord, ou le silence suffit-il après 30 jours ? | L'accord est redemandé. L'ancienne version vaut jusqu'à la date annoncée. Ensuite, il faut accepter pour continuer, mais l'artisan peut toujours emporter ses fiches et fermer son compte |
 
 ## Pour l'expert-comptable
 
