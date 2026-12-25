@@ -35,7 +35,7 @@ await journey({dev:true},async site=>{
   await code.fill(received.slice(0,4)+' '+received.slice(4));
   await code.press('Enter');
   await address.waitFor({state:'detached'});
-  await until(async()=>(await context.cookies()).some(c=>c.name==='__Host-itpro-session'),'ouverture de la session');
+  await until(async()=>(await context.cookies()).some(c=>c.name==='__Host-session'),'ouverture de la session');
   const cookies=await context.cookies();
   check(cookies.length===1&&cookies[0].httpOnly&&cookies[0].secure&&cookies[0].sameSite==='Strict','un seul cookie, protégé');
 
@@ -45,7 +45,7 @@ await journey({dev:true},async site=>{
   const answers=await page.evaluate(async()=>{
     const list=[];
     for(let i=0;i<20;i++)list.push((await fetch('/api/login/code',{method:'POST',body:JSON.stringify({email:'robot'+i+'@exemple.fr'}),
-      headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager'}})).status);
+      headers:{'Content-Type':'application/json','X-App-Request':'manager'}})).status);
     return list;
   });
   check(answers.join(' ')==='202 202 202 202 202'+' 429'.repeat(15),'vingt demandes d’affilée : la sixième est refusée');

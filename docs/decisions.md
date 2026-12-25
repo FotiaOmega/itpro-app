@@ -53,6 +53,9 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-047 | L'acompte entre dans la version 1 des règlements | Aucune attestation n'est signée et rien n'est en ligne : aucun journal existant ne change | À valider |
 | D-048 | Cloudflare arrête une connexion internet après cinq demandes de code, ou dix essais de code, dans la même minute. En IPv6, tout le réseau d'un foyer compte pour une seule connexion | En IPv6, un robot change d'adresse sans effort. Cette limite est rapide mais approximative : elle épargne la base, et les compteurs de la base décident toujours | À valider |
 | D-049 | Turnstile, la protection de Cloudflare, vérifie chaque demande de code. Le plus souvent, rien ne s'affiche. En ligne, sans ses deux clés ou si Cloudflare ne répond pas, personne n'entre | Une protection qui s'ouvre en cas de panne ne protège plus au bon moment. En échange, un bloqueur de publicité peut empêcher d'entrer : l'écran l'explique. Cloudflare voit l'adresse du visiteur, comme pour toute l'application : à écrire dans la politique de confidentialité | À valider |
+| D-050 | L'application s'appelle Burodepoche. Le nom ITPRO est abandonné, et ITPRO68 reste l'entreprise de dépannage de Guillaume. Les lignes écrites avant gardent l'ancien nom | Choix de Guillaume, le 25 décembre 2026, parmi des noms dont l'adresse était libre. Les marques restent à vérifier (B4 dans `docs/lancement.md`) | Validée |
+| D-051 | La nouvelle icône montre une feuille qui dépasse d'une poche, avec les mêmes couleurs | L'ancienne écrivait « IT ». Celle-ci se reconnaît sans texte, même en petit | À valider |
+| D-052 | Les cookies et les en-têtes techniques ne portent plus le nom de l'application. Une sauvegarde se termine par `.burodepoche`, et un fichier `.itpro` ne s'ouvre plus | Si le nom change encore, personne ne sera déconnecté. L'application n'a jamais été en ligne : seuls des fichiers d'essai peuvent porter l'ancien nom | À valider |
 
 ## À faire relire par un artisan
 
@@ -105,7 +108,7 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 
 ## Ce que les règlements ne font pas encore
 
-- L'attestation de l'éditeur n'est pas signée. ITPRO ne peut donc pas se dire « conforme » ni « certifié ».
+- L'attestation de l'éditeur n'est pas signée. Burodepoche ne peut donc pas se dire « conforme » ni « certifié ».
 - Une remise accordée après une facture demande un avoir partiel ([règle](https://bofip.impots.gouv.fr/bofip/142-PGP.html)). L'application ne sait annuler qu'une facture entière.
 - Un paiement qui couvre deux travaux se note en deux lignes.
 - L'année des totaux est l'année civile, même pour une entreprise dont les comptes finissent un autre mois.

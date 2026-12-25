@@ -8,7 +8,7 @@ import {euros,parseMoney} from './model';
 // Ce que les devis et les factures partagent : des lignes à remplir et un PDF à envoyer.
 export type EditLine={label:string;qty:string;unit:string;rate:number;measure?:Measure};
 export const emptyLine=(rate:number):EditLine=>({label:'',qty:'1',unit:'',rate});
-// Une ligne enregistrée redevient du texte. Sans prix, la case reste vide : ITPRO n'invente pas de montant.
+// Une ligne enregistrée redevient du texte. Sans prix, la case reste vide : Burodepoche n'invente pas de montant.
 export const typedLine=(l:Line,taxed:boolean):EditLine=>({label:l.label,qty:Number.isFinite(l.qty)?String(l.qty).replace('.',','):'',
  unit:l.unit?(l.unit/100).toFixed(2).replace('.',','):'',rate:taxed?l.rate||2000:0,measure:l.measure});
 export const readLine=({label,qty,unit,rate,measure}:EditLine):Line=>({label,qty:parseQty(qty),unit:parseMoney(unit),rate,...(measure&&{measure})});

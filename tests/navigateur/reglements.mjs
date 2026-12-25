@@ -21,7 +21,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       // Une fiche écrite par le vrai serveur, sans passer par son formulaire.
       const write=row=>page.evaluate(async row=>{
         const {space}=await (await fetch('/api/records')).json();
-        const answer=await fetch('/api/records',{method:'POST',body:JSON.stringify({row,remove:false}),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space}});
+        const answer=await fetch('/api/records',{method:'POST',body:JSON.stringify({row,remove:false}),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
         return answer.status;
       },row);
       await startCompany(site,page);
@@ -39,7 +39,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await page.reload();
     await page.getByRole('heading',{name:'Bonjour Léa'}).waitFor();
 
-    // Premier versement : ITPRO ne connaît pas encore la TVA de Léa, il la demande.
+    // Premier versement : Burodepoche ne connaît pas encore la TVA de Léa, il la demande.
     await open('Finances');
     check(/À encaisser 120 €/.test(await says(main)),'les Finances attendent 120 €');
     await main.getByRole('button',{name:/Camille Durand/}).click();
@@ -112,7 +112,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(/Règlements 100 €/.test(await says(main))&&await main.locator('.dueline').count()===3,'les recettes comptent 100 €, sans la ligne annulée');
     await capture('recettes',{fullPage:true});
 
-    // Le journal : tout y est, l'archive se télécharge et se vérifie sans ITPRO.
+    // Le journal : tout y est, l'archive se télécharge et se vérifie sans Burodepoche.
     await press('Journal des règlements',main);
     await sheet('Journal des règlements');
     await dialog.getByText('Journal intact, 5 lignes vérifiées.').waitFor();
@@ -125,14 +125,14 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Lignes');
     const [file]=await Promise.all([page.waitForEvent('download'),press('Télécharger l’archive')]),path=await file.path(),csv=readFileSync(path,'utf8');
     await dialog.getByText(/^Archive téléchargée/).waitFor();
-    check(/^ITPRO-reglements-complet-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename())&&csv.includes('Martin Plomberie'),'l’archive porte le nom de l’entreprise et une date');
+    check(/^Burodepoche-reglements-complet-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename())&&csv.includes('Martin Plomberie'),'l’archive porte le nom de l’entreprise et une date');
     const sealed=[...csv.matchAll(/;"(\{(?:[^"]|"")*\})";"([0-9a-f]{64})"/g)].map(([,text,hash])=>[text.replaceAll('""','"'),hash]);
-    check(sealed.length===5&&sealed.every(([text,hash],i)=>sha(text)===hash&&JSON.parse(text).prev===(sealed[i-1]?.[1]??'')),'cinq empreintes recalculées sans ITPRO, chacune liée à la précédente');
+    check(sealed.length===5&&sealed.every(([text,hash],i)=>sha(text)===hash&&JSON.parse(text).prev===(sealed[i-1]?.[1]??'')),'cinq empreintes recalculées sans Burodepoche, chacune liée à la précédente');
     check(lines().at(-1).action==='archive'&&lines().at(-1).original===5,'le journal garde la trace de l’archive');
     const verify=dialog.getByLabel('Vérifier une archive');
     await verify.setInputFiles(path);
     await dialog.getByText(/^Archive intacte\s: 5 lignes, de R-000001 à R-000005/).waitFor();
-    check(true,'ITPRO reconnaît l’archive intacte');
+    check(true,'Burodepoche reconnaît l’archive intacte');
     writeFileSync(path+'.faux',csv.replace('""amount"":7000','""amount"":6000'));
     await verify.setInputFiles({name:'retouchee.csv',mimeType:'text/csv',buffer:readFileSync(path+'.faux')});
     await dialog.getByText(/^Archive modifiée ou abîmée\s: la ligne R-000002/).waitFor();
@@ -173,7 +173,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Chiffrer la sauvegarde');
     const link=dialog.getByRole('link',{name:'Télécharger le fichier'});await link.waitFor();
     const [backup]=await Promise.all([page.waitForEvent('download'),link.click()]),saved=readFileSync(await backup.path());
-    check(saved.subarray(0,5).toString()==='ITPRO'&&!saved.includes('Camille'),'la sauvegarde est chiffrée : aucun nom lisible');
+    check(saved.subarray(0,11).toString()==='BURODEPOCHE'&&!saved.includes('Camille'),'la sauvegarde est chiffrée : aucun nom lisible');
     await close();
 
     const paul=await seat('paul@exemple.fr','reglements-reprise');
@@ -183,7 +183,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await paul.close();
     await paul.press('Vérifier ou restaurer',paul.main);
     await paul.sheet('Vérifier ou restaurer');
-    await paul.dialog.getByLabel('Sauvegarde .itpro').setInputFiles({name:'ITPRO.itpro',mimeType:'application/octet-stream',buffer:saved});
+    await paul.dialog.getByLabel('Sauvegarde .burodepoche').setInputFiles({name:'Burodepoche.burodepoche',mimeType:'application/octet-stream',buffer:saved});
     await paul.fill('Phrase secrète du fichier',phrase);
     await paul.press('Vérifier le fichier');
     await paul.dialog.getByRole('button',{name:'Restaurer (8)'}).waitFor();

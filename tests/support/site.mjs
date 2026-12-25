@@ -18,7 +18,7 @@ export function openSite(allowed){
   function browser(){
     const cookies=new Map();
     return async(path,{headers,...options}={})=>{
-      const url=new URL(path,'https://itpro.test');
+      const url=new URL(path,'https://burodepoche.test');
       const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
       for(const line of response.headers.getSetCookie()){
@@ -33,7 +33,7 @@ export function openSite(allowed){
     const call=browser();
     await call('/api/login/code',post({email}));
     await call('/api/login/verify',post({code:mail.get(email)}));
-    const inSpace=space=>space?{'X-ITPRO-Space':space}:{};
+    const inSpace=space=>space?{'X-App-Space':space}:{};
     return {
       call,
       records:()=>call('/api/records'),
@@ -46,4 +46,4 @@ export function openSite(allowed){
   }
   return {sqlite,browser,mail,enter,count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n};
 }
-export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...headers}});
+export const post=(body,headers)=>({method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager',...headers}});

@@ -18,14 +18,14 @@ const script=()=>{assert.ok(existsSync('public/sw.js'),'public/sw.js absent');re
 // Le fichier tourne ici comme dans le navigateur, avec un réseau choisi par le test.
 function worker(network){
   const handlers={},calls=[];
-  const self={location:{origin:'https://itpro.test'},skipWaiting(){calls.push('skipWaiting')},addEventListener:(name,run)=>{handlers[name]=run}};
+  const self={location:{origin:'https://burodepoche.test'},skipWaiting(){calls.push('skipWaiting')},addEventListener:(name,run)=>{handlers[name]=run}};
   runInNewContext(script(),{self,Response,URL,fetch:async request=>{calls.push(request.url);return network(request)}});
   return {
     calls,handlers,
     // Rend la réponse donnée par le fichier, ou « null » quand il laisse faire le navigateur.
     ask(path,more={}){
       let answer=null;
-      handlers.fetch({request:{url:'https://itpro.test'+path,method:'GET',mode:'navigate',...more},respondWith(value){answer=value}});
+      handlers.fetch({request:{url:'https://burodepoche.test'+path,method:'GET',mode:'navigate',...more},respondWith(value){answer=value}});
       return answer;
     }
   };
@@ -40,7 +40,7 @@ test('Sans réseau, l’application s’ouvre sur un message clair, avec de quoi
   assert.match(answer.headers.get('content-security-policy'),/^default-src 'none';/);
   const page=await answer.text();
   assert.match(page,/^<!doctype html><html lang="fr">/);
-  assert.match(page,/<title>Pas de connexion · ITPRO<\/title>/);
+  assert.match(page,/<title>Pas de connexion · Burodepoche<\/title>/);
   assert.match(page,/<h1>Pas de connexion<\/h1>/);
   assert.match(page,/internet/);
   assert.match(page,/<a href="\/">Réessayer<\/a>/);
@@ -157,7 +157,7 @@ const words={
 test('Les étapes sont celles de l’appareil, et les autres restent à un clic',()=>{
   for(const [device,name] of [['ios','iPhone et iPad'],['android','Android'],['mac','Mac'],['windows','Windows']]){
     const markup=steps(device),shown=text(markup);
-    for(const word of ['Ouvre ITPRO dans '+words[device][0],...words[device]])assert.ok(shown.includes(word),device+' : '+word);
+    for(const word of ['Ouvre Burodepoche dans '+words[device][0],...words[device]])assert.ok(shown.includes(word),device+' : '+word);
     // Un guillemet ne se retrouve jamais seul au bout d'une ligne.
     assert.doesNotMatch(markup,/« | »| :/,device);
     assert.deepEqual([...markup.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]+)</g)].map(m=>m[2]),['iPhone et iPad','Android','Mac','Windows']);
@@ -169,7 +169,7 @@ test('Les étapes sont celles de l’appareil, et les autres restent à un clic'
   }
 });
 test('Une seule chose à la fois : les étapes, ou le bouton du navigateur, ou « c’est fait »',()=>{
-  const button=/<button[^>]*class="btn primary full"[^>]*>.*?Installer ITPRO sur cet appareil/,done=/ITPRO est installé sur cet appareil/;
+  const button=/<button[^>]*class="btn primary full"[^>]*>.*?Installer Burodepoche sur cet appareil/,done=/Burodepoche est installé sur cet appareil/;
   for(const [state,list,press,over] of [[{},true,false,false],[{ready:true},false,true,false],[{installed:true},false,false,true],[{installed:true,ready:true},false,false,true]]){
     const markup=steps('windows',state),name=JSON.stringify(state);
     assert.equal(/<li>/.test(markup),list,name+' : étapes');
@@ -186,14 +186,14 @@ test('L’aide est à la connexion, dans les réglages et dans le menu du télé
   const inside=(child,more={})=>html(el(Workspace.Provider,{value:{day:'2026-12-24',date:'2026-12-24',page:'home',rows:arrange([]),company,online:true,getPerson:()=>undefined,...more}},child));
   // Avant la connexion : sur iPhone, l'application installée demande son propre code.
   const login=step=>html(el(Login,{step,go(){},enter(){}}));
-  assert.match(login('email'),/<details[^>]*><summary>Installer ITPRO sur cet appareil/);
-  assert.doesNotMatch(login('code'),/Installer ITPRO/);
+  assert.match(login('email'),/<details[^>]*><summary>Installer Burodepoche sur cet appareil/);
+  assert.doesNotMatch(login('code'),/Installer Burodepoche/);
   const settings=inside(el(Screens),{page:'settings'});
-  assert.match(settings,/<h2>ITPRO sur tes appareils<\/h2>/);
+  assert.match(settings,/<h2>Burodepoche sur tes appareils<\/h2>/);
   assert.match(text(settings),/« Sur l’écran d’accueil »/);
-  assert.match(inside(el(Dialogs,{panel:{type:'more'}})),/<button[^>]*>.*?Installer ITPRO<\/button>/);
+  assert.match(inside(el(Dialogs,{panel:{type:'more'}})),/<button[^>]*>.*?Installer Burodepoche<\/button>/);
   const sheet=inside(el(Dialogs,{panel:{type:'install'}}));
-  assert.match(sheet,/<h2 id="modal-heading"[^>]*>Installer ITPRO<\/h2>/);
+  assert.match(sheet,/<h2 id="modal-heading"[^>]*>Installer Burodepoche<\/h2>/);
   assert.match(sheet,/aria-pressed="true"/);
 });
 

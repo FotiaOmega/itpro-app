@@ -4,7 +4,7 @@ import {openBase,asD1} from './support/base.mjs';
 import {askCode,loginScreen,checkCode,signOut,currentAccount} from '../lib/login.ts';
 
 const minute=60_000,day=24*60*minute;
-const link='https://itpro.test/api/login';
+const link='https://burodepoche.test/api/login';
 const paul='paul@exemple.fr',lea='lea@exemple.fr',stranger='inconnu@exemple.fr';
 
 // Un navigateur garde ses cookies. Le courrier part dans « mails » au lieu de Brevo.
@@ -16,7 +16,7 @@ function bench({allowed=paul+', '+lea}={}){
   function browser(ip='203.0.113.1'){
     const jar=new Map();
     const request=(path,body,headers={})=>new Request(link+path,{method:'POST',body:typeof body==='string'?body:JSON.stringify(body),headers:{
-      'Content-Type':'application/json','X-ITPRO-Request':'manager','Sec-Fetch-Site':'same-origin','CF-Connecting-IP':ip,
+      'Content-Type':'application/json','X-App-Request':'manager','Sec-Fetch-Site':'same-origin','CF-Connecting-IP':ip,
       Cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),...headers}});
     const keep=response=>{
       for(const line of response.headers.getSetCookie()){
@@ -277,14 +277,14 @@ test('Se déconnecter ferme cet appareil, ou tous ceux du compte',async()=>{
 test('Demandes étrangères ou mal formées refusées, sans e-mail ni compteur',async()=>{
   const {browser,mails,context,count}=bench(),b=browser();
   for(const [headers,status] of [
-    [{'Sec-Fetch-Site':'cross-site'},403],[{'Sec-Fetch-Site':'same-site'},403],[{'X-ITPRO-Request':''},403],
+    [{'Sec-Fetch-Site':'cross-site'},403],[{'Sec-Fetch-Site':'same-site'},403],[{'X-App-Request':''},403],
     [{'Content-Type':'text/plain'},415]
   ]){
     assert.equal((await b.ask(paul,headers)).status,status);
     assert.equal((await b.check('12345678',headers)).status,status);
     assert.equal((await signOut(b.request('/logout',{},headers),context())).status,status);
   }
-  const old=new Request(link+'/code',{method:'POST',body:JSON.stringify({email:paul}),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',Origin:'https://autre.test'}});
+  const old=new Request(link+'/code',{method:'POST',body:JSON.stringify({email:paul}),headers:{'Content-Type':'application/json','X-App-Request':'manager',Origin:'https://autre.test'}});
   assert.equal((await askCode(old,context())).status,403);
   for(const email of ['','paul','paul@','@exemple.fr','paul@exemple','a b@exemple.fr','paul@exemple.fr,lea@exemple.fr','x'.repeat(250)+'@exemple.fr',null,['paul@exemple.fr']])
     assert.equal((await b.ask(email)).status,422);
@@ -315,7 +315,7 @@ test('Un envoi raté se voit dans le journal, sans l’adresse ni le code',async
 
 test('Base indisponible : refus propre, sans détail technique',async()=>{
   const {browser,context}=bench(),b=browser(),broken={prepare(){throw Error('détail confidentiel')},batch(){throw Error('détail confidentiel')}};
-  b.jar.set('__Host-itpro-session','a'.repeat(64));b.jar.set('__Host-itpro-code','b'.repeat(64));
+  b.jar.set('__Host-session','a'.repeat(64));b.jar.set('__Host-code','b'.repeat(64));
   for(const answer of [await askCode(b.request('/code',{email:paul}),{...context(),db:broken}),
     await checkCode(b.request('/verify',{code:'12345678'}),{...context(),db:broken}),
     await signOut(b.request('/logout',{}),{...context(),db:broken})]){

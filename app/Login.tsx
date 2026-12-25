@@ -46,7 +46,7 @@ export function Login({step,go,enter}:{step:LoginStep;go:(step:LoginStep)=>void;
   {asking&&<div className="human-check"><div ref={place}/><small role="status">{mustTick&&'Coche la case pour recevoir ton code.'}</small></div>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" disabled={busy}>{asking?<><Mail/>Recevoir mon code</>:<><KeyRound/>Se connecter</>}</button>
-  {asking?<small>ITPRO est en construction. L’accès se fait sur invitation.</small>
+  {asking?<small>Burodepoche est en construction. L’accès se fait sur invitation.</small>
    :<button type="button" className="link full" onClick={()=>move('email')}>Demander un nouveau code</button>}
  </form>
  {asking&&<InstallFold/>}</>

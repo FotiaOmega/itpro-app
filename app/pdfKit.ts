@@ -11,7 +11,7 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  const pdf=await PDFDocument.create();
  const regular=await pdf.embedFont(StandardFonts.Helvetica);
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
- pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('ITPRO');
+ pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('Burodepoche');
  let page:PDFPage,y=0;
  function text(value:string,x:number,at:number,size=10,font=regular,color=ink,right=false){
   const copy=clean(value);

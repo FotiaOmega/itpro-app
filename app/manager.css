@@ -132,7 +132,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .restore-list{border-bottom:1px solid var(--stroke);padding-block:6px}
 .restore-list summary{cursor:pointer;min-height:44px;padding-block:12px;font-weight:600}
 .restore-list .import-preview{padding-inline:6px}
-.settings .btn,.file-ready .btn,.form .btn{white-space:normal;text-align:center;padding-block:10px}
+.settings .btn,.file-ready .btn,.form .btn,.install .btn{white-space:normal;text-align:center;padding-block:10px}
 .settings .subsection p{margin-bottom:2px}
 .settings .subsection{margin-top:22px;padding-top:20px}
 @media print{dialog.privacy-gate,dialog:not([open]){display:none!important}}

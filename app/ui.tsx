@@ -68,10 +68,10 @@ export const PlaceOptions=()=>{
  return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
-export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>IT<span>PRO</span></span></div>}
+export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Buro<span>depoche</span></span></div>}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} aria-label="ITPRO, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};

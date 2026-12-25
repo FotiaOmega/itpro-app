@@ -26,7 +26,7 @@ function bench(){
   const read=async(owner,path='')=>(await recordsRequest(new Request(link+path),async()=>({company:owner}),db)).json();
   const post=async(owner,body)=>{
     const {space}=await read(owner,'?session=1');
-    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({company:owner}),db);
+    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({company:owner}),db);
   };
   const write=async(owner,row,remove=false)=>(await post(owner,{row,remove})).status;
   return {local,read,post,write,dump:()=>JSON.stringify(local.prepare('SELECT * FROM records').all())};

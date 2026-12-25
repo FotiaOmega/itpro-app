@@ -13,7 +13,7 @@ test('Le code part par Brevo, à la bonne adresse, sans apparaître dans l’obj
   assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(method,'POST');
   assert.equal(new Headers(headers).get('api-key'),'cle-de-test');
   assert.deepEqual(message.to,[{email:'paul@exemple.fr'}]);
-  assert.deepEqual(message.sender,{name:'ITPRO',email:'connexion@exemple.fr'});
+  assert.deepEqual(message.sender,{name:'Burodepoche',email:'connexion@exemple.fr'});
   assert.match(message.textContent,/01234567/);assert.match(message.textContent,/10 minutes/);
   // L'objet s'affiche sur un téléphone verrouillé.
   assert.doesNotMatch(message.subject,/\d/);

@@ -17,7 +17,7 @@ export async function companyRequest(request:Request,identity:()=>Promise<Pick<A
     if(!parsed.success)return error('Vérifie les champs du formulaire.',422);
     const {rev}=parsed.data.company,company={...parsed.data.company,rev:rev+1},payload=JSON.stringify(company);
     if(rev){
-      if(!user.company||request.headers.get('x-itpro-space')!==await spaceFor(user.company))return error('Espace modifié. Rouvre l’application.',412);
+      if(!user.company||request.headers.get('x-app-space')!==await spaceFor(user.company))return error('Espace modifié. Rouvre l’application.',412);
       const saved=await db.prepare('UPDATE companies SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(payload,user.company,rev).run();
       return saved.meta.changes?reply({company}):error('Profil modifié ailleurs. Ferme cette fenêtre et actualise avant de continuer.',409);
     }

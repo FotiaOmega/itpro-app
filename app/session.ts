@@ -40,7 +40,7 @@ export async function send<T extends object>(path:string,body:unknown,space='') 
   try {
     const r=await fetch(path,{
       method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
-      headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager',...(space?{'X-ITPRO-Space':space}:{})},
+      headers:{'Content-Type':'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{})},
       body:JSON.stringify(body)
     });
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};

@@ -6,7 +6,7 @@ import type {Guard} from './turnstile';
 // ni mot de passe à retenir, ni secret en clair dans la base.
 const minute=60_000;
 const codeLife=10*minute,sessionLife=30*24*60*minute,attempts=5;
-const sessionCookie='__Host-itpro-session',codeCookie='__Host-itpro-code';
+const sessionCookie='__Host-session',codeCookie='__Host-code';
 const maxPerAddress=4,maxPerPlace=12,window=15*minute;
 
 type Db=Pick<D1Database,'prepare'|'batch'>;

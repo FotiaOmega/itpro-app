@@ -72,10 +72,10 @@ export function Dialogs({panel}:{panel:Panel}){
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
-   {!installed&&<button onClick={()=>show({type:'install'})}><Download/>Installer ITPRO</button>}
+   {!installed&&<button onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
    <button onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
   </div></Sheet>;
-  case 'install':return <Sheet title="Installer ITPRO"><InstallGuide/></Sheet>
+  case 'install':return <Sheet title="Installer Burodepoche"><InstallGuide/></Sheet>
  }
 }
 function CompanyEditor(){

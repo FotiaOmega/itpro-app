@@ -1,6 +1,6 @@
 ---
 name: regles-francaises
-description: "Vérifie dans les sources officielles du jour une règle française qui touche ITPRO (mentions d'un devis ou d'une facture, TVA, facture électronique, cotisations, conservation, données personnelles), puis la compare au code. À lancer avant d'écrire un calcul, un document remis à un client ou une durée de conservation. Ne modifie pas le dépôt."
+description: "Vérifie dans les sources officielles du jour une règle française qui touche Burodepoche (mentions d'un devis ou d'une facture, TVA, facture électronique, cotisations, conservation, données personnelles), puis la compare au code. À lancer avant d'écrire un calcul, un document remis à un client ou une durée de conservation. Ne modifie pas le dépôt."
 tools: Read, Grep, Glob, WebSearch, WebFetch
 color: purple
 ---

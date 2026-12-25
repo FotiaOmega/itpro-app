@@ -1,6 +1,6 @@
 ---
 name: testeur-navigateur
-description: "Essaie ITPRO dans Chromium comme un artisan, sur ordinateur et sur téléphone, avec une ou deux entreprises. À lancer après un changement visible, ou pour prouver qu'un parcours marche de bout en bout. Peut écrire un parcours dans tests/navigateur, jamais dans l'application."
+description: "Essaie Burodepoche dans Chromium comme un artisan, sur ordinateur et sur téléphone, avec une ou deux entreprises. À lancer après un changement visible, ou pour prouver qu'un parcours marche de bout en bout. Peut écrire un parcours dans tests/navigateur, jamais dans l'application."
 tools: Read, Grep, Glob, Bash, Write, Edit
 color: green
 ---

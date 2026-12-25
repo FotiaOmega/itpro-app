@@ -6,7 +6,7 @@ import sharp from 'sharp';
 const svg = await readFile(new URL('../public/favicon.svg', import.meta.url), 'utf8');
 const artwork = Buffer.from(svg.replace(/ rx="16"/,''));
 // Android découpe l’icône en rond ou en carré arrondi : le dessin est réduit et recentré pour tenir dans le cercle de sécurité.
-const maskable = Buffer.from(String(artwork).replace(/(<path[\s\S]*)<\/svg>/, '<g transform="translate(4.8 6.4) scale(.8)">$1</g></svg>'));
+const maskable = Buffer.from(String(artwork).replace(/(<path[\s\S]*)<\/svg>/, '<g transform="translate(6.4 6.4) scale(.8)">$1</g></svg>'));
 for (const [file, size, source = artwork] of [
   ['apple-touch-icon.png', 180],
   ['icon-180.png', 180],

@@ -75,7 +75,7 @@ test('Profil mal rempli, demande étrangère ou visiteur non connecté : rien n�
     ...[{label:' '},{price:-1},{price:10.5},{price:'90'},{minutes:0},{place:'garage'},{remote:1},{id:'wifi'},{cost:1}].map(wrong=>({services:[{...service,...wrong}]}))])
     assert.equal((await paul.company({...profile,...bad})).status,422,JSON.stringify(bad));
   assert.equal((await paul.call('/api/company',post({company:profile},{'Sec-Fetch-Site':'cross-site'}))).status,403);
-  assert.equal((await paul.call('/api/company',post({company:profile},{'X-ITPRO-Request':''}))).status,403);
+  assert.equal((await paul.call('/api/company',post({company:profile},{'X-App-Request':''}))).status,403);
   assert.equal((await paul.call('/api/company',post({company:profile,extra:1}))).status,422);
   // Onglet resté ouvert sur un ancien compte : il ne crée pas d'entreprise dans le nouveau.
   assert.equal((await paul.company({...profile,rev:3},'a'.repeat(64))).status,412);

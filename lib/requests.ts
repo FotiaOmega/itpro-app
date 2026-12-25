@@ -11,7 +11,7 @@ export const error = (message:string,status:number) => reply({message},status);
 
 // Repère de l'entreprise ouverte dans l'onglet. Il détecte un changement de compte entre lecture et écriture.
 // Il ne donne aucun droit : seule la session désigne l'entreprise dans les requêtes SQL.
-export const spaceFor = (company:string) => digest('ITPRO/space/v1/'+company);
+export const spaceFor = (company:string) => digest('space/v1/'+company);
 
 export function sameApp(request:Request) {
   const site = request.headers.get('sec-fetch-site');
@@ -21,7 +21,7 @@ export function sameApp(request:Request) {
 }
 
 // Un autre site ne peut pas ajouter cet en-tête : il s'ajoute au contrôle de l'origine.
-export const fromApp = (request:Request) => sameApp(request) && request.headers.get('x-itpro-request')==='manager';
+export const fromApp = (request:Request) => sameApp(request) && request.headers.get('x-app-request')==='manager';
 
 export async function readBody(request:Request,maxBytes:number,tooLong:string):Promise<{value:unknown}|Response> {
   const h=request.headers;

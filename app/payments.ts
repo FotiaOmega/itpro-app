@@ -62,7 +62,7 @@ export const paymentCommand=z.discriminatedUnion('action',[
 export type PaymentCommand=z.infer<typeof paymentCommand>;
 
 // Le détail du travail réglé : celui de sa facture, du règlement déjà commencé ou de son devis, sinon celui de la fiche au taux choisi.
-// null : ITPRO ne peut pas connaître le taux de TVA, il faut le demander.
+// null : Burodepoche ne peut pas connaître le taux de TVA, il faut le demander.
 export function detail(v:Visit,issuer:Seller|null,{bill,quote,paid,rate}:{bill?:Bill;quote?:Quote;paid:Payment[];rate?:number}):Line[]|null{
  if(bill)return bill.draft.lines;
  const free=issuer?.tax==='franchise';
@@ -162,19 +162,19 @@ export const yearList=(years:string[])=>new Intl.ListFormat('fr-FR').format(year
 const euro=(n:number)=>(n/100).toFixed(2).replace('.',',');
 export const moment=(at:string)=>pretty(today(new Date(at)))+' à '+parisTime(at);
 const notice=[
- 'Ce fichier contient les règlements enregistrés dans ITPRO, dans l’ordre, avec les annulations et les remboursements. Une ligne enregistrée n’est jamais modifiée ni effacée. Une correction est une nouvelle ligne.',
+ 'Ce fichier contient les règlements enregistrés dans Burodepoche, dans l’ordre, avec les annulations et les remboursements. Une ligne enregistrée n’est jamais modifiée ni effacée. Une correction est une nouvelle ligne.',
  'La colonne « Texte scellé » contient toute la ligne : montants en centimes et heure universelle (UTC). Les autres colonnes la recopient en euros TTC, à l’heure de Paris.',
  'Pour vérifier une ligne : le calcul SHA-256 du « Texte scellé », en UTF-8, doit donner la colonne « Empreinte ».',
- 'Pour vérifier la suite : le champ « prev » du texte scellé doit être l’empreinte de la ligne d’avant. Une ligne changée, ajoutée ou retirée se voit donc. ITPRO fait ces calculs dans Journal des règlements, bouton Vérifier une archive.',
+ 'Pour vérifier la suite : le champ « prev » du texte scellé doit être l’empreinte de la ligne d’avant. Une ligne changée, ajoutée ou retirée se voit donc. Burodepoche fait ces calculs dans Journal des règlements, bouton Vérifier une archive.',
  'Les totaux du jour, du mois et de l’année suivent la date d’enregistrement. Le cumul compte depuis la première ligne et ne revient jamais à zéro.',
  'Fichier CSV en UTF-8, séparé par des points-virgules, à ouvrir avec un tableur. Il n’est pas une sauvegarde de l’application.'
 ];
-// L'archive à garder et à remettre en cas de contrôle. Elle se lit et se vérifie sans ITPRO.
+// L'archive à garder et à remettre en cas de contrôle. Elle se lit et se vérifie sans Burodepoche.
 export function archiveCsv(all:Payment[],me:{name:string;siren:string;period:string;at:string}){
  const list=me.period?all.filter(p=>periodOf(p,'year')===me.period):all,last=list.at(-1);
  const rows:string[][]=[
   ['Archive des règlements'],['Entreprise',me.name],['SIREN',me.siren||'non renseigné'],['Période',me.period?'Année '+me.period:'Depuis le début'],
-  ['Créée le',moment(me.at)],['Logiciel','ITPRO, règlements version '+journalVersion],['Nombre de lignes',String(list.length)],['Dernière empreinte',last?.hash??''],
+  ['Créée le',moment(me.at)],['Logiciel','Burodepoche, règlements version '+journalVersion],['Nombre de lignes',String(list.length)],['Dernière empreinte',last?.hash??''],
   ...notice.map(line=>['Notice',line]),[],
   ['Numéro','Enregistré le','Heure','Opération','Ligne corrigée','Motif','Date du règlement','Mode','Montant EUR','Facture','Total du travail EUR','Total du jour EUR','Total du mois EUR','Total de l’année EUR','Cumul EUR','Restauré le','Texte scellé','Empreinte'],
   ...list.map(p=>[paymentNumber(p),periodOf(p,'day'),parisTime(p.at),actions[p.action],p.original?paymentNumber({seq:p.original}):'',p.reason,p.day,p.method,euro(p.amount),p.doc,euro(p.total),

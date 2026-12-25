@@ -15,7 +15,7 @@ import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {writePayment} from '../lib/payment-service.ts';
 import {writeBill} from '../lib/bill-service.ts';
 
-const pass='phrase de contrôle ITPRO';
+const pass='phrase de contrôle Burodepoche';
 const sha=text=>createHash('sha256').update(text).digest('hex');
 async function ready(issuer,more){
   const me=await shop(issuer),{row}=await me.write(work(more));
@@ -42,7 +42,7 @@ test('Un règlement est inscrit à la suite, avec le numéro et l’heure du ser
 
 test('Le détail vient de la facture, sinon du devis accepté, sinon de la fiche avec le taux choisi',async()=>{
   const detail=entry=>entry.lines.map(l=>[l.label,l.unit,l.rate]);
-  // Sans identité légale, ITPRO ne connaît pas la TVA de l'entreprise : il la demande.
+  // Sans identité légale, Burodepoche ne connaît pas la TVA de l'entreprise : il la demande.
   const unknown=await ready(null),asked=await unknown.pay(take(unknown.v));
   assert.deepEqual([asked.status,(await unknown.log()).length],[422,0]);assert.match(asked.message,/taux de TVA/);
   assert.deepEqual(detail((await unknown.pay(take(unknown.v,{rate:1000}))).entry),[['Dépannage',6500,1000],['Déplacement',1000,1000]]);
@@ -91,7 +91,7 @@ test('Quand le régime de TVA a changé depuis le premier versement, l’ancien 
     assert.equal((await me.bill({action:'seller',value:issuer})).status,200);
     return me.pay(take(me.v,{amount:5000}));
   };
-  // « Pas de TVA » au départ, puis une entreprise qui la facture : ITPRO demande le taux.
+  // « Pas de TVA » au départ, puis une entreprise qui la facture : Burodepoche demande le taux.
   assert.equal((await rest(0,vat)).status,422);
   // L'inverse : en franchise, plus aucun taux.
   assert.deepEqual((await rest(1000,seller)).entry.lines.map(l=>l.rate),[0,0]);
@@ -374,7 +374,7 @@ test('L’argent rendu n’est pas réclamé au client. S’il paie de nouveau, 
   const back=await journal({v:v1,at:dec(3)},{v:v1,at:dec(5),action:'refund',amount:-7500,reason:'Travail repris'});
   assert.deepEqual(state(back),[0,7500,0,7500,undefined]);
   assert.match(show(back),/75 € rendus/);assert.doesNotMatch(show(back),/Réglée le|Reste à régler|Enregistrer le règlement/);
-  // Il peut encore payer autrement. ITPRO le permet, sans le réclamer.
+  // Il peut encore payer autrement. Burodepoche le permet, sans le réclamer.
   assert.match(show(back),/Noter un nouveau règlement/);assert.match(show(back,{type:'payment',row:v1}),/75 € rendus/);
   assert.doesNotMatch(show(await journal({v:v1,at:dec(3)})),/Noter un nouveau règlement/);
   assert.deepEqual(state([...back,await seal({...back[0],day:'2026-12-08'},back[1],dec(8))]),[7500,7500,0,0,3]);
@@ -454,7 +454,7 @@ test('L’archive contient tout, avec sa notice, et se vérifie sans l’applica
   const payments=await sample(),me={name:'Martin Plomberie',siren:'123456782',period:'2026',at:dec(24)};
   const text=archiveCsv(payments,me),lines=text.split('\r\n');
   assert.ok(text.startsWith('\ufeff'));
-  for(const part of ['Archive des règlements','Martin Plomberie','123 456 782'.replaceAll(' ',''),'Année 2026','24 décembre 2026 à 11:00','ITPRO','Notice','SHA-256','UTF-8'])assert.ok(text.includes(part),part);
+  for(const part of ['Archive des règlements','Martin Plomberie','123 456 782'.replaceAll(' ',''),'Année 2026','24 décembre 2026 à 11:00','Burodepoche','Notice','SHA-256','UTF-8'])assert.ok(text.includes(part),part);
   // Une ligne par règlement, avec ce que l'administration demande.
   const row=lines.find(l=>l.startsWith('"R-000001"'));
   for(const part of ['"2026-12-03"','"11:00"','"Règlement"','"Carte"','"75,00"'])assert.ok(row.includes(part),part);
@@ -514,7 +514,7 @@ test('La fiche montre ce qui est reçu, ce qui reste, et chaque ligne du journal
   assert.match(again,/Modifier/);assert.doesNotMatch(again,/Supprimer la fiche/);
 });
 
-test('Le formulaire propose le reste à régler, demande le mode, et la TVA seulement quand ITPRO ne la connaît pas',async()=>{
+test('Le formulaire propose le reste à régler, demande le mode, et la TVA seulement quand Burodepoche ne la connaît pas',async()=>{
   const entries=[client,v1],panel={type:'payment',row:v1},book=issuer=>({issuer,drafts:[],docs:[]}),part=await journal({v:v1,at:dec(3),amount:5000});
   const form=render({entries,payments:part,panel,book:book(seller)});
   assert.match(form,/name="amount"[^>]*value="25"/);

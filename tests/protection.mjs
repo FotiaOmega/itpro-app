@@ -32,7 +32,7 @@ function fixture(){
     new Request('https://manager.test/api/records'+path,options),async()=>userId?{company:userId}:null,store);
   const read=async userId=>(await call(userId)).json();
   const post=(id,space,body=payload,extra={})=>call(id,{method:'POST',headers:{
-    'Content-Type':'application/json','X-ITPRO-Request':'manager','X-ITPRO-Space':space,
+    'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,
     'Sec-Fetch-Site':'same-origin',...extra},body});
   return {call,read,post};
 }
@@ -75,7 +75,7 @@ test('Requêtes de même origine, format JSON, champs stricts et taille en octet
   const {space}=await read('a');
   for(const [headers,status] of [
     [{'Sec-Fetch-Site':'same-site'},403],[{'Sec-Fetch-Site':'cross-site'},403],
-    [{'X-ITPRO-Request':''},403],[{'Content-Type':'text/plain'},415],
+    [{'X-App-Request':''},403],[{'Content-Type':'text/plain'},415],
     [{'Content-Length':'48001'},413],[{'Content-Encoding':'gzip'},415]
   ])assert.equal((await post('a',space,payload,headers)).status,status);
   assert.equal((await call('a',{headers:{Origin:'https://autre.test'}})).status,403);
@@ -105,7 +105,7 @@ test('Enregistrement atomique et conflit de révision',async()=>{
 test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fiches',async()=>{
   const a=await sealBackup(snapshot,pass),b=await sealBackup(snapshot,pass);
   assert.notDeepEqual(a,b);
-  assert.equal(Buffer.from(a).subarray(0,6).toString(),'ITPRO\x01');
+  assert.equal(Buffer.from(a).subarray(0,12).toString(),'BURODEPOCHE\x01');
   for(const s of [pass,person.notes,person.name,snapshot.space])assert.equal(Buffer.from(a).includes(s),false);
   const restored=await openBackup(a,pass);
   assert.deepEqual(restored,snapshot);
@@ -117,7 +117,7 @@ test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fich
 test('Refus du mauvais secret, des fichiers incomplets ou altérés et des jeux incohérents',async()=>{
   const a=await sealBackup(snapshot,pass);
   const json=JSON.stringify({format:1,day:date,...snapshot.rows});
-  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.itpro valide/);
+  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.burodepoche valide/);
   await assert.rejects(openBackup(a,pass+' faux'),/incorrecte/);
   await assert.rejects(openBackup(a.slice(0,30),pass),/valide/);
   const b=a.slice();b[b.length-1]^=1;
@@ -192,7 +192,7 @@ test('Réglages et confidentialité, sauvegarde chiffrée uniquement',()=>{
   const panel=type=>render(el(Dialogs,{panel:{type}}));
   const backup=panel('backup');
   assert.equal(backup.match(/type="password"/g).length,2);
-  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.itpro\b/);
+  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.burodepoche\b/);
   assert.doesNotMatch(backup,/JSON|Note strictement privée/);
   assert.equal(panel('clearExport'),'');
   assert.match(panel('restore'),/Vérifier le fichier/);

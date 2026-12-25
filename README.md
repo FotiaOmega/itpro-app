@@ -1,8 +1,8 @@
-# ITPRO
+# Burodepoche
 
 Un outil de gestion tout-en-un pour artisans et indépendants. On choisit son métier, puis les modules utiles.
 
-Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'ITPRO68 (commit `d4fbe24` du 22 décembre 2026). Les deux projets avancent maintenant séparément.
+Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'ITPRO68 (commit `d4fbe24` du 22 décembre 2026). Les deux projets avancent maintenant séparément. L'application s'est appelée ITPRO jusqu'au 25 décembre 2026. Le dépôt GitHub garde cet ancien nom, `itpro-app` : il ne se voit pas dans l'application.
 
 ## Où on en est
 
@@ -52,9 +52,9 @@ C'est la même application partout. Elle s'installe depuis le navigateur, avec s
 | Appareil | Installation | Essai |
 | --- | --- | --- |
 | iPhone et iPad | Safari, puis « Sur l'écran d'accueil » | À faire sur un vrai appareil |
-| Android | Chrome, avec le bouton « Installer ITPRO » | À faire sur un vrai téléphone |
+| Android | Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai téléphone |
 | Mac | Safari sur macOS Sonoma ou plus récent, ou Chrome | À faire sur un vrai Mac |
-| Windows | Edge ou Chrome, avec le bouton « Installer ITPRO » | À faire sur un vrai PC |
+| Windows | Edge ou Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai PC |
 | Navigateur | Rien à installer | Fait dans Chromium, aux tailles d'un ordinateur et d'un téléphone |
 
 L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrome et d'Edge. Elle demande une adresse sécurisée : les appareils pourront l'utiliser quand l'application sera en ligne.
@@ -130,7 +130,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 1. Crée la base dans l'Union européenne, puis copie son identifiant dans `wrangler.jsonc` (`database_id`) :
 
    ```sh
-   npx wrangler d1 create itpro-app --jurisdiction=eu
+   npx wrangler d1 create burodepoche --jurisdiction=eu
    npx wrangler d1 migrations apply DB --remote
    ```
 
@@ -144,7 +144,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 3. Crée la case Turnstile pour cette adresse. La commande donne deux clés, celle du site et la secrète :
 
    ```sh
-   npx wrangler turnstile widget create itpro --domain [ADRESSE] --mode managed
+   npx wrangler turnstile widget create burodepoche --domain [ADRESSE] --mode managed
    ```
 
 4. Pose les cinq secrets. La mise en ligne est refusée tant qu'il en manque un. Avec les clés de test publiques de Cloudflare, la connexion reste fermée.
@@ -159,7 +159,7 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
 
 5. Lance `npm run build`, puis `npx wrangler deploy`.
 
-Vérifie aussi que `npx wrangler d1 info itpro-app` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info itpro-app` : il permet de revenir à cet instant.
+Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
 

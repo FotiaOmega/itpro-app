@@ -19,7 +19,7 @@ async function setup(){
  const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({company:id}),db)).json();
  const post=async(input,id='test')=>{
   const {space}=await read(id);
-  const req=new Request('https://test.invalid/api/records',{method:'POST',headers:{'x-itpro-request':'manager','x-itpro-space':space,'Content-Type':'application/json'},body:JSON.stringify(input)});
+  const req=new Request('https://test.invalid/api/records',{method:'POST',headers:{'x-app-request':'manager','x-app-space':space,'Content-Type':'application/json'},body:JSON.stringify(input)});
   const res=await recordsRequest(req,async()=>({company:id}),db);
   return {status:res.status,...await res.json()};
  };
@@ -109,7 +109,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 // Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
 function writeArtifact(name,data){
- const dir=mkdtempSync(join(tmpdir(),'itpro-'));
+ const dir=mkdtempSync(join(tmpdir(),'burodepoche-'));
  try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
 }
 // Texte vraiment écrit dans le PDF.
@@ -123,7 +123,7 @@ test('Le PDF porte le nom de l’entreprise qui facture, même long, et aucun au
  assert.match(pdfText(long),/Société alsacienne/);
  for(const bytes of [await makePDF(b),long]){
   const pdf=await PDFDocument.load(bytes,{updateMetadata:false});
-  assert.doesNotMatch(pdfText(bytes)+pdf.getCreator()+pdf.getAuthor()+pdf.getTitle(),/ITPRO68|Manager/);
+  assert.doesNotMatch(pdfText(bytes)+pdf.getCreator()+pdf.getAuthor()+pdf.getTitle(),/ITPRO|Manager/);
  }
 });
 test('PDF téléchargeable, lisible et multipage avec montants en euros',async()=>{
@@ -187,6 +187,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
- assert.doesNotMatch(view({type:'document',bill:invoice}),/ITPRO/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/Burodepoche/);
  assert.match(view(),/F-000043/);
 });

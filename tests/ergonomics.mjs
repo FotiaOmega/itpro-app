@@ -72,7 +72,7 @@ test('Le mois choisi sur le graphique reste sélectionné',async()=>{
 
 test('Le bouton d’accueil garde son nom quand le texte du logo est masqué',async()=>{
   const {HomeButton}=await import('../app/ui.tsx');
-  assert.match(render(el(HomeButton,{className:'wordmark'})),/<button[^>]*aria-label="ITPRO, accueil"/);
+  assert.match(render(el(HomeButton,{className:'wordmark'})),/<button[^>]*aria-label="Burodepoche, accueil"/);
 });
 
 test('Un message d’erreur interrompt la lecture, une confirmation attend',async()=>{

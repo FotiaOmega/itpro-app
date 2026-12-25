@@ -87,7 +87,7 @@ export function YearReport({year}:{year:string}){
  const top=Math.max(1,...months.map(m=>Math.max(m.income,m.spend)));
  const taken=live(rows.payments).filter(p=>p.amount>0&&p.day.startsWith(current+'-'));
  const average=taken.length?Math.round(taken.reduce((n,p)=>n+p.amount,0)/taken.length):0;
- const exportYear=()=>download('ITPRO-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
+ const exportYear=()=>download('Burodepoche-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
  return <Sheet title="Bilan annuel" wide>
   <div className="month-jump year-switch">
    <button aria-label="Année précédente" disabled={Number(current)<=2000} className="iconbtn outline" onClick={()=>select(String(Number(current)-1))}><ChevronLeft/></button>

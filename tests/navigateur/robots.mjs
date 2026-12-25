@@ -28,7 +28,7 @@ await journey({dev:true,vars},async site=>{
     async direct(){
       // Un robot qui parle au serveur sans passer par l'écran.
       const {page}=await screen('direct',{key:'',expected:/403/});
-      const status=await page.evaluate(async()=>(await fetch('/api/login/code',{method:'POST',body:JSON.stringify({email:'robot@exemple.fr'}),headers:{'Content-Type':'application/json','X-ITPRO-Request':'manager'}})).status);
+      const status=await page.evaluate(async()=>(await fetch('/api/login/code',{method:'POST',body:JSON.stringify({email:'robot@exemple.fr'}),headers:{'Content-Type':'application/json','X-App-Request':'manager'}})).status);
       check(status===403,'sans jeton : le serveur refuse');
     },
     async calme(){

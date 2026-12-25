@@ -200,7 +200,7 @@ function Finance(){
  const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>owed(rows,v)>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+owed(rows,v),0);
  const options=['En attente','Recettes','Dépenses'];
- const exportCSV=()=>download('ITPRO-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
+ const exportCSV=()=>download('Burodepoche-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">
  <section className="card pad"><div className="section-title"><MonthSelect m={m} select={select}/>{m!==day.slice(0,7)&&<button className="link" onClick={()=>select(day.slice(0,7))}>Ce mois</button>}</div>
  <div className="totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([stats.income,stats.spend,stats.net][i])}</b></div>)}</div>
@@ -233,15 +233,15 @@ function Settings(){
  <button className="btn outline full" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
  <button className="link full" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .itpro inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .burodepoche inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>ITPRO sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
+ <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
- <p className="muted">ITPRO · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
+ <p className="muted">Burodepoche · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
 }

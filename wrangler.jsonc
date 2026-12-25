@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "itpro-app",
+  "name": "burodepoche",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
@@ -10,7 +10,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "itpro-app",
+      "database_name": "burodepoche",
       // Remplacer à la création de la vraie base (voir README, « Mise en ligne »). En local, cette valeur suffit.
       "database_id": "00000000-0000-4000-8000-000000000000",
       "migrations_dir": "drizzle"

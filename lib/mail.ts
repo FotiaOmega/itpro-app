@@ -3,7 +3,7 @@ import type {Send} from './login';
 type MailEnv={BREVO_API_KEY?:string;EMAIL_EXPEDITEUR?:string};
 
 const text=(code:string)=>[
-  'Ton code de connexion à ITPRO : '+code,
+  'Ton code de connexion à Burodepoche : '+code,
   'Il est valable 10 minutes, dans le navigateur où tu l’as demandé.',
   'Ne le donne à personne, même par téléphone. Si tu n’as rien demandé, ignore cet e-mail.'
 ].join('\n\n');
@@ -16,7 +16,7 @@ export function codeSender({BREVO_API_KEY:key,EMAIL_EXPEDITEUR:from}:MailEnv,dev
     try{
       const answer=await fetch('https://api.brevo.com/v3/smtp/email',{
         method:'POST',headers:{'api-key':key,'Content-Type':'application/json',Accept:'application/json'},
-        body:JSON.stringify({sender:{name:'ITPRO',email:from},to:[{email:to}],subject:'Ton code de connexion ITPRO',textContent:text(code)}),
+        body:JSON.stringify({sender:{name:'Burodepoche',email:from},to:[{email:to}],subject:'Ton code de connexion Burodepoche',textContent:text(code)}),
         signal:AbortSignal.timeout(10_000)
       });
       return answer.ok;

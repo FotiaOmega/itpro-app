@@ -1,6 +1,6 @@
 # Avant le lancement
 
-Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et vérifier avant le lancement », du 24 décembre 2026. Chaque point est comparé au code.
+Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et vérifier avant le lancement », du 24 décembre 2026. L'application portait encore ce nom. Chaque point est comparé au code.
 
 - **Fait** : écrit dans le code et essayé par un test. Aucun avocat ni aucun comptable ne l'a encore vérifié.
 - **À écrire** : peut se préparer ici, sans compte ni argent.
@@ -10,9 +10,9 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 
 | N° | Point | État | Ce qui reste |
 | --- | --- | --- | --- |
-| A1 | Base de données dans l'Union européenne | Commande prête dans le README, avec `--jurisdiction=eu`. Aucune vraie base n'existe | **Pour Guillaume** : ouvrir le compte Cloudflare. Ensuite, créer la base et vérifier que `npx wrangler d1 info itpro-app` affiche « eu » |
+| A1 | Base de données dans l'Union européenne | Commande prête dans le README, avec `--jurisdiction=eu`. Aucune vraie base n'existe | **Pour Guillaume** : ouvrir le compte Cloudflare. Ensuite, créer la base et vérifier que `npx wrangler d1 info burodepoche` affiche « eu » |
 | A2 | Offre payante de Cloudflare Workers | Pas commencé | **Pour Guillaume** : 5 $ par mois au minimum, d'après [la page des tarifs](https://developers.cloudflare.com/workers/platform/pricing/) lue le 24 décembre 2026 |
-| A3 | Adresse propre à l'application | **Fait** : l'adresse `workers.dev` est fermée dans `wrangler.jsonc` | **Pour Guillaume** : choisir et acheter le nom de domaine. L'adresse ne doit plus changer ensuite |
+| A3 | Adresse propre à l'application | **Fait** : l'adresse `workers.dev` est fermée dans `wrangler.jsonc` | **Pour Guillaume** : vérifier la marque (B4), puis acheter l'adresse. Le 25 décembre 2026, `burodepoche.fr`, `.com` et `.app` étaient libres. À l'oral, on peut écrire « bureau » : `bureaudepoche.fr` est déjà un blog pour étudiants, `bureaudepoche.com` était libre. L'adresse ne doit plus changer ensuite |
 | A4 | Sauvegardes | **Fait** : chaque artisan télécharge une sauvegarde chiffrée et peut la restaurer | **À écrire** : une copie chiffrée et régulière de toute la base, gardée hors de Cloudflare, avec un vrai essai de restauration. Commencé : seul l'outil de chiffrement est ajouté au projet |
 | A5 | Connexion protégée | **Fait** : quatre codes par adresse e-mail et douze demandes par connexion internet en quinze minutes. Un code dure dix minutes et accepte cinq essais. Cloudflare arrête aussi les rafales à la sixième demande de la minute, et Turnstile écarte les robots | **Pour Guillaume** : créer la case Turnstile dans son compte Cloudflare, puis poser ses deux clés. C'est [gratuit](https://developers.cloudflare.com/turnstile/plans/) jusqu'à vingt cases |
 | A6 | E-mails authentifiés | L'envoi par Brevo est écrit | **Pour Guillaume** : le compte Brevo et le domaine (DKIM, DMARC, SPF). Ensuite, lire l'en-tête d'un code reçu sur Gmail et sur Outlook |
@@ -35,8 +35,8 @@ Trois points s'ajoutent à cette liste :
 | B1 | Conditions de vente et d'utilisation entre professionnels | **Pour Guillaume** : un avocat. Un brouillon peut se préparer ici |
 | B2 | Plateforme agréée partenaire, puis label « solution compatible » | **Pour Guillaume** : choisir au premier semestre 2027 et signer. C'est le chantier le plus long |
 | B3 | Assurance responsabilité civile professionnelle et assurance cyber | **Pour Guillaume** : comparer deux assureurs, et vérifier l'exclusion « erreurs logicielles » |
-| B4 | Nom « ITPRO » | **Pour Guillaume** : recherche à l'INPI et à l'EUIPO (classes 9 et 42), analysée par un conseil en propriété industrielle |
-| B5 | Les propres factures d'ITPRO | **Pour Guillaume** : choisir sa plateforme agréée. Elle sert déjà à recevoir, elle servira à émettre au 1er septembre 2027 |
+| B4 | Nom « Burodepoche » | Choisi par Guillaume le 25 décembre 2026. Ce jour-là, aucune adresse n'était prise dans les 28 extensions regardées. Aucune entreprise française ne portait ce nom, ni aucune application de l'App Store ou de Google Play. **Pour Guillaume** : recherche à l'INPI et à l'EUIPO (classes 9 et 42), avant d'acheter l'adresse, analysée par un conseil en propriété industrielle |
+| B5 | Les propres factures de Burodepoche | **Pour Guillaume** : choisir sa plateforme agréée. Elle sert déjà à recevoir, elle servira à émettre au 1er septembre 2027 |
 | B6 | Données qui sortent de l'Union européenne chez Cloudflare et Brevo | **À écrire** dans la politique de confidentialité et le contrat |
 | B7 | Offre payante de Brevo | **Pour Guillaume** : à prendre quand on approche de 300 e-mails par jour |
 

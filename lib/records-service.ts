@@ -42,8 +42,8 @@ export async function recordsRequest(
         book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
-    if(request.headers.get('x-itpro-request')!=='manager') return error('Requête refusée.',403);
-    if(request.headers.get('x-itpro-space')!==space) return error('Espace modifié. Rouvre l’application.',412);
+    if(request.headers.get('x-app-request')!=='manager') return error('Requête refusée.',403);
+    if(request.headers.get('x-app-space')!==space) return error('Espace modifié. Rouvre l’application.',412);
 
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;

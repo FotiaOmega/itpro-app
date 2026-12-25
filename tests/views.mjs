@@ -34,7 +34,7 @@ test('Les neuf écrans affichent seulement les données du compte',()=>{
 
 const client={...newPerson(),name:'Cliente de contrôle',email:'cliente@exemple.fr'};
 const visits=['devis','plan','actif','fini'].map(state=>({...newVisit(day,client.id),label:'Visite '+state,state}));
-const others=/ITPRO ?68|Guillaume|Kienlen|Bartenheim|ChatGPT|Manager/i;
+const others=/ITPRO|Guillaume|Kienlen|Bartenheim|ChatGPT|Manager/i;
 test('Les documents et les messages portent le nom de l’entreprise connectée, jamais un autre',()=>{
  for(const v of visits){
   const paper=render('home',[client,...visits],{type:'print',row:v});

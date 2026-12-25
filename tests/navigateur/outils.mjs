@@ -59,7 +59,7 @@ async function devApp(folder,accounts,vars){
 // « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile.
 export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
-  const folder=mkdtempSync(join(tmpdir(),'itpro-essai-')),problems=[];
+  const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
   const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts);
   const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';
@@ -93,7 +93,7 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
         const token=randomBytes(32).toString('hex');
         sqlite.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING').run(randomUUID(),email,Date.now());
         sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
-        await context.addCookies([{name:'__Host-itpro-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
+        await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
       }
       const page=await context.newPage();
       page.setDefaultTimeout(15_000);
