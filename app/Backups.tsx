@@ -7,7 +7,7 @@ import {device,trades,type Trade} from './trades';
 import {jobFor} from './words';
 import {actions,paymentNumber,type Payment} from './payments';
 import {signed} from './PaymentsView';
-import {BackupError,fileLimit,minPass,openBackup,restorePlan,sealBackup} from './backup';
+import {BackupError,fileLimit,lostText,minPass,openBackup,restorePlan,sealBackup} from './backup';
 import {excludedText,markDay} from './retention';
 
 const downloadFailure='Impossible de préparer le fichier. Vérifie ta connexion et réessaie.';
@@ -144,6 +144,7 @@ export function BackupRestore(){
       <Details rows={plan.pending} label="Fiches manquantes"/>
       <Details rows={plan.conflicts} label="Conflits ignorés"/>
       {plan.excluded>0&&<p className="hint">{excludedText(plan.excluded)}</p>}
+      {plan.lost.length>0&&<p className="warning">{lostText(plan.lost)}</p>}
       {plan.conflicts.length>0&&<p className="hint">Les fiches différentes et les ajouts liés à un client en conflit sont ignorés.</p>}
       {!plan.pending.length?<p>Aucune fiche à ajouter.</p>:<>
         {!finished&&!running&&<p>Les fiches manquantes peuvent inclure des suppressions volontaires. Les fiches présentes restent inchangées.</p>}

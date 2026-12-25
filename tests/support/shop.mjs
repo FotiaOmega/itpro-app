@@ -31,15 +31,17 @@ export async function shop(issuer=seller,site=bench(),email='artisan@exemple.fr'
 export const take=(v,more={})=>({action:'take',target:v.id,rev:v.rev,day,method:'Carte',amount:total(v),...more});
 export const cancel=(entry,more={})=>({action:'cancel',target:entry.target,original:entry.seq,reason:'Mauvais montant',...more});
 export const refund=(v,amount,more={})=>({action:'refund',target:v.id,rev:v.rev,day,method:'Virement',amount,reason:'Geste commercial',...more});
-// Un brouillon enregistré, puis émis au numéro suivant de la série.
-export async function invoice(me,v,{quote,...more}={}){
-  const {book,payments}=await me.read(),{issuer}=book,rev=book.drafts.find(d=>d.visitId===v.id)?.rev??0,value={...newDraft(v,client,issuer,day,quote),rev};
+// Un brouillon enregistré, puis émis au numéro suivant de la série. « lines » remplace le détail de la fiche.
+export async function invoice(me,v,{quote,lines,...more}={}){
+  const {book,payments}=await me.read(),{issuer}=book,rev=book.drafts.find(d=>d.visitId===v.id)?.rev??0,value={...newDraft(v,client,issuer,day,quote),rev,...(lines&&{lines})};
   assert.equal((await me.bill({action:'draft',value,visitRev:v.rev,issuerRev:issuer.rev})).status,200);
   const {item,...answer}=await me.bill({action:'issue',visitId:v.id,visitRev:v.rev,issuerRev:issuer.rev,draftRev:rev+1,day,seq:(book.docs[0]?.seq??0)+1,confirmed:true,prepaid:v.quote?kept({payments},v.quote):0,...more});
   assert.equal(answer.status,200,answer.message);
   return item;
 }
 export const credit=(v,bill,seq=bill.seq+1)=>({action:'credit',visitId:v.id,visitRev:v.rev,invoiceId:bill.id,day,seq,reason:'Erreur',confirmed:true});
+// Un avoir partiel. Chaque part est une somme, avec son taux de TVA s'il y en a un.
+export const rebate=(v,bill,parts,more={})=>({action:'rebate',visitId:v.id,visitRev:v.rev,invoiceId:bill.id,day,seq:bill.seq+1,reason:'Geste commercial',confirmed:true,amounts:parts.map(([amount,rate=0])=>({rate,amount})),...more});
 
 // Un autre appareil écrit juste entre la lecture et l'écriture du serveur.
 export function interrupted(db,action){

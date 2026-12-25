@@ -2,12 +2,12 @@ import {recordSchema,today} from '../app/model';
 import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,prepaid,type BillingRow} from '../app/invoicing';
 import {deducted} from '../app/deposits';
 import {kept,type Payment} from '../app/payments';
+import {lowered,makeRebate,rebateProblem} from '../app/rebate';
 import {stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
-const money="SELECT SUM(json_extract(payload,'$.amount')) FROM records WHERE owner=? AND client=? AND kind='payment'";
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=? AND id=? AND kind='visit'";
 export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,command:unknown):Promise<{item:BillingRow}|Refusal>{
  const parsed=commandSchema.safeParse(command);
@@ -32,6 +32,13 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
   checks.push(owner,id,rev);
  };
  const requireSeries=()=>{where.push('COALESCE(('+last+'),0)=?');checks.push(owner,top)};
+ // La dernière ligne du journal d'un travail ou d'un devis. Une ligne ajoutée au même moment arrête l'écriture.
+ const requireJournal=(target:string)=>{
+  const seen=payments.filter(p=>p.target===target).at(-1)?.seq??0;
+  where.push("COALESCE((SELECT MAX(revision) FROM records WHERE owner=? AND client=? AND kind='payment'),0)=?");
+  checks.push(owner,target,seen);
+  return seen;
+ };
  requireRev('issuer',issuer?.rev??0);
  if(cmd.action==='seller'){
   if(cmd.value.rev!==(issuer?.rev??0))return stale;
@@ -58,15 +65,22 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
     if(prepaid({deposits}).gross!==cmd.prepaid)return stale;
     const problem=issueProblem(issuer,draft,visit,day,deposits);
     if(problem)return reject(problem);
-    where.push("COALESCE((SELECT MAX(revision) FROM records WHERE owner=? AND client=? AND kind='payment'),0)=?");checks.push(owner,visit.quote??'',paid.at(-1)?.seq??0);
+    requireJournal(visit.quote??'');
     item=makeInvoice(issuer,draft,visit.date,day,cmd.seq,deposits);
    }else{
-    if(!current||current.id!==cmd.invoiceId)return reject('Seule une facture sans avoir peut être annulée ici.');
-    // L'argent reçu se rend, ou sa saisie s'annule, avant l'avoir. Un règlement noté au même moment arrête l'avoir.
-    // L'acompte n'en fait pas partie : il a sa propre facture, et reste acquis au devis.
-    if(kept({payments},vid))return reject('Un règlement est enregistré pour ce travail. Annule sa saisie ou note l’argent rendu avant l’avoir.');
-    where.push('COALESCE(('+money+'),0)=0');checks.push(owner,vid);
-    item=makeCredit(current,day,cmd.seq,cmd.reason);
+    if(!current||current.id!==cmd.invoiceId)return reject('Cette facture n’est plus en cours. Ouvre la dernière facture de ce travail.');
+    // L'avoir retient la dernière ligne du journal : l'argent reçu ou rendu avant lui, et celui d'après, ne comptent pas pareil.
+    const after=requireJournal(vid);
+    if(cmd.action==='rebate'){
+     const problem=rebateProblem(current,book.docs,cmd.amounts);
+     if(problem)return reject(problem);
+     item=makeRebate(current,book.docs,cmd.amounts,{day,seq:cmd.seq,after,reason:cmd.reason});
+    }else{
+     // L'argent reçu se rend, ou sa saisie s'annule, avant l'avoir intégral.
+     // L'acompte n'en fait pas partie : il a sa propre facture, et reste acquis au devis.
+     if(kept({payments},vid))return reject('Un règlement est enregistré pour ce travail. Annule sa saisie ou note l’argent rendu avant l’avoir.');
+     item={...makeCredit(lowered(current,book.docs),day,cmd.seq,cmd.reason),after};
+    }
    }
    link=vid;revision=cmd.seq;key=item.id;
   }

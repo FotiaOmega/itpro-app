@@ -93,6 +93,8 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  function totals(room:number,rows:Amount[]){
   ensure(room);y+=20;
   for(const {label,value,strong} of rows){
+   // Une longue suite d'acomptes et d'avoirs continue sur la page suivante.
+   if(y+(strong?22:0)>784){start();y+=20}
    const at=y+(strong?6:0),size=strong?12:10,free=262-bold.widthOfTextAtSize(clean(value),size);
    if(strong)rect(267,y-13,290,29,blue);
    text(label,277,at,fitted(label,free,bold,strong?11:10),bold,strong?white:dim);

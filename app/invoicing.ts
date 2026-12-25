@@ -18,14 +18,18 @@ export const draftSchema=z.object({
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
-const deductedSchema=z.object({number:text(36),day:date,lines:z.array(lineSchema).min(1).max(rates.length)}).strict();
+// « credit » : un avoir partiel déjà fait, que l'avoir intégral n'annule pas une deuxième fois.
+const deductedSchema=z.object({number:text(36),day:date,lines:z.array(lineSchema).min(1).max(rates.length),credit:z.literal(true).optional()}).strict();
 export type Deducted=z.infer<typeof deductedSchema>;
 const docSchema=z.object({
  kind:z.enum(['invoice','credit']),id:required(130),number:required(36),seq:positive,day:date,serviceDay:date,
  issuer:sellerSchema,draft:draftSchema,original:text(36),originalDay:z.union([z.literal(''),date]),reason:text(300),
  // « deposit » : une facture d'acompte, avec sa ligne du journal. « visitId » est alors le devis. « deposits » : ce qu'une facture finale déduit.
  // Les autres factures n'ont ni l'un ni l'autre.
- deposit:z.object({entry:positive,day:date,method:z.enum(modes)}).strict().optional(),deposits:z.array(deductedSchema).min(1).optional()
+ deposit:z.object({entry:positive,day:date,method:z.enum(modes)}).strict().optional(),deposits:z.array(deductedSchema).min(1).optional(),
+ // « left » : le total de la facture après un avoir partiel. Sans lui, un avoir annule la facture entière.
+ // « after » : la dernière ligne du journal de ce travail quand son avoir est fait, 0 sans règlement. L'argent et les avoirs se relisent dans cet ordre.
+ left:z.object({net:z.number().int(),tax:z.number().int()}).strict().optional(),after:z.number().int().min(0).max(999999999).optional()
 }).strict();
 export type Bill=z.infer<typeof docSchema>;
 export const bookSchema=z.object({issuer:sellerSchema.nullable(),drafts:z.array(draftSchema),docs:z.array(docSchema)}).strict();
@@ -43,8 +47,8 @@ export function updateBook(book:Book,item:BillingRow):Book{
  if(item.kind==='billDraft')return {...book,drafts:[item,...book.drafts.filter(d=>d.visitId!==item.visitId)]};
  return {...book,docs:[item,...book.docs.filter(d=>d.id!==item.id)].sort((a,b)=>b.seq-a.seq)};
 }
-// Les numéros des factures annulées par un avoir.
-export const reversedBills=(docs:Bill[])=>new Set(docs.filter(b=>b.kind==='credit').map(b=>b.original));
+// Les numéros des factures annulées par un avoir. Un avoir partiel n'annule rien.
+export const reversedBills=(docs:Bill[])=>new Set(docs.filter(b=>b.kind==='credit'&&!b.left).map(b=>b.original));
 // La facture en cours de chaque travail. Une facture d'acompte n'est celle d'aucun travail.
 export function currentBills(book:Book){
  const reversed=reversedBills(book.docs);
@@ -57,8 +61,10 @@ export const billTotal=(b:Bill)=>sums(b.draft.lines).gross-prepaid(b).gross;
 export const billName=(b:Bill)=>b.kind==='credit'?'Avoir':b.deposit?'Facture d’acompte':'Facture';
 // Le nom du fichier PDF, sans accent difficile ni espace.
 export const billFile=(b:Bill)=>billName(b).replace(' d’','-')+'-'+b.number;
+// Ce qu'un avoir fait à sa facture, et pourquoi.
+export const creditText=(b:Bill)=>'Avoir '+(b.left?'partiel':'intégral')+' sur la facture '+b.original+' du '+pretty(b.originalDay)+' — '+b.reason;
 export const totalName=(b:Bill)=>b.kind==='credit'?'Total de l’avoir TTC':b.deposits?'Reste à payer':'Total TTC';
-export const deductedName=(d:Deducted)=>'Acompte '+(d.number?d.number+' du ':'reçu le ')+pretty(d.day,{day:'2-digit',month:'2-digit',year:'numeric'});
+export const deductedName=(d:Deducted)=>(d.credit?'Avoir ':'Acompte ')+(d.number?d.number+' du ':'reçu le ')+pretty(d.day,{day:'2-digit',month:'2-digit',year:'numeric'});
 // La TVA déjà comptée par les acomptes, puis celle du reste, taux par taux.
 function deductedTax(b:Bill){
  if(!b.deposits||b.issuer.tax==='franchise')return '';
@@ -112,18 +118,22 @@ export function makeInvoice(issuer:Seller,draft:Draft,serviceDay:string,day:stri
 export function makeCredit(base:Bill,day:string,seq:number,reason:string):Bill{
  return {...base,kind:'credit',id:'credit:'+base.id,seq,day,number:reference(base.issuer,seq),original:base.number,originalDay:base.day,reason};
 }
+const undoing={visitId:id,visitRev:rev,invoiceId:required(110),day:date,seq:positive,reason:required(300),confirmed:z.literal(true)};
 export const commandSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('seller'),value:sellerSchema}).strict(),
  z.object({action:z.literal('draft'),value:draftSchema,visitRev:rev,issuerRev:rev}).strict(),
  // « prepaid » : le total des acomptes que l'écran a montrés. Une autre somme arrête l'émission.
  z.object({action:z.literal('issue'),visitId:id,visitRev:rev,draftRev:rev,issuerRev:rev,day:date,seq:positive,confirmed:z.literal(true),prepaid:z.number().int().min(0).default(0)}).strict(),
- z.object({action:z.literal('credit'),visitId:id,visitRev:rev,invoiceId:required(110),day:date,seq:positive,reason:required(300),confirmed:z.literal(true)}).strict()
+ z.object({action:z.literal('credit'),...undoing}).strict(),
+ // Un avoir partiel : la somme à enlever, taux par taux. Les règles sont dans « app/rebate.ts ».
+ z.object({action:z.literal('rebate'),...undoing,amounts:z.array(z.object({rate:z.number().refine(n=>rates.some(r=>r===n)),amount:positive}).strict()).min(1).max(rates.length)}).strict()
 ]);
 export type BillingCommand=z.infer<typeof commandSchema>;
 export function terms(b:Bill){
  const s=b.issuer,d=b.draft;
  return [
  deductedTax(b),
+ b.left?'Total de la facture '+b.original+' après cet avoir\u00a0: '+euros(b.left.net)+(s.tax==='franchise'?'':' HT, '+euros(b.left.tax)+' de TVA, '+euros(b.left.net+b.left.tax)+' TTC')+'.':'',
  s.tax==='franchise'?franchiseText(b.day):s.debits?'Option pour le paiement de la taxe d’après les débits.':'',
  // Un acompte est déjà payé, et rien n'est encore livré.
  b.kind==='invoice'&&!b.deposit?s.instructions:'',
@@ -140,11 +150,11 @@ export function bookCsv(docs:Bill[],paidOn:(visitId:string)=>string){
  const rows=[['Numéro','Type','Émission','Prestation','Échéance','Client','SIREN','HT EUR','TVA EUR','TTC EUR','Règlement','Référence corrigée','Acomptes déduits EUR','Factures d’acompte']];
  for(const b of docs){
   // Une facture finale ne compte que son reste : ses acomptes ont déjà leur ligne.
-  const whole=sums(b.draft.lines),before=prepaid(b),credit=b.kind==='credit';
+  const whole=sums(b.draft.lines),before=prepaid(b),credit=b.kind==='credit',deposits=(b.deposits??[]).filter(d=>!d.credit),paid=prepaid({deposits}).gross;
   const euro=(n:number)=>((credit?-n:n)/100).toFixed(2).replace('.',',');
   rows.push([b.number,billName(b),b.day,b.serviceDay,credit||b.deposit?'':b.draft.due,b.draft.buyer,b.draft.buyerSiren,
     euro(whole.net-before.net),euro(whole.tax-before.tax),euro(whole.gross-before.gross),credit||reversed.has(b.number)?'':b.deposit?.day??paidOn(b.draft.visitId),b.original,
-    before.gross?euro(before.gross):'',(b.deposits??[]).map(d=>d.number).filter(Boolean).join(', ')]);
+    paid?euro(paid):'',deposits.map(d=>d.number).filter(Boolean).join(', ')]);
  }
  return '\ufeff'+rows.map((row,i)=>row.map((x,j)=>i&&(j>=7&&j<=9||j===12)?x:csvCell(x)).join(';')).join('\r\n');
 }

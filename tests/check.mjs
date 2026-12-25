@@ -3,10 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
 import {journal} from './support/journal.mjs';
-import {owed} from '../app/payments.ts';
+import {balance} from '../app/payments.ts';
 import {change} from '../db/queries.ts';
 import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,week,parseMoney,pretty,slide,shift,today,csvCell} from '../app/model.ts';
 
+const owed=(rows,v)=>balance(rows,v,[]).owed;
 const day='2026-12-18',p={...newPerson(),city:'Mulhouse',name:'Client test'};
 const job={...newVisit(day,p.id),label:'Contrôle',price:6500,travel:1000};
 test('Un règlement vaut une seule recette et aucune avance fictive',async()=>{

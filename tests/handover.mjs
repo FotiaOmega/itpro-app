@@ -81,7 +81,7 @@ test('Les tableaux disent les mêmes montants et les mêmes états que l’écra
   const {all,done,signed}=await busy(),{files}=await pack(all);
   const job=sheet(files,'interventions').find(row=>row.Identifiant===done.id);
   assert.deepEqual(job,{Date:day,Heure:'09:00','Durée en minutes':'60',Client:client.name,'Intitulé':'Dépannage',Statut:'Terminée',Lieu:'Sur place','Prix EUR':'65,00','Déplacement EUR':'10,00','Pièces EUR':'0,00',
-    'Total EUR':'75,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
+    'Total EUR':'75,00','Enlevé par avoir EUR':'0,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
     Identifiant:done.id,'Identifiant du client':client.id});
   assert.deepEqual(sheet(files,'interventions').filter(row=>row.Devis).map(row=>[row.Devis,row.Statut,row['Total EUR'],row['Reste à payer EUR']]),[['D-000001','Planifiée','250,00','0,00']]);
   const [first,second]=sheet(files,'devis');

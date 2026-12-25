@@ -1,11 +1,12 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
-import {Avatar,Empty,Notice,Sheet,useWork,type Message} from './ui';
+import {Avatar,Empty,Notice,Sheet,useMoney,useWork,type Message} from './ui';
 import {centsText} from './forms';
-import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,held,kept,live,moment,nextEntry,owed,payable,paymentNumber,paymentsOf,readArchive,received,refunded,settled,yearList,type Payment} from './payments';
+import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,held,kept,live,moment,lastTake,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
-import {currentBills,emptyBook,legalName} from './invoicing';
+import {billTotal,currentBills,emptyBook,legalName} from './invoicing';
+import {lowered,rebatesOf} from './rebate';
 import {depositBill} from './deposits';
 import {cap,euros,modes,parseMoney,pretty,quoteNumber,shortDate,today,total,type Quote,type Visit} from './model';
 import {download} from './activity';
@@ -26,19 +27,27 @@ export function EntryLine({p,full=false}:{p:Payment;full?:boolean}){
   <div className="grow"><b>{name??entryName(p,q)}</b><small>{facts.filter(Boolean).join('\u00a0· ')}</small></div>
   {p.action!=='archive'&&<strong>{signed(p.amount)}</strong>}</button>
 }
-// Où en est l'argent d'un travail : réglé, en partie ou rendu. « e » accorde le mot « réglé ».
+// Où en est l'argent d'un travail : réglé, en partie, rendu ou à rendre. « e » accorde le mot « réglé ».
 const returned=(cents:number)=>euros(cents)+(cents<200?' rendu':' rendus')+' au client';
 export function MoneyState({v,e}:{v:Visit;e:string}){
- const {rows}=useWork(),done=settled(rows,v),left=owed(rows,v),back=refunded(rows,v);
- return <>{done?<div className="info ok"><Check/>{'Réglé'+e+' le '+pretty(done.day)+' · '+done.method}</div>:left>0&&left<total(v)&&<div className="info">{'Reste à régler '+euros(left)}</div>}
-  {back>0&&<div className="info">{returned(back)}</div>}</>
+ const {rows,book=emptyBook(),show}=useWork(),{settled:done,due,owed:left,payable,back,over}=useMoney()(v),price=total(v);
+ // « missing » : l'argent rendu que la facture demande encore. Tout rendre, sans acompte, c'est annuler la facture.
+ const bill=currentBills(book).get(v.id),missing=bill?payable-left:0,whole=!!bill&&!bill.deposits&&missing===billTotal(lowered(bill,book.docs)),taken=lastTake(paymentsOf(rows,v.id));
+ return <>{due<price&&<div className="info">{'Montant ramené de '+euros(price)+' à '+euros(due)+' par avoir.'}</div>}
+  {done?<div className="info ok"><Check/>{'Réglé'+e+' le '+pretty(done.day)+' · '+done.method}</div>:left>0&&left<price&&<div className="info">{'Reste à régler '+euros(left)}</div>}
+  {back>0&&<div className="info">{returned(back)}</div>}
+  {over>0&&taken&&<><p className="warning">{'Ton client a payé '+euros(over)+' de trop. Rends-lui cette somme, puis note-la ici.'}</p>
+   <button className="btn outline full" onClick={()=>show({type:'correct',seq:taken.seq,refund:true})}><Undo2/>Noter l’argent rendu</button></>}
+  {bill&&missing>0&&(whole?<p className="warning">{'Tu as tout rendu. Il reste à annuler la facture '+bill.number+' par un avoir intégral.'}</p>:<>
+   <p className="warning">{'Il manque un avoir de '+euros(missing)+'\u00a0: tu as rendu cette somme, mais la facture '+bill.number+' la demande encore.'}</p>
+   <button className="btn outline full" onClick={()=>show({type:'rebate',id:v.id,amount:missing})}><ReceiptText/>Faire l’avoir</button></>)}</>
 }
 export const ModeField=()=><label>Mode de règlement<select name="method" required defaultValue=""><option value="">Choisir</option>{modes.map(m=><option key={m}>{m}</option>)}</select></label>;
 export const method=(f:FormData)=>f.get('method') as typeof modes[number];
 export function PaymentForm({row:v}:{row:Visit}){
  const {rows,day,book=emptyBook(),show,payAction,busy,getPerson}=useWork();
  const [error,warn]=useState('');
- const left=owed(rows,v),most=payable(rows,v),given=received(rows,v),back=refunded(rows,v);
+ const {due,owed:left,payable:most,paid:given,back}=useMoney()(v);
  const known=detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:rows.quotes.find(q=>q.id===v.quote),paid:paymentsOf(rows,v.id)});
  const close=()=>show({type:'detail',id:v.id});
  async function submit(e:FormEvent<HTMLFormElement>){
@@ -49,8 +58,8 @@ export function PaymentForm({row:v}:{row:Visit}){
   if(right&&await payAction({action:'take',seq:nextEntry(rows),target:v.id,rev:v.rev,day:String(f.get('day')),method:method(f),amount,...(known?{}:{rate:Number(f.get('rate'))})}))close();
  }
  return <Sheet title="Enregistrer un règlement" back={close}><form className="form" onSubmit={submit}>
-  <div className="billtotal"><span>{getPerson(v.clientId)?.name}</span><b>{euros(total(v))}</b></div>
-  {(given>0||back>0)&&<div className="info">{[given>0&&'Déjà reçu\u00a0: '+euros(given)+' sur '+euros(total(v)),back>0&&returned(back),left>0&&'Reste à régler\u00a0: '+euros(left)].filter(Boolean).join('. ')+'.'}</div>}
+  <div className="billtotal"><span>{getPerson(v.clientId)?.name}</span><b>{euros(due)}</b></div>
+  {(given>0||back>0)&&<div className="info">{[given>0&&'Déjà reçu\u00a0: '+euros(given)+' sur '+euros(due),back>0&&returned(back),left>0&&'Reste à régler\u00a0: '+euros(left)].filter(Boolean).join('. ')+'.'}</div>}
   <div className="pair"><label>Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(left||most)}/></label>
   <label>Reçu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div>
   <ModeField/>
@@ -81,12 +90,15 @@ export function EntrySheet({seq}:{seq:number}){
   {(q?held(own):v?live(own):[]).includes(p)&&<button className="btn outline full" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
  </Sheet>
 }
-export function CorrectForm({seq}:{seq:number}){
- const {rows,day,book=emptyBook(),show,payAction,busy}=useWork(),p=rows.payments.find(x=>x.seq===seq),v=rows.visits.find(x=>x.id===p?.target);
- const [refund,choose]=useState(false),[error,warn]=useState('');
+// « refund » : l'artisan vient noter l'argent qu'il a rendu, et rien d'autre.
+export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolean}){
+ const {rows,day,book=emptyBook(),show,payAction,busy}=useWork(),money=useMoney(),p=rows.payments.find(x=>x.seq===seq),v=rows.visits.find(x=>x.id===p?.target);
+ const [refund,choose]=useState(giving),[error,warn]=useState('');
  if(!p||!v)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
  // L'acompte se corrige depuis sa propre ligne : ici, seul compte l'argent de cette fiche.
  const number=paymentNumber(p),given=kept(rows,v.id),target=v.id,bill=currentBills(book).get(target);
+ // Ce qu'un avoir déjà fait oblige à rendre.
+ const {over}=money(v),last=over>0&&bill?rebatesOf(bill,book.docs).at(-1):undefined;
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const f=new FormData(e.currentTarget),reason=String(f.get('reason')).trim(),amount=refund?parseMoney(String(f.get('amount'))):0,next=nextEntry(rows);
@@ -95,13 +107,13 @@ export function CorrectForm({seq}:{seq:number}){
   if(await payAction(refund?{action:'refund',seq:next,target,rev:v!.rev,day:String(f.get('day')),method:method(f),amount,reason}:{action:'cancel',seq:next,target,original:seq,reason}))show({type:'detail',id:target});
  }
  const pick=(next:boolean)=>{choose(next);warn('')};
- return <Sheet title={'Corriger '+number} back={()=>show({type:'entry',seq})}><form className="form" onSubmit={submit}>
-  {p.action==='take'&&<><strong>Que s’est-il passé&nbsp;?</strong><div className="choices">{['Erreur de saisie','J’ai rendu de l’argent'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div></>}
+ return <Sheet title={giving?'Noter l’argent rendu':'Corriger '+number} back={()=>show(giving?{type:'detail',id:target}:{type:'entry',seq})}><form className="form" onSubmit={submit}>
+  {p.action==='take'&&!giving&&<><strong>Que s’est-il passé&nbsp;?</strong><div className="choices">{['Erreur de saisie','J’ai rendu de l’argent'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div></>}
   <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. Burodepoche ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
-  {refund&&bill&&<div className="info"><Info/><span>{'La facture '+bill.number+' ne change pas. Si tu rends tout, fais ensuite son avoir. Si tu n’en rends qu’une partie, il faut un avoir du même montant\u00a0: Burodepoche ne sait pas encore le faire, vois avec ton comptable.'}</span></div>}
-  {refund&&<><div className="pair"><label>Montant rendu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(Math.min(p.amount,given))}/></label>
+  {refund&&bill&&<div className="info"><Info/><span>{last?'Il reste '+euros(over)+' à rendre à ton client, d’après l’avoir '+last.number+'.':'La facture '+bill.number+' ne change pas. Il faut un avoir du même montant\u00a0: Burodepoche te le propose juste après.'}</span></div>}
+  {refund&&<><div className="pair"><label>Montant rendu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(last?over:Math.min(p.amount,given))}/></label>
   <label>Rendu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div><ModeField/></>}
-  <label>Motif<input name="reason" required maxLength={300} placeholder={refund?'Ex. geste commercial':'Ex. mauvais montant'}/></label>
+  <label>Motif<input name="reason" key={String(refund)} required maxLength={300} defaultValue={refund&&last?'Avoir '+last.number:''} placeholder={refund?'Ex. geste commercial':'Ex. mauvais montant'}/></label>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary" disabled={busy}><Check/>{refund?'Enregistrer le remboursement':'Annuler '+number}</button>
  </form></Sheet>

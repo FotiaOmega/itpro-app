@@ -10,6 +10,7 @@ import {deviceTable,eventFile,messageFor} from '../app/activity.ts';
 import {emptySources,eventLink} from '../app/agenda.ts';
 import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../app/invoicing.ts';
 import {deducted,makeDeposit} from '../app/deposits.ts';
+import {lowered,makeRebate} from '../app/rebate.ts';
 import {accept,jobFrom,newQuote,quoteMessage} from '../app/quotes.ts';
 import {kindNames} from '../app/Backups.tsx';
 import {Workspace,menuFor} from '../app/ui.tsx';
@@ -72,6 +73,19 @@ function deposits(firm){
     ...[{type:'deposit',id:agreed.id},{type:'undo',seq:4}].map(panel=>render(quiet,{...all,panel}))
   ];
 }
+// Une facture baissée par un avoir : rien de payé, trop payé, puis de l'argent rendu sans avoir. Et une facture à deux taux.
+const given=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-1000,reason:'Geste'}),emptied=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-9000,reason:'Geste'});
+function rebates(firm){
+  const book=docs=>({...emptyBook(),issuer:seller,docs}),asked=(amount,rate=0)=>[{amount,rate}],facts={day,after:0,reason:'Geste'};
+  const small=makeRebate(bill,[bill],asked(1000),{...facts,seq:2}),end=makeCredit(lowered(bill,[small,bill]),day,3,'Erreur');
+  const taxed={...bill,issuer:{...seller,tax:'tva',vatId:'FR00123456782'},draft:{...draft,lines:[{label:'Pose',qty:1,unit:5000,rate:1000},{label:'Pose',qty:1,unit:4000,rate:2000}]}},less=makeRebate(taxed,[taxed],asked(1000,2000),{...facts,seq:2});
+  const windows=[{type:'rebate',id:done.id},{type:'rebate',id:done.id,amount:1000},{type:'detail',id:done.id},{type:'payment',row:done}];
+  return [
+    ...[[[],[small,bill]],[given.slice(0,1),[small,bill]],[given,[bill]],[emptied,[bill]],[[],[less,taxed]],[given,[taxed]],[[],[end,small,bill]]].flatMap(([payments,docs])=>
+      [...windows,...docs.map(b=>({type:'document',bill:b})),...payments.map(({seq})=>({type:'correct',seq,refund:true}))].map(panel=>render(firm,{payments,book:book(docs),panel}))),
+    render(firm,{payments:given.slice(0,1),book:book([small,bill]),page:'billing'})
+  ];
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
@@ -92,7 +106,7 @@ function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}}))
   ];
 }

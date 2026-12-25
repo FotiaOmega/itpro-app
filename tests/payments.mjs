@@ -9,7 +9,7 @@ import {arrange,csvCell,monthStats,newExpense,recordSchema,shift} from '../app/m
 import {newDraft} from '../app/invoicing.ts';
 import {accept,jobFrom,newQuote} from '../app/quotes.ts';
 import {sums} from '../app/lines.ts';
-import {archiveCsv,archiveMissing,brokenAt,closures,live,owed,payable,paymentNumber,paymentSchema,readArchive,received,refunded,seal,sealedText,settled} from '../app/payments.ts';
+import {archiveCsv,archiveMissing,balance,brokenAt,closures,live,paymentNumber,paymentSchema,readArchive,seal,sealedText} from '../app/payments.ts';
 import {messageFor,movements,reportYear} from '../app/activity.ts';
 import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {writePayment} from '../lib/payment-service.ts';
@@ -17,6 +17,8 @@ import {writeBill} from '../lib/bill-service.ts';
 
 const pass='phrase de contrôle Burodepoche';
 const sha=text=>createHash('sha256').update(text).digest('hex');
+// Aucun avoir partiel ici : l'argent d'un travail ne dépend que du journal.
+const [received,refunded,payable,owed,settled]=['paid','back','payable','owed','settled'].map(key=>(rows,v)=>balance(rows,v,[])[key]);
 async function ready(issuer,more){
   const me=await shop(issuer),{row}=await me.write(work(more));
   return {...me,v:row};

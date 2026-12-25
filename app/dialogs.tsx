@@ -5,6 +5,7 @@ import {matchesDevice} from './activity';
 import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook} from './invoicing';
+import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
@@ -12,14 +13,14 @@ import {ServiceForm,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './PaymentsView';
 import {DepositForm,UndoForm} from './DepositsView';
-import {depositsOf,kept,owed,payable,paymentsOf} from './payments';
+import {depositsOf,kept,paymentsOf} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
 import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Person,type Entry} from './model';
 import {placeName} from './words';
 import {useInstall} from './device';
@@ -39,6 +40,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
   case 'draft':return <DraftForm id={panel.id}/>;
   case 'issue':return <Issue id={panel.id}/>;
+  case 'rebate':return <RebateForm key={panel.id} id={panel.id} amount={panel.amount}/>;
   case 'document':return <BillDocument key={panel.bill.id} bill={panel.bill} archive={panel.archive}/>;
   case 'contact':return <Contact id={panel.id}/>;
   case 'detail':return <VisitDetail id={panel.id}/>;
@@ -51,7 +53,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'expense':return <ExpenseForm row={panel.row}/>;
   case 'payment':return <PaymentForm row={panel.row}/>;
   case 'entry':return <EntrySheet seq={panel.seq}/>;
-  case 'correct':return <CorrectForm key={panel.seq} seq={panel.seq}/>;
+  case 'correct':return <CorrectForm key={panel.seq} seq={panel.seq} refund={panel.refund}/>;
   case 'undo':return <UndoForm key={panel.seq} seq={panel.seq}/>;
   case 'journal':return <Journal/>;
   case 'report':return <Report row={panel.row}/>;
@@ -111,13 +113,13 @@ function Contacts({p,route=true}:{p:Person;route?:boolean}){
  </div>
 }
 function Contact({id}:{id:string}){
- const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote();const p=getPerson(id);
+ const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney();const p=getPerson(id);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>
  const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const quotes=has('estimates')?rows.quotes.filter(q=>q.clientId===id):[];
  const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
  // Un acompte compte dès qu'il est reçu, même sans travail planifié.
- const paid=[...visits,...rows.quotes.filter(q=>q.clientId===id)].reduce((s,r)=>s+kept(rows,r.id),0),waiting=visits.reduce((s,v)=>s+owed(rows,v),0);
+ const paid=[...visits,...rows.quotes.filter(q=>q.clientId===id)].reduce((s,r)=>s+kept(rows,r.id),0),waiting=visits.reduce((s,v)=>s+money(v).owed,0);
  return <Sheet title="Fiche client">
  <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
  <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
@@ -141,12 +143,12 @@ function Signature({v}:{v:Visit}){
  return <div className="signed"><small>Signature · {v.signer}</small><svg viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
 }
 function VisitDetail({id}:{id:string}){
- const {getPerson,rows,show,save,busy,company,book=emptyBook()}=useWork(),job=useJob();const v=rows.visits.find(r=>r.id===id);
+ const {getPerson,rows,show,save,busy,company,book=emptyBook()}=useWork(),job=useJob(),money=useMoney();const v=rows.visits.find(r=>r.id===id);
  const p=getPerson(v?.clientId||'');
  if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
  const finished=v.state==='fini',approved=!!v.signature;
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
- const entries=paymentsOf(rows,v.id),left=owed(rows,v);
+ const entries=paymentsOf(rows,v.id),{owed:left,payable}=money(v);
  const editable=!approved&&!kept(rows,v.id)&&!invoiced;
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
@@ -168,7 +170,7 @@ function VisitDetail({id}:{id:string}){
  {quote&&<button className="btn outline" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
  <BillLink v={v}/>
  <VisitTools v={v}/>
- {!left&&payable(rows,v)>0&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
+ {!left&&payable>0&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
  {editable&&!entries.length&&<button className="link minor" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
  </div>
  </Sheet>

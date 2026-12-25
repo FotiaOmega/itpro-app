@@ -1,9 +1,9 @@
 'use client';
 import {useState} from 'react';
 import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
-import {Notice,Sheet,useJob,useModules,useWork,type Message} from './ui';
+import {Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
 import {cap,euros,newTask,pretty,shift,type Visit} from './model';
-import {live,owed} from './payments';
+import {live} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
@@ -12,8 +12,8 @@ import {parties,quoteMessage} from './quotes';
 import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
- const {day,show,rows}=useWork(),has=useModules();
- const title=owed(rows,v)?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
+ const {day,show}=useWork(),has=useModules(),money=useMoney();
+ const title=money(v).owed?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
  const duplicateDate=v.date>day?v.date:day;
  return <div className="visit-extras">
   <CalendarExport items={[v]}/>
@@ -25,9 +25,9 @@ export function VisitTools({v}:{v:Visit}){
  </div>
 }
 export function DraftMessage({id}:{id:string}){
- const {rows,getPerson,show,company,day,book=emptyBook()}=useWork();
+ const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),money=useMoney();
  const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
- const template=v?messageFor(v,company,owed(rows,v)):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
+ const template=v?messageFor(v,company,money(v).owed):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
  if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
  const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer;

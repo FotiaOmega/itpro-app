@@ -10,7 +10,7 @@ import {makePDF} from '../app/billPdf.ts';
 import {accept,depositOf,firstPayment,jobFrom,newQuote,quoteMessage,quoteTerms,quoteTotal} from '../app/quotes.ts';
 import {movements} from '../app/activity.ts';
 import {sums} from '../app/lines.ts';
-import {held,kept,owed,paymentsOf,payable,received,refunded,settled} from '../app/payments.ts';
+import {balance,held,kept,paymentsOf} from '../app/payments.ts';
 import {depositDue,depositLines,depositNow} from '../app/deposits.ts';
 import {depositPanel as deposit} from '../app/DepositsView.tsx';
 import {writeDeposit} from '../lib/deposit-service.ts';
@@ -41,6 +41,8 @@ async function undo(me,entry,more={}){
 }
 const giveBack=(me,entry,more={})=>undo(me,entry,{action:'refund',day,method:'Virement',reason:'Le client renonce',...more});
 const store=async me=>{const {rows,payments}=await me.read();return arrange(rows,payments)};
+// Aucun avoir partiel ici : l'argent d'un travail ne dépend que du journal.
+const [received,refunded,payable,owed,settled]=['paid','back','payable','owed','settled'].map(key=>(rows,v)=>balance(rows,v,[])[key]);
 const size=async me=>{const {payments,book}=await me.read();return [payments.length,book.docs.length]};
 const planned=async(me,q,more={})=>(await me.write({...jobFrom(q,day),...more})).row;
 // Un brouillon enregistré, et la demande qui l'émet.
@@ -681,7 +683,7 @@ test('La ligne d’un acompte mène au devis, à sa facture et à sa correction'
   assert.match(await undoing(),/Corriger R-000001[\s\S]*Erreur de saisie J’ai rendu l’acompte[\s\S]*l’avoir F-000002 annule la facture F-000001[\s\S]*Ton client le lira sur l’avoir/);
   // La facture finale le déduit : elle passe d'abord.
   const done=await planned(me,q,{state:'fini'}),bill=await invoice(me,done,{quote:q});
-  assert.match(await undoing(),/déduit de la facture F-000002[\s\S]*Voir la facture F-000002/);
+  assert.match(await undoing(),/déduit de la facture F-000002\. Annule d’abord cette facture par un avoir intégral, puis reviens ici\.[\s\S]*Voir la facture F-000002/);
   assert.doesNotMatch(await undoing(),/Motif/);
   await me.bill(credit(done,bill));
   const {entry:back}=await giveBack(me,entry);

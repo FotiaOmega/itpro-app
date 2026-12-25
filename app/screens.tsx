@@ -8,10 +8,10 @@ import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Empty,SearchBox,useJob,useModules,useWork} from './ui';
+import {Avatar,Badge,Empty,SearchBox,useJob,useModules,useMoney,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
-import {journalVersion,live,owed} from './payments';
+import {journalVersion,live} from './payments';
 import {filterQuotes,quoteState,quoteTotal} from './quotes';
 import {total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
@@ -40,8 +40,8 @@ export function Screens(){
  }
 }
 function Home(){
- const {rows,day,go}=useWork(),has=useModules(),job=useJob(),month=day.slice(0,7);
- const waiting=rows.visits.filter(v=>owed(rows,v)>0),amount=waiting.reduce((a,v)=>a+owed(rows,v),0);
+ const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),month=day.slice(0,7);
+ const waiting=rows.visits.filter(v=>money(v).owed>0),amount=waiting.reduce((a,v)=>a+money(v).owed,0);
  const stats=monthStats(rows,month);
  return <div className="dashboard">
  {has('finance')?<><Revenue/>
@@ -108,8 +108,8 @@ function Revenue(){
  </section>
 }
 function DueLine({v}:{v:Visit}){
- const {day,rows,getPerson,show}=useWork(),job=useJob();const name=getPerson(v.clientId)?.name||'Client';
- return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis '+job.the}</small></div><strong>{euros(owed(rows,v))}</strong></button>
+ const {day,getPerson,show}=useWork(),job=useJob(),money=useMoney();const name=getPerson(v.clientId)?.name||'Client';
+ return <button className="dueline" onClick={()=>show({type:'detail',id:v.id})}><Avatar name={name}/><div className="grow"><b>{name}</b><small>{shortDate(v.date)}{daysApart(day,v.date)>0&&' · '+daysApart(day,v.date)+' j depuis '+job.the}</small></div><strong>{euros(money(v).owed)}</strong></button>
 }
 export function VisitLine({v,withDate=false,finance=false}:{v:Visit;withDate?:boolean;finance?:boolean}){
  const {getPerson,show,company}=useWork();
@@ -195,13 +195,13 @@ export function ExpenseLine({e}:{e:Expense}){
  return <button className="clientline" onClick={()=>show({type:'expense',row:e})}><span className="tile purple"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
 }
 function Finance(){
- const {rows,day,show,view,go}=useWork(),has=useModules(),job=useJob();
+ const {rows,day,show,view,go}=useWork(),has=useModules(),job=useJob(),money=useMoney();
  const [m,select]=useState(view?.month||day.slice(0,7)),[tab,setTab]=useState(view?.tab??0);
  const [older,setOlder]=useState(false);
  useEffect(()=>{if(view){if(view.month)select(view.month);setTab(view.tab)}},[view]);
  const stats=monthStats(rows,m);
- const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>owed(rows,v)>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
- const netPending=unpaid.reduce((s,v)=>s+owed(rows,v),0);
+ const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
+ const netPending=unpaid.reduce((s,v)=>s+money(v).owed,0);
  const options=['En attente','Recettes','Dépenses'];
  const exportCSV=()=>download('Burodepoche-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">

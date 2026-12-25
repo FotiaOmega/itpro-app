@@ -1,6 +1,6 @@
 import {euros,recordSchema,today,total,type Quote} from '../app/model';
 import {bookOf,currentBills} from '../app/invoicing';
-import {detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,received,seal,type Payment} from '../app/payments';
+import {balance,detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,seal,type Payment} from '../app/payments';
 import {stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
@@ -36,8 +36,8 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
   }else{
    const found=recordSchema.safeParse(records.find(r=>r.kind==='visit'&&r.id===target));
    if(!found.success||found.data.kind!=='visit')return stale;
-   const visit=found.data,own=journal.filter(p=>p.target===target),mine=kept({payments:journal},target),paid=received({payments:journal},visit),price=total(visit);
-   const book=bookOf(records.filter(r=>r.kind==='issuer'||r.kind==='invoice'||r.kind==='credit')),bill=currentBills(book).get(target);
+   const visit=found.data,own=journal.filter(p=>p.target===target),mine=kept({payments:journal},target),price=total(visit);
+   const book=bookOf(records.filter(r=>r.kind==='issuer'||r.kind==='invoice'||r.kind==='credit')),bill=currentBills(book).get(target),{due,paid}=balance({payments:journal},visit,book.docs);
    where.push("COALESCE((SELECT revision FROM records WHERE owner=? AND id='issuer'),0)=?","COALESCE((SELECT revision FROM records WHERE owner=? AND id=? AND kind='visit'),0)=?",
     "COALESCE((SELECT MAX(revision) FROM records WHERE owner=? AND client=? AND kind IN ('invoice','credit')),0)=?");
    checks.push(owner,book.issuer?.rev??0,owner,target,visit.rev,owner,target,book.docs[0]?.seq??0);
@@ -56,7 +56,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
     if(cmd.day>today(new Date(at)))return reject('La date du règlement est dans le futur.');
     if(visit.state!=='fini')return reject('Termine d’abord le travail.');
     if(!price)return reject('Ce travail n’a pas de montant à régler.');
-    const back=cmd.action==='refund',left=price-paid;
+    const back=cmd.action==='refund',left=due-paid;
     if(!back&&cmd.amount>left)return reject(left>0?'Il reste '+euros(left)+' à régler. Vérifie le montant.':'Ce travail est déjà réglé.');
     if(back&&cmd.amount>mine)return reject(mine>0?'Tu as reçu '+euros(mine)+(paid>mine?' en plus de l’acompte':' pour ce travail')+'. Tu ne peux pas en rendre plus.':paid?'Le seul argent reçu est l’acompte. Il se corrige depuis sa propre ligne.':'Aucun argent reçu pour ce travail.');
     const quote=records.find((r):r is Quote=>r.kind==='quote');

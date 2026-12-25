@@ -1,4 +1,4 @@
-import {billName,billTotal,deductedName,legalName,sums,terms,totalName,type Bill} from './invoicing';
+import {billName,billTotal,creditText,deductedName,legalName,sums,terms,totalName,type Bill} from './invoicing';
 import {amounts,quantity,rateText,unitPrice} from './lines';
 import {openPaper} from './pdfKit';
 import {euros,pretty} from './model';
@@ -10,7 +10,7 @@ export async function makePDF(b:Bill){
  page.parties(['ÉMETTEUR',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.email]],
   ['FACTURÉ À',[d.buyer,d.address,d.business?'SIREN '+d.buyerSiren:'',d.buyerVat?'TVA '+d.buyerVat:'']]);
  page.paragraph(d.operation+'  ·  '+(b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+'  ·  '+b.deposit.method:'Réalisation le '+pretty(b.serviceDay)),true);
- if(credit||!b.deposit)page.paragraph(credit?'Avoir intégral sur la facture '+b.original+' du '+pretty(b.originalDay)+' — '+b.reason:'Échéance le '+pretty(d.due));
+ if(credit||!b.deposit)page.paragraph(credit?creditText(b):'Échéance le '+pretty(d.due));
  if(d.purchase)page.paragraph('Bon de commande '+d.purchase);
  if(d.delivery)page.paragraph('Livraison à '+d.delivery);
  page.gap(10);

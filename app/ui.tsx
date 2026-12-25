@@ -8,8 +8,8 @@ import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Given} from './agreement';
 import type {Block,Sources} from './agenda';
-import type {Book,BillingCommand,BillingRow,Bill} from './invoicing';
-import type {Payment,PaymentCommand} from './payments';
+import {emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
+import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import {initials,places} from './model';
 
@@ -35,10 +35,10 @@ export function menuFor(company:Company){
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person,back?:Visit|Quote}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
- |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'correct'|'undo',seq:number}
+ |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
- |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
+ |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
@@ -65,6 +65,11 @@ export const useWork=()=>useContext(Workspace);
 export const useWords=()=>trades[useWork().company.trade].follow??device;
 // Et pour ce qu'il fait : intervention, rendez-vous ou mission.
 export const useJob=()=>jobFor(useWork().company.trade);
+// Où en est l'argent d'un travail, ses avoirs compris.
+export function useMoney(){
+ const {rows,book=emptyBook()}=useWork();
+ return (v:Visit)=>balance(rows,v,book.docs)
+}
 export function useModules(){
  const active=activeModules(useWork().company);
  return (id:ModuleId)=>active.includes(id)

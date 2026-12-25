@@ -1,14 +1,15 @@
 'use client';
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useJob,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
 import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
-import {billFile,billName,billTotal,bookCsv,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
+import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './PaymentsView';
-import {depositsOf,held,kept,owed,paymentsOf,received,settled} from './payments';
+import {depositsOf,held,kept,paymentsOf} from './payments';
 import {deducted} from './deposits';
+import {lowered,rest} from './rebate';
 import {download} from './activity';
 
 const active=(book:Book,v:Visit)=>currentBills(book).get(v.id);
@@ -21,13 +22,13 @@ function status(b:Bill,left:number,given:number,cancelled:boolean,day:string){
  return b.draft.due<day?'En retard':'À encaisser';
 }
 export function Billing(){
- const {book=emptyBook(),rows,day,show,getPerson}=useWork(),job=useJob();
+ const {book=emptyBook(),rows,day,show,getPerson}=useWork(),job=useJob(),money=useMoney();
  const [query,search]=useState(''),[filter,select]=useState('Toutes');
  const [period,choose]=useState('');
  const current=useMemo(()=>currentBills(book),[book]);
  const visits=new Map(rows.visits.map(v=>[v.id,v]));
  const open=rows.visits.filter(v=>v.state==='fini'&&total(v)>0&&!current.has(v.id)).reverse();
- const left=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?owed(rows,v):billTotal(b)},given=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?received(rows,v):0};
+ const left=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?money(v).owed:billTotal(b)},given=(b:Bill)=>{const v=visits.get(b.draft.visitId);return v?money(v).paid:0};
  const unpaid=[...current.values()].filter(left);
  const due=unpaid.filter(b=>b.draft.due<day);
  const sum=(docs:Bill[])=>docs.reduce((n,b)=>n+left(b),0);
@@ -56,11 +57,11 @@ export function Billing(){
      return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
       <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
-      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':settled(rows,v)?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
+      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':money(v).settled?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
     })}
    </section></div>
    <section id="ledger" className="card pad">
-    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?settled(rows,v)?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
     <div className="bill-filters"><select aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
@@ -130,7 +131,7 @@ export function BuyerFields({d,strict=false}:{d:Buyer;strict?:boolean}){
 }
 export const readBuyer=(f:FormData)=>({buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:compact(take(f,'buyerSiren')),buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')});
 export function DraftForm({id}:{id:string}){
- const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob();
+ const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob(),money=useMoney();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
@@ -149,7 +150,7 @@ export function DraftForm({id}:{id:string}){
   if(out)show({type:'issue',id});
  }
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit}>
-  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{settled(rows,v)?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
+  <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{money(v).settled?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
   <BuyerFields d={d}/>
   <div className="bill-filters"><label>Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
   <label>Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
@@ -172,7 +173,7 @@ function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
    <div><small>Client</small><b>{d.buyer}</b><div>{d.address}</div>{d.buyerSiren&&<div>SIREN {d.buyerSiren}</div>}{d.buyerVat&&<div>TVA {d.buyerVat}</div>}</div>
   </div>
   <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
-  {credit?<><br/>Annulation intégrale de {b.original} du {pretty(b.originalDay)} · {b.reason}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
+  {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
   {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>Livraison à {d.delivery}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
   <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
@@ -212,17 +213,19 @@ function BillPDF({bill}:{bill:Bill}){
  return <PDFButtons name={billFile(bill)} title={bill.number} build={build}/>
 }
 export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
- const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob();
+ const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
  const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
- const live=!archive&&v&&active(book,v)?.id===b.id;
+ const current=!archive&&v?active(book,v):undefined,live=current?.id===b.id;
+ // Une facture et ses avoirs mènent les uns aux autres.
+ const linked=book.docs.filter(x=>b.kind==='credit'?x.number===b.original:x.original===b.number).reverse();
  // Une facture d'acompte mène à son devis et à sa ligne du journal, tant qu'elle se corrige.
  const quote=b.deposit&&rows.quotes.find(q=>q.id===b.draft.visitId),entry=quote&&held(paymentsOf(rows,quote.id)).find(p=>p.seq===b.deposit?.entry);
  // L'argent reçu sur la fiche bloque l'avoir. L'acompte a sa propre facture.
- const gross=billTotal(b),left=v?owed(rows,v):gross,given=v?kept(rows,v.id):0;
+ const gross=billTotal(b),asked=billTotal(lowered(b,book.docs)),left=v?money(v).owed:asked,given=v?kept(rows,v.id):0;
  const seq=nextSeq(book);
- const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(left<gross?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
+ const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(asked<gross?', ramenée à '+euros(asked)+' par avoir':'')+(left<asked?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
  const email=v?getPerson(v.clientId)?.email:'';
  async function reverse(){
   if(!checked||!live||!v||given||!reason.trim())return;
@@ -232,16 +235,19 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
   <Paper bill={b}/><BillPDF bill={b}/>
   {!archive&&<div className="not-paper">
-  {live&&v&&<><MoneyState v={v} e="e"/>{left>0&&<>
+  {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
+  {live&&v&&<>{left>0&&<>
     <button className="btn outline full" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
     <a className="btn outline full" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
     <button className="btn outline full" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
     <Notice message={feedback}/></>}
+    {rest(b,book.docs).length>0&&<button className="link minor full" onClick={()=>show({type:'rebate',id:v.id})}>Baisser le montant par un avoir</button>}
     <button className="link minor full" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>
     {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label>Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
      <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
      <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
   {cancelled&&<p className="warning">Facture annulée par avoir.</p>}
+  {linked.map(x=><button className="btn outline full" key={x.id} onClick={()=>show({type:'document',bill:x})}><FileText/>{(x.kind==='credit'?'Voir l’avoir ':'Voir la facture ')+x.number}</button>)}
   {quote&&<button className="btn outline full" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>Voir le devis</button>}
   {entry&&!cancelled&&<button className="link minor full" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
   {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}

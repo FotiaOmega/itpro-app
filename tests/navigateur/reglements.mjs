@@ -1,5 +1,5 @@
 // L'argent d'un travail : Léa encaisse en deux fois, corrige une erreur, rend 20 €, puis télécharge et vérifie son archive.
-// Sa sauvegarde est ensuite reprise dans une entreprise recréée. Enfin, une ligne changée à la main dans la base se voit.
+// Elle facture, et fait l'avoir des 20 € rendus. Sa sauvegarde est ensuite reprise dans une entreprise recréée. Enfin, une ligne changée à la main dans la base se voit.
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {identity,journey,sizes,startCompany} from './outils.mjs';
@@ -164,6 +164,14 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('J’ai rendu de l’argent');
     check(/La facture F-000001 ne change pas/.test(await says())&&/avoir du même montant/.test(await says()),'rendre une partie rappelle qu’il faut un avoir');
     await close();
+    await main.locator('#ledger').getByRole('button',{name:/^F-000001/}).click();
+    await press('Faire l’avoir');
+    await sheet('Baisser le montant');
+    check(await dialog.getByLabel(/^Somme à enlever/).inputValue()==='20','l’avoir des 20 € rendus avant la facture est déjà préparé');
+    await dialog.getByLabel(/^Motif/).fill('Geste commercial');await dialog.getByRole('checkbox').check();
+    await press('Émettre l’avoir F-000002');
+    await sheet('Avoir');
+    await close();
 
     // Sauvegarde chiffrée, puis reprise dans une entreprise recréée après une perte.
     await open('Réglages');
@@ -190,6 +198,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await paul.dialog.locator('summary',{hasText:'Fiches manquantes'}).click();
     const listed=await paul.says(paul.dialog.locator('.import-preview').last());
     check(/R-000003 · − 70 € Annulation/.test(listed)&&/R-000005 · − 20 € Remboursement/.test(listed)&&/R-000006 Archive/.test(listed),'la sauvegarde nomme chaque ligne comme le journal');
+    check(/L’avoir partiel F-000002 ne revient pas avec les fiches/.test(await paul.says()),'elle prévient que l’avoir partiel ne revient pas');
     await paul.capture('contenu',{fullPage:true});
     await paul.press('Restaurer (8)');
     await paul.dialog.getByText('Restauration terminée. Les fiches existantes ont été conservées.').waitFor();

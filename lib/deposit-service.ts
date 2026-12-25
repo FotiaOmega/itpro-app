@@ -51,7 +51,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
   if(!original)return reject('Cette ligne n’est pas un acompte de ce devis.');
   if(original.action!=='take')return reject('Une correction ne s’annule pas. Enregistre de nouveau l’acompte.');
   if(!held(own).includes(original))return reject('Cet acompte est déjà annulé ou rendu.');
-  if(final)return reject('Cet acompte est déduit de la facture '+final.number+'. Fais d’abord l’avoir de cette facture.');
+  if(final)return reject('Cet acompte est déduit de la facture '+final.number+'. Annule d’abord cette facture par un avoir intégral.');
   const bill=depositBill(docs,original);
   if(bill?!cmd.credit||!next(cmd.credit):cmd.credit)return stale;
   // Une erreur s'annule au même jour : les recettes de ce jour redeviennent justes. L'argent rendu sort à sa propre date.

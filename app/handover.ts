@@ -3,8 +3,8 @@ import {makePDF} from './billPdf';
 import type {Company} from './company';
 import {billFile,billName,bookCsv,deductedName,legalName,type Book} from './invoicing';
 import {amounts,sums,type Line} from './lines';
-import {normalized,quoteNumber,today,total,type Quote,type Store} from './model';
-import {actions,archiveCsv,euro,moment,owed,paymentNumber,received,settled,type Payment} from './payments';
+import {normalized,quoteNumber,today,total,type Quote,type Store,type Visit} from './model';
+import {actions,archiveCsv,balance,euro,moment,paymentNumber,type Payment} from './payments';
 import {makeQuotePDF} from './quotePdf';
 import {parties,placeText,quoteState,quoteStates} from './quotes';
 import {device,trades} from './trades';
@@ -43,13 +43,13 @@ function tablesOf({rows,company,book}:Everything,{at,trace}:Options,signature:(n
   const {trade}=company,job=jobFor(trade),words=trades[trade].follow??device,states=stateNames(trade),day=today(new Date(at)),{issuer}=book;
   const people=new Map(rows.people.map(p=>[p.id,p.name])),visits=new Map(rows.visits.map(v=>[v.id,v])),quotes=[...rows.quotes].reverse(),docs=[...book.docs].reverse();
   const known=new Map(quotes.map(q=>[q.id,q])),client=(id='')=>people.get(id)??'';
-  const followed=deviceTable(rows.devices,rows.people,words);
+  const followed=deviceTable(rows.devices,rows.people,words),money=(v:Visit)=>balance(rows,v,book.docs);
   return [
     table('clients','tes clients',['Nom ou raison sociale','Type de client','Téléphone','E-mail','Adresse','Code postal et ville','Notes internes','Identifiant'],
       rows.people.map(p=>[p.name,p.plan,p.phone,p.email,p.street,p.city,p.notes,p.id])),
-    table(job.many,'tes '+job.many,['Date','Heure','Durée en minutes','Client','Intitulé','Statut','Lieu','Prix EUR','Déplacement EUR',job.parts+' EUR','Total EUR','Reçu EUR','Reste à payer EUR',
+    table(job.many,'tes '+job.many,['Date','Heure','Durée en minutes','Client','Intitulé','Statut','Lieu','Prix EUR','Déplacement EUR',job.parts+' EUR','Total EUR','Enlevé par avoir EUR','Reçu EUR','Reste à payer EUR',
       'Devis','Compte rendu','Signé par','Signature','Identifiant','Identifiant du client'],
-      rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(received(rows,v)),euro(owed(rows,v)),
+      rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(total(v)-money(v).due),euro(money(v).paid),euro(money(v).owed),
         quoteNumber(known.get(v.quote??'')??{seq:0}),v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
     table('devis','tes devis',['Numéro','Date du devis','Valable jusqu’au','État','Client','Objet du devis','Lieu','Adresse si elle est différente','Total HT EUR','TVA EUR','Total TTC EUR','Acompte demandé (%)','Prix de ce devis EUR',
       'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client'],
@@ -59,9 +59,9 @@ function tablesOf({rows,company,book}:Everything,{at,trace}:Options,signature:(n
           q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId];
       })),
     table('devis-lignes','le détail de tes devis',['Devis',...lineTitles],quotes.flatMap(q=>q.lines.map(l=>[quoteNumber(q),...lineCells(l)]))),
-    {name:'factures',about:'tes factures et tes avoirs',count:docs.length,data:bookCsv(docs,id=>{const v=visits.get(id);return v?settled(rows,v)?.day??'':''})},
+    {name:'factures',about:'tes factures et tes avoirs',count:docs.length,data:bookCsv(docs,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''})},
     table('factures-lignes','le détail de tes factures et de tes avoirs',['Document','Type',...lineTitles],docs.flatMap(b=>{
-      // Un avoir compte en moins, un acompte déduit aussi. L'avoir d'une facture avec acompte rend les lignes et reprend l'acompte.
+      // Un avoir compte en moins, un acompte déduit aussi. Un avoir intégral rend les lignes et reprend ce qui était déjà déduit : les acomptes et les avoirs partiels.
       const sign=b.kind==='credit'?-1:1,taken=(b.deposits??[]).flatMap(d=>d.lines.map(l=>lineCells(l,-sign,deductedName(d))));
       return [...b.draft.lines.map(l=>lineCells(l,sign)),...taken].map(cells=>[b.number,billName(b),...cells]);
     })),

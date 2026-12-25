@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {companySchema,type Company} from './company';
-import {bookSchema,type Book} from './invoicing';
+import {bookSchema,reversedBills,type Book} from './invoicing';
 import {recordSchema, type Entry, type Store} from './model';
 import {paymentSchema,type Payment} from './payments';
 
@@ -95,6 +95,10 @@ export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):P
   }catch{throw new BackupError('Phrase incorrecte ou sauvegarde endommagée. Aucune fiche importée.')}
 }
 
+// Les factures et les avoirs se lisent dans le fichier, mais ne reviennent pas au registre.
+export const lostText=(numbers:string[])=>numbers.length>1
+  ?'Les avoirs partiels '+numbers.join(', ')+' ne reviennent pas avec les fiches. Ces travaux redemanderont leur prix entier\u00a0: vérifie avant de relancer un client.'
+  :'L’avoir partiel '+numbers+' ne revient pas avec les fiches. Ce travail redemandera son prix entier\u00a0: vérifie avant de relancer le client.';
 const entries=(s:Store):Entry[]=>[...s.people,...s.quotes,...s.visits,...s.expenses,...s.devices,...s.tasks];
 export function restorePlan(backup:Snapshot,current:Snapshot) {
   const incoming=entries(backup.rows);
@@ -140,5 +144,8 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   // Profil, métier, modules et catalogue : proposés s'ils diffèrent, avec la révision actuelle pour pouvoir être enregistrés.
   const kept=backup.company&&current.company?{...backup.company,rev:current.company.rev}:undefined;
   const profile=JSON.stringify(kept)===JSON.stringify(current.company)?undefined:kept;
-  return {day:backup.day,total:incoming.length+journal.length,pending,conflicts,identical,excluded,profile,archive:backup.book};
+  // Les avoirs partiels encore utiles qui manquent ici : sans eux, une remise accordée serait réclamée de nouveau.
+  const docs=backup.book?.docs??[],gone=reversedBills(docs),here=new Set(current.book?.docs.map(b=>b.id));
+  const lost=docs.filter(b=>b.left&&!gone.has(b.original)&&!here.has(b.id)).map(b=>b.number).reverse();
+  return {day:backup.day,total:incoming.length+journal.length,pending,conflicts,identical,excluded,profile,archive:backup.book,lost};
 }

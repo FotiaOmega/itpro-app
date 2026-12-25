@@ -63,7 +63,7 @@ export function UndoForm({seq}:{seq:number}){
  if(!p||!q||!held(paymentsOf(rows,q.id)).includes(p))return <Sheet title="Acompte indisponible">Actualise les données.</Sheet>;
  const number=paymentNumber(p),job=jobOf(rows,q),final=job&&currentBills(book).get(job.id),bill=depositBill(book.docs,p),credit=bill&&nextSeq(book);
  const back=()=>show({type:'entry',seq});
- if(final)return <Sheet title={'Corriger '+number} back={back}><p className="warning">{'Cet acompte est déduit de la facture '+final.number+'. Fais d’abord l’avoir de cette facture, puis reviens ici.'}</p>
+ if(final)return <Sheet title={'Corriger '+number} back={back}><p className="warning">{'Cet acompte est déduit de la facture '+final.number+'. Annule d’abord cette facture par un avoir intégral, puis reviens ici.'}</p>
   <button className="btn outline full" onClick={()=>show({type:'document',bill:final})}><ReceiptText/>{'Voir la facture '+final.number}</button></Sheet>;
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();

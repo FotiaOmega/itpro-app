@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {csvCell,modes,pretty,today,total,type Quote,type Store,type Visit} from './model';
 import {amounts,lineSchema,quantity,rateText,rates,required,sums,text,type Line} from './lines';
-import {visitLines,type Bill} from './invoicing';
+import {billTotal,visitLines,type Bill} from './invoicing';
 import {parisTime} from './paris';
 import {digest,ordered} from './seal';
 import type {Seller} from './seller';
@@ -99,30 +99,56 @@ export async function brokenAt(list:Payment[],from=1){
  return 0;
 }
 
-// Les lignes de chaque travail, rangées une seule fois par journal chargé.
-const known=new WeakMap<Payment[],Map<string,Payment[]>>();
-export function paymentsOf({payments}:Pick<Store,'payments'>,id:string):Payment[]{
- let map=known.get(payments);
- if(!map){
-  map=new Map();
-  for(const p of payments)map.set(p.target,[...map.get(p.target)??[],p]);
-  known.set(payments,map);
- }
- return map.get(id)??[];
+// Les lignes et les documents de chaque travail, rangés une seule fois par liste chargée.
+function filed<T extends object>(key:(row:T)=>string){
+ const known=new WeakMap<T[],Map<string,T[]>>();
+ return (list:T[],id:string)=>{
+  let map=known.get(list);
+  if(!map){
+   map=new Map();
+   for(const row of list)map.set(key(row),[...map.get(key(row))??[],row]);
+   known.set(list,map);
+  }
+  return map.get(id)??[];
+ };
 }
+const linesOf=filed<Payment>(p=>p.target),billsOf=filed<Bill>(b=>b.draft.visitId);
+export const paymentsOf=({payments}:Pick<Store,'payments'>,id:string)=>linesOf(payments,id);
 const sumOf=(list:Payment[])=>list.reduce((n,p)=>n+p.amount,0);
 // L'argent gardé pour une seule fiche, travail ou devis : ce qui est reçu, moins ce qui est annulé ou rendu.
 export const kept=(rows:Pick<Store,'payments'>,id:string)=>sumOf(paymentsOf(rows,id));
 // Les acomptes d'un devis comptent pour le travail qui en vient. Un travail annulé les rend au devis.
 export const depositsOf=(rows:Pick<Store,'payments'>,v:Visit)=>v.quote&&v.state!=='annule'?held(paymentsOf(rows,v.quote)):[];
-// Ce que le client a versé pour ce travail, acomptes compris, moins ce qui lui a été rendu.
-export const received=(rows:Pick<Store,'payments'>,v:Visit)=>kept(rows,v.id)+sumOf(depositsOf(rows,v));
-// Ce qui lui a été rendu, sans les saisies annulées.
-export const refunded=(rows:Pick<Store,'payments'>,v:Visit)=>live(paymentsOf(rows,v.id)).reduce((n,p)=>p.amount<0?n-p.amount:n,0);
-// Ce qui peut encore être noté comme reçu. Rien n'est à payer avant la fin du travail.
-export const payable=(rows:Pick<Store,'payments'>,v:Visit)=>v.state==='fini'?Math.max(0,total(v)-received(rows,v)):0;
-// Ce que le client doit encore. L'argent rendu est un geste ou un travail repris : il ne lui est pas réclamé de nouveau.
-export const owed=(rows:Pick<Store,'payments'>,v:Visit)=>Math.max(0,payable(rows,v)-refunded(rows,v));
+// Où en est l'argent d'un travail. Ses règlements et ses avoirs se rejouent dans leur ordre : pris à part, une remise et
+// l'argent rendu pour elle compteraient deux fois. « docs » : toutes les factures et tous les avoirs de l'entreprise.
+export function balance(rows:Pick<Store,'payments'>,v:Visit,docs:Bill[]){
+ const price=total(v),finished=v.state==='fini',own=live(paymentsOf(rows,v.id)),bills=billsOf(docs,v.id),advances=depositsOf(rows,v);
+ // « due » : ce que le travail coûte. « paid » : ce que le client a versé, acomptes compris, moins ce qui lui a été rendu.
+ // « back » : l'argent rendu. « gift » : la part rendue qu'aucun avoir ne couvre.
+ let due=price,paid=sumOf(advances),back=0,gift=0,next=0;
+ const replay=(last:number)=>{
+  for(;next<own.length&&own[next].seq<=last;next++){
+   const {amount}=own[next];
+   if(amount<0){back-=amount;gift+=Math.max(0,-amount-Math.max(0,paid-due))}
+   paid+=amount;
+  }
+ };
+ for(const c of bills.filter(b=>b.kind==='credit').sort((a,b)=>a.seq-b.seq)){
+  replay(c.after??0);
+  if(c.left){const cut=billTotal(c);due-=cut;gift-=Math.min(gift,cut);continue}
+  // Un avoir intégral remet le prix entier. La facture suivante se réclame en entier. Sans elle, un client remboursé ne doit rien.
+  due=price;
+  if(bills.some(b=>b.kind==='invoice'&&b.seq>c.seq))back=gift=0;
+  else if(gift)gift=price;
+ }
+ replay(Infinity);
+ // « payable » : ce qui peut encore être noté comme reçu, rien avant la fin du travail. « owed » : ce que le client doit encore.
+ // L'argent rendu est un geste ou un travail repris : il ne lui est pas réclamé de nouveau. « over » : ce qu'un avoir oblige à lui rendre.
+ const payable=finished?Math.max(0,due-paid):0,owed=Math.max(0,payable-gift),over=finished&&due<price?Math.max(0,paid-due):0;
+ // Le règlement qui a soldé le travail. Rien tant qu'il reste une somme à payer, ou quand tout est rendu.
+ const settled=finished&&paid&&!owed?[...advances,...own].filter(p=>p.amount>0).reduce<Payment|undefined>((last,p)=>last&&last.day>p.day?last:p,undefined):undefined;
+ return {due,paid,back,gift,over,payable,owed,settled};
+}
 // L'argent vraiment reçu ou rendu, sans les saisies annulées.
 export function live(list:Payment[]){
  const undone=new Set(list.map(p=>p.action==='cancel'?p.original:0));
@@ -136,11 +162,6 @@ export function held(list:Payment[]){
 export const lastTake=(own:Payment[])=>live(own).findLast(p=>p.amount>0);
 // Le numéro de la prochaine ligne, annoncé au serveur : une page ancienne n'écrit jamais deux fois.
 export const nextEntry=({payments}:Pick<Store,'payments'>)=>(payments.at(-1)?.seq??0)+1;
-// Le règlement qui a soldé un travail. Rien tant qu'il reste une somme à payer, ou quand tout est rendu.
-export function settled(rows:Pick<Store,'payments'>,v:Visit):Payment|undefined{
- if(v.state!=='fini'||!received(rows,v)||owed(rows,v))return undefined;
- return [...depositsOf(rows,v),...live(paymentsOf(rows,v.id))].filter(p=>p.amount>0).reduce<Payment|undefined>((last,p)=>last&&last.day>p.day?last:p,undefined);
-}
 
 // Les clôtures : le total de chaque jour, mois ou année, et le cumul depuis le début. La plus récente d'abord.
 export function closures(list:Payment[],key:keyof typeof size){
