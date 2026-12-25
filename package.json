@@ -35,6 +35,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitejs/plugin-rsc": "0.5.41",
+    "age-encryption": "0.3.1",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",
     "eslint": "9.39.4",

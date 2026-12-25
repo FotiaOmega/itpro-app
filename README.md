@@ -31,6 +31,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 **En cours** :
 
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
+- la copie de secours chiffrée de toute la base, gardée hors de Cloudflare. Seul l'outil de chiffrement est ajouté, la copie et sa restauration ne sont pas encore écrites ;
 - le design.
 
 **Prévu**, pas encore commencé :
