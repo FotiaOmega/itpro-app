@@ -140,7 +140,10 @@ Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `
    npx wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_master WHERE type='trigger'"
    ```
 
-2. Choisis l'adresse de l'application et ajoute-la dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
+2. Choisis l'adresse de l'application. Prends la bonne dès le départ : une application installée reste attachée à son adresse, il faudrait la réinstaller sur chaque appareil.
+   - Achète-la chez OVH, puis ajoute-la à ton compte Cloudflare.
+   - Chez OVH, remplace ses serveurs DNS par ceux que Cloudflare donne ([marche à suivre](https://developers.cloudflare.com/dns/nameservers/update-nameservers/)).
+   - Ajoute l'adresse dans `wrangler.jsonc`. Sans elle, l'application n'est joignable nulle part.
 3. Crée la case Turnstile pour cette adresse. La commande donne deux clés, celle du site et la secrète :
 
    ```sh

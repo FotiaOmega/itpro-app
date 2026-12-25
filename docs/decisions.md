@@ -56,6 +56,7 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-050 | L'application s'appelle Burodepoche. Le nom ITPRO est abandonné, et ITPRO68 reste l'entreprise de dépannage de Guillaume. Les lignes écrites avant gardent l'ancien nom | Choix de Guillaume, le 25 décembre 2026, parmi des noms dont l'adresse était libre. Les marques restent à vérifier (B4 dans `docs/lancement.md`) | Validée |
 | D-051 | La nouvelle icône montre une feuille qui dépasse d'une poche, avec les mêmes couleurs | L'ancienne écrivait « IT ». Celle-ci se reconnaît sans texte, même en petit | À valider |
 | D-052 | Les cookies et les en-têtes techniques ne portent plus le nom de l'application. Une sauvegarde se termine par `.burodepoche`, et un fichier `.itpro` ne s'ouvre plus | Si le nom change encore, personne ne sera déconnecté. L'application n'a jamais été en ligne : seuls des fichiers d'essai peuvent porter l'ancien nom | À valider |
+| D-053 | L'application et sa base iront chez Cloudflare. Guillaume achètera seulement l'adresse internet chez OVH | Choix de Guillaume, le 25 décembre 2026, après comparaison avec un serveur à gérer soi-même (VPS) chez OVH et chez Hostinger. Le prix est proche, mais personne n'a de serveur à mettre à jour ni à réparer. Cloudflare est une société américaine : ce qui sort de l'Union européenne reste à écrire (B6 dans `docs/lancement.md`) | Validée |
 
 ## À faire relire par un artisan
 
