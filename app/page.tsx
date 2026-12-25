@@ -68,6 +68,8 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(n!==sequence.current)return;
    space.current=data.space;
+   // L'espace vient de s'ouvrir : le bouton qui l'a ouvert pouvait être tout en bas de l'écran d'avant.
+   if(!expected)window.scrollTo(0,0);
    setAccess('ready');setOnline(true);setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);if(data.marks)setMarks(data.marks);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){

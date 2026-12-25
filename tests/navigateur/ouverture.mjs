@@ -63,8 +63,15 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await company.inputValue()==='Martin Plomberie','le nom saisi est gardé aussi');
     await page.getByLabel('Ton prénom et ton nom').fill('Léa Martin');
     await capture('entreprise',full);
+    // Écran bas, comme sous la barre d'un téléphone : il faut descendre pour trouver le bouton.
+    const view=page.viewportSize(),height=()=>page.evaluate(()=>scrollY);
+    await page.setViewportSize({...view,height:560});
+    await page.getByRole('button',{name:'Ouvrir mon espace'}).scrollIntoViewIfNeeded();
+    const down=await height();
     await press('Ouvrir mon espace');
     await title('Bonjour Léa');
+    check(down>0&&await height()===0,'l’espace s’ouvre en haut de la page, même quand le bouton était tout en bas');
+    await page.setViewportSize(view);
     await capture('accueil',full);
 
     if(size==='telephone')await press('Plus d’options');

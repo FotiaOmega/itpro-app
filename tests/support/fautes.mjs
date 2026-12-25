@@ -17,7 +17,8 @@ function copyProject(){
   return folder;
 }
 const suite=folder=>new Promise(done=>{
-  const child=spawn(process.execPath,['--import','tsx','--test','--test-reporter=tap',...tests],{cwd:folder,stdio:['ignore','pipe','ignore']});
+  // Un test raté peut laisser une minuterie en route : la suite s'arrête dès que ses tests sont finis.
+  const child=spawn(process.execPath,['--import','tsx','--test','--test-force-exit','--test-reporter=tap',...tests],{cwd:folder,stdio:['ignore','pipe','ignore']});
   let output='';
   child.stdout.on('data',text=>{output+=text});
   child.on('close',code=>done({code,failed:[...output.matchAll(/^not ok \d+ - (.*)$/gm)].map(m=>m[1])}));
