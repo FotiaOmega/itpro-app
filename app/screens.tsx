@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,LockKeyhole,LogOut,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
+import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,movements,openVisit} from './activity';
@@ -238,6 +238,9 @@ function Settings(){
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
+ <div className="subsection"><h3>Emporter mes fiches</h3>
+ <p className="hint">Un dossier qui s’ouvre sans Burodepoche&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
+ <button className="btn outline full" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
  </section>
  <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>

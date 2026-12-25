@@ -73,7 +73,7 @@ function deposits(firm){
 function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','modules','company','travel','backup','restore','diary'].map(type=>({type})),
+  const panels=[...['new','more','search','modules','company','travel','backup','restore','handover','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},

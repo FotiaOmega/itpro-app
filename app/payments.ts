@@ -159,7 +159,7 @@ export function archiveMissing(list:Payment[],day:string){
 // « 2025 et 2026 »
 export const yearList=(years:string[])=>new Intl.ListFormat('fr-FR').format(years);
 
-const euro=(n:number)=>(n/100).toFixed(2).replace('.',',');
+export const euro=(n:number)=>(n/100).toFixed(2).replace('.',',');
 export const moment=(at:string)=>pretty(today(new Date(at)))+' à '+parisTime(at);
 const notice=[
  'Ce fichier contient les règlements enregistrés dans Burodepoche, dans l’ordre, avec les annulations et les remboursements. Une ligne enregistrée n’est jamais modifiée ni effacée. Une correction est une nouvelle ligne.',
@@ -169,6 +169,11 @@ const notice=[
  'Les totaux du jour, du mois et de l’année suivent la date d’enregistrement. Le cumul compte depuis la première ligne et ne revient jamais à zéro.',
  'Fichier CSV en UTF-8, séparé par des points-virgules, à ouvrir avec un tableur. Il n’est pas une sauvegarde de l’application.'
 ];
+// La dernière ligne, quand c'est déjà l'archive de tout le journal : rien n'a changé depuis.
+export function archivedAll(list:Payment[]){
+ const last=list.at(-1);
+ return last?.action==='archive'&&!last.reason&&last.original===last.seq-1?last:undefined;
+}
 // L'archive à garder et à remettre en cas de contrôle. Elle se lit et se vérifie sans Burodepoche.
 export function archiveCsv(all:Payment[],me:{name:string;siren:string;period:string;at:string}){
  const list=me.period?all.filter(p=>periodOf(p,'year')===me.period):all,last=list.at(-1);

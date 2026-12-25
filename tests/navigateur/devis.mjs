@@ -2,6 +2,7 @@
 // puis elle planifie, termine, facture le reste et l'encaisse.
 import {readFileSync} from 'node:fs';
 import {identity,journey,sizes,startCompany} from './outils.mjs';
+import {cells,unzip} from '../support/zip.mjs';
 
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nDu devis à la facture, '+size);
@@ -216,5 +217,31 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await main.getByRole('button',{name:/D-000001.*Salle de bain/}).count()===1,'le devis est rangé dans « Acceptés »');
     check(await wide(),'la page Devis tient en largeur');
     await capture('page-devis',{fullPage:true});
+
+    // Tout emporter : un seul dossier, avec les documents de ce parcours et l'archive des règlements.
+    const pack=async()=>{
+      await open('Réglages');
+      await press('Préparer mon dossier',main);
+      await sheet('Emporter mes fiches');
+    };
+    await pack();
+    check(/pas protégé par un mot de passe/.test(await says())&&await wide()&&await apart(),'la fenêtre prévient que le dossier n’est pas protégé');
+    await capture('emporter');
+    await press('Préparer le dossier');
+    const folder=dialog.getByRole('link',{name:'Télécharger le dossier'});await folder.waitFor();
+    check(await wide()&&await dialog.locator('.warning').count()===0,'le dossier est prêt, aucun document ne manque');
+    await capture('dossier-pret');
+    const [parcel]=await Promise.all([page.waitForEvent('download'),folder.click()]),inside=unzip(readFileSync(await parcel.path()));
+    check(/^Burodepoche-fiches-\d{4}-\d\d-\d\d\.zip$/.test(parcel.suggestedFilename()),'le dossier porte la date du jour');
+    check(['devis/Devis-D-000001.pdf','factures/Facture-acompte-F-000001.pdf','factures/Avoir-F-000002.pdf','factures/Facture-acompte-F-000003.pdf','factures/Facture-F-000004.pdf','signatures/devis-D-000001.svg','LISEZ-MOI.txt'].every(name=>inside.has(name)),
+      'le devis, les factures, l’avoir et la signature sont dans le dossier');
+    check(cells(inside.get('factures.csv')).length===5&&cells(inside.get('reglements.csv')).length===5&&JSON.parse(inside.get('tout.json')).quotes[0].id===stored('quote')[0].id,'les tableaux et le fichier complet disent la même chose que la base');
+    const kept=stored('payment');
+    check(kept.length===5&&kept[4].action==='archive'&&inside.has('reglements-archive.csv'),'l’archive des règlements est dedans, et le journal en garde la trace');
+    await press('Fermer',dialog.locator('.file-ready'));
+    await pack();
+    await press('Préparer le dossier');
+    await folder.waitFor();
+    check(stored('payment').length===5,'refaire le dossier sans nouveau règlement n’ajoute rien au journal');
   });
 }

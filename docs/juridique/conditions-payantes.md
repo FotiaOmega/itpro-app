@@ -18,7 +18,7 @@ La règle européenne sur les données (règlement (UE) 2023/2854, article 25) d
 
 - le droit de partir ou de tout effacer, avec un préavis de deux mois au plus ;
 - le passage vers un autre service en 30 jours au plus, avec une aide raisonnable ;
-- la liste complète de ce qui peut être emporté ;
+- la liste complète de ce qui peut être emporté : le mode d'emploi du dossier « Emporter mes fiches » la donne ;
 - au moins 30 jours pour récupérer les données après ce passage ;
 - l'effacement complet ensuite ;
 - aucun frais de départ à partir du 12 janvier 2027.

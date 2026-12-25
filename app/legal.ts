@@ -75,7 +75,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
     'L’écran de connexion utilise Turnstile, de Cloudflare. Il vérifie qu’une vraie personne demande le code. Cloudflare reçoit ton adresse IP, des informations techniques sur ton navigateur et l’adresse du site. Il peut utiliser le stockage de ton navigateur pendant le contrôle. Il ne reçoit pas ton adresse e-mail.',
     'Cloudflare se sert aussi de ces signaux pour mieux reconnaître les robots. Il en est alors responsable, selon [ses propres règles](https://www.cloudflare.com/turnstile-privacy-policy/) (en anglais).']},
   {title:'Tes droits',level:2,body:[
-    'Tu peux demander à voir tes données, à les corriger, à les effacer, à en limiter l’usage ou à en recevoir une copie réutilisable. Tu peux t’opposer à un usage fondé sur l’intérêt légitime, et donner des consignes pour après ton décès. Tu corriges toi-même ton entreprise dans les réglages.',
+    'Tu peux demander à voir tes données, à les corriger, à les effacer, à en limiter l’usage ou à en recevoir une copie réutilisable. Tu peux t’opposer à un usage fondé sur l’intérêt légitime, et donner des consignes pour après ton décès. Dans les réglages, tu corriges toi-même ton entreprise, et « Emporter mes fiches » t’en donne une copie.',
     '[À CONSTRUIRE AVANT LA BÊTA : un bouton pour fermer ton compte et tout effacer.]',
     `Écris à ${mail} depuis l’adresse de ton compte. La réponse est gratuite et arrive en un mois au plus. Si la demande est complexe, ce délai peut être prolongé de deux mois : tu en reçois la raison pendant le premier mois.`,
     'Si la réponse ne te convient pas, tu peux te plaindre à la CNIL : [www.cnil.fr/fr/plaintes](https://www.cnil.fr/fr/plaintes), 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.']},
@@ -121,8 +121,8 @@ const terms:LegalText={updated:'2026-12-25',intro:[
     ]]},
   {title:'Tes données restent à toi',level:2,body:[
     `${publisher.brand} se sert de tes fiches et de tes documents seulement pour faire marcher Burodepoche. Le [contrat de sous-traitance](/sous-traitance) fait partie de ces conditions. La page [Confidentialité](/confidentialite) dit ce qui est gardé sur toi.`,
-    'Tu peux télécharger à tout moment tes devis et tes factures en PDF, l’archive de tes règlements, et une sauvegarde chiffrée de toutes tes fiches que Burodepoche sait relire.',
-    '[À CONSTRUIRE AVANT LA BÊTA : l’export de toutes tes fiches dans des fichiers qu’un tableur sait ouvrir.]']},
+    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Burodepoche. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
+    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, que Burodepoche sait relire.']},
   {title:'Arrêter',level:2,body:[
     'Tu peux arrêter quand tu veux, sans donner de raison et sans frais.',
     `${publisher.brand} peut arrêter la bêta ou fermer ton accès en te prévenant par e-mail 30 jours avant. En cas de danger pour les données ou d’usage interdit, l’accès peut être coupé tout de suite, et un e-mail te dit pourquoi.`,

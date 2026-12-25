@@ -6,6 +6,7 @@ import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook} from './invoicing';
 import {BackupExport,BackupRestore} from './Backups';
+import {HandoverSheet} from './Handover';
 import {ServiceForm,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './Payments';
@@ -61,6 +62,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'travel':return <TravelForm/>;
   case 'backup':return <BackupExport/>;
   case 'restore':return <BackupRestore/>;
+  case 'handover':return <HandoverSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>

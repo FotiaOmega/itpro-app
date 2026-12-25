@@ -22,6 +22,7 @@ import {openSite,post} from './support/site.mjs';
 const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
 const page=path=>html(el(LegalPage,{path})),plain=markup=>markup.replace(/<[^>]*>/g,'\n').replaceAll('&#x27;','\'').replaceAll('&quot;','"').replaceAll('&amp;','&').replace(/[\u00a0\u202f]/g,' ');
 const said=path=>plain(page(path)),everything=()=>paths.map(said).join('\n');
+const settings=()=>html(el(Workspace.Provider,{value:{page:'settings',day:'2026-12-25',rows:{},company:newCompany(),online:true}},el(Screens)));
 const links=markup=>[...markup.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]);
 
 test('Chaque texte a sa page, son titre, sa date et un retour vers l’application',()=>{
@@ -39,9 +40,16 @@ test('Chaque texte a sa page, son titre, sa date et un retour vers l’applicati
 });
 
 test('Les textes se trouvent avant la connexion et dans les réglages',()=>{
-  const login=html(el(Login,{step:'email',go(){},enter:async()=>{}})),value={page:'settings',day:'2026-12-25',rows:{},company:newCompany(),online:true};
-  const settings=html(el(Workspace.Provider,{value},el(Screens)));
-  for(const markup of [login,settings,html(el(LegalLinks))])for(const path of paths)assert.ok(links(markup).includes(path),path);
+  const login=html(el(Login,{step:'email',go(){},enter:async()=>{}}));
+  for(const markup of [login,settings(),html(el(LegalLinks))])for(const path of paths)assert.ok(links(markup).includes(path),path);
+});
+
+test('Ce que les textes promettent dans les réglages s’y trouve, sous le même nom',()=>{
+  const screen=plain(settings());
+  for(const [name,...pages] of [['Emporter mes fiches','/confidentialite','/conditions']]){
+    assert.ok(screen.includes(name),name);
+    for(const path of pages)assert.ok(said(path).includes('« '+name+' »'),path+' ne parle pas de '+name);
+  }
 });
 
 test('Les clauses de la Commission européenne sont mot pour mot celles du Journal officiel',()=>{

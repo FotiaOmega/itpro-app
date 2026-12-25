@@ -3,7 +3,7 @@ import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {useJob,useModules,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
 import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
-import {billName,billTotal,bookCsv,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
+import {billFile,billName,billTotal,bookCsv,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './Payments';
@@ -209,7 +209,7 @@ export function Issue({id}:{id:string}){
 }
 function BillPDF({bill}:{bill:Bill}){
  const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill),[bill]);
- return <PDFButtons name={billName(bill).replace(' d’','-')+'-'+bill.number} title={bill.number} build={build}/>
+ return <PDFButtons name={billFile(bill)} title={bill.number} build={build}/>
 }
 export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob();

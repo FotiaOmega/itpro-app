@@ -1,0 +1,64 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {Download,FileCheck2,FolderDown} from 'lucide-react';
+import {Notice,Sheet,useJob,useWork} from './ui';
+import {archivedAll,nextEntry} from './payments';
+
+type Ready={url:string;name:string;notes:string[]};
+// Un seul dossier, préparé sur l'appareil : aucune fiche ne passe par un autre service.
+export function HandoverSheet(){
+  const {snapshot,payAction,rows,show}=useWork(),job=useJob();
+  const [progress,advance]=useState<{done:number;total:number}|null>(null),[error,warn]=useState('');
+  const [file,setFile]=useState<Ready|null>(null),open=useRef(false);
+  useEffect(()=>{
+    open.current=true;
+    return ()=>{open.current=false;if(file)URL.revokeObjectURL(file.url)};
+  },[file]);
+  async function prepare(){
+    if(progress||file)return;
+    warn('');advance({done:0,total:0});
+    try{
+      const {day,rows:all,company,book}=await snapshot(),{payments}=all;
+      // Le journal garde la trace de chaque archive, avant même que le dossier soit prêt. Rien de neuf depuis la dernière : elle suffit.
+      const trace=payments.length?archivedAll(payments)??await payAction({action:'archive',seq:nextEntry(all),period:'',last:payments.at(-1)!.seq}):undefined;
+      if(trace===null||!open.current)return;
+      const [{handover},{zip}]=await Promise.all([import('./handover'),import('./zip')]),at=new Date().toISOString();
+      let shown=0;
+      const made=await handover({rows:all,company,book},{at,trace,step:async(done,total)=>{
+        // L'écran respire dix fois par seconde. Fermer la fenêtre arrête tout.
+        if(performance.now()-shown>100){advance({done,total});await new Promise(next=>setTimeout(next));shown=performance.now()}
+        return open.current;
+      }});
+      if(!made||!open.current)return;
+      setFile({url:URL.createObjectURL(new Blob(zip(made.files,at),{type:'application/zip'})),name:'Burodepoche-fiches-'+day+'.zip',notes:made.notes});
+    }catch{warn('Impossible de préparer le dossier. Vérifie ta connexion et réessaie.')}
+    finally{advance(null)}
+  }
+  return <Sheet title="Emporter mes fiches">
+    {file?<div className="file-ready">
+      <FileCheck2 size={30}/><h3>Dossier prêt à enregistrer</h3>
+      <p>{file.name}</p>
+      <a className="btn primary full" href={file.url} download={file.name}><Download/>Télécharger le dossier</a>
+      {file.notes.map(note=><p className="warning" role="alert" key={note}>{note}</p>)}
+      <small>Commence par LISEZ-MOI.txt&nbsp;: il explique chaque fichier.</small>
+      <small>Range ce dossier en lieu sûr. Il n’est pas protégé par un mot de passe.</small>
+      <button className="btn outline full" onClick={()=>show(null)}>Fermer</button>
+    </div>:<>
+      <div className="form handover">
+        <p>Un seul dossier, qui s’ouvre sans Burodepoche. Tu y trouves&nbsp;:</p>
+        <ul>
+          <li>des tableaux avec tes clients, tes {job.many}, tes devis, tes factures, tes règlements et tout le reste</li>
+          <li>tes devis, tes factures et tes avoirs en PDF</li>
+          <li>un fichier complet, pour passer à un autre logiciel</li>
+        </ul>
+        <p className="warning">Il contient les coordonnées de tes clients et n’est pas protégé par un mot de passe. À préparer sur ton propre appareil.</p>
+        {rows.payments.length>0&&<p className="hint">L’archive de tes règlements est dedans. Le journal en garde la trace.</p>}
+        <p className="hint">Il ne remplace pas la sauvegarde chiffrée&nbsp;: Burodepoche ne sait pas le relire.</p>
+      </div>
+      <Notice message={error?{text:error,error:true}:null}/>
+      {progress&&<div className="making"><p role="status">Préparation du dossier…</p>
+        {progress.total>0&&<><progress aria-label="Documents préparés" max={progress.total} value={progress.done}/><small>{progress.done+' sur '+progress.total+' documents'}</small></>}</div>}
+      <button className="btn primary full" disabled={!!progress} onClick={prepare}><FolderDown/>{progress?'Préparation…':'Préparer le dossier'}</button>
+    </>}
+  </Sheet>
+}

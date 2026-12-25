@@ -55,6 +55,8 @@ export const prepaid=({deposits=[]}:Pick<Bill,'deposits'>)=>sums(deposits.flatMa
 export const billTotal=(b:Bill)=>sums(b.draft.lines).gross-prepaid(b).gross;
 // Les mots communs au document affiché, au PDF et au registre.
 export const billName=(b:Bill)=>b.kind==='credit'?'Avoir':b.deposit?'Facture d’acompte':'Facture';
+// Le nom du fichier PDF, sans accent difficile ni espace.
+export const billFile=(b:Bill)=>billName(b).replace(' d’','-')+'-'+b.number;
 export const totalName=(b:Bill)=>b.kind==='credit'?'Total de l’avoir TTC':b.deposits?'Reste à payer':'Total TTC';
 export const deductedName=(d:Deducted)=>'Acompte '+(d.number?d.number+' du ':'reçu le ')+pretty(d.day,{day:'2-digit',month:'2-digit',year:'numeric'});
 // La TVA déjà comptée par les acomptes, puis celle du reste, taux par taux.
