@@ -7,7 +7,7 @@ import {live,owed} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
-import {QuotePDF} from './Quotes';
+import {QuotePDF} from './QuotesView';
 import {parties,quoteMessage} from './quotes';
 import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';

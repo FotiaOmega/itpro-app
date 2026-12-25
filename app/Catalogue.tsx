@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {Check,ChevronRight,FileText,Plus,Trash2} from 'lucide-react';
 import {newService,suggestions,usualPlace,type Service} from './company';
-import {useNewQuote} from './Quotes';
+import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {trades} from './trades';
 import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useWork} from './ui';

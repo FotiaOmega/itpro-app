@@ -31,3 +31,11 @@ test('Le logo, l’onglet, l’icône installée et l’e-mail disent le même n
   assert.ok(layout.includes('title: "'+name+'"')&&layout.includes("title:'"+name+"'"));
   assert.ok(readFileSync('lib/mail.ts','utf8').includes("sender:{name:'"+name+"'"));
 });
+
+test('Deux fichiers ne se distinguent jamais par une majuscule : Windows et Mac les confondent',()=>{
+  const code=['app','lib','db','worker','scripts','tests'].flatMap(folder=>readdirSync(folder,{recursive:true,withFileTypes:true})
+    .filter(entry=>entry.isFile()&&/\.(tsx?|m?js)$/.test(entry.name)).map(entry=>join(entry.parentPath,entry.name)));
+  assert.ok(code.length>100);
+  // Un import s'écrit sans l'extension : « ./closing » doit désigner un seul fichier, même sur un disque qui ignore la casse.
+  assert.deepEqual(Object.values(Object.groupBy(code,file=>file.replace(/\.[^.]+$/,'').toLowerCase())).filter(list=>list.length>1),[]);
+});

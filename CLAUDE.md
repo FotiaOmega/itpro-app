@@ -69,6 +69,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - En français clair, avec le tutoiement. Ce que reçoit le client de l'artisan (devis, facture, message) le vouvoie.
 - Pas d'espace ordinaire avant `: ; ? ! » % €` ni après `«`, sinon le signe passe seul à la ligne : `&nbsp;` dans le texte d'un écran, `\u00a0` dans une chaîne. `tests/words.mjs` et `tests/quotes.mjs` le vérifient.
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.
+- Les règles d'un sujet sont dans `closing.ts`, ses écrans dans `ClosingView.tsx`. Deux fichiers ne portent jamais le même nom à une majuscule près : Windows et Mac les confondent. `tests/name.mjs` le vérifie.
 - Champs d'au moins `1rem`, sinon l'iPhone zoome. Contour visible au clavier. Toute erreur est dans un `role="alert"`. `tests/ergonomics.mjs` le vérifie.
 - Styles écrits à la main dans `app/globals.css` et `app/manager.css`, avec les variables de `:root`.
 - Interdits, repris des règles d'itpro68.com : flèches et points décoratifs, petit titre au-dessus du titre, fond crème, halo, bordure gauche colorée, blocs identiques par réflexe, animation au défilement, chiffre inventé.

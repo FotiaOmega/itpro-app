@@ -6,7 +6,7 @@ import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
 import {billFile,billName,billTotal,bookCsv,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
-import {MoneyState} from './Payments';
+import {MoneyState} from './PaymentsView';
 import {depositsOf,held,kept,owed,paymentsOf,received,settled} from './payments';
 import {deducted} from './deposits';
 import {download} from './activity';

@@ -57,14 +57,14 @@ L'artisan garde les deux volets et les montre en cas de contrôle. Sans le volet
 | Enregistrer chaque règlement en détail (50) | Numéro, date et heure, montant TTC, mode, facture liée, désignation, quantité, prix et taux de TVA de chaque ligne. Un acompte est une ligne comme les autres | `app/payments.ts`, `app/deposits.ts` | `tests/payments.mjs`, `tests/deposits.mjs` |
 | Corriger en « plus » et en « moins » (90) | Une annulation ou un remboursement est une nouvelle ligne, avec son motif | `lib/payment-service.ts`, `lib/deposit-service.ts` | `tests/payments.mjs`, `tests/deposits.mjs`, `tests/navigateur/reglements.mjs` |
 | Aucune fonction pour modifier (100, 120) | Pas de bouton pour modifier ou effacer une ligne. La base refuse aussi, même à la main. Seule exception : un compte fermé depuis 30 jours s'efface en entier | `drizzle/0001_journal.sql`, `drizzle/0002_fermeture.sql` | `tests/payments.mjs`, `tests/closing.mjs`, `tests/navigateur/reglements.mjs` |
-| Détecter une retouche (100, 120, 140) | Chaque ligne porte l'empreinte de celle d'avant. L'écran du journal les recalcule à chaque ouverture | `app/payments.ts`, `app/Payments.tsx` | `tests/payments.mjs`, `tests/navigateur/reglements.mjs` |
+| Détecter une retouche (100, 120, 140) | Chaque ligne porte l'empreinte de celle d'avant. L'écran du journal les recalcule à chaque ouverture | `app/payments.ts`, `app/PaymentsView.tsx` | `tests/payments.mjs`, `tests/navigateur/reglements.mjs` |
 | Mode d'essai bien signalé (150) | Burodepoche n'a pas de mode d'essai | Sans objet | Sans objet |
 | Conserver six ans (155, 180, 250) | Rien n'est purgé tant que le compte est ouvert : chaque ligne reste dans Burodepoche. Un compte ne se ferme qu'avec l'archive complète de ses règlements, à garder par l'artisan. Tout est effacé 30 jours plus tard | `app/payments.ts`, `lib/closing-service.ts` | `tests/payments.mjs`, `tests/closing.mjs`, `tests/navigateur/fermeture.mjs` |
 | Clôtures du jour, du mois et de l'année, total perpétuel (170) | Les quatre totaux sont écrits et scellés dans chaque ligne. Rien à clôturer à la main | `app/payments.ts` | `tests/payments.mjs` |
 | Archiver au moins une fois par an (220) | Un fichier à télécharger. L'accueil rappelle chaque année finie qui n'a pas la sienne | `app/payments.ts`, `app/tracker.tsx` | `tests/payments.mjs` |
 | Format ouvert et notice en français (230) | Fichier CSV, avec sa notice. Il se vérifie sans Burodepoche | `app/payments.ts` | `tests/navigateur/reglements.mjs` |
 | Trace de chaque archive (240) | Chaque téléchargement ajoute une ligne au journal | `lib/payment-service.ts` | `tests/payments.mjs` |
-| Accès de l'administration (60) | L'artisan montre le journal à l'écran, ou remet l'archive | `app/Payments.tsx` | `tests/navigateur/reglements.mjs` |
+| Accès de l'administration (60) | L'artisan montre le journal à l'écran, ou remet l'archive | `app/PaymentsView.tsx` | `tests/navigateur/reglements.mjs` |
 
 ## Questions à poser au professionnel
 

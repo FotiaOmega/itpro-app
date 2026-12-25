@@ -6,7 +6,7 @@ import {cap,pretty,type Entry} from './model';
 import {device,trades,type Trade} from './trades';
 import {jobFor} from './words';
 import {actions,paymentNumber,type Payment} from './payments';
-import {signed} from './Payments';
+import {signed} from './PaymentsView';
 import {BackupError,fileLimit,minPass,openBackup,restorePlan,sealBackup} from './backup';
 import {excludedText,markDay} from './retention';
 

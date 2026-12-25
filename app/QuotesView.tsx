@@ -7,7 +7,7 @@ import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
 import {accept,agreementText,depositOf,earlyRequest,jobFrom,jobOf,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {emptyBook,legalName} from './invoicing';
-import {DepositState,depositPanel} from './Deposits';
+import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
 import {kept} from './payments';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';

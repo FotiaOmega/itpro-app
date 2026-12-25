@@ -5,7 +5,7 @@ import {arrange,initials,recordSchema,today,type Entry} from './model';
 import {firstName,newCompany,visible,type Company} from './company';
 import {Welcome} from './Welcome';
 import {Login} from './Login';
-import {ClosedAccount} from './Closing';
+import {ClosedAccount} from './ClosingView';
 import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel,type View} from './ui';
 import type {Marks} from './retention';
 import {Screens} from './screens';

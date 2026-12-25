@@ -4,7 +4,7 @@ import {Check,Info,ReceiptText} from 'lucide-react';
 import {Sheet,useModules,useWork,type Panel} from './ui';
 import {centsText} from './forms';
 import {BuyerFields,readBuyer} from './Billing';
-import {EntryLine,ModeField,method} from './Payments';
+import {EntryLine,ModeField,method} from './PaymentsView';
 import {activeModules,type Company} from './company';
 import {depositBill,depositCommand,depositDue,depositOpen} from './deposits';
 import {held,kept,nextEntry,paymentNumber,paymentsOf} from './payments';

@@ -4,7 +4,7 @@ import {arrange} from '../../app/model.ts';
 import {Workspace} from '../../app/ui.tsx';
 import {Screens} from '../../app/screens.tsx';
 import {Dialogs} from '../../app/dialogs.tsx';
-import {ClosedAccount} from '../../app/Closing.tsx';
+import {ClosedAccount} from '../../app/ClosingView.tsx';
 import {firm} from './shop.mjs';
 
 // Une page ou une fenêtre, telle que l'artisan la voit, avec ses fiches et son journal.

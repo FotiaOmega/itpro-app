@@ -12,7 +12,7 @@ import {movements} from '../app/activity.ts';
 import {sums} from '../app/lines.ts';
 import {held,kept,owed,paymentsOf,payable,received,refunded,settled} from '../app/payments.ts';
 import {depositDue,depositLines,depositNow} from '../app/deposits.ts';
-import {depositPanel as deposit} from '../app/Deposits.tsx';
+import {depositPanel as deposit} from '../app/DepositsView.tsx';
 import {writeDeposit} from '../lib/deposit-service.ts';
 import {writeBill} from '../lib/bill-service.ts';
 
