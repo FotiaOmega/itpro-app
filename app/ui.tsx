@@ -1,8 +1,9 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
+import {routeTo,useInstall} from './device';
 import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
@@ -109,6 +110,16 @@ export function Notice({message}:{message:Message|null}){
 export function Avatar({name}:{name:string}){
  const variant=(name.charCodeAt(0)+name.length)%5;
  return <span aria-hidden className={'avatar a'+variant}>{initials(name)}</span>
+}
+// Appeler, écrire, s'y rendre. « to » : l'adresse où aller, vide quand le client vient ou que tout se fait à distance.
+export function Contacts({p,to,mail=true,children}:{p?:Person;to:string;mail?:boolean;children?:ReactNode}){
+ const {device}=useInstall(),look='btn outline compact';
+ return <div className="contacts">
+ {p?.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className={look}><Phone/>Appeler</a>}
+ {mail&&p?.email&&<a href={'mailto:'+p.email} className={look}><Mail/>E-mail</a>}
+ {to&&<a href={routeTo(to,device)} target="_blank" rel="noopener noreferrer" className={look}><MapPin/>Itinéraire</a>}
+ {children}
+ </div>
 }
 export function SearchBox({value,set,placeholder='Rechercher…'}:{value:string;set:(s:string)=>void;placeholder?:string}){
  return <label className="searchbox"><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>

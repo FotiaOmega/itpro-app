@@ -1,7 +1,7 @@
 'use client';
 import {DeviceEditor,DeviceLine,TaskEditor,TaskLine} from './tracker';
 import {DraftMessage,VisitTools,YearReport} from './operations';
-import {matchesDevice} from './activity';
+import {matchesDevice,siteOf} from './activity';
 import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook} from './invoicing';
@@ -20,9 +20,9 @@ import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Person,type Entry} from './model';
+import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
@@ -110,24 +110,17 @@ function SearchAll(){
  {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
  {!people.length&&!quotes.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat"/>}</Sheet>
 }
-function Contacts({p,route=true}:{p:Person;route?:boolean}){
- return <div className="contacts">
- {p.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className="btn outline compact"><Phone/>Appeler</a>}
- {p.email&&<a href={'mailto:'+p.email} className="btn outline compact"><Mail/>E-mail</a>}
- {route&&(p.street||p.city)&&<a href={'https://maps.apple.com/?daddr='+encodeURIComponent(p.street+' '+p.city+', France')} target="_blank" rel="noopener noreferrer" className="btn outline compact"><MapPin/>Itinéraire</a>}
- </div>
-}
 function Contact({id}:{id:string}){
  const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney();const p=getPerson(id);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>
- const visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
+ const home=[p.street,p.city].filter(Boolean).join(', '),visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const quotes=has('estimates')?rows.quotes.filter(q=>q.clientId===id):[];
  const devices=rows.devices.filter(d=>d.clientId===id),tasks=rows.tasks.filter(t=>t.clientId===id&&!t.completed);
  // Un acompte compte dès qu'il est reçu, même sans travail planifié.
  const paid=[...visits,...rows.quotes.filter(q=>q.clientId===id)].reduce((s,r)=>s+kept(rows,r.id),0),waiting=visits.reduce((s,v)=>s+money(v).owed,0);
  return <Sheet title="Fiche client">
  <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
- <div className="address">{[p.street,p.city].filter(Boolean).join(', ')}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p}/>
+ <div className="address">{home}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p} to={home}/>
  {p.notes&&<p className="notes">{p.notes}</p>}
  <div className="totals"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
  <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>{has('estimates')&&<button className="btn outline" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
@@ -151,15 +144,15 @@ function VisitDetail({id}:{id:string}){
  const {getPerson,rows,show,save,busy,company,book=emptyBook()}=useWork(),job=useJob(),money=useMoney();const v=rows.visits.find(r=>r.id===id);
  const p=getPerson(v?.clientId||'');
  if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
- const finished=v.state==='fini',approved=!!v.signature;
+ const finished=v.state==='fini',approved=!!v.signature,site=siteOf(v,rows.quotes,p).join(', ');
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
  const entries=paymentsOf(rows,v.id),{owed:left,payable}=money(v);
  const editable=!approved&&!kept(rows,v.id)&&!invoiced;
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
- <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{v.place==='onsite'&&[p.street,p.city].filter(Boolean).join(', ')||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
- <Contacts p={p} route={v.place==='onsite'}/>
+ <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
+ <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
  <MoneyState v={v} e={job.e}/>

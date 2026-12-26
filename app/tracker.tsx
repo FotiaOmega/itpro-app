@@ -7,7 +7,7 @@ import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} fro
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {cap,custody,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
-import {csv,deviceTable,download,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
+import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
 import {jobOf,quoteState} from './quotes';
 import {depositNow} from './deposits';
@@ -15,7 +15,7 @@ import {archiveMissing,yearList} from './payments';
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
- const overdue=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
+ const overdue=dueTasks(rows,day).length;
  const servicing=rows.devices.filter(d=>needsService(d,day)).length;
  const quotes=rows.quotes.filter(q=>!q.accepted&&!q.refused).length+rows.visits.filter(v=>v.state==='devis').length;
  if(!(['tasks','devices','estimates','finance'] as const).some(has))return null;
@@ -28,7 +28,7 @@ export function Shortcuts(){
 }
 export function Focus(){
  const {day,rows,go,show,marks}=useWork(),has=useModules(),words=useWords(),job=useJob();
- const pending=rows.tasks.filter(t=>!t.completed&&t.date<=day);
+ const pending=dueTasks(rows,day);
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);

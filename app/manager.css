@@ -1,5 +1,4 @@
 /* Accueil et navigation */
-.dashboard{grid-template-rows:auto auto 1fr}
 .nav-count,.shortcuts .tile b{line-height:1.1;min-width:20px;padding:3px 6px;font-size:.75rem;text-align:center;border-radius:20px;color:white;background:#cd3a52}
 .nav-count{margin-left:auto}
 .menu-toggle,.shortcuts .tile{position:relative}
@@ -300,6 +299,15 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .news li+li{margin-top:6px}
 .news strong{display:block}
 .rate small{display:block;margin-top:3px}
-.first-client{grid-column:1/-1}
-.rightcol:empty{display:none}
-.agenda:has(+.rightcol:empty){grid-column:1/-1}
+/* L'accueil : le prochain travail et ce qui est à traiter, côte à côte sur un grand écran, l'un sous l'autre au téléphone */
+.now{display:contents}
+.now>*{align-self:stretch}
+.now>:only-child,.first-client,.agenda:not(:has(+.pending)){grid-column:1/-1}
+.next-job .section-title{margin-bottom:0}
+.next-job .section-title>span{color:var(--muted);font-size:.93rem;white-space:nowrap}
+.next-job .stripe{height:auto;align-self:stretch}
+.next-job .vline>svg{color:var(--muted)}
+.next-job .btn{min-height:46px;font-size:.9rem}
+@media (max-width:540px){
+ .next-job .btn{flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
+}

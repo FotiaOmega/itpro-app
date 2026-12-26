@@ -1,4 +1,4 @@
-import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,quoteNumber,readable,shift,slide,total,week,type Device,type Person,type Store,type Visit} from './model';
+import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,quoteNumber,readable,shift,slide,total,week,type Device,type Person,type Quote,type Store,type Visit} from './model';
 import {parisStart} from './paris';
 import {live} from './payments';
 import {signature,type Company} from './company';
@@ -29,6 +29,19 @@ export function shiftMonth(date:string,step:number){
  return candidate>last?last:candidate;
 }
 export function openVisit(v:Visit){return v.state==='plan'||v.state==='actif'}
+// Le travail à montrer en tête de l'accueil : celui en cours, sinon le prochain de la journée, sinon celui d'un autre jour.
+// Un rendez-vous dont l'heure est passée laisse la place au suivant, sauf s'il est le dernier du jour. « visits » est rangé par date.
+export function nextVisit(visits:Visit[],day:string,now=Date.now()){
+ const open=visits.filter(openVisit),today=open.filter(v=>v.date===day);
+ const running=(v:Visit)=>v.state==='actif',ahead=(v:Visit)=>parisStart(v)+v.minutes*60000>now;
+ return open.findLast(v=>running(v)&&(v.date===day||v.date<day&&ahead(v)))
+  ??today.find(ahead)??today.at(-1)??open.findLast(v=>v.date<day&&running(v))??open.find(v=>v.date>day);
+}
+// Les rappels du jour et ceux en retard. L'accueil montre les trois premiers dans « À traiter ».
+export const dueTasks=(rows:Pick<Store,'tasks'>,day:string)=>rows.tasks.filter(t=>!t.completed&&t.date<=day);
+// Où se rendre, ligne par ligne : le chantier écrit sur le devis, sinon chez le client. Rien quand le client vient, ou à distance.
+export const siteOf=(v:Visit,quotes:Quote[],p?:Person)=>v.place!=='onsite'?[]:
+ (v.quote&&quotes.find(q=>q.id===v.quote)?.address||[p?.street,p?.city].join('\n')).split('\n').map(line=>line.trim()).filter(Boolean);
 export function duplicate(v:Visit,date:string):Visit{
  return {...newVisit(date,v.clientId),service:v.service,label:v.label,place:v.place,
   minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts};
@@ -115,7 +128,7 @@ function fold(s:string){
 }
 // Marque nos propres rendez-vous : ils sont ignorés quand l'agenda est réimporté.
 export const calendarMark='@burodepoche';
-export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30){
+export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30,quotes:Quote[]=[]){
  const title=cap(jobFor(trade).name);
  const clients=new Map(people.map(p=>[p.id,p]));
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Burodepoche//Planning//FR','CALSCALE:GREGORIAN'];
@@ -124,7 +137,7 @@ export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now
  for(const v of planned){
   const start=parisStart(v),p=clients.get(v.clientId);
   if(!Number.isFinite(start))throw Error('Heure inexistante à cause du changement d’heure. Modifie le rendez-vous concerné.');
-  const location=v.place==='onsite'?[p?.street,p?.city].filter(Boolean).join(', '):placeName(v.place,trade);
+  const location=v.place==='onsite'?siteOf(v,quotes,p).join(', '):placeName(v.place,trade);
   lines.push('BEGIN:VEVENT','UID:'+v.id+calendarMark,'SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
    'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
    'SUMMARY:'+quote(details?(p?.name||'Client')+' · '+v.label:title));

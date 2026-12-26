@@ -11,6 +11,9 @@ export function deviceOf({userAgent,maxTouchPoints}:Pick<Navigator,'userAgent'|'
  if(/iPhone|iPad|iPod/.test(userAgent)||mac&&maxTouchPoints>1)return 'ios';
  return userAgent.includes('Android')?'android':mac?'mac':'windows';
 }
+// « Plans » n'existe que sur les appareils Apple. Ailleurs, Google Maps ouvre son application, ou une page du navigateur.
+export const routeTo=(address:string,device:Device)=>
+ (device==='ios'||device==='mac'?'https://maps.apple.com/?daddr=':'https://www.google.com/maps/dir/?api=1&destination=')+encodeURIComponent(address+', France');
 // Chrome et Edge préviennent quand ils savent installer l'application (« ready »). Safari ne le fait pas : les étapes le remplacent.
 export function watchInstall(view:View){
  let offer:Offer|null=null;
