@@ -9,6 +9,7 @@ import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
+import {ImportSheet} from './ImportView';
 import {ServiceForm,PriceList,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {LogoField} from './LogoField';
@@ -46,6 +47,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'contact':return <Contact id={panel.id}/>;
   case 'detail':return <VisitDetail id={panel.id}/>;
   case 'person':return <PersonForm row={panel.row}/>;
+  case 'import':return <ImportSheet/>;
   case 'visit':return <VisitForm row={panel.row} keepPrice={panel.keepPrice}/>;
   case 'device':return <DeviceEditor row={panel.row}/>;
   case 'task':return <TaskEditor row={panel.row}/>;

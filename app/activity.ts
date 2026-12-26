@@ -48,7 +48,7 @@ export function duplicate(v:Visit,date:string):Visit{
 }
 export function needsService(d:Device,day:string){return !!d.maintenance&&d.maintenance<=shift(day,30)}
 export function endingWarranty(d:Device,day:string){return !!d.warranty&&d.warranty>=day&&d.warranty<=shift(day,30)}
-function phoneKey(text:string){
+export function phoneKey(text:string){
  const digits=text.replace(/\D/g,'').replace(/^0033/,'33');
  return /^33\d{9}$/.test(digits)?'0'+digits.slice(2):digits;
 }
@@ -61,7 +61,7 @@ export function similarClient(people:Person[],id:string,telephone:string,email:s
 }
 // Quelques lettres suffisent pour retrouver un client : chaque mot tapé commence un mot de son nom. Des chiffres cherchent aussi son téléphone.
 // Ni la ville, ni le type de client : un nom qui n'est pas là se reconnaît tout de suite comme nouveau.
-const nameWords=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export const nameWords=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 export function findClients(people:Person[],typed:string){
  const wanted=nameWords(typed),phone=/^[\d\s+().-]+$/.test(typed)?phoneKey(typed):'';
  if(!wanted.length)return [];

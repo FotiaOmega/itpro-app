@@ -43,7 +43,7 @@ export type Panel=
  |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
- |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'};
+ |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
 export type Work={

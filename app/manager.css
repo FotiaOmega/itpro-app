@@ -135,6 +135,20 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .handover li+li{margin-top:6px}
 .file-ready .warning{margin-top:12px;text-align:left;overflow-wrap:anywhere}
 .making{margin:14px 0;text-align:center}
+.form .searchbox{flex-direction:row}
+.contact-file{overflow-wrap:anywhere}
+.contact-list .filters{margin-bottom:6px}
+.contact-list .filters .btn{padding-inline:13px}
+/* Une ligne par contact, comme le répertoire : plus de contacts tiennent à l'écran. */
+.contact-list .options{gap:0}
+.form .contact-list .options :is(label,label:has(:checked)){align-items:flex-start;padding:12px 0;border-width:0 0 1px;border-color:var(--stroke);border-radius:0;background:none}
+.contact-list .options label>span{min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.contact-list .options em{display:block;margin:4px 0 0;padding:0;color:#8e5307;font-size:.875rem;font-style:normal;font-weight:560}
+.choices+.installation{margin:0}
+.import-link{margin-top:16px}
+.first-client .tools{flex-wrap:wrap}
+@media (max-width:540px){.first-client .btn{flex:1 1 auto}}
+.sheet:has(.making) .saving{display:none}
 .making progress{display:block;width:100%;height:10px;margin:8px 0;accent-color:var(--blue)}
 .restore-list{border-bottom:1px solid var(--stroke);padding-block:6px}
 .restore-list summary{cursor:pointer;min-height:44px;padding-block:12px;font-weight:600}

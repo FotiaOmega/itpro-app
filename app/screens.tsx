@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
+import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -70,7 +70,8 @@ function FirstClient(){
  const {show}=useWork(),has=useModules(),job=useJob();
  return <section className="card pad first-client"><h2>Ton premier client</h2>
   <p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
-  <button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button></section>
+  <div className="tools"><button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
+  <button className="btn outline" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div></section>
 }
 // Le prochain travail, avec les gestes d'avant et d'après la route. Celui d'un autre jour ne se démarre pas d'ici.
 function NextJob({v}:{v:Visit}){
@@ -189,7 +190,8 @@ function Clients(){
  const clients=filterPeople(rows,q).filter(p=>!plan||plan===p.plan);
  return <section className="card pad"><div className="section-title"><h2>Répertoire <span className="count">{clients.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
- {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}</section>
+ {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}
+ <button className="btn outline full import-link" onClick={()=>show({type:'import'})}><FileUp/>{rows.people.length?'Importer des clients':'Importer mes clients'}</button></section>
 }
 // Ce qui attend une réponse, ce qui est à planifier, puis ce qui est classé. Les estimations d'avant restent dans la première liste.
 function Estimates(){

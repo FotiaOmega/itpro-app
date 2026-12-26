@@ -25,7 +25,7 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 Deux points s'ajoutent à cette liste :
 
 - une adresse de contact pour l'aide et pour les demandes sur les données personnelles ;
-- l'installation, l'impression, le PDF et le partage essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium.
+- l'installation, l'impression, le PDF, le partage et l'import des contacts essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium.
 
 ## Avant l'ouverture payante
 
