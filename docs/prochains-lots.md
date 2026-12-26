@@ -1,0 +1,71 @@
+# Lots 6 à 9, préparés le 26 décembre 2026
+
+Rien n'est commencé. Chaque lot attend l'accord de Guillaume.
+
+Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
+
+Ordre proposé : le lot 8 maintenant, le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
+
+## 6. Photos de chantier, avant et après
+
+**Ce que l'artisan verra.** Dans la fiche d'un travail, deux boutons : « Photo avant » et « Photo après ». L'appareil photo s'ouvre, et la photo se range dans la fiche. Dans le rapport remis au client, l'avant et l'après sont côte à côte, si l'artisan le demande.
+
+**Risques.**
+
+- Données : une photo montre l'intérieur d'un logement, parfois une personne ou un courrier. Elle contient souvent [le lieu et l'heure de la prise de vue](https://www.cnil.fr/fr/applications-de-retouche-photo-les-conseils-de-la-cnil). L'application les enlèverait sur le téléphone et réduirait l'image avant l'envoi, comme pour le logo.
+- Sécurité : la copie de secours ne prend que la base. Il faudrait y ajouter les photos, les effacer à la fermeture d'un compte et les mettre dans « Emporter mes fiches ».
+- Loi : pour publier une photo, l'artisan a besoin de [l'accord du propriétaire](https://www.ffbatiment.fr/gestion-entreprise/devis-publicite-relations-clients/faire-ma-publicite/dossier-ba/photos-videos-prenez-des-precautions). La page « Confidentialité », le contrat et le registre devraient nommer les photos.
+
+**Coût par mois.**
+
+- Cloudflare R2 : [10 Go gratuits, puis 0,0185 $ par Go](https://developers.cloudflare.com/r2/pricing/), pour un abonnement pris à partir du 1er janvier 2027.
+- OVHcloud : [14 € par To, sans frais de sortie](https://corporate.ovhcloud.com/en/newsroom/news/object-storage-3az/), prix annoncé en 2025.
+- Exemple : si 100 artisans gardent chacun 1 Go, c'est 1,67 $ chez Cloudflare ou 1,40 € chez OVHcloud. Ce volume est une supposition, pas une mesure.
+
+**Recommandation.** Oui, dès que l'hébergeur est choisi, car c'est lui qui gardera les photos. La base ne convient pas : [elle s'arrête à 10 Go](https://developers.cloudflare.com/d1/platform/limits/) pour tous les artisans ensemble. Commencer par deux boutons, sans album ni retouche.
+
+## 7. Devis signé à distance
+
+**Ce que l'artisan verra.** Sur le devis, « Faire signer à distance ». Le message est prêt, avec un lien, et l'artisan l'envoie lui-même, comme une relance. Le client ouvre le devis, tape le code reçu par e-mail et signe du doigt. L'accord s'affiche sur l'accueil de l'artisan, et le client garde sa copie.
+
+**Risques.**
+
+- Loi : depuis le 19 juin 2026, un particulier qui s'engage en ligne doit pouvoir [se rétracter en ligne](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069565/LEGISCTA000032221365/2026-07-01/), avec un bouton [« renoncer au contrat ici » ou équivalent](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053303365). Le bouton de signature doit dire [« commande avec obligation de paiement » ou équivalent](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032226854). Aucune source trouvée ne parle précisément d'un devis d'artisan signé par un lien : un avocat doit le confirmer.
+- Preuve : une signature électronique simple compte, mais [seule une signature qualifiée est présumée fiable](https://www.legifrance.gouv.fr/juri/id/JURITEXT000053764915). En cas de litige, l'artisan devrait donc la prouver, avec le code, l'heure et l'empreinte du devis.
+- Sécurité : ce serait la première page qui montre des données de client sans compte. Le lien doit être impossible à deviner, expirer et pouvoir s'annuler. Sans le code, rien ne s'affiche.
+
+**Coût par mois.**
+
+- Avec Brevo, déjà prévu pour les codes de connexion : [0 € jusqu'à 300 e-mails par jour](https://www.brevo.com/products/transactional-email/), connexions comprises, puis [à partir de 7 € pour 5 000 e-mails](https://www.brevo.com/pricing/).
+- Avec un prestataire de signature, par exemple Yousign : [à partir de 104 € HT, payés à l'année, pour 500 signatures par an](https://yousign.com/pricing-api).
+
+**Recommandation.** Oui, sans prestataire, mais après la mise en ligne et l'avis d'un avocat. Rien ne presse : l'application accepte déjà l'accord d'un client qui renvoie son devis signé.
+
+## 8. Journée lisible sans réseau
+
+**Ce que l'artisan verra.** Dans une cave ou à la campagne, l'application s'ouvre quand même sur les travaux d'aujourd'hui et de demain : heure, client, téléphone, adresse et travail à faire. Une ligne dit à quelle heure ces fiches ont été relevées. « Appeler » marche. Rien ne s'enregistre avant le retour du réseau.
+
+**Risques.**
+
+- Données : aujourd'hui, le téléphone ne garde aucune fiche (D-025). Avec ce lot, un téléphone perdu et sans verrouillage montrerait les clients de deux jours. Il ne garderait ni les notes, qui contiennent parfois un code de porte, ni les prix, ni les signatures. Tout s'effacerait à la déconnexion.
+- Sécurité : chiffrer ces fiches protégerait peu, car la clé serait dans le même téléphone. La protection reste le code de verrouillage, et l'écran doit le dire.
+- Loi : la page « Confidentialité » devrait dire ce que le téléphone garde.
+- Limite : Safari efface ce qu'un site garde [après sept jours sans visite](https://webkit.org/tracking-prevention/). C'est sans gravité pour deux jours de fiches.
+
+**Coût par mois.** 0 € : rien n'est loué, tout reste sur le téléphone.
+
+**Recommandation.** Oui, en lecture seule. Ce lot n'attend ni l'hébergeur ni un achat. Il demande deux accords : revenir sur D-025, et ajouter une phrase à la page « Confidentialité ».
+
+## 9. Estimation des cotisations
+
+**Ce que l'artisan verra.** Dans Finances, sous l'argent encaissé du mois, la somme à mettre de côté pour l'Urssaf, avec le mot « estimation » et la date des taux.
+
+**Risques.**
+
+- Erreur : ce calcul ne vaut que pour une micro-entreprise. En 2026, [l'Urssaf donne](https://www.autoentrepreneur.urssaf.fr/portail/accueil/sinformer-sur-le-statut/lessentiel-du-statut.html) 12,3 % sur les ventes, 21,2 % sur les services et 25,6 % pour les activités libérales, sans compter la formation. [Une autre de ses pages](https://www.autoentrepreneur.urssaf.fr/portail/accueil/sinformer-sur-le-statut/toutes-les-actualites/evolution-des-taux-de-cotisation.html), plus ancienne, annonce encore 26,1 %. Avec un taux trop bas, l'artisan ne met pas assez de côté.
+- Réglages : il faudrait demander l'activité, l'aide aux créateurs (ACRE, [changée le 1er juillet 2026](https://www.economie.gouv.fr/entreprises/gerer-sa-micro-entreprise/micro-entreprises-quel-est-le-montant-de-vos-cotisations-sociales)), l'option pour l'impôt et le rythme des déclarations.
+- Loi et données : l'écran ne doit pas passer pour un conseil, et ces réglages s'ajouteraient au registre.
+
+**Coût par mois.** 0 €. En revanche, quelqu'un doit vérifier les taux chaque mois de janvier, et à chaque changement en cours d'année.
+
+**Recommandation.** Pas maintenant. Un rappel serait plus utile : à la date de la déclaration, « À traiter » montrerait l'argent encaissé du mois ou du trimestre, à recopier sur le site de l'Urssaf. Ce montant vient des règlements déjà notés, sans taux à surveiller. Limite : l'application ne sépare pas encore les ventes des services.

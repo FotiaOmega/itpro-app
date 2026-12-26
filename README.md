@@ -54,6 +54,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
+Quatre lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : photos de chantier, devis signé à distance, journée sans réseau, cotisations.
+
 > **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
 
 ## Sur quels appareils
