@@ -1,9 +1,9 @@
 'use client';
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useJob,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
-import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
-import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
+import {LineEditor,PDFButtons,PaperHead,readLine,typedLine} from './paper';
+import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './PaymentsView';
@@ -164,10 +164,11 @@ export function DraftForm({id}:{id:string}){
  </form></Sheet>
 }
 
-function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
- const d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
+// « logo » : l'image d'une copie d'archive, lue dans la sauvegarde.
+function Paper({bill:b,draft=false,logo}:{bill:Bill;draft?:boolean;logo?:string}){
+ const known=useLogo(b.issuer.logo),d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
  return <article className="bill-paper">
-  <div className="section-title"><strong>{s.legal}</strong><h2>{draft?'BROUILLON':billName(b)+' '+b.number}</h2></div>
+  <PaperHead issuer={s} image={logo??known} title={draft?'BROUILLON':billName(b)+' '+b.number}/>
   <div className="bill-parties">
    <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>
    <div><small>Client</small><b>{d.buyer}</b><div>{d.address}</div>{d.buyerSiren&&<div>SIREN {d.buyerSiren}</div>}{d.buyerVat&&<div>TVA {d.buyerVat}</div>}</div>
@@ -189,7 +190,7 @@ function Paper({bill:b,draft=false}:{bill:Bill;draft?:boolean}){
 export function Issue({id}:{id:string}){
  const {book,rows,show,busy,day,billAction}=useWork();
  const [checked,confirm]=useState(false);
- const d=book.drafts.find(x=>x.visitId===id)!,s=book.issuer!,v=rows.visits.find(x=>x.id===id)!;
+ const d=book.drafts.find(x=>x.visitId===id)!,s=useIssuer()!,v=rows.visits.find(x=>x.id===id)!;
  const deposits=deducted(depositsOf(rows,v)),seq=nextSeq(book),b=makeInvoice(s,d,v.date,day,seq,deposits);
  const error=issueProblem(s,d,v,day,deposits);
  async function send(){
@@ -208,11 +209,12 @@ export function Issue({id}:{id:string}){
   </div>
  </Sheet>
 }
-function BillPDF({bill}:{bill:Bill}){
- const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill),[bill]);
+function BillPDF({bill,logo}:{bill:Bill;logo?:string}){
+ const known=useLogo(bill.issuer.logo),image=logo??known;
+ const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill,image),[bill,image]);
  return <PDFButtons name={billFile(bill)} title={bill.number} build={build}/>
 }
-export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}){
+export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
@@ -225,7 +227,7 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
  // L'argent reçu sur la fiche bloque l'avoir. L'acompte a sa propre facture.
  const gross=billTotal(b),asked=billTotal(lowered(b,book.docs)),left=v?money(v).owed:asked,given=v?kept(rows,v.id):0;
  const seq=nextSeq(book);
- const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(asked<gross?', ramenée à '+euros(asked)+' par avoir':'')+(left<asked?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+b.issuer.legal;
+ const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(asked<gross?', ramenée à '+euros(asked)+' par avoir':'')+(left<asked?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+headName(b.issuer);
  const email=v?getPerson(v.clientId)?.email:'';
  async function reverse(){
   if(!checked||!live||!v||given||!reason.trim())return;
@@ -233,7 +235,7 @@ export function BillDocument({bill:b,archive=false}:{bill:Bill;archive?:boolean}
   if(item?.kind==='credit')show({type:'document',bill:item});
  }
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
-  <Paper bill={b}/><BillPDF bill={b}/>
+  <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo}/>
   {!archive&&<div className="not-paper">
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
   {live&&v&&<>{left>0&&<>

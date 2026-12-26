@@ -17,6 +17,7 @@ import {emptySources} from './agenda';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
+import type {Logos} from './logo';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage} from './device';
 
@@ -27,7 +28,7 @@ export default function App(){
  const [book,setBook]=useState(emptyBook);
  const [live,setLive]=useState<Entry[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
- const [company,setCompany]=useState(newCompany);
+ const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({});
  const [closed,setClosed]=useState<number|null>(null);
  const [agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
@@ -47,12 +48,16 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
   else setAccess(old=>old==='email'&&step==='code'?old:step);
  },[]);
+ // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
+ function fill(data:Awaited<ReturnType<typeof readSpace>>){
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);
+ }
  async function snapshot(){
   const expected=activeSpace;
   if(!expected||space.current!==expected||writing.current)throw Error();
@@ -60,8 +65,8 @@ export default function App(){
   try{
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
-   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);
-   return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,erased:data.marks?.erased};
+   fill(data);
+   return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -75,7 +80,7 @@ export default function App(){
    space.current=data.space;
    // L'espace vient de s'ouvrir : le bouton qui l'a ouvert pouvait être tout en bas de l'écran d'avant.
    if(!expected)window.scrollTo(0,0);
-   setAccess('ready');setOnline(true);setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
+   setAccess('ready');fill(data);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current){
    if(e instanceof SessionChanged)leave(e.step);
@@ -150,6 +155,21 @@ export default function App(){
    if(space.current!==expected||refused(status)||!ok||!at)return false;
    setMarks(old=>old&&{...old,backupAt:at});return true;
   }catch{return false}
+ }
+ // Range l'image d'un logo et renvoie son empreinte, ou null si le serveur ne l'a pas confirmée. Le profil la désigne ensuite.
+ async function keepLogo(image:string):Promise<string|null>{
+  const expected=activeSpace;
+  if(writing.current||!expected||space.current!==expected)return null;
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data:{logo,message}}=await send<{logo:string}>('/api/records',{logo:image},expected);
+   if(space.current!==expected||refused(status))return null;
+   if(!ok||!logo){setIssue(message||'Le logo n’a pas pu être enregistré.');return null}
+   setLogos(old=>({...old,[logo]:image}));return logo;
+  }catch{
+   if(space.current===expected)setIssue('Logo non confirmé. Vérifie ta connexion et réessaie.');
+   return null;
+  }finally{writing.current=false;setBusy(false)}
  }
  // Crée l'entreprise ou modifie son profil. « agreed » : la version acceptée, à la création seulement. Renvoie le problème à afficher, ou un texte vide.
  async function saveCompany(next:Company,done='Profil enregistré',agreed?:string):Promise<string>{
@@ -237,7 +257,7 @@ export default function App(){
  </main>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ return <Workspace.Provider value={{space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>

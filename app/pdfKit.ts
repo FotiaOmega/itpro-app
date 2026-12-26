@@ -7,11 +7,14 @@ const tied=(s:string)=>s.normalize('NFC').replace(/ (?=[:;?!»%€])|(?<=«) |\u
 const width=595,height=842,ink=rgb(.06,.13,.23),blue=rgb(.06,.31,.82),dim=rgb(.24,.32,.43),paper=rgb(.94,.96,1),white=rgb(1,1,1);
 export type Column={name:string;right:number;size?:number;strong?:boolean};
 export type Amount={label:string;value:string;strong?:boolean};
-export async function openPaper({title,author,dated}:{title:string;author:string;dated:string}){
+// « author » : le nom légal. « head » : le nom écrit en haut de chaque page, avec le logo au-dessus s'il y en a un.
+export async function openPaper({title,author,head=author,logo,dated}:{title:string;author:string;head?:string;logo?:string;dated:string}){
  const pdf=await PDFDocument.create();
  const regular=await pdf.embedFont(StandardFonts.Helvetica);
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('Burodepoche');
+ // Une image illisible n'empêche pas le document : il part avec le nom seul.
+ const image=logo?await (logo.startsWith('data:image/png')?pdf.embedPng(logo):pdf.embedJpg(logo)).catch(()=>null):null,picture=image?.scaleToFit(170,50);
  let page:PDFPage,y=0;
  function text(value:string,x:number,at:number,size=10,font=regular,color=ink,right=false){
   const copy=clean(value);
@@ -41,15 +44,18 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  // Un texte trop long pour sa place rétrécit plutôt que de recouvrir son voisin.
  const fitted=(value:string,free:number,font:PDFFont,size:number)=>{const wide=font.widthOfTextAtSize(clean(value),size);return wide>free?Math.max(6,size*free/wide):size};
  // Nom sur une ligne, à gauche du titre : l'identité complète figure dans le bloc de l'entreprise.
- const titled=fitted(title,360,bold,16);
- const [first,...rest]=wrap(author,Math.min(300,507-bold.widthOfTextAtSize(clean(title),titled)),bold,15);
+ // Un émoji ne s'écrit pas avec cette police : il est enlevé du nom, qui laisse sa place au nom légal s'il n'en reste rien.
+ const signs=new Set(bold.getCharacterSet()),written=[...clean(head)].filter(c=>signs.has(c.codePointAt(0)!)).join('').trim()||author;
+ const titled=fitted(title,360,bold,16),size=picture?12:15;
+ const [first,...rest]=wrap(written,Math.min(300,507-bold.widthOfTextAtSize(clean(title),titled)),bold,size);
  const heading=first+(rest.length?'…':'');
  function start(){
   page=pdf.addPage([width,height]);rect(0,0,width,5,blue);
-  text(heading,38,46,15,bold,blue);
+  if(image&&picture)page.drawImage(image,{x:38,y:height-62,...picture});
+  text(heading,38,picture?77:46,size,bold,blue);
   text(title,557,46,titled,bold,ink,true);
   text(dated,557,65,10,regular,dim,true);
-  y=84;
+  y=picture?94:84;
  }
  function ensure(n:number){if(y+n>784)start()}
  function paragraph(value:string,emphasis=false){
@@ -59,9 +65,10 @@ export async function openPaper({title,author,dated}:{title:string;author:string
  }
  // Deux blocs côte à côte : l'entreprise et son client.
  function parties(...blocks:[string,string[]][]){
+  const from=y+12;
   y=Math.max(...blocks.map(([header,rows],side)=>{
    const x=side?308:38;
-   let top=96;
+   let top=from;
    text(header,x,top,9,bold,blue);
    rows.forEach((value,i)=>{
     const f=i?regular:bold;

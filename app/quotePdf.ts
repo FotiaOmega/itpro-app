@@ -2,12 +2,13 @@ import {euros,pretty,quoteNumber,type Quote} from './model';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {agreementText,earlyRequest,quoteTerms,type Parties} from './quotes';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';
-import {legalName,type Seller} from './seller';
+import {headName,legalName,type Seller} from './seller';
 import {openPaper} from './pdfKit';
 
-export async function makeQuotePDF(q:Quote,{issuer:s,buyer,address,place}:Parties&{issuer:Seller;place:string}){
+// « logo » : l'image du logo de l'entreprise, s'il y en a un.
+export async function makeQuotePDF(q:Quote,{issuer:s,buyer,address,place,logo}:Parties&{issuer:Seller;place:string;logo?:string}){
  const taxed=s.tax==='tva',t=sums(q.lines);
- const page=await openPaper({title:'DEVIS '+quoteNumber(q),author:s.legal,dated:'Établi le '+pretty(q.date)});
+ const page=await openPaper({title:'DEVIS '+quoteNumber(q),author:s.legal,head:headName(s),logo,dated:'Établi le '+pretty(q.date)});
  page.parties(['ENTREPRISE',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.phone??'',s.email].filter(Boolean)],['CLIENT',[buyer,address]]);
  page.paragraph(q.label,true);
  page.paragraph('Lieu\u00a0: '+place);

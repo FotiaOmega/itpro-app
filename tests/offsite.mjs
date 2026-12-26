@@ -134,7 +134,7 @@ test('un compte fermé revient fermé, et la nuit l’efface aussi dans la base 
 test('une copie saine se compte et ne signale rien',async()=>{
   const {counts,problems}=await inspect(open(archive(await filled())));
   assert.deepEqual(problems,[]);
-  assert.deepEqual(counts,{companies:2,records:19,bills:4,payments:4});
+  assert.deepEqual(counts,{companies:2,records:20,bills:4,payments:4});
 });
 test('chaque dégât de la base se voit dans la copie',async()=>{
   const text=archive(await filled()),change=(path,value,where)=>`UPDATE records SET payload=json_set(payload,'$.${path}',${value}) WHERE ${where}`;
@@ -177,7 +177,7 @@ test('la copie part fermée, avec un résumé sans donnée personnelle',async t=
   assert.deepEqual(readdirSync(here.copies).sort(),[stem+'.json',stem+'.sql.age']);
   assert.equal(done.file,join(here.copies,stem+'.sql.age'));
   const box=readFileSync(done.file),text=readFileSync(join(here.copies,stem+'.json'),'utf8');
-  assert.deepEqual(JSON.parse(text),{at,bookmark,sha256:createHash('sha256').update(box).digest('hex'),size:box.length,counts:{companies:2,records:19,bills:4,payments:4},problems:[]});
+  assert.deepEqual(JSON.parse(text),{at,bookmark,sha256:createHash('sha256').update(box).digest('hex'),size:box.length,counts:{companies:2,records:20,bills:4,payments:4},problems:[]});
   assert.equal(rows(open(await unseal(box,here.identity))),rows(here.base));
   assert.ok(!box.includes('Cliente'));
 });
@@ -295,7 +295,7 @@ const locks=sqlite=>sqlite.prepare("SELECT name FROM sqlite_master WHERE type='t
 
 test('relire une copie recrée toute la base dans une base jetable',async t=>{
   const here=await copied(t),done=await here.restore();
-  assert.deepEqual(done,{at,counts:{companies:2,records:19,bills:4,payments:4},problems:[],id:''});
+  assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:''});
   assert.equal(rows(here.bases.DB),rows(here.base));
   assert.deepEqual(locks(here.bases.DB),['kept_delete','kept_insert','kept_update']);
   assert.equal(all(here.bases.DB,'sessions').length,0);

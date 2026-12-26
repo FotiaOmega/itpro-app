@@ -41,7 +41,7 @@ test('une copie de la vraie base locale s’ouvre et recrée tout',async t=>{
     assert.equal(command('cle',key).status,0);
     const {status,out}=command('locale',copies);
     assert.equal(status,0,out);
-    assert.match(out,/2 entreprises et 19 fiches, dont 4 factures ou avoirs et 4 règlements/);
+    assert.match(out,/2 entreprises et 20 fiches, dont 4 factures ou avoirs et 4 règlements/);
     const names=readdirSync(copies).sort();
     assert.equal(names.length,2,names.join());
     file=join(copies,names[1]);

@@ -70,7 +70,7 @@ test('Le profil se modifie sans écraser une version plus récente, et jamais ce
 
 test('Profil mal rempli, demande étrangère ou visiteur non connecté : rien n’est enregistré',async()=>{
   const {enter,count}=bench(),paul=await enter('paul@exemple.fr');
-  for(const bad of [{name:' '},{contact:''},{name:'x'.repeat(121)},{email:'paul@'},{phone:'<script>'},{rev:-1},{owner:'autre'},{address:'x'.repeat(321)},
+  for(const bad of [{name:' '},{contact:''},{name:'x'.repeat(121)},{email:'paul@'},{phone:'<script>'},{rev:-1},{owner:'autre'},{address:'x'.repeat(321)},{logo:'logo.png'},{logo:'a'.repeat(64)},
     {trade:'inconnu'},{trade:''},{modules:['inconnu']},{modules:['tasks','tasks']},{travel:-1},{travel:10.5},
     {services:[service,service]},{services:Array.from({length:151},()=>({...service,id:crypto.randomUUID()}))},
     ...[{label:' '},{price:-1},{price:10.5},{price:'90'},{minutes:0},{place:'garage'},{remote:1},{id:'wifi'},{cost:1}].map(wrong=>({services:[{...service,...wrong}]}))])

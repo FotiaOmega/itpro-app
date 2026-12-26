@@ -3,7 +3,8 @@ import {bookOf,buyerProblem,currentBills,isBilling,makeCredit,nextSeq,type Bill}
 import {depositBill,depositCommand,makeDeposit,maxDeposits} from '../app/deposits';
 import {held,kept,paymentSchema,seal,type Payment} from '../app/payments';
 import {quoteTotal} from '../app/quotes';
-import {stillOpen} from '../db/queries';
+import {branded} from '../app/seller';
+import {nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // L'acompte d'un devis accepté, avec sa facture. Une correction écrit la ligne inverse et l'avoir.
@@ -15,8 +16,8 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
  if(!parsed.success)return reject('Vérifie le montant, la date, le motif et les champs de la facture.');
  const cmd=parsed.data,job=[owner,owner,cmd.quote,cmd.quote];
  const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?) OR id IN ("+jobs+") OR (kind IN ('invoice','credit','payment') AND (client=? OR client IN ("+jobs+
-   "))) OR (kind='payment' AND revision=("+lastEntry+")) OR (kind IN ('invoice','credit') AND revision=("+lastBill+")))")
-   .bind(owner,cmd.quote,...job,cmd.quote,...job,owner,owner).all<{payload:string}>();
+   "))) OR (kind='payment' AND revision=("+lastEntry+")) OR (kind IN ('invoice','credit') AND revision=("+lastBill+"))) UNION ALL "+nameplate)
+   .bind(owner,cmd.quote,...job,cmd.quote,...job,owner,owner,owner).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const found=recordSchema.safeParse(records.find(r=>r.id===cmd.quote));
  if(!found.success||found.data.kind!=='quote')return stale;
@@ -40,7 +41,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
   if(held(own).length>=maxDeposits)return reject('Vingt acomptes au maximum pour un devis.');
   if(cmd.bill){
    if(!issuer||!next(cmd.bill.seq))return stale;
-   item=makeDeposit(issuer,quote,cmd.bill,cmd,day);
+   item=makeDeposit(branded(issuer,records.find(r=>r.kind==='nameplate')??{}),quote,cmd.bill,cmd,day);
    const problem=buyerProblem(issuer,item.draft);
    if(problem)return reject(problem);
   }

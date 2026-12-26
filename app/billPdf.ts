@@ -1,12 +1,12 @@
-import {billName,billTotal,creditText,deductedName,legalName,sums,terms,totalName,type Bill} from './invoicing';
+import {billName,billTotal,creditText,deductedName,headName,legalName,sums,terms,totalName,type Bill} from './invoicing';
 import {amounts,quantity,rateText,unitPrice} from './lines';
 import {openPaper} from './pdfKit';
 import {euros,pretty} from './model';
 
-export async function makePDF(b:Bill){
+export async function makePDF(b:Bill,logo?:string){
  const {issuer:s,draft:d,deposits=[]}=b,credit=b.kind==='credit',sign=credit?-1:1;
  const money=(n:number)=>euros(n*sign||0),t=sums(d.lines);
- const page=await openPaper({title:billName(b).toUpperCase()+' '+b.number,author:s.legal,dated:'Émission le '+pretty(b.day)});
+ const page=await openPaper({title:billName(b).toUpperCase()+' '+b.number,author:s.legal,head:headName(s),logo,dated:'Émission le '+pretty(b.day)});
  page.parties(['ÉMETTEUR',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.email]],
   ['FACTURÉ À',[d.buyer,d.address,d.business?'SIREN '+d.buyerSiren:'',d.buyerVat?'TVA '+d.buyerVat:'']]);
  page.paragraph(d.operation+'  ·  '+(b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+'  ·  '+b.deposit.method:'Réalisation le '+pretty(b.serviceDay)),true);

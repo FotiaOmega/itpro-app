@@ -170,6 +170,10 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .bill-paper{overflow-wrap:anywhere}
 .bill-paper .section-title{flex-wrap:wrap;margin-bottom:20px;gap:16px}
 .bill-paper .section-title h2{color:var(--blue)}
+.letterhead{display:grid;justify-items:start;gap:8px;min-width:0}
+.logo{display:block;max-height:64px;max-width:min(220px,100%)}
+.logo-shown{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:12px;background:white;border:1px solid var(--stroke);border-radius:12px}
+.logo-field small{display:block;margin-top:8px}
 .bill-parties{padding:16px;border-radius:12px;background:var(--soft);gap:20px}
 .bill-parties>div,.bill-terms{white-space:pre-line}
 .bill-line{padding-block:10px;break-inside:avoid}
@@ -193,6 +197,7 @@ dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 @media print{
  .not-paper{display:none!important}
  .bill-paper{font-size:10pt;line-height:1.28}
+ .logo{max-height:18mm;max-width:60mm}
  .bill-terms p{font-size:9pt;break-inside:avoid}
  .bill-parties{grid-template-columns:1fr 1fr}
  .bill-paper .billtotal,.bill-parties{break-inside:avoid}

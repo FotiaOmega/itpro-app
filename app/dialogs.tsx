@@ -11,6 +11,7 @@ import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
 import {ServiceForm,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
+import {LogoField} from './LogoField';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './PaymentsView';
 import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
@@ -20,7 +21,7 @@ import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
 import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,Mail,Phone,MapPin,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Empty,FollowIcon,useJob,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {Sheet,Avatar,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Person,type Entry} from './model';
 import {placeName} from './words';
 import {useInstall} from './device';
@@ -41,7 +42,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'draft':return <DraftForm id={panel.id}/>;
   case 'issue':return <Issue id={panel.id}/>;
   case 'rebate':return <RebateForm key={panel.id} id={panel.id} amount={panel.amount}/>;
-  case 'document':return <BillDocument key={panel.bill.id} bill={panel.bill} archive={panel.archive}/>;
+  case 'document':return <BillDocument key={panel.bill.id} bill={panel.bill} archive={panel.archive} logo={panel.logo}/>;
   case 'contact':return <Contact id={panel.id}/>;
   case 'detail':return <VisitDetail id={panel.id}/>;
   case 'person':return <PersonForm row={panel.row} back={panel.back}/>;
@@ -85,10 +86,14 @@ export function Dialogs({panel}:{panel:Panel}){
  }
 }
 function CompanyEditor(){
- const {company,saveCompany,show}=useWork();
+ const {company,saveCompany,keepLogo,show}=useWork(),known=useLogo(company.logo);
+ // « null » : le logo n'a pas été touché. Un texte vide : il est enlevé.
+ const [image,choose]=useState<string|null>(null);
  return <Sheet title="Mon entreprise"><CompanyForm company={company} label="Enregistrer" submit={async next=>{
-  const problem=await saveCompany(next);if(!problem)show(null);return problem
- }}/></Sheet>
+  const logo=image?await keepLogo(image):image??company.logo;
+  if(logo===null)return 'Rien n’est enregistré pour l’instant. Réessaie, ou enlève le logo.';
+  const problem=await saveCompany({...next,logo});if(!problem)show(null);return problem
+ }}><LogoField image={image??known} choose={choose}/></CompanyForm></Sheet>
 }
 function SearchAll(){
  const {rows,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();const [q,setQ]=useState('');
@@ -176,11 +181,11 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show,company}=useWork(),job=useJob();const p=getPerson(v.clientId);
+ const {getPerson,show,company}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
  const finished=v.state==='fini';
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
  <div className="document">
- <h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
+ {logo&&<LogoImage image={logo}/>}<h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
  <h2>{finished?job.report:'Estimation de prestation'}</h2>
  <p>{finished?cap(job.name)+' du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
  <h3>{v.signer||p?.name}</h3>

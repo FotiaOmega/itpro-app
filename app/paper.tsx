@@ -2,11 +2,16 @@
 import {useEffect,useState} from 'react';
 import {Download,Plus,Share2,Trash2} from 'lucide-react';
 import {PrintButton} from './PrintButton';
-import {Notice} from './ui';
+import {LogoImage,Notice} from './ui';
 import {amounts,measures,parseQty,rateText,rates,type Line,type Measure} from './lines';
 import {euros,parseMoney} from './model';
+import {headName,type Seller} from './seller';
 
-// Ce que les devis et les factures partagent : des lignes à remplir et un PDF à envoyer.
+// Ce que les devis et les factures partagent : un en-tête, des lignes à remplir et un PDF à envoyer.
+// L'en-tête dit le nom que les clients connaissent, avec le logo s'il y en a un. Le nom légal est dans le bloc de l'entreprise.
+export function PaperHead({issuer,image,title}:{issuer:Seller;image:string;title:string}){
+ return <div className="section-title"><div className="letterhead">{image&&<LogoImage image={image}/>}<strong>{headName(issuer)}</strong></div><h2>{title}</h2></div>
+}
 export type EditLine={label:string;qty:string;unit:string;rate:number;measure?:Measure};
 export const emptyLine=(rate:number):EditLine=>({label:'',qty:'1',unit:'',rate});
 // Une ligne enregistrée redevient du texte. Sans prix, la case reste vide : Burodepoche n'invente pas de montant.

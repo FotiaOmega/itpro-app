@@ -84,7 +84,7 @@ function Details({rows,label}:{rows:(Entry|Payment)[];label:string}){
 }
 
 export function BackupRestore(){
-  const {snapshot,save,payAction,saveCompany,show,busy}=useWork();
+  const {snapshot,save,payAction,saveCompany,logos,keepLogo,show,busy}=useWork();
   const pass=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null);
   const [plan,preview]=useState<ReturnType<typeof restorePlan>|null>(null);
   const [running,mark]=useState(false),[finished,finish]=useState(false);
@@ -104,10 +104,12 @@ export function BackupRestore(){
     }catch(e){fail(e instanceof BackupError?e.message:'Vérification impossible. Vérifie le fichier et ta connexion.')}
     finally{mark(false)}
   }
+  const bringLogos=async()=>{for(const [hash,image] of Object.entries(plan!.logos))if(!logos[hash]&&!await keepLogo(image))throw Error()};
   async function restore(){
     if(!plan||running||busy||finished||!plan.pending.length)return;
     mark(true);
     try{
+      await bringLogos();
       for(const row of plan.pending){
         if(!await (row.kind==='payment'?payAction({action:'restore',entry:row}):save(row)))throw Error();
         count(n=>n+1);
@@ -120,7 +122,7 @@ export function BackupRestore(){
   async function restoreProfile(){
     if(!plan?.profile||running||busy)return;
     mark(true);
-    const problem=await saveCompany(plan.profile,'Profil et catalogue repris');
+    const {profile}=plan,problem=await bringLogos().then(()=>saveCompany(profile,'Profil et catalogue repris'),()=>'Le logo n’a pas pu être repris. Vérifie ta connexion et réessaie.');
     mark(false);
     if(problem)fail(problem);
     else{preview({...plan,profile:undefined});notify({text:'Profil et catalogue repris.'})}
@@ -139,7 +141,7 @@ export function BackupRestore(){
       {!!plan.archive?.docs.length&&<details className="restore-list">
        <summary>Archives de facturation ({plan.archive.docs.length})</summary>
        <p className="hint">Les factures et avoirs sont accessibles en lecture seule. La restauration ne modifie ni le registre, ni la série, ni les brouillons. Ouvrir une copie ferme cet aperçu.</p>
-       {plan.archive.docs.map(b=><button key={b.id} className="bill-row" disabled={running} onClick={()=>show({type:'document',bill:b,archive:true})}>{b.number} · {b.draft.buyer}</button>)}
+       {plan.archive.docs.map(b=><button key={b.id} className="bill-row" disabled={running} onClick={()=>show({type:'document',bill:b,archive:true,logo:plan.logos[b.issuer.logo??'']})}>{b.number} · {b.draft.buyer}</button>)}
       </details>}
       <Details rows={plan.pending} label="Fiches manquantes"/>
       <Details rows={plan.conflicts} label="Conflits ignorés"/>

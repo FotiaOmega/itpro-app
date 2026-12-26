@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {required,text} from './lines';
+import {hashSchema} from './logo';
 
 // L'identité légale de l'entreprise. Elle est écrite sur ses devis et ses factures, puis figée avec eux.
 export function validSiren(value:string){
@@ -13,6 +14,8 @@ export const sellerSchema=z.object({
  tax:z.enum(['franchise','tva']),vatId:text(13),debits:z.boolean(),instructions:required(350),mentions:text(600),
  // Ajoutés après les premières factures : une identité déjà figée ne les a pas, et ses mentions ne changent pas.
  phone:z.string().max(35).regex(/^[0-9+ ().-]*$/).optional(),insurance:text(400).optional(),mediator:text(300).optional(),
+ // Le nom de l'entreprise et son logo, repris du profil au moment de figer un document. L'identité rangée dans la base ne les a pas.
+ brand:text(120).optional(),logo:hashSchema.optional(),
  prefix:z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,15}$/),initial:z.number().int().min(1).max(999999999),delay:z.number().int().min(0).max(60)
 }).strict().superRefine((s,ctx)=>{
  const fail=(message:string)=>ctx.addIssue({code:'custom',message});
@@ -22,6 +25,15 @@ export const sellerSchema=z.object({
 });
 export type Seller=z.infer<typeof sellerSchema>;
 export function legalName(s:Seller){return s.legal+(s.form==='EI'?' EI':' · '+s.companyType+' au capital de '+s.capital)}
+// Le nom écrit en haut des documents : celui que les clients connaissent. Un document d'avant n'a que le nom légal.
+export const headName=(s:Seller)=>s.brand||s.legal;
+// L'identité légale avec le nom et le logo du profil, telle qu'un document la montre puis la fige.
+export function branded(s:Seller,{name,logo}:{name?:string|null;logo?:string|null}):Seller{
+ const next={...s,...(name&&{brand:name}),...(logo&&{logo})};
+ if(!name)delete next.brand;
+ if(!logo)delete next.logo;
+ return next;
+}
 // Mention de la franchise en base, selon la date du document : une facture déjà émise garde la sienne.
 // Quand les impôts auront confirmé la bascule, ajouter ici la nouvelle mention avec sa date de début.
 export const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'}];

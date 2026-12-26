@@ -3,6 +3,8 @@ import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {client,credit,day,firm,invoice,refund,seller,shop,take,vat,work} from './shop.mjs';
+import {picture,png} from './image.mjs';
+import {branded} from '../../app/seller.ts';
 import {newPerson,newTask} from '../../app/model.ts';
 import {accept,depositOf,newQuote} from '../../app/quotes.ts';
 
@@ -21,9 +23,10 @@ export function deployed(sqlite){
   return sqlite;
 }
 const ok=answer=>{assert.equal(answer.status,200,answer.message);return answer};
-// Deux entreprises avec de tout, écrites par le vrai code du serveur : devis signé et acompte, factures, avoir, argent rendu, client effacé.
+// Deux entreprises avec de tout, écrites par le vrai code du serveur : logo, devis signé et acompte, factures, avoir, argent rendu, client effacé.
 export async function filled(){
-  const me=await shop(vat),{book:{issuer}}=await me.read();
+  const me=await shop(vat),{logo}=ok(await me.send({logo:picture(png())})),{book,company,space}=await me.read(),issuer=branded(book.issuer,{...company,logo});
+  ok(await me.user.company({...company,logo},space));
   const {row:quote}=ok(await me.write({...newQuote(firm,day,client.id,issuer),label:'Salle de bain',lines:[{label:'Receveur',qty:1,unit:30000,rate:2000}],deposit:30}));
   const {row:signed}=ok(await me.write(accept(quote,{accepted:day,signer:client.name,signature:''},issuer,client)));
   ok(await me.advance({action:'take',quote:signed.id,day,method:'Carte',amount:depositOf(signed),bill:{seq:1,buyer:client.name,address:'3 rue des Lilas\n68100 Mulhouse',business:false,buyerSiren:'',buyerVat:'',purchase:'',operation:'Prestations de services'}}));

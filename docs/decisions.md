@@ -143,3 +143,4 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 ## Avant d'ouvrir au public
 
 La liste complète, avec ce qui est fait et ce qui manque, est dans `docs/lancement.md`.
+| D-070 | Le nom de l'entreprise et un logo facultatif sont en haut des devis, des factures et des rapports. Le nom légal reste dans son bloc, et le formulaire de rétractation garde le nom légal seul. Un devis accepté et une facture émise gardent le nom et le logo de leur jour. L'image est réduite sur l'appareil à 22 Ko au plus, puis rangée une seule fois dans la base : les documents n'en gardent que l'empreinte. Un logo remplacé n'est effacé qu'avec le compte, car un ancien document peut le montrer | Le client reconnaît l'entreprise qu'il a appelée. L'image réduite sur l'appareil ne contient plus le lieu ni la date d'une photo. Un fichier SVG est refusé : il peut contenir un programme | À valider |

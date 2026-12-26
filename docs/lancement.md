@@ -56,6 +56,7 @@ Deux points s'ajoutent à cette liste :
 | Mention | Devis | Facture |
 | --- | --- | --- |
 | Nom suivi de « EI », ou forme et capital de la société, adresse et SIREN | Fait | Fait |
+| Nom de l'entreprise, avec son logo s'il y en a un | Fait, en plus du nom légal | Fait, en plus du nom légal |
 | Immatriculation (RM, RCS) | Case « Mentions complémentaires » | Case « Mentions complémentaires » |
 | Assureur, coordonnées et zone couverte | Fait, si l'artisan remplit la case | Fait, si l'artisan remplit la case |
 | Attestation décennale jointe | À joindre à la main | À joindre à la main |

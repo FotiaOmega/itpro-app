@@ -3,7 +3,8 @@ import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,ne
 import {deducted} from '../app/deposits';
 import {kept,type Payment} from '../app/payments';
 import {lowered,makeRebate,rebateProblem} from '../app/rebate';
-import {stillOpen} from '../db/queries';
+import {branded} from '../app/seller';
+import {nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
@@ -16,11 +17,11 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
  const vid=cmd.action==='seller'?'':cmd.action==='draft'?cmd.value.visitId:cmd.visitId;
  const draftId='draft:'+vid;
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind='payment' AND client=("+quoteOf+")) OR (kind IN ('invoice','credit') AND revision=("+last+")))")
-   .bind(owner,vid,draftId,vid,owner,vid,owner).all<{payload:string}>();
+ const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind='payment' AND client=("+quoteOf+")) OR (kind IN ('invoice','credit') AND revision=("+last+"))) UNION ALL "+nameplate)
+   .bind(owner,vid,draftId,vid,owner,vid,owner,owner).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const book=bookOf(records);
- const issuer=book.issuer;
+ const issuer=book.issuer,front=records.find(r=>r.kind==='nameplate')??{};
  const current=currentBills(book).get(vid);
  const draft=book.drafts[0];
  const payments:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
@@ -45,7 +46,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
   if(top&&issuer&&(cmd.value.prefix!==issuer.prefix||cmd.value.initial!==issuer.initial||cmd.value.siren!==issuer.siren))
    return reject('La numérotation et le SIREN sont figés après la première émission.');
   requireSeries();
-  key='issuer';revision=cmd.value.rev+1;item={...cmd.value,rev:revision};
+  key='issuer';revision=cmd.value.rev+1;item={...branded(cmd.value,{}),rev:revision};
  }else{
   const result=recordSchema.safeParse(records.find(r=>r.kind==='visit'&&r.id===vid));
   if(!result.success||result.data.kind!=='visit'||result.data.rev!==cmd.visitRev||!issuer)return stale;
@@ -66,7 +67,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
     const problem=issueProblem(issuer,draft,visit,day,deposits);
     if(problem)return reject(problem);
     requireJournal(visit.quote??'');
-    item=makeInvoice(issuer,draft,visit.date,day,cmd.seq,deposits);
+    item=makeInvoice(branded(issuer,front),draft,visit.date,day,cmd.seq,deposits);
    }else{
     if(!current||current.id!==cmd.invoiceId)return reject('Cette facture n’est plus en cours. Ouvre la dernière facture de ce travail.');
     // L'avoir retient la dernière ligne du journal : l'argent reçu ou rendu avant lui, et celui d'après, ne comptent pas pareil.

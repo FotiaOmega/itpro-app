@@ -1,11 +1,12 @@
 import {z} from 'zod';
 import {companySchema,type Company} from './company';
 import {bookSchema,reversedBills,type Book} from './invoicing';
+import {logosSchema,type Logos} from './logo';
 import {recordSchema, type Entry, type Store} from './model';
 import {paymentSchema,type Payment} from './payments';
 
 // « erased » vient du registre du serveur et ne va jamais dans le fichier.
-export type Snapshot={space:string;day:string;rows:Store;company?:Company;book?:Book;erased?:string[]};
+export type Snapshot={space:string;day:string;rows:Store;company?:Company;book?:Book;logos?:Logos;erased?:string[]};
 export const fileLimit=32_000_000;
 export const minPass=14;
 export class BackupError extends Error {}
@@ -19,7 +20,7 @@ const headerSize=magic.length+16+12;
 const lists={people:'person',quotes:'quote',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
 const layout=z.object({
   space:z.string().regex(/^[a-f0-9]{64}$/),day:z.string().date(),
-  company:companySchema.optional(),book:bookSchema.optional(),
+  company:companySchema.optional(),book:bookSchema.optional(),logos:logosSchema.optional(),
   rows:z.object({
     // Les fichiers faits avant les devis, ou avant le journal des règlements, n'ont pas ces listes.
     quotes:z.array(z.unknown()).default([]),payments:z.array(paymentSchema).default([]),
@@ -29,7 +30,7 @@ const layout=z.object({
 }).strict();
 
 function checked(value:unknown):Snapshot {
-  const {space,day,rows,company,book}=layout.parse(value);
+  const {space,day,rows,company,book,logos={}}=layout.parse(value);
   const known=new Set<string>(), people=new Set<string>(), agreed=new Map<string,string>();
   const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[],payments:rows.payments};
   for(const name of Object.keys(lists) as (keyof typeof lists)[]){
@@ -45,7 +46,7 @@ function checked(value:unknown):Snapshot {
       output.push(row);
     }
   }
-  return {space,day,rows:result,...(company?{company}:{}),...(book?{book}:{})};
+  return {space,day,rows:result,...(company?{company}:{}),...(book?{book}:{}),...(Object.keys(logos).length?{logos}:{})};
 }
 
 async function derive(password:string,salt:Uint8Array<ArrayBuffer>,usage:'encrypt'|'decrypt') {
@@ -63,11 +64,11 @@ async function derive(password:string,salt:Uint8Array<ArrayBuffer>,usage:'encryp
   }finally{bytes.fill(0)}
 }
 
-export async function sealBackup({space,day,rows,company,book}:Snapshot,password:string) {
+export async function sealBackup({space,day,rows,company,book,logos}:Snapshot,password:string) {
   const header=crypto.getRandomValues(new Uint8Array(headerSize));
   header.set(magic);
   const key=await derive(password,header.subarray(magic.length,magic.length+16),'encrypt');
-  const bytes=encoder.encode(JSON.stringify(checked({space,day,rows,company,book})));
+  const bytes=encoder.encode(JSON.stringify(checked({space,day,rows,company,book,logos})));
   try{
     if(bytes.length+headerSize+16>fileLimit)throw new BackupError('La sauvegarde dépasse la limite de 32 Mo.');
     const data=await crypto.subtle.encrypt({
@@ -147,5 +148,6 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   // Les avoirs partiels encore utiles qui manquent ici : sans eux, une remise accordée serait réclamée de nouveau.
   const docs=backup.book?.docs??[],gone=reversedBills(docs),here=new Set(current.book?.docs.map(b=>b.id));
   const lost=docs.filter(b=>b.left&&!gone.has(b.original)&&!here.has(b.id)).map(b=>b.number).reverse();
-  return {day:backup.day,total:incoming.length+journal.length,pending,conflicts,identical,excluded,profile,archive:backup.book,lost};
+  // « logos » : à ranger avant tout le reste, car le profil et les devis signés ne gardent que leur empreinte.
+  return {logos:backup.logos??{},day:backup.day,total:incoming.length+journal.length,pending,conflicts,identical,excluded,profile,archive:backup.book,lost};
 }

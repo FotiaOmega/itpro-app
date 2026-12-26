@@ -8,7 +8,8 @@ import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Given} from './agreement';
 import type {Block,Sources} from './agenda';
-import {emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
+import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
+import type {Logos} from './logo';
 import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import {initials,places} from './model';
@@ -38,13 +39,16 @@ export type Panel=
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
- |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean}|{type:'diary',id?:string}
+ |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
 export type Work={
- space:string;company:Company;saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
+ space:string;company:Company;
+ // Les images du profil et des documents. « keepLogo » en range une et renvoie son empreinte, ou null.
+ logos:Logos;keepLogo:(image:string)=>Promise<string|null>;
+ saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:View)=>void;view?:View;
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
@@ -52,7 +56,7 @@ export type Work={
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
  depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
- snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,erased?:string[]}>;
+ snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
@@ -70,6 +74,16 @@ export function useMoney(){
  const {rows,book=emptyBook()}=useWork();
  return (v:Visit)=>balance(rows,v,book.docs)
 }
+// L'entreprise telle qu'un document la montre aujourd'hui : son identité légale, son nom et son logo.
+export function useIssuer(){
+ const {book=emptyBook(),company}=useWork();
+ return book.issuer&&branded(book.issuer,company)
+}
+// L'image d'un logo, ou un texte vide.
+export function useLogo(hash=''){
+ const {logos={}}=useWork();
+ return logos[hash]??''
+}
 export function useModules(){
  const active=activeModules(useWork().company);
  return (id:ModuleId)=>active.includes(id)
@@ -80,6 +94,8 @@ export const PlaceOptions=()=>{
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
 export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Buro<span>depoche</span></span></div>}
+// eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
+export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
  return <button className={className} aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>

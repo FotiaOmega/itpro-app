@@ -1,9 +1,9 @@
 'use client';
 import {useCallback,useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,PenLine,Plus,RotateCcw,SquarePen,Trash2} from 'lucide-react';
-import {Avatar,PlaceOptions,Sheet,useJob,useModules,useWork,type Panel} from './ui';
+import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useWork,type Panel} from './ui';
 import {Submit,SignaturePad,centsText,inkProblem} from './forms';
-import {LineEditor,PDFButtons,readLine,typedLine} from './paper';
+import {LineEditor,PDFButtons,PaperHead,readLine,typedLine} from './paper';
 import {accept,agreementText,depositOf,earlyRequest,jobFrom,jobOf,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {emptyBook,legalName} from './invoicing';
@@ -114,14 +114,14 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
 
 // Le devis tel que le client le reçoit. À l'écran, le texte de loi est replié. Imprimé, il a sa propre feuille, et le devis la place de signer.
 export function QuotePaper({q}:{q:Quote}){
- const {getPerson,book=emptyBook(),company}=useWork();
- const {issuer:s,buyer,address}=parties(q,book.issuer,getPerson(q.clientId));
+ const {getPerson,company}=useWork();
+ const {issuer:s,buyer,address}=parties(q,useIssuer(),getPerson(q.clientId)),image=useLogo(s?.logo);
  if(!s)return null;
  const taxed=s.tax==='tva',t=sums(q.lines),ttc=taxed?' TTC':'';
  const rights=q.withdrawal&&<>{withdrawalNotice(q,s).map((line,i)=><p key={i}>{line}</p>)}
   <div className="tear-off"><h3>Formulaire de rétractation</h3>{withdrawalForm(q,s).map((line,i)=><p key={i}>{line}</p>)}</div></>;
  return <article className="bill-paper">
-  <div className="section-title"><strong>{s.legal}</strong><h2>{'Devis '+quoteNumber(q)}</h2></div>
+  <PaperHead issuer={s} image={image} title={'Devis '+quoteNumber(q)}/>
   <div className="bill-parties">
    <div><small>Entreprise</small><b>{legalName(s)}</b><div>{s.address}</div>{'SIREN '+s.siren}{s.vatId&&<div>{'TVA '+s.vatId}</div>}<div>{s.phone}</div><div>{s.email}</div></div>
    <div><small>Client</small><b>{buyer}</b><div>{address}</div></div>
@@ -142,9 +142,9 @@ export function QuotePaper({q}:{q:Quote}){
  </article>
 }
 export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
- const {getPerson,book=emptyBook(),company}=useWork(),name=quoteNumber(q);
+ const {getPerson,company}=useWork(),name=quoteNumber(q),sides=parties(q,useIssuer(),getPerson(q.clientId)),logo=useLogo(sides.issuer?.logo);
  // Le PDF n'est refait que si son contenu change, pas à chaque actualisation des fiches.
- const content=JSON.stringify([q,{...parties(q,book.issuer,getPerson(q.clientId)),place:placeText(q,company.trade)}]);
+ const content=JSON.stringify([q,{...sides,place:placeText(q,company.trade),logo}]);
  const build=useCallback(async()=>{const [quote,sides]=JSON.parse(content);return (await import('./quotePdf')).makeQuotePDF(quote,sides)},[content]);
  return <PDFButtons name={'Devis-'+name} title={'Devis '+name} build={build} print={print}/>
 }
@@ -193,8 +193,8 @@ export function QuoteDetail({id}:{id:string}){
 }
 // L'artisan tend son appareil : cet écran parle au client. Les conseils pour l'artisan sont sur la fiche du devis.
 export function Agreement({id}:{id:string}){
- const {rows,getPerson,show,save,day,book=emptyBook()}=useWork();
- const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??''),{issuer}=book;
+ const {rows,getPerson,show,save,day}=useWork();
+ const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??''),issuer=useIssuer();
  const [ink,draw]=useState(''),[written,setWritten]=useState(false),[error,warn]=useState('');
  if(!q||!p||!issuer||q.accepted)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
  const back=()=>show({type:'quote',id}),mixed=q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0));

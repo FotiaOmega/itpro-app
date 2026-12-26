@@ -3,6 +3,8 @@ import type { Entry,Quote,Visit } from '../app/model';
 type Part={sql:string;params:(string|number|null)[]};
 // Un compte fermé ne reçoit plus rien. La condition est dans chaque écriture : un autre appareil peut fermer le compte au même instant.
 export const stillOpen='EXISTS (SELECT 1 FROM companies WHERE id=? AND closed IS NULL)';
+// Le nom et le logo du profil, lus avec les fiches : le serveur les pose lui-même sur la facture qu'il émet.
+export const nameplate="SELECT json_object('kind','nameplate','name',json_extract(payload,'$.name'),'logo',json_extract(payload,'$.logo')) AS payload FROM companies WHERE id=?";
 // Le travail en cours issu d'un devis. Un travail annulé libère le devis.
 const job="SELECT 1 FROM records job WHERE job.owner=? AND job.kind='visit' AND job.id!=? AND json_extract(job.payload,'$.quote')=? AND json_extract(job.payload,'$.state')!='annule'";
 // Un travail issu d'un devis : le devis est accepté et du même client. Tant que ce travail n'est pas annulé, il est le seul.

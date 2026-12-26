@@ -1,7 +1,8 @@
 import {csv,deviceTable} from './activity';
 import {makePDF} from './billPdf';
 import type {Company} from './company';
-import {billFile,billName,bookCsv,deductedName,legalName,type Book} from './invoicing';
+import {billFile,billName,bookCsv,branded,deductedName,legalName,type Book} from './invoicing';
+import type {Logos} from './logo';
 import {amounts,sums,type Line} from './lines';
 import {normalized,quoteNumber,today,total,type Quote,type Store,type Visit} from './model';
 import {actions,archiveCsv,balance,euro,moment,paymentNumber,type Payment} from './payments';
@@ -13,7 +14,7 @@ import type {Packed} from './zip';
 
 // « Emporter mes fiches » : tout ce que l'entreprise a enregistré, dans un dossier qui s'ouvre sans Burodepoche.
 // La sauvegarde chiffrée sert à restaurer. Ce dossier sert à relire ses fiches, à les reprendre ailleurs ou à partir.
-export type Everything={rows:Store;company:Company;book:Book};
+export type Everything={rows:Store;company:Company;book:Book;logos?:Logos};
 // « trace » : la ligne du journal qui note l'archive des règlements. Sans elle, le dossier ne contient pas d'archive.
 // « step » est appelé avant chaque document : il montre l'avancement et peut tout arrêter.
 type Options={at:string;trace?:Pick<Payment,'seq'|'at'>;step?:(done:number,total:number)=>Promise<boolean>};
@@ -28,9 +29,11 @@ const lineTitles=['Désignation','Quantité','Unité','Prix unitaire TTC EUR','T
 const lineCells=(l:Line,sign=1,label=l.label)=>[label,decimal(sign*l.qty),l.measure??'',euro(l.unit),decimal(l.rate/100),euro(sign*amounts(l).gross)];
 const forms:Record<Quote['withdrawal'],string>={'':'Pas de formulaire',services:'Formulaire joint, main-d’œuvre seule',goods:'Formulaire joint, avec du matériel fourni'};
 
+// Un logo porte le nom que « tout.json » lui donne : son empreinte.
+const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data:image/png')?'.png':'.jpg');
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,trade,travel}:Company,{issuer:s}:Book){
-  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],
+function profile({name,contact,phone,email,address,logo,trade,travel}:Company,{issuer:s}:Book,logos:Logos={}){
+  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
       ['Préfixe des factures',s.prefix],['Premier numéro',String(s.initial)],['Délai de paiement en jours',String(s.delay)],['Instructions de règlement',s.instructions],['Mentions complémentaires',s.mentions]] satisfies [string,string][]:[])];
@@ -39,7 +42,7 @@ function profile({name,contact,phone,email,address,trade,travel}:Company,{issuer
 
 // Les tableaux, dans l'ordre du temps, avec les mots du métier. Un tableau vide n'est pas dans le dossier.
 // « signature » range le tracé dans son propre fichier et rend son nom.
-function tablesOf({rows,company,book}:Everything,{at,trace}:Options,signature:(name:string,path:string)=>string):Table[]{
+function tablesOf({rows,company,book,logos}:Everything,{at,trace}:Options,signature:(name:string,path:string)=>string):Table[]{
   const {trade}=company,job=jobFor(trade),words=trades[trade].follow??device,states=stateNames(trade),day=today(new Date(at)),{issuer}=book;
   const people=new Map(rows.people.map(p=>[p.id,p.name])),visits=new Map(rows.visits.map(v=>[v.id,v])),quotes=[...rows.quotes].reverse(),docs=[...book.docs].reverse();
   const known=new Map(quotes.map(q=>[q.id,q])),client=(id='')=>people.get(id)??'';
@@ -77,19 +80,19 @@ function tablesOf({rows,company,book}:Everything,{at,trace}:Options,signature:(n
       rows.tasks.map(t=>[t.date,t.label,client(t.clientId),yes(t.important),t.completed,t.notes,t.id,t.clientId])),
     table('catalogue','tes prestations et leurs prix',['Nom','Prix TTC EUR','Durée en minutes','Lieu','Identifiant'],
       company.services.map(s=>[s.label,s.price===null?'':euro(s.price),String(s.minutes),placeName(s.place,trade),s.id])),
-    {name:'entreprise',about:'ton entreprise et son identité légale',data:csv([['Information','Valeur'],...profile(company,book)])}
+    {name:'entreprise',about:'ton entreprise et son identité légale',data:csv([['Information','Valeur'],...profile(company,book,logos)])}
   ].filter(t=>t.count!==0);
 }
 
 // Les documents à dessiner. Un devis en attente demande l'identité légale de l'entreprise : « nameless » liste ceux qui l'attendent.
-function papersOf({rows,company,book}:Everything){
+function papersOf({rows,company,book,logos={}}:Everything){
   const people=new Map(rows.people.map(p=>[p.id,p])),papers:Paper[]=[],nameless:string[]=[];
   for(const q of [...rows.quotes].reverse()){
-    const {issuer,...client}=parties(q,book.issuer,people.get(q.clientId)),name='Devis-'+quoteNumber(q);
-    if(issuer)papers.push({folder:'devis',name,build:()=>makeQuotePDF(q,{...client,issuer,place:placeText(q,company.trade)})});
+    const {issuer,...client}=parties(q,book.issuer&&branded(book.issuer,company),people.get(q.clientId)),name='Devis-'+quoteNumber(q);
+    if(issuer)papers.push({folder:'devis',name,build:()=>makeQuotePDF(q,{...client,issuer,place:placeText(q,company.trade),logo:logos[issuer.logo??'']})});
     else nameless.push(name);
   }
-  for(const b of [...book.docs].reverse())papers.push({folder:'factures',name:billFile(b),build:()=>makePDF(b)});
+  for(const b of [...book.docs].reverse())papers.push({folder:'factures',name:billFile(b),build:()=>makePDF(b,logos[b.issuer.logo??''])});
   return {papers,nameless};
 }
 const absent=(names:string[],why:string,most:number)=>names.length?['Pas de PDF pour '+names.slice(0,most).join(', ')+(names.length>most?' et '+(names.length-most)+' autres':'')+'\u00a0: '+why]:[];
@@ -117,6 +120,7 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
   // Un tracé seul, lisible par tout navigateur. Le modèle n'y laisse passer que des points et des traits.
   const tables=tablesOf(all,options,(name,path)=>path&&signatures[signatures.push(text('signatures/'+name+'.svg',
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 170"><path d="${path}" stroke="#132551" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`))-1].name);
+  const images=Object.entries(all.logos??{}).map(([hash,image]):Packed=>({name:logoFile(hash,image),data:Uint8Array.from(atob(image.split(',')[1]),c=>c.charCodeAt(0))}));
   const {papers,nameless}=papersOf(all),drawn:Packed[]=[],failed:string[]=[],count={devis:0,factures:0};
   for(const [i,{folder,name,build}] of papers.entries()){
     if(step&&!await step(i,papers.length))return null;
@@ -130,9 +134,9 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
   ];
   const sized=(name:string,about:string,n?:number)=>n===0?[]:[name+'\u00a0: '+about+(n?' ('+n+')':'')];
   const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),
-    ...sized('signatures','les signatures de tes clients',signatures.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
+    ...sized('signatures','les signatures de tes clients',signatures.length),...sized('logos','le logo de ton entreprise et ceux de tes anciens documents',images.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
   return {notes:notes(5),files:[
-    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...signatures,
+    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...signatures,...images,
     text('tout.json',JSON.stringify({logiciel:'Burodepoche',format:1,date:at,company:all.company,book:all.book,...all.rows},null,1))
   ]};
 }
