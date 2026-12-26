@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {captures,identity,journey,startCompany} from './outils.mjs';
@@ -11,7 +12,7 @@ const trades=[
   {trade:'Coiffeur à domicile',name:'Salon des Lilas',contact:'Paul Dupont',logo:{name:'vitrine.jpg',mimeType:'image/jpeg',buffer:jpeg}},
   {trade:'Graphiste',name:'Studio Encre',contact:'Zoé Petit',logo:{name:'carre.png',mimeType:'image/png',buffer:png(900,900,[24,118,84])}}
 ];
-const accounts=trades.flatMap((_,i)=>['telephone','ordinateur'].map(size=>size+i+'@exemple.fr'));
+const both='deux-appareils@exemple.fr',accounts=[both,...trades.flatMap((_,i)=>['telephone','ordinateur'].map(size=>size+i+'@exemple.fr'))];
 
 await journey({accounts},async site=>{
   const {check}=site;
@@ -86,4 +87,32 @@ await journey({accounts},async site=>{
     await image.waitFor();
     check(await paper.locator('.letterhead strong').textContent()===name,about+'le devis signé garde son nom et son logo');
   })));
+
+  // Le nom et le logo changent sur l'ordinateur pendant que le téléphone vérifie sa facture : elle part avec ceux du jour, et les montre aussitôt.
+  const [phone,desk]=[await site.visitor(both,{size:'telephone',name:'entete-deux'}),await site.visitor(both,{name:'entete-deux'})],sheet=phone.page.getByRole('dialog');
+  await startCompany(site,phone.page);
+  const day=new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date()),client={id:randomUUID(),rev:0,kind:'person',name:'Camille Durand',phone:'',email:'',plan:'Particulier',street:'3 rue des Lilas',city:'68100 Mulhouse',notes:''};
+  await phone.page.evaluate(async rows=>{
+    const {space}=await (await fetch('/api/records')).json();
+    for(const row of rows)await fetch('/api/records',{method:'POST',body:JSON.stringify({row,remove:false}),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
+  },[client,{id:randomUUID(),rev:0,kind:'visit',clientId:client.id,service:'custom',label:'Dépannage',date:day,time:'09:00',minutes:60,state:'fini',place:'onsite',price:10000,travel:0,parts:0,work:'',signature:'',signer:''}]);
+  await phone.page.reload();
+  await phone.open('Facturation');
+  await phone.page.locator('#waiting-bills').getByRole('button',{name:/Camille Durand/}).click();
+  await identity(sheet);
+  await sheet.getByRole('button',{name:'Enregistrer',exact:true}).click();
+  await sheet.getByRole('button',{name:'Enregistrer et vérifier'}).click();
+  await sheet.getByRole('checkbox').check();
+  await desk.page.goto(site.base+'/');
+  await desk.open('Réglages');
+  await desk.page.getByRole('button',{name:'Modifier mon entreprise'}).click();
+  await desk.page.getByLabel('Nom de l’entreprise').fill('Martin et Filles');
+  await desk.page.getByLabel('Logo').setInputFiles(trades[0].logo);
+  await desk.page.getByAltText('Ton logo').waitFor();
+  await desk.page.getByRole('dialog').getByRole('button',{name:'Enregistrer',exact:true}).click();
+  await desk.page.getByRole('dialog').waitFor({state:'detached'});
+  await sheet.getByRole('button',{name:/^Émettre/}).click();
+  const issued=sheet.locator('.bill-paper .letterhead');
+  await issued.getByText('Martin et Filles').waitFor();
+  check(await issued.locator('img').waitFor({timeout:5000}).then(()=>true,()=>false),'deux appareils : la facture montre tout de suite le logo choisi sur l’autre');
 });

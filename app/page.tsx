@@ -135,6 +135,8 @@ export default function App(){
    if(!item&&!entry)throw Error();
    if(entry)setPayments(old=>[...old,entry]);
    if(item)setBook(old=>updateBook(old,item));
+   // Le logo a changé à l'instant sur un autre appareil : la page va chercher l'image que ce document porte.
+   if(item&&'issuer' in item&&item.issuer.logo&&!logos[item.issuer.logo])window.setTimeout(load);
    setOnline(true);return data as T;
   }catch{
    if(space.current===expected){setOnline(false);setIssue(doubt)}

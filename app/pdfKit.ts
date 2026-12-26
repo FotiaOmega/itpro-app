@@ -14,7 +14,7 @@ export async function openPaper({title,author,head=author,logo,dated}:{title:str
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('Burodepoche');
  // Une image illisible n'empêche pas le document : il part avec le nom seul.
- const image=logo?await (logo.startsWith('data:image/png')?pdf.embedPng(logo):pdf.embedJpg(logo)).catch(()=>null):null,picture=image?.scaleToFit(170,50);
+ const image=logo?await (logo.startsWith('data:image/png')?pdf.embedPng(logo):pdf.embedJpg(logo)).catch(()=>null):null,picture=image?.width&&image.height?image.scaleToFit(170,50):null;
  let page:PDFPage,y=0;
  function text(value:string,x:number,at:number,size=10,font=regular,color=ink,right=false){
   const copy=clean(value);

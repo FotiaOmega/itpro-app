@@ -143,7 +143,8 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   identical+=same;
   (own.length>same?conflicts:pending).push(...journal.slice(same));
   // Profil, métier, modules et catalogue : proposés s'ils diffèrent, avec la révision actuelle pour pouvoir être enregistrés.
-  const kept=backup.company&&current.company?{...backup.company,rev:current.company.rev}:undefined;
+  // Une sauvegarde sans logo n'enlève pas celui d'aujourd'hui.
+  const kept=backup.company&&current.company?{...backup.company,logo:backup.company.logo||current.company.logo,rev:current.company.rev}:undefined;
   const profile=JSON.stringify(kept)===JSON.stringify(current.company)?undefined:kept;
   // Les avoirs partiels encore utiles qui manquent ici : sans eux, une remise accordée serait réclamée de nouveau.
   const docs=backup.book?.docs??[],gone=reversedBills(docs),here=new Set(current.book?.docs.map(b=>b.id));

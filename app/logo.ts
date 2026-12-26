@@ -4,8 +4,9 @@ import {z} from 'zod';
 // que l'empreinte : un document figé retrouve toujours le sien, et une fiche ne grossit pas.
 export const maxLogo=30_000;
 export const hashSchema=z.string().regex(/^[0-9a-f]{64}$/);
-// Une petite image PNG ou JPEG. Jamais un SVG, qui peut contenir un programme. Les premiers octets doivent dire le même type que l'annonce.
-export const logoSchema=z.string().max(maxLogo).regex(/^data:image\/(png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/)[A-Za-z0-9+/]+={0,2}$/);
+// Une petite image PNG ou JPEG. Jamais un SVG, qui peut contenir un programme. Les premiers octets doivent dire le même type que l'annonce,
+// et le texte doit aller jusqu'au bout : coupé en route, il bloquerait tout ce qui le relit.
+export const logoSchema=z.string().max(maxLogo).regex(/^data:image\/(png;base64,(?=iVBORw0KGgo)|jpeg;base64,(?=\/9j\/))([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/);
 // Chaque image, sous son empreinte.
 export type Logos=Record<string,string>;
 export const logosSchema=z.record(hashSchema,logoSchema);

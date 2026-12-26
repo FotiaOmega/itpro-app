@@ -139,7 +139,9 @@ test('Seule une petite image PNG ou JPEG entre, et seulement par sa propre deman
   const heavy='data:image/png;base64,iVBORw0KGgo'+'A'.repeat(maxLogo);
   for(const bad of ['','logo.png','https://exemple.fr/logo.png','data:image/svg+xml;base64,'+Buffer.from('<svg onload="alert(1)"/>').toString('base64'),'data:text/html;base64,PGI+',
     // Le contenu ne correspond pas au type annoncé, ou une autre donnée suit l'image.
-    picture(png(),'jpeg'),picture(jpeg),picture(png(),'gif'),blue+'" onerror="alert(1)',blue+'\n',heavy,null,12,{data:blue}])
+    picture(png(),'jpeg'),picture(jpeg),picture(png(),'gif'),blue+'" onerror="alert(1)',blue+'\n',heavy,null,12,{data:blue},
+    // Un texte coupé en route ne se relit nulle part : il bloquerait le dossier « Emporter mes fiches ».
+    'data:image/png;base64,iVBORw0KGgoAA','data:image/png;base64,iVBORw0KGgoA=A=='])
     assert.equal((await me.send({logo:bad})).status,422,String(bad).slice(0,40));
   assert.notEqual((await me.send({logo:blue,remove:true})).status,200);
   assert.equal((await me.write({kind:'logo',id:crypto.randomUUID(),rev:0,data:blue})).status,422);
@@ -188,9 +190,12 @@ test('Un nom très long, un émoji ou une image abîmée n’empêchent jamais l
   assert.match(await words(paper('L’Atelier d’Élodie ✨ Cœur & Cie')),/L’Atelier d’Élodie Cœur & Cie/);
   // Rien ne peut s'écrire : le nom légal reprend sa place.
   assert.match(await words(paper('✨🔧')),/^Léa Martin /);
-  const broken='data:image/png;base64,iVBORw0KGgo'+'A'.repeat(40);
-  assert.equal(await images(paper('Martin Plomberie',broken)),0);
-  assert.match(await words(paper('Martin Plomberie',broken)),/^Martin Plomberie /);
+  // Bien écrites, mais sans image lisible : le serveur ne regarde pas les pixels, le document part avec le nom seul.
+  for(const broken of ['data:image/png;base64,iVBORw0KGgo'+'A'.repeat(41),picture(png(0,0))]){
+    ok(await me.send({logo:broken}));
+    assert.match(await words(paper('Martin Plomberie',broken)),/^Martin Plomberie /);
+    assert.doesNotMatch(Buffer.from(await paper('Martin Plomberie',broken)).toString('latin1'),/NaN/);
+  }
 });
 
 test('Le devis de plusieurs pages garde son en-tête, et l’image n’y est qu’une fois',async()=>{
@@ -215,9 +220,12 @@ test('La sauvegarde chiffrée garde les logos, et les remet avant le profil et l
   ok(await change(next,{...plan.profile,rev:1}));
   assert.equal((await next.read()).logos[logo],blue);
   assert.equal(plan.pending.find(row=>row.id===signed.id).issuer.logo,logo);
-  // Sans logo, le fichier garde sa forme d'avant.
+  // Sans logo, le fichier garde sa forme d'avant. Le relire n'enlève pas le logo choisi depuis.
   const plain=await openBackup(new Uint8Array(await sealBackup({...mine,logos:{},company:{...mine.company,logo:''}},password)),password);
   assert.ok(!('logos' in plain));
+  assert.equal(restorePlan(plain,{...mine,erased:[]}).profile,undefined);
+  const former=restorePlan(plain,{...mine,company:{...mine.company,name:'Martin et Filles'},erased:[]}).profile;
+  assert.deepEqual([former.name,former.logo],['Martin Plomberie',logo]);
 });
 
 test('« Emporter mes fiches » contient le logo, ses PDF le portent et le mode d’emploi l’annonce',async()=>{
