@@ -106,18 +106,20 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await capture('identite');
     await press('Enregistrer');
     await sheet('Nouveau devis');
-    const paper=dialog.locator('.bill-paper'),names=()=>dialog.getByLabel(/^Désignation/).evaluateAll(list=>list.map(field=>field.value));
-    check((await names()).join()===',Déplacement'&&await dialog.getByLabel('Prix (€)').nth(1).inputValue()==='25,00','le déplacement par défaut est repris');
-    check(await dialog.getByRole('combobox',{name:'Client',exact:true}).locator(':checked').textContent()==='Camille Durand · 68100 Mulhouse','le client de la fiche est déjà choisi');
+    // Les lignes finies, repliées avec leur nom et leur prix.
+    const paper=dialog.locator('.bill-paper'),names=()=>dialog.locator('.line-row').evaluateAll(list=>list.map(row=>row.innerText.replace(/\s+/g,' ')));
+    check((await names()).join()==='Déplacement 25 €'&&await dialog.getByLabel('Désignation 1').inputValue()==='','le déplacement par défaut est repris, sous une première ligne à écrire');
+    check((await dialog.locator('.client-chosen').innerText()).replace(/\s+/g,' ').includes('Camille Durand 68100 Mulhouse'),'le client de la fiche est déjà choisi');
     await dialog.getByLabel('Ajouter depuis le catalogue').selectOption({label:'Recherche et réparation de fuite · 90,50 €'});
-    check(await dialog.getByLabel('Objet du devis').inputValue()==='Recherche et réparation de fuite'&&await dialog.getByLabel('Prix (€)').first().inputValue()==='90,50','la prestation remplit l’objet, la ligne et le prix');
+    check((await dialog.getByLabel('Objet du devis').getAttribute('placeholder')).endsWith('Recherche et réparation de fuite')&&(await names())[0]==='Recherche et réparation de fuite 90,50 €','la prestation remplit la ligne et le prix, et donne son nom au devis');
+    await dialog.locator('summary',{hasText:'Lieu, dates, acompte, note'}).click();
     const where=page.getByLabel('Lieu'),travel=page.getByLabel('Trajet (€)');
     for(const name of ['À distance','À l’atelier']){
       await where.selectOption(name);
-      check((await names()).join()==='Recherche et réparation de fuite',name+' : aucun trajet');
+      check((await names()).join()==='Recherche et réparation de fuite 90,50 €',name+' : aucun trajet');
     }
     await where.selectOption('Sur place');
-    check((await names()).join()==='Recherche et réparation de fuite,Déplacement','retour sur place : le trajet revient');
+    check((await names()).join()==='Recherche et réparation de fuite 90,50 €,Déplacement 25 €','retour sur place : le trajet revient');
     await capture('devis');
     await press('Enregistrer le devis');
     await sheet('Devis D-000001');
@@ -191,7 +193,8 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await open('Planning');
     await page.getByRole('main').getByRole('button',{name:'Rendez-vous',exact:true}).click();
     await sheet('Nouveau rendez-vous');
-    await page.getByRole('combobox',{name:'Client',exact:true}).selectOption({label:'Camille Durand · 68100 Mulhouse'});
+    await dialog.getByLabel('Client',{exact:true}).fill('camille');
+    await dialog.getByRole('button',{name:/Camille Durand.*68100 Mulhouse/}).click();
     await page.getByLabel('Intitulé').fill('Coupe femme');
     await page.getByLabel('Service (€)').fill('35');
     await where.selectOption('Dans mes locaux');

@@ -9,7 +9,7 @@ import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
-import {ServiceForm,TravelForm} from './Catalogue';
+import {ServiceForm,PriceList,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {LogoField} from './LogoField';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './PaymentsView';
@@ -45,7 +45,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'document':return <BillDocument key={panel.bill.id} bill={panel.bill} archive={panel.archive} logo={panel.logo}/>;
   case 'contact':return <Contact id={panel.id}/>;
   case 'detail':return <VisitDetail id={panel.id}/>;
-  case 'person':return <PersonForm row={panel.row} back={panel.back}/>;
+  case 'person':return <PersonForm row={panel.row}/>;
   case 'visit':return <VisitForm row={panel.row} keepPrice={panel.keepPrice}/>;
   case 'device':return <DeviceEditor row={panel.row}/>;
   case 'task':return <TaskEditor row={panel.row}/>;
@@ -64,6 +64,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'modules':return <SetupEditor/>;
   case 'service':return <ServiceForm key={panel.row.id} row={panel.row}/>;
   case 'travel':return <TravelForm/>;
+  case 'prices':return <PriceList/>;
   case 'backup':return <BackupExport/>;
   case 'restore':return <BackupRestore/>;
   case 'handover':return <HandoverSheet closing={panel.closing}/>;

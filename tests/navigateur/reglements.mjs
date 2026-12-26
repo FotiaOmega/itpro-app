@@ -147,7 +147,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await identity(dialog,{vat:'FR00123456782'});
     await press('Enregistrer');
     await sheet('Brouillon de facture');
-    for(const row of await dialog.locator('.bill-edit').all())await row.getByLabel('TVA').selectOption('1000');
+    await dialog.getByRole('combobox',{name:'Taux de TVA',exact:true}).selectOption('1000');
     await press('Enregistrer et vérifier');
     await sheet('Vérifier le brouillon');
     await dialog.getByRole('checkbox').check();

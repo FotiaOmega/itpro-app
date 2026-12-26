@@ -7,7 +7,7 @@ import {daysApart} from './activity';
 import {markDay} from './retention';
 import {parisTime} from './paris';
 import {jobFor} from './words';
-import type {Trade} from './trades';
+import {worksite,type Trade} from './trades';
 
 export const quoteTotal=(q:Pick<Quote,'lines'>)=>sums(q.lines).gross;
 export const depositOf=(q:Pick<Quote,'lines'|'deposit'>)=>Math.round(quoteTotal(q)*q.deposit/100);
@@ -27,11 +27,13 @@ export const usualRate=(issuer:Seller|null)=>issuer?.tax==='tva'?2000:0;
 const unanswered={refused:'',accepted:'',signer:'',signature:'',early:false,issuer:null,buyer:'',buyerAddress:'',buyerContact:''};
 // Un particulier qui signe chez lui ou à distance reçoit le formulaire de rétractation. Un devis signé à l'atelier n'en a pas besoin.
 export const usualWithdrawal=(person:Person|undefined,place:Place):Quote['withdrawal']=>!person||person.plan==='Professionnel'||place==='workshop'?'':'services';
-export function newQuote(company:Company,day:string,clientId:string,issuer:Seller|null,service?:Service):Quote{
+// Ce que l'artisan écrit pour les déchets change peu d'un chantier à l'autre : un nouveau devis reprend le texte du dernier qui en a un.
+const usualWaste=(company:Company,quotes:Quote[])=>worksite(company.trade)?quotes.filter(q=>q.waste).sort((a,b)=>b.seq-a.seq)[0]?.waste??'':'';
+export function newQuote(company:Company,day:string,clientId:string,issuer:Seller|null,service?:Service,quotes:Quote[]=[]):Quote{
  const place=service?.place??usualPlace(company),rate=usualRate(issuer);
  return {...blankId(),kind:'quote',clientId,seq:0,label:service?.label??'',date:day,until:shift(day,30),place,address:'',
   lines:[{label:service?.label??'',qty:1,unit:service?.price??0,rate},...(place==='onsite'&&company.travel?[trip(company,rate)]:[])],
-  timing:'',waste:'',note:'',fee:0,housing:false,deposit:0,withdrawal:'',...unanswered};
+  timing:'',waste:usualWaste(company,quotes),note:'',fee:0,housing:false,deposit:0,withdrawal:'',...unanswered};
 }
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};

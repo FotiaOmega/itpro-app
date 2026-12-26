@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {required,text} from './lines';
-import {newVisit,normalized,places,withPlace,type Place,type Store,type Visit} from './model';
+import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
 
@@ -37,6 +37,13 @@ export const signature=(company:Company)=>[...new Set([company.contact,company.n
 export function suggestions({trade,services}:Company):Service[]{
  const known=new Set(services.map(s=>normalized(s.label)));
  return trades[trade].services.filter(s=>!known.has(normalized(s.label))).map(s=>({...newService(),...s}));
+}
+// Tous les prix du catalogue d'un coup, tels qu'ils sont tapés. Une case vide reste sans prix, sauf le déplacement, qui n'est alors pas facturé.
+// « wrong » : la première case qui n'est pas un prix.
+export function newPrices({services}:Company,typed:Record<string,string>,travel:string){
+ const read=(value='')=>value.trim()?parseMoney(value):null;
+ const next=services.map(s=>({...s,price:read(typed[s.id])})),trip=read(travel)??0;
+ return {services:next,travel:trip,wrong:next.find(s=>Number.isNaN(s.price))?.label??(Number.isNaN(trip)?'Déplacement':'')};
 }
 // Nouvelle fiche aux prix de l'entreprise. Le déplacement par défaut ne compte que sur place.
 export function visitFor(company:Company,date:string,clientId='',service?:Service):Visit{

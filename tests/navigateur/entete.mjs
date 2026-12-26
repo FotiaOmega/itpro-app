@@ -43,9 +43,7 @@ await journey({accounts},async site=>{
     await press('Devis');
     await identity(dialog,{legal:contact});
     await press('Enregistrer');
-    await dialog.getByRole('button',{name:'Client',exact:true}).click();
-    await dialog.getByLabel('Nom ou raison sociale').fill('Cliente d’essai');
-    await press('Reprendre le devis');
+    await dialog.getByLabel('Client',{exact:true}).fill('Cliente d’essai');
     await dialog.getByLabel('Objet du devis').fill('Travail d’essai');
     await dialog.getByLabel('Désignation 1').fill('Travail d’essai');
     await dialog.getByLabel('Prix (€)').fill('120');

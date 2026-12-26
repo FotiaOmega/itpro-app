@@ -90,11 +90,11 @@ function rebates(firm){
 function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','modules','company','travel','backup','restore','handover','closing','diary'].map(type=>({type})),
+  const panels=[...['new','more','search','modules','company','travel','prices','backup','restore','handover','closing','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
-    {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'person',row:newPerson(),back:planned},{type:'remove',row:planned},
+    {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'remove',row:planned},
     {type:'task',row:newTask(day)},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
   const bills=[{type:'issuer'},{type:'draft',id:done.id},{type:'issue',id:done.id}].map(panel=>render(firm,{panel,book}));
   const invoiced={...book,docs:[bill]},quotes=offers(firm),job={...jobFrom(quotes[3],day),rev:1};

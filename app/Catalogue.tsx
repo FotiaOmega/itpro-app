@@ -1,7 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {Check,ChevronRight,FileText,Plus,Trash2} from 'lucide-react';
-import {newService,suggestions,usualPlace,type Service} from './company';
+import {Check,ChevronRight,Euro,FileText,Plus,Trash2} from 'lucide-react';
+import {newPrices,newService,suggestions,usualPlace,type Service} from './company';
 import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {trades} from './trades';
@@ -16,6 +16,7 @@ export function Catalogue(){
  return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button></div>
   <SearchBox value={q} set={setQ} placeholder="Rechercher une prestation…"/>
   <p className="hint">Tes prix remplissent tes nouvelles fiches. Tu peux les ajuster à chaque fois.</p>
+  {company.services.length>0&&!q&&<button className="btn outline full price-open" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
   {list.map(s=><button className="rate" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
   {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'}/>}
   {missing.length>0&&!q&&<button className="link full" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
@@ -58,6 +59,24 @@ export function ServiceForm({row}:{row:Service}){
  </form>
  {saved&&has('estimates')&&<button className="link full" onClick={()=>draft('',row)}><FileText size={16}/>Préparer un devis</button>}
  </Sheet>
+}
+// Tous les prix sur un seul écran : une case par prestation, un seul enregistrement.
+export function PriceList(){
+ const {company,busy,error,warn,store}=useCatalogue();
+ function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const f=new FormData(e.currentTarget),get=(k:string)=>String(f.get(k)??'');
+  const {wrong,...next}=newPrices(company,Object.fromEntries(company.services.map(s=>[s.id,get(s.id)])),get('travel'));
+  if(wrong)warn('Vérifie «\u00a0'+wrong+'\u00a0»\u00a0: indique un prix positif avec au plus deux décimales, ou laisse la case vide.');
+  else void store(next,'Prix enregistrés');
+ }
+ const field=(name:string,label:string,price:number|null)=><label className="price-line" key={name}><span>{label}</span><input name={name} inputMode="decimal" enterKeyHint="next" maxLength={9} defaultValue={price===null?'':typed(price)}/></label>;
+ return <Sheet title="Mes prix"><form className="form price-list" onSubmit={submit}>
+  <p className="hint">Prix TTC, en euros. Laisse une case vide si tu fixes ce prix à chaque fois.</p>
+  {company.services.map(s=>field(s.id,s.label,s.price))}
+  {field('travel','Déplacement',company.travel)}
+  {error&&<p className="errorblock" role="alert">{error}</p>}
+  <button className="btn primary full" disabled={busy}><Check/>Enregistrer</button>
+ </form></Sheet>
 }
 export function TravelForm(){
  const {company,busy,error,warn,store}=useCatalogue();

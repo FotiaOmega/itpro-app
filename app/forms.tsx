@@ -1,13 +1,14 @@
 'use client';
-import {useState,useRef,type Dispatch,type FormEvent,type PointerEvent,type SetStateAction} from 'react';
-import {Check,Trash2,Plus,Info,Undo2,PenLine} from 'lucide-react';
+import {useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type PointerEvent,type SetStateAction} from 'react';
+import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {parisStart} from './paris';
-import {PlaceOptions,useJob,useModules,useWork,Sheet,type Panel} from './ui';
+import {ClientField,useClient} from './ClientField';
+import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
-import {type Expense,type Visit,type Quote,type Person,type Place,type Entry,plans,categories,newPerson,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {type Expense,type Visit,type Person,type Place,type Entry,plans,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -15,19 +16,25 @@ export function Submit({row,label='Enregistrer',canRemove=false}:{row:Entry;labe
  const {busy,show}=useWork();
  return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" disabled={busy}><Check/>{label}</button></div>
 }
-export function PersonForm({row,back}:{row:Person;back?:Visit|Quote}){
+// Entrée passe à la case vide suivante : une fiche à moitié écrite ne s'enregistre pas toute seule.
+export function nextField(e:KeyboardEvent<HTMLFormElement>){
+ const from=e.target;
+ if(e.key!=='Enter'||e.nativeEvent.isComposing||!(from instanceof HTMLInputElement))return;
+ e.preventDefault();
+ const fields=[...e.currentTarget.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('input:not([type=checkbox]),textarea')].filter(f=>f===from||!f.closest('details:not([open])'));
+ const after=fields.includes(from)?fields.slice(fields.indexOf(from)+1):[];
+ (after.find(f=>!f.value)??after[0])?.focus();
+}
+export function PersonForm({row}:{row:Person}){
  const {show,save,rows}=useWork(),job=useJob();
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
  const existing=similarClient(rows.people,row.id,phone,email);
- // Le devis ou la fiche en cours reprend là où il s'était arrêté.
- const again=(clientId:string):Panel|null=>!back?null:back.kind==='quote'?{type:'estimate',row:{...back,clientId}}:{type:'visit',row:{...back,clientId}};
- const cancel=()=>show(row.rev?{type:'contact',id:row.id}:again(back?.clientId??''));
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const f=new FormData(e.currentTarget);
   const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes')};
-  if(await save(p))show(again(row.id)??{type:'contact',id:row.id})
+  if(await save(p))show({type:'contact',id:row.id})
  };
- return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={back||row.rev?cancel:undefined}>
+ return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={row.rev?()=>show({type:'contact',id:row.id}):undefined}>
  <form onSubmit={submit} className="form">
  <label>Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
  <label>Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
@@ -36,20 +43,21 @@ export function PersonForm({row,back}:{row:Person;back?:Visit|Quote}){
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
- <Submit row={row} canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)} label={back?'Reprendre '+(back.kind==='quote'?'le devis':job.the):'Enregistrer'}/>
+ <Submit row={row} canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
- const {getPerson,rows,show,save,selectDate,company,sources=emptySources()}=useWork(),has=useModules(),job=useJob();
+ const {rows,show,selectDate,company,sources=emptySources()}=useWork(),has=useModules(),job=useJob();
  const [v,setV]=useState(row);
  const [err,setErr]=useState(''),[edit,setEdit]=useState<Record<string,string>>({});
- const p=getPerson(v.clientId),isQuote=v.state==='devis',signed=rows.quotes.find(q=>q.id===v.quote);
+ const isQuote=v.state==='devis',signed=rows.quotes.find(q=>q.id===v.quote);
  const services=has('rates')?company.services:[];
  const overlap=rows.visits.find(a=>conflict(a,v));
  const scheduled=v.state==='plan'||v.state==='actif';
  const range=period(v);
  const external=scheduled&&[...sources.apple,...sources.google].some(b=>overlaps(b,range));
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
+ const client=useClient(v.clientId,clientId=>update({clientId}));
  // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
  function reprice(next:Partial<Visit>){update(next);setEdit((prev):Record<string,string>=>prev.parts===undefined?{}:{parts:prev.parts})}
  const travelFor=(place:Place)=>place===v.place?v.travel:place==='onsite'?company.travel:0;
@@ -62,20 +70,17 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  }
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
-  if(!p){setErr('Sélectionne un client ou crée sa fiche.');return}
   if(!Number.isFinite(parisStart(v))){setErr('Cette heure n’existe pas à Paris. Choisis une autre heure.');return}
   if(!Number.isFinite(total(v))){setErr('Renseigne des prix positifs avec au plus deux décimales.');return}
   if(isQuote&&!total(v)){setErr('Indique au moins un montant pour ce devis.');return}
-  const result=await save(v);
-  if(result){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
+  if(await client.store(v)){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
  }
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
- <form onSubmit={submit} className="form">
+ <form onSubmit={submit} onKeyDown={nextField} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
   {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
-  <div className="tools bottom"><label className="grow">Client<select aria-label="Client" disabled={!!v.quote} value={v.clientId} onChange={e=>update({clientId:e.target.value})}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}{p.city?' · '+p.city:''}</option>)}</select></label>
-  {!v.quote&&<button type="button" className="btn outline" onClick={()=>show({type:'person',row:newPerson(),back:v})}><Plus/>Client</button>}</div>
+  <ClientField client={client} locked={!!v.quote}/>
   {services.length>0&&!v.quote&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>

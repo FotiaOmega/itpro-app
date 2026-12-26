@@ -59,6 +59,17 @@ export function similarClient(people:Person[],id:string,telephone:string,email:s
    (mail.includes('@')&&mail===p.email.toLowerCase().trim())
  ));
 }
+// Quelques lettres suffisent pour retrouver un client : chaque mot tapé commence un mot de son nom. Des chiffres cherchent aussi son téléphone.
+// Ni la ville, ni le type de client : un nom qui n'est pas là se reconnaît tout de suite comme nouveau.
+const nameWords=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export function findClients(people:Person[],typed:string){
+ const wanted=nameWords(typed),phone=/^[\d\s+().-]+$/.test(typed)?phoneKey(typed):'';
+ if(!wanted.length)return [];
+ return people.filter(p=>{
+  const names=nameWords(p.name);
+  return wanted.every(w=>names.some(n=>n.startsWith(w)))||!!phone&&phoneKey(p.phone).startsWith(phone);
+ });
+}
 export function matchesDevice(d:Device,p:Person|undefined,q:string){
  return normalized([p?.name,p?.city,d.family,d.label,d.serial,d.status].join(' ')).includes(normalized(q));
 }

@@ -3,7 +3,7 @@
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pdfWords} from '../support/pdf.mjs';
-import {identity,journey,sizes,startCompany} from './outils.mjs';
+import {identity,journey,rateLines,sizes,startCompany} from './outils.mjs';
 
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nL’avoir partiel, '+size);
@@ -38,7 +38,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
         await main.locator('#waiting-bills').getByRole('button',{name:/Camille Durand/}).click();
         if(first){await sheet('Tes informations légales');await identity(dialog,{vat});await press('Enregistrer')}
         await sheet('Brouillon de facture');
-        for(const [i,row] of (await dialog.locator('.bill-edit').all()).entries())if(rates)await row.getByLabel('TVA').selectOption(rates[i]);
+        if(rates)await rateLines(dialog,rates);
         await press('Enregistrer et vérifier');
         await sheet('Vérifier le brouillon');
         await dialog.getByRole('checkbox').check();
@@ -181,7 +181,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
 
     // Deux taux de TVA : une somme par taux.
     const paul=await seat('paul@exemple.fr','avoir-tva','FR00123456782');
-    await paul.bill(true,['1000','2000']);
+    await paul.bill(true,{'Remplacement du chauffe-eau':'1000','Déplacement':'2000'});
     await paul.press('Baisser le montant par un avoir');
     await paul.dialog.getByLabel(/taux de 20\s%/).fill('6');
     check(/La facture passe de 120 € à 114 €/.test(await paul.says()),'une seule des deux sommes suffit');

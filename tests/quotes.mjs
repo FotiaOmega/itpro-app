@@ -480,12 +480,16 @@ test('Le devis affiché porte l’entreprise, le client, les lignes, les montant
 });
 
 test('Le formulaire du devis : une ligne par prestation, avec quantité, unité et prix',()=>{
+  // Une ligne finie tient sur une rangée : son détail et son montant se lisent sans l'ouvrir.
   const form=shown({panel:{type:'estimate',row:one}});
-  for(const text of ['Modifier le devis','Désignation 1','Désignation 2','Quantité','Unité','Prix (€)','Ajouter une ligne','Valable jusqu’au','562,50 €','587,50 €'])assert.ok(form.includes(text),text);
-  assert.ok(!form.includes('>TVA<'),'aucun taux à choisir sans TVA');
-  assert.match(form,/<option value="m²" selected="">m²<\/option>/);
+  for(const text of ['Modifier le devis','12,5 m² × 45,00 €','Ajouter une ligne','Valable jusqu’au','562,50 €','587,50 €'])assert.ok(form.includes(text),text);
+  assert.doesNotMatch(form,/TVA<select/,'aucun taux à choisir sans TVA');
+  // Une ligne à finir montre toutes ses cases, et garde son unité.
+  const open=shown({panel:{type:'estimate',row:{...one,lines:one.lines.map(l=>({...l,unit:0}))}}});
+  for(const text of ['Désignation 1','Désignation 2','Quantité','Unité','Prix (€)'])assert.ok(open.includes(text),text);
+  assert.match(open,/<option value="m²" selected="">m²<\/option>/);
   const taxed=shown({panel:{type:'estimate',row:newQuote(firm,day,client.id,vat)},issuer:vat});
-  for(const text of ['Nouveau devis','Prix TTC (€)','TVA'])assert.ok(taxed.includes(text),text);
+  for(const text of ['Nouveau devis','Prix TTC (€)','Taux de TVA'])assert.ok(taxed.includes(text),text);
   // Le catalogue remplit une ligne.
   const priced={...firm,services:[{...newService(),label:'Recherche de fuite',price:9000}]};
   assert.ok(shown({panel:{type:'estimate',row:one},company:priced}).includes('Recherche de fuite · 90 €'));
@@ -610,7 +614,7 @@ test('Un travail issu d’un devis le rappelle, et la recherche retrouve un devi
   assert.ok(buttons(shown({panel:{type:'detail',id:job.id},rows})).some(b=>b.includes('Devis D-000003')));
   const form=shown({panel:{type:'visit',row:{...job,price:60000}},rows});
   assert.ok(form.includes('Devis D-000003 accepté : 587,50 €'));
-  assert.match(form,/<select[^>]*disabled=""[^>]*aria-label="Client"|<select[^>]*aria-label="Client"[^>]*disabled=""/);
+  assert.ok(form.includes(client.name)&&!form.includes('>Changer<'),'le client du devis accepté ne se change pas');
   assert.ok(shown({panel:{type:'contact',id:client.id},rows:[one]}).includes('D-000001'));
   assert.ok(shown({panel:{type:'search'},rows:[one]}).includes('D-000001'));
   assert.match(shown({page:'home',rows:[yes]}),/Devis acceptés à planifier/);

@@ -1,7 +1,7 @@
 // Du devis à la facture : Léa prépare un devis avec TVA, son client signe au doigt, elle encaisse un acompte et le corrige,
 // puis elle planifie, termine, facture le reste et l'encaisse.
 import {readFileSync} from 'node:fs';
-import {identity,journey,sizes,startCompany} from './outils.mjs';
+import {identity,journey,rateLines,sizes,startCompany} from './outils.mjs';
 import {cells,unzip} from '../support/zip.mjs';
 
 for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
@@ -20,10 +20,12 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       return !next?.matches('.info,.warning,.errorblock,.btn')||next.getBoundingClientRect().top-box.getBoundingClientRect().bottom>=8;
     }));
     const stored=kind=>sqlite.prepare("SELECT payload FROM records WHERE json_extract(payload,'$.kind')=? ORDER BY json_extract(payload,'$.seq')").all(kind).map(row=>JSON.parse(row.payload));
-    const line=async(n,name,qty,unit,price,rate)=>{
-      const row=dialog.locator('.bill-edit').nth(n-1);
-      await row.getByLabel('Désignation '+n).fill(name);await row.getByLabel('Quantité').fill(qty);
-      await row.getByLabel('Unité').selectOption(unit);await row.getByLabel('Prix TTC (€)').fill(price);await row.getByLabel('TVA').selectOption(rate);
+    // La case d'attente devient la ligne suivante dès sa première lettre.
+    const line=async(n,name,qty,unit,price)=>{
+      await dialog.getByLabel(n>1?'Ajouter une ligne':'Désignation 1',{exact:true}).fill(name);
+      const row=dialog.getByRole('group',{name:'Ligne '+n,exact:true});
+      check(await row.getByLabel('Désignation '+n,{exact:true}).inputValue()===name,'la ligne '+n+' porte son nom');
+      await row.getByLabel('Quantité').fill(qty);await row.getByLabel('Unité').selectOption(unit);await row.getByLabel('Prix TTC (€)').fill(price);
     };
     const sign=async()=>{
       const pad=dialog.getByLabel('Zone de signature');await pad.scrollIntoViewIfNeeded();
@@ -45,23 +47,19 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Enregistrer');
     await sheet('Nouveau devis');
 
-    // Un client créé depuis le devis : la saisie reprend là où elle en était.
+    // Un nouveau client s'écrit dans le devis, sans quitter l'écran.
     await fill('Objet du devis','Salle de bain');
-    await press('Client');
-    await sheet('Nouveau client');
-    await fill('Nom ou raison sociale','Camille Durand');await fill('Adresse','3 rue des Lilas');await fill('Code postal et ville','68100 Mulhouse');await fill('E-mail','camille@exemple.fr');
-    await press('Reprendre le devis');
-    await sheet('Nouveau devis');
+    await fill('Client','Camille Durand');await fill('Adresse','3 rue des Lilas');await fill('Code postal et ville','68100 Mulhouse');await fill('E-mail','camille@exemple.fr');
     check(await dialog.getByLabel('Objet du devis').inputValue()==='Salle de bain','le devis en cours est gardé pendant la création du client');
-    await line(1,'Pose de carrelage','12,5','m²','45','1000');
-    await press('Ajouter une ligne');
-    await line(2,'Receveur de douche','1','','320','2000');
+    await line(1,'Pose de carrelage','12,5','m²','45');
+    await line(2,'Receveur de douche','1','','320');
+    await rateLines(dialog,{'Pose de carrelage':'1000','Receveur de douche':'2000'});
     check((await dialog.locator('.billtotal').innerText()).replace(/\s+/g,' ').includes('882,50 € TTC'),'le total suit la saisie : 562,50 € + 320 € = 882,50 €');
     check(await dialog.getByLabel('Droit de rétractation').inputValue()==='services','particulier chez lui : le formulaire de rétractation est joint');
     await dialog.getByLabel('Droit de rétractation').selectOption('goods');
     await dialog.getByLabel('Logement achevé').check();
     await fill('Délai ou date de réalisation','3 jours, à partir du 1er février');
-    await dialog.locator('summary',{hasText:'Acompte, adresse, note'}).click();
+    await dialog.locator('summary',{hasText:'Lieu, dates, acompte, note'}).click();
     await fill('Acompte demandé (%)','30');
     check(/Soit 264,75 €/.test(await says()),'30 % d’acompte : 264,75 €');
     check(await wide(),'le formulaire tient en largeur');
@@ -160,8 +158,8 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await sheet('Intervention');
     await press('Préparer la facture');
     await sheet('Brouillon de facture');
-    const lines=await dialog.locator('.bill-edit').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('input,select')].map(field=>field.value).join(' | ')));
-    check(lines.join(' / ')==='Pose de carrelage | 12,5 | m² | 45,00 | 1000 / Receveur de douche | 1 |  | 320,00 | 2000','les lignes du devis passent seules dans la facture');
+    const lines=await dialog.locator('.line-row').allInnerTexts();
+    check(lines.map(text=>text.replace(/\s+/g,' ')).join(' / ')==='Pose de carrelage 12,5 m² × 45,00 € · TVA 10 % 562,50 € / Receveur de douche 1 unité × 320,00 € · TVA 20 % 320 €','les lignes du devis passent seules dans la facture');
     check(/Acomptes déduits : 264,75 €/.test(await says())&&await dialog.getByLabel('Nature de l’opération').inputValue()==='Prestations de services et livraisons de biens','le brouillon annonce l’acompte déduit et garde la nature de l’opération');
     await capture('brouillon');
     await press('Enregistrer et vérifier');

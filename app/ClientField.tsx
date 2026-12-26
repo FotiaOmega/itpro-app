@@ -1,0 +1,87 @@
+'use client';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {Plus} from 'lucide-react';
+import {Avatar,holdStill,useWork} from './ui';
+import {findClients,similarClient} from './activity';
+import {newPerson,plans,recordSchema,type Person,type Quote,type Visit} from './model';
+
+// Le client d'un devis ou d'un travail. On tape son nom : il est déjà là, ou sa fiche se remplit sur place.
+// « id » : la fiche choisie. « choose » : ce que le formulaire fait d'une autre.
+export function useClient(id:string,choose:(id:string)=>void){
+ const {rows,getPerson,save,snapshot}=useWork();
+ const [draft,setDraft]=useState(newPerson),[fresh,setFresh]=useState(false),[problem,warn]=useState<{text:string}|null>(null);
+ const known=getPerson(id),name=draft.name.trim();
+ const found=known?[]:findClients(rows.people,name),started=fresh||!!(draft.phone||draft.email||draft.street||draft.city)||draft.plan!==plans[0];
+ const creating=!known&&!!name&&(started||!found.length);
+ return {
+  known,draft,found,problem,
+  // Le client de la fiche, choisi ou en train de s'écrire.
+  who:known??draft,
+  // Un nouveau client : personne ne porte ce nom, ou l'artisan l'a dit.
+  creating,
+  write(patch:Partial<Person>){setDraft(old=>({...old,...patch}));warn(null)},
+  start(){setFresh(true);warn(null)},
+  choose(next:string){setDraft(newPerson());setFresh(false);warn(null);choose(next)},
+  // Range d'abord la fiche du nouveau client, puis « row ». Une fiche que le serveur refuserait ne laisse pas un client derrière elle.
+  async store(row:Visit|Quote){
+   if(known)return save({...row,clientId:known.id});
+   if(!creating){warn({text:found.length?'Choisis le client dans la liste, ou touche «\u00a0Nouveau client\u00a0».':'Écris le nom du client.'});return null}
+   const next={...row,clientId:draft.id};
+   if(recordSchema.safeParse(next).success){
+    // Sans réponse claire du serveur, ce client est peut-être déjà rangé : on regarde avant de renoncer.
+    if(!await save(draft)&&!await snapshot().then(data=>data.rows.people.some(p=>p.id===draft.id),()=>false))return null;
+    choose(draft.id);
+   }
+   return save(next);
+  }
+ };
+}
+export function ClientField({client,locked=false}:{client:ReturnType<typeof useClient>;locked?:boolean}){
+ const {rows}=useWork(),{known,draft,found,problem,creating,write,start,choose}=client;
+ const [folded,setFolded]=useState(false),same=creating&&similarClient(rows.people,draft.id,draft.phone,draft.email);
+ const box=useRef<HTMLDivElement>(null),target=useRef('');
+ useEffect(()=>{const to=target.current;target.current='';if(to)box.current?.querySelector<HTMLElement>(to)?.focus()});
+ // Le client manque : le clavier revient sur son nom, avec l'explication juste en dessous.
+ useEffect(()=>{if(problem)box.current?.querySelector('input')?.focus()},[problem]);
+ // Une fois l'adresse remplie, la fiche du nouveau client se replie dès que l'artisan écrit plus bas.
+ const filled=creating&&!same&&!!draft.street.trim()&&!!draft.city.trim();
+ useEffect(()=>{
+  const form=box.current?.closest('form');
+  function moved({target:to}:FocusEvent){
+   if(!box.current||!(to instanceof Element)||!to.matches('textarea,input:not([type=checkbox],[type=date],[type=time])'))return;
+   if(box.current.contains(to))setFolded(false);
+   else if(filled&&[...box.current.querySelectorAll('input')].every(f=>f.validity.valid))holdStill(to,()=>setFolded(true));
+  }
+  form?.addEventListener('focusin',moved);
+  return ()=>form?.removeEventListener('focusin',moved);
+ });
+ // Après un choix, le clavier se range : seul le nom à taper le rouvre.
+ const take=(id:string)=>{target.current=id?'button':'input';choose(id)};
+ const card=(title:string,p:Person,action:ReactNode)=><div className="client-field" ref={box}><span className="label">{title}</span>
+  <div className="client-chosen"><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{p.city||p.phone}</small></div>{action}</div></div>;
+ if(known)return card('Client',known,!locked&&<button type="button" className="btn outline compact" onClick={()=>take('')}>Changer</button>);
+ if(folded&&filled)return card('Nouveau client',draft,<button type="button" className="btn outline compact" onClick={()=>{target.current='.client-new';setFolded(false)}}>Modifier</button>);
+ return <div className="client-field" ref={box}>
+  <label>Client<input type="text" required maxLength={120} autoComplete="off" autoCapitalize="words" enterKeyHint="next" placeholder="Nom, ou début du nom" value={draft.name} onChange={e=>write({name:e.target.value})}
+   onKeyDown={e=>{
+    // Entrée prend le client quand il n'y en a qu'un, et n'envoie jamais la fiche.
+    if(e.key!=='Enter'||e.nativeEvent.isComposing||creating||!found.length)return;
+    e.preventDefault();e.stopPropagation();if(found.length===1)take(found[0].id);
+   }}/></label>
+  <small role="status">{!creating&&found.length>0&&(found.length===1?'1 client trouvé':found.length+' clients trouvés'+(found.length>5?'. Écris la suite du nom pour en voir moins.':''))}</small>
+  {!creating&&found.length>0&&<div className="client-list">
+   {found.slice(0,5).map(p=><button type="button" key={p.id} onClick={()=>take(p.id)}><Avatar name={p.name}/><span className="grow">{p.name}<small>{[p.city,p.phone].filter(Boolean).join(' · ')}</small></span></button>)}
+   <button type="button" className="link" onClick={()=>{target.current='.client-new';start()}}><Plus size={18}/>Nouveau client</button>
+  </div>}
+  {problem&&<p className="errorblock" role="alert">{problem.text}</p>}
+  {creating&&<div className="client-new" role="group" aria-label="Nouveau client" tabIndex={-1}>
+   <div className="section-title"><b>Nouveau client</b><button type="button" className="link" onClick={()=>take('')}>Annuler</button></div>
+   <div className="pair"><label>Type de client<select value={draft.plan} onChange={e=>write({plan:e.target.value as Person['plan']})}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
+   <label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" enterKeyHint="next" autoComplete="tel" value={draft.phone} onChange={e=>write({phone:e.target.value})}/></label></div>
+   <label>E-mail<input type="email" maxLength={254} enterKeyHint="next" autoComplete="email" value={draft.email} onChange={e=>write({email:e.target.value})}/></label>
+   {same&&<div className="warning" role="status">Ces coordonnées sont déjà sur la fiche «&nbsp;{same.name}&nbsp;». <button type="button" className="link" onClick={()=>take(same.id)}>Prendre cette fiche</button></div>}
+   <label>Adresse<input maxLength={180} enterKeyHint="next" autoComplete="street-address" placeholder="Numéro et rue" value={draft.street} onChange={e=>write({street:e.target.value})}/></label>
+   <label>Code postal et ville<input maxLength={100} enterKeyHint="next" autoComplete="off" value={draft.city} onChange={e=>write({city:e.target.value})}/></label>
+  </div>}
+ </div>
+}

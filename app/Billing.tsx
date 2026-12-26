@@ -2,7 +2,9 @@
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
-import {LineEditor,PDFButtons,PaperHead,readLine,typedLine} from './paper';
+import {complete,readLine,typedLine,written} from './drafting';
+import {nextField} from './forms';
+import {LineEditor,PDFButtons,PaperHead} from './paper';
 import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
@@ -139,24 +141,22 @@ export function DraftForm({id}:{id:string}){
  const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit);
  const [error,warn]=useState('');
  const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
- const numbers=lines.map(readLine);
- const t=sums(numbers);
+ const t=sums(lines.filter(complete).map(readLine));
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
-  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:numbers});
+  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:written(lines).map(readLine)});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});
   if(out)show({type:'issue',id});
  }
- return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit}>
+ return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit} onKeyDown={nextField}>
   <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{money(v).settled?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
   <BuyerFields d={d}/>
   <div className="bill-filters"><label>Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
   <label>Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
   <h3>Prestations et matériel</h3>
   <LineEditor lines={lines} edit={edit} taxed={taxed}/>
-  {Number.isFinite(t.gross)&&<div className="billtotal"><span>{euros(t.net)} HT · TVA {euros(t.tax)}</span><b>{euros(t.gross)} TTC</b></div>}
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
   <label>Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
   {error&&<p role="alert" className="errorblock">{error}</p>}

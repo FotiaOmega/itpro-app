@@ -159,6 +159,15 @@ export async function identity(dialog,{legal='Léa Martin',address='1 rue de l�
   await dialog.getByLabel('Premier numéro').fill('1');
   await dialog.getByLabel('Instructions de règlement').fill('Virement ou chèque');
 }
+// Un taux de TVA par ligne, dans un devis ou un brouillon de facture. Une ligne repliée s'ouvre d'une touche.
+export async function rateLines(dialog,rates){
+  await dialog.getByRole('combobox',{name:'Taux de TVA',exact:true}).selectOption({label:'Un taux par ligne'});
+  for(const [name,rate] of Object.entries(rates)){
+    const row=dialog.locator('.line-row',{hasText:name});
+    if(await row.count())await row.click();
+    await dialog.getByRole('combobox',{name:'TVA',exact:true}).selectOption(rate);
+  }
+}
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.
 export async function journey(options,steps){
   const site=await launch(options);
