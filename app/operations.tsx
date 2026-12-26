@@ -1,14 +1,14 @@
 'use client';
 import {useState} from 'react';
-import {AlarmClock,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
-import {Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
+import {AlarmClock,Check,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
+import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
 import {cap,euros,newTask,pretty,shift,type Visit} from './model';
 import {live} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
 import {QuotePDF} from './QuotesView';
-import {parties,quoteMessage} from './quotes';
+import {chaseReason,chasing,lastChase,parties,quoteMessage} from './quotes';
 import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
@@ -25,12 +25,13 @@ export function VisitTools({v}:{v:Visit}){
  </div>
 }
 export function DraftMessage({id}:{id:string}){
- const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),money=useMoney();
+ const {rows,getPerson,show,save,busy,company,day,book=emptyBook()}=useWork(),money=useMoney();
  const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
  const template=v?messageFor(v,company,money(v).owed):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
  if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
- const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer;
+ const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer,late=q&&chasing(q,day)?q:undefined;
+ const file=paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>;
  async function copy(){
   try{await navigator.clipboard.writeText(body);setInfo({text:'Message copié.'})}catch{setInfo({text:'Copie indisponible. Sélectionne le texte pour le copier.',error:true})}
  }
@@ -40,16 +41,19 @@ export function DraftMessage({id}:{id:string}){
   catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setInfo({text:'Partage indisponible. Utilise le bouton Copier.',error:true})}
  }
  const mail='mailto:'+encodeURIComponent(p?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- return <Sheet title={q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
-  {paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>}
-  <div className="form" data-draft=""><strong>{p?.name}</strong>
+ return <Sheet title={late?'Relancer le client':q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
+  {!late&&file}
+  <div className="form" data-draft=""><div><strong>{p?.name}</strong>{late&&<small>{late.label+' · '+(chaseReason(late,day)||'Relancé le '+pretty(lastChase(late)))}</small>}</div>
+  {late&&p?.phone&&<Contacts p={p} to="" mail={false}/>}
   <label>Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
   <label>Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
   {p?.email&&body.trim()&&<a href={mail} className="btn primary"><Mail/>Ouvrir l’e-mail</a>}
   <div className="tools split"><button className="btn outline" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
    <button className="btn outline" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
   <Notice message={info}/>
-  <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.</small></div>
+  {late&&<button className="btn outline" disabled={busy} onClick={async()=>{if(await save({...late,chased:day}))show(null)}}><Check/>Relance faite</button>}
+  <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.{late&&' Après ton message ou ton appel, «\u00a0Relance faite\u00a0» enlève ce devis de ta liste.'}</small></div>
+  {late&&file}
  </Sheet>
 }
 

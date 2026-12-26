@@ -20,6 +20,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - devis : le client se retrouve en quelques lettres, ou sa fiche s'écrit sur place. Des lignes avec quantité, unité et prix, qui se suivent sans bouton, et un taux de TVA pour toutes ou un par ligne ;
 - sur le devis : un numéro, une date de validité, l'acompte demandé et les mentions obligatoires. PDF à envoyer, impression sur deux pages ;
 - en haut des devis, des factures et des rapports : le nom de l'entreprise, et son logo si l'artisan en choisit un. Le nom légal reste écrit dans son bloc. Un devis accepté et une facture émise gardent le nom et le logo de leur jour ;
+- relances : un devis sans réponse revient dans « À traiter » une semaine après sa date, puis dans ses trois derniers jours. Le message est prêt. L'artisan l'envoie ou appelle lui-même, puis touche « Relance faite » ;
 - accord du client : signature sur l'écran, ou accord déjà donné par écrit. Le devis accepté ne change plus. Le serveur garde l'heure, l'empreinte du contenu, l'appareil et l'adresse IP ;
 - droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
@@ -128,7 +129,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 

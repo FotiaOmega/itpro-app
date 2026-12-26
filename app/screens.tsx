@@ -12,7 +12,7 @@ import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useModules,useMoney,useWork
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
 import {journalVersion,live} from './payments';
-import {filterQuotes,quoteState,quoteTotal} from './quotes';
+import {filterQuotes,quoteState,quoteTotal,toChase} from './quotes';
 import {total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {keptDays} from './closing';
@@ -197,7 +197,7 @@ function Estimates(){
  const [q,setQ]=useState(''),[tab,setTab]=useState(view?.tab??0);
  const found=filterQuotes(rows,q),pick=(...states:string[])=>found.filter(x=>states.includes(quoteState(x,day)));
  const former=filterVisits(rows,q).filter(v=>v.state==='devis');
- const lists=[pick('waiting','expired'),pick('agreed'),pick('refused','dropped')],quotes=lists[tab],older=tab?[]:former;
+ const late=toChase(found,day),lists=[[...late,...pick('waiting','expired').filter(x=>!late.includes(x))],pick('agreed'),pick('refused','dropped')],quotes=lists[tab],older=tab?[]:former;
  const sum=quotes.reduce((n,x)=>n+quoteTotal(x),0)+older.reduce((n,v)=>n+total(v),0);
  return <section className="card pad"><div className="section-title"><h2>Devis</h2><button className="btn primary compact" onClick={()=>draft()}><Plus/>Devis</button></div>
  <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>

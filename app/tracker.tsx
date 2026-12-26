@@ -1,15 +1,15 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
-import {cap,custody,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
+import {cap,custody,euros,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
-import {jobOf,quoteState} from './quotes';
+import {chaseReason,jobOf,quoteState,quoteTotal,toChase} from './quotes';
 import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
 
@@ -27,20 +27,22 @@ export function Shortcuts(){
  </div>
 }
 export function Focus(){
- const {day,rows,go,show,marks}=useWork(),has=useModules(),words=useWords(),job=useJob();
- const pending=dueTasks(rows,day);
+ const {day,rows,go,show,marks,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
- const count=pending.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ const count=pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
+  {chase.slice(0,3).map(q=><button className="clientline" key={q.id} onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
+  {chase.length>3&&<button className="clientline" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
   {missed.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
   {agreed.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
   {unpaid.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile mint"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}

@@ -443,16 +443,18 @@ test('Chaque état du devis propose les bonnes actions',()=>{
   const has=(list,names)=>{for(const n of names)assert.ok(list.includes(n),n+' dans '+list.join(' | '))};
   const lacks=(list,names)=>{for(const n of names)assert.ok(!list.includes(n),n+' ne doit pas être proposé')};
   has(actions(one),['Accord du client','Envoyer','Modifier','Dupliquer','Refusé par le client','Supprimer']);
-  lacks(actions(one),['Planifier l’intervention','Le client renonce']);
-  has(actions(old),['Accord du client','Envoyer','Modifier']);
+  lacks(actions(one),['Planifier l’intervention','Le client renonce','Relancer']);
+  // Expiré, il ne s'envoie plus : il se relance.
+  has(actions(old),['Accord du client','Relancer','Modifier']);
+  lacks(actions(old),['Envoyer']);
   has(actions(yes),['Planifier l’intervention','Envoyer','Dupliquer','Le client renonce']);
-  lacks(actions(yes),['Accord du client','Modifier','Supprimer','Refusé par le client']);
+  lacks(actions(yes),['Accord du client','Relancer','Modifier','Supprimer','Refusé par le client']);
   const job=kept(jobFrom(yes,day));
   has(actions(yes,[job]),['Voir l’intervention']);
   lacks(actions(yes,[job]),['Planifier l’intervention','Le client renonce']);
   has(actions(yes,[{...job,state:'annule'}]),['Planifier l’intervention']);
   has(actions(no),['Rouvrir','Dupliquer','Supprimer']);
-  lacks(actions(no),['Accord du client','Envoyer','Modifier']);
+  lacks(actions(no),['Accord du client','Envoyer','Relancer','Modifier']);
   has(actions(dropped),['Rouvrir','Dupliquer']);
   lacks(actions(dropped),['Supprimer','Planifier l’intervention']);
   assert.match(shown({panel:{type:'quote',id:crypto.randomUUID()}}),/Devis indisponible/);

@@ -113,7 +113,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const alone=row=>({rows:[row]});
   await each({...newPerson(),name:'Essai'},[],alone);
   await each({...newVisit(day,client.id),label:'Essai'},['service'],alone);
-  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray]},['issuer','buyerAddress','buyerContact'],alone);
+  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day},['issuer','buyerAddress','buyerContact'],alone);
   await each({...newExpense(day),label:'Essai',amount:100},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
   await each(newTask(day,client.id,'Essai'),[],alone);

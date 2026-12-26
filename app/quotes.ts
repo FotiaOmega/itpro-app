@@ -17,6 +17,21 @@ export function quoteState(q:Quote,day:string):QuoteState{
  if(q.accepted)return q.refused?'dropped':'agreed';
  return q.refused?'refused':q.until<day?'expired':'waiting';
 }
+// Le jour de la dernière relance. Daté de nouveau depuis, le devis repart à zéro.
+export const lastChase=(q:Quote)=>q.chased&&q.chased>q.date?q.chased:'';
+// Un devis sans réponse se relance une semaine après sa date, puis dans ses trois derniers jours. Relancé dans sa dernière semaine, il ne revient plus.
+// Expiré sans relance, il attend encore un mois, le temps de rentrer de congés. Renvoie la raison, ou un texte vide.
+export function chaseReason(q:Quote,day:string){
+ const left=daysApart(q.until,day),age=daysApart(day,q.date),ending=left<=3,last=lastChase(q);
+ if(q.accepted||q.refused||age<1||left<-30||(last&&(!ending||last>=shift(q.until,-7))))return '';
+ if(!ending)return age<7?'':'Sans réponse depuis '+age+' jours';
+ return left<-1?'Expiré depuis '+-left+' jours':['Expiré depuis hier','Expire aujourd’hui','Expire demain'][left+1]??'Expire dans '+left+' jours';
+}
+// Le plus près de sa fin d'abord, puis ceux qui viennent d'expirer.
+export const toChase=(quotes:Quote[],day:string)=>quotes.filter(q=>chaseReason(q,day))
+ .sort((a,b)=>Number(a.until<day)-Number(b.until<day)||Math.abs(daysApart(a.until,day))-Math.abs(daysApart(b.until,day)));
+// À relancer, ou déjà relancé : le message suivant est une relance, pas un premier envoi.
+export const chasing=(q:Quote,day:string)=>!q.accepted&&!q.refused&&!!(lastChase(q)||chaseReason(q,day));
 // Le travail en cours ou terminé qui vient de ce devis. Un devis n'en a qu'un à la fois.
 export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>v.quote===q.id&&v.state!=='annule');
 // Le trajet de l'entreprise est une ligne comme une autre. Il ne compte que chez le client.
@@ -37,7 +52,7 @@ export function newQuote(company:Company,day:string,clientId:string,issuer:Selle
 }
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
- delete next.proof;
+ delete next.proof;delete next.chased;
  return next;
 }
 const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
@@ -129,6 +144,7 @@ export function filterQuotes(rows:Store,q:string){
 export function quoteMessage(q:Quote,company:Company,day:string,due=0){
  const number=quoteNumber(q),state=quoteState(q,day),name='devis '+number+' du '+pretty(q.date)+' pour «\u00a0'+q.label+'\u00a0»';
  const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'.'+(due?' L’acompte à régler est de '+euros(due)+(day<firstPayment(q)?', à partir du '+pretty(firstPayment(q)):'')+'.':'')+' Je reviens vers vous pour fixer la date.'
+  :state==='waiting'&&chasing(q,day)?'Je reviens vers vous au sujet du '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nAvez-vous une question, ou un point à revoir\u00a0? S’il vous convient, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0».'
   :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0». Je reste disponible pour toute question.'
   :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau\u00a0?';
  return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};

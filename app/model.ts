@@ -59,7 +59,9 @@ const quoteSchema=base.extend({
   // « early » : le client demande par écrit que les travaux commencent avant la fin du délai de rétractation.
   refused:optionalDay,accepted:optionalDay,signer:z.string().trim().max(120),signature:ink,early:z.boolean(),
   issuer:sellerSchema.nullable(),buyer:text(150),buyerAddress:text(320),buyerContact:text(300),
-  proof:proofSchema.optional()
+  proof:proofSchema.optional(),
+  // Le jour de la dernière relance, absent tant que l'artisan n'en a pas fait.
+  chased:day.optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500)

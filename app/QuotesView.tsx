@@ -6,7 +6,7 @@ import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
 import {LineEditor,PDFButtons,PaperHead} from './paper';
-import {accept,agreementText,depositOf,earlyRequest,jobFrom,jobOf,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
+import {accept,agreementText,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {emptyBook,legalName} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
@@ -36,8 +36,8 @@ function QuoteBadge({state}:{state:QuoteState}){
 }
 export function QuoteLine({q}:{q:Quote}){
  const {rows,day,getPerson,show,company}=useWork(),state=quoteState(q,day),job=jobOf(rows,q);
- // Un devis accepté dit ce qui reste à faire : l'acompte d'abord, puis le travail.
- const next=state!=='agreed'?quoteStates[state]:depositNow(rows,q,day)?'Acompte à encaisser':job?stateNames(company.trade)[job.state]:'À planifier';
+ // Un devis dit ce qui reste à faire : la relance, puis, une fois accepté, l'acompte et le travail.
+ const next=state==='waiting'&&chaseReason(q,day)?'À relancer':state!=='agreed'?quoteStates[state]:depositNow(rows,q,day)?'Acompte à encaisser':job?stateNames(company.trade)[job.state]:'À planifier';
  return <button className={'vline quote-line '+looks[state].name} onClick={()=>show({type:'quote',id:q.id})}>
   <span className="timecell"><b>{shortDate(q.date)}</b><small>{quoteNumber(q)}</small></span><span className="stripe"/>
   <div className="grow"><b>{q.label}</b><small>{getPerson(q.clientId)?.name||'Client'}</small></div>
@@ -145,6 +145,8 @@ export function QuoteDetail({id}:{id:string}){
  const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??'');
  if(!q||!p)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
  const state=quoteState(q,day),work=jobOf(rows,q),pending=state==='waiting'||state==='expired',{issuer}=parties(q,book.issuer,p);
+ // Expiré, le devis a déjà son avertissement.
+ const last=lastChase(q),past=pending?[state==='waiting'&&chaseReason(q,day),last&&'Relancé le '+pretty(last)].filter(Boolean).map(line=>line+'.').join(' '):'';
  // Module désactivé : le devis signé reste lisible depuis le travail qui en vient, sans autre action.
  const own=has('estimates'),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
  // L'acompte passe devant le reste dès que la loi permet de l'encaisser. Sans acompte demandé, il se note en bas de la fiche.
@@ -155,6 +157,7 @@ export function QuoteDetail({id}:{id:string}){
    <div className="section-title"><h2>{q.label}</h2><QuoteBadge state={state}/></div>
    <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{euros(quoteTotal(q))}</small></div><ChevronRight size={17}/></button>
    {state==='expired'&&<p className="warning">{'Ce devis n’est plus valable depuis le '+pretty(q.until)+'. Tu peux encore le faire signer en tenant ces prix, ou le dupliquer avec tes prix du jour.'}</p>}
+   {past&&<p className="hint">{past}</p>}
    {state==='refused'&&<p className="hint">{'Refusé par le client le '+pretty(q.refused)+'.'}</p>}
    {state==='dropped'&&<p className="hint">{'Accepté le '+pretty(q.accepted)+', puis abandonné le '+pretty(q.refused)+'.'}</p>}
    {advice&&<p className="warning">{advice}</p>}
@@ -165,7 +168,7 @@ export function QuoteDetail({id}:{id:string}){
      :own&&state==='agreed'&&<button className={main} onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
     {own&&pending&&<button className="btn primary" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
     {own&&<div className="tools split">
-     {(pending||state==='agreed')&&<button className="btn outline" onClick={()=>show({type:'message',id})}><Mail/>Envoyer</button>}
+     {(pending||state==='agreed')&&<button className="btn outline" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
      {(state==='refused'||state==='dropped')&&<button className="btn outline" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
      {!pending&&<button className="btn outline" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy/>Dupliquer</button>}

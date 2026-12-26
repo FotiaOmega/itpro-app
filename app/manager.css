@@ -260,6 +260,7 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .tear-off{margin-top:20px;padding-top:16px;border-top:1.5px dashed #8ca3c6}
 .attachment{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--stroke)}
 .attachment small{display:block;margin-top:10px}
+.form+.attachment{margin:18px 0 0;padding:18px 0 0;border-top:1px solid var(--stroke);border-bottom:0}
 .fold{border:1px solid var(--stroke);border-radius:14px}
 .fold summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:10px 14px;border-radius:14px;font-weight:600;cursor:pointer;list-style:none}
 .fold summary::-webkit-details-marker{display:none}
