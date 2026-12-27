@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './validation';
 import {places,type Visit} from './model';
 
 // Un modèle décrit des champs. Il ne contient jamais les valeurs remplies ni des instructions exécutables.

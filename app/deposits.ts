@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './validation';
 import {euros,modes,pretty,quoteNumber,today,type Quote,type Store} from './model';
 import {required,sums,type Line} from './lines';
 import {draftSchema,makeInvoice,type Bill,type Deducted} from './invoicing';

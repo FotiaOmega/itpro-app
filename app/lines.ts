@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './validation';
 
 // Les lignes d'un devis et d'une facture : mêmes règles, même calcul. Les lignes acceptées passent telles quelles dans la facture.
 export const text=(max:number)=>z.string().trim().max(max).refine(t=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t));

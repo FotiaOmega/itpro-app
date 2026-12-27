@@ -12,6 +12,7 @@ self.addEventListener('fetch',event=>{
   if(request.mode!=='navigate'||request.method!=='GET'||/^\/api(\/|$)/.test(new URL(request.url).pathname))return;
   event.respondWith(fetch(request).catch(()=>new Response(page,{status:503,headers:{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+    'X-Frame-Options':'DENY',
     'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   }})));
 });

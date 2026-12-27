@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './validation';
 import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {privacyHeaders,protectPage} from '../lib/private-response.ts';
+import {privacyHeaders,protectPage,respond} from '../lib/private-response.ts';
 
 const response=(type,status=200,more={})=>new Response(status===204||status>=300&&status<400?null:'corps',{status,headers:{...(type?{'content-type':type}:{}),...more}});
 
@@ -14,6 +14,7 @@ test('La protection des pages conserve la politique déjà posée par le moteur 
   assert.equal(privacyHeaders(true).get('content-security-policy'),"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 });
 function closed(r,label){
+  assert.equal(r.headers.get('x-frame-options'),'DENY',label);
   assert.equal(r.headers.get('cache-control'),'private, no-store, max-age=0',label);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff',label);
   assert.equal(r.headers.get('referrer-policy'),'same-origin',label);
@@ -21,6 +22,32 @@ function closed(r,label){
   // Une fois venu en HTTPS, le navigateur ne repasse plus par une connexion ouverte, pendant un an.
   assert.equal(r.headers.get('strict-transport-security'),'max-age=31536000',label);
 }
+
+test('Chaque page a son propre nonce, transmis à Vinext, indépendant des en-têtes du visiteur',async()=>{
+  const key='content-security-policy',report=key+'-report-only',incoming="script-src 'nonce-visiteur'";
+  const request=new Request('https://manager.test/',{headers:{[key]:incoming,[report]:incoming}});
+  const nonces=new Set();
+  for(let i=0;i<2;i++){
+    let internal;
+    const page=await respond(request,async input=>{
+      internal=input.headers.get(key);
+      assert.equal(input.headers.has(report),false);
+      return response('text/html');
+    });
+    const policy=page.headers.get(key);
+    assert.equal(policy,internal);
+    assert.equal(page.headers.get('x-frame-options'),'DENY');
+    assert.doesNotMatch(policy,/visiteur|unsafe-eval/);
+    const nonce=policy.match(/script-src 'self' 'nonce-([A-Za-z0-9+/]{24})' https:\/\/challenges\.cloudflare\.com;/)?.[1];
+    assert.ok(nonce);
+    nonces.add(nonce);
+    for(const rule of ["default-src 'self'","img-src 'self' data: blob:","worker-src 'self'","manifest-src 'self'",
+      "connect-src 'self' https://challenges.cloudflare.com","frame-src https://challenges.cloudflare.com",
+      "frame-ancestors 'none'","script-src-attr 'none'"])assert.ok(policy.split('; ').includes(rule),rule);
+  }
+  assert.equal(nonces.size,2);
+  assert.equal(request.headers.get(key),incoming);
+});
 
 test('Toute réponse dynamique non HTML est privée et sans cache',async()=>{
   // Données de navigation, redirections, refus de méthode, fichier absent, adresse mal formée.
@@ -52,7 +79,6 @@ test('Les fichiers publics du build gardent leur cache',()=>{
 });
 
 test('Une panne du rendu répond en français, sans cache ni détail technique',async()=>{
-  const {respond}=await import('../lib/private-response.ts');
   const report=console.error,logs=[];
   console.error=(...x)=>logs.push(x.join(' '));
   try{
