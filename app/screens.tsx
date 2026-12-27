@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
+import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -192,7 +192,7 @@ export function ClientLine({p}:{p:Person}){
 function Clients(){
  const {rows,show}=useWork();const [q,setQ]=useState(''),[plan,setPlan]=useState('');
  const clients=filterPeople(rows,q).filter(p=>!plan||plan===p.plan);
- return <section className="card pad"><div className="section-title"><h2>Répertoire <span className="count">{clients.length}</span></h2><button className="btn primary compact" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
+ return <section className="card pad"><div className="section-title"><h2>Tes clients <span className="count">{clients.length}</span></h2><button className="btn primary compact" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" data-help="clients.filter" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
  {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}
  <button className="btn outline full import-link" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>{rows.people.length?'Importer des clients':'Importer mes clients'}</button></section>
@@ -255,6 +255,7 @@ function Settings(){
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
  <div className="info"><ShieldCheck/><span>Espace privé. Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur.</span></div>
  <button className="btn outline full" data-help="settings.company" onClick={()=>show({type:'company'})}><Building2/>Modifier mon entreprise</button>
+ <button className="btn outline full" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><IdCard/>Mes informations légales</button>
  <button className="btn outline full" data-help="settings.modules" onClick={()=>show({type:'modules'})}><SlidersHorizontal/>Métier et modules</button>
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  <button className="btn outline full" data-help="nav.sync" onClick={reload}><RefreshCw/>Actualiser les données</button>
@@ -269,7 +270,7 @@ function Settings(){
  <p className="hint">Un dossier qui s’ouvre sans Burodepoche&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
  <button className="btn outline full" data-help="handover.open" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
  <div className="subsection"><h3>Quitter Burodepoche</h3>
- <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tout est effacé.</p>
+ <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tes fiches sont effacées.</p>
  <button className="btn outline full" data-help="closing.open" onClick={()=>show({type:'closing'})}><UserX/>Fermer mon compte</button></div>
  </section>
  <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>

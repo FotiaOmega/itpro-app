@@ -368,7 +368,21 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .help-dock>*{pointer-events:auto}
 .help-dock .btn{color:var(--blue);border-color:#bccbe2;box-shadow:0 3px 12px #0f244326}
 .help-dock .errorblock{margin:0}
-.help-dock.sheet{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
+/* Dans une fenêtre, le bouton a sa propre bande : rien ne passe à moitié derrière lui. */
+.sheet{--rim:max(12px,env(safe-area-inset-bottom))}
+.help-dock.sheet{padding:7px 14px var(--rim);background:var(--surface);border-top:1px solid var(--stroke);pointer-events:auto}
+.help-dock.sheet .btn{box-shadow:none}
+dialog:has(.help-dock.sheet){scroll-padding-bottom:76px}
+/* Le bouton qui finit la fenêtre se range dans cette bande, à côté de « Aide » : la fenêtre n'est pas plus haute qu'avant. */
+.sheet-body:has(>.btn:last-child,>form:last-child>:is(.btn,.footer):last-child):has(+.sheet-foot>.help-dock:first-child>.btn:first-child){padding-bottom:var(--rim)}
+.sheet-body:has(>.btn:last-child,>form:last-child>:is(.btn,.footer):last-child)+.sheet-foot:has(>.help-dock:first-child>.btn:first-child){margin-top:calc(-52px - var(--rim))}
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>.btn:last-child,
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>form:last-child>:is(.btn,.footer):last-child{position:relative;z-index:4;width:calc(100% - 6rem)}
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>form:last-child:has(>:is(.btn,.footer):last-child){margin-bottom:0}
+/* Un libellé sur deux lignes tient aussi dans la bande. */
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>.btn:last-child,
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>form:last-child>.btn:last-child,
+.sheet-body:has(+.sheet-foot>.help-dock:first-child>.btn:first-child)>form:last-child>.footer:last-child>.btn{padding:4px 8px}
 .help-dock:is(.page,.access){position:fixed;z-index:4;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
 .help-dock.page{display:none}
 /* La consigne d'un guide, d'une exploration ou de « Montre-moi ». Elle a sa place sous l'écran : rien ne reste caché derrière. */

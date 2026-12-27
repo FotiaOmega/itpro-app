@@ -159,6 +159,11 @@ export function held(list:Payment[]){
  const undone=new Set(list.map(p=>p.original));
  return list.filter(p=>p.action==='take'&&!undone.has(p.seq));
 }
+// Une ligne qui se corrige encore : un règlement ou un remboursement que rien n'annule, ou un acompte encore gardé.
+export const mendable=(rows:Pick<Store,'payments'|'quotes'|'visits'>,p:Payment)=>{
+ const own=paymentsOf(rows,p.target);
+ return (rows.quotes.some(q=>q.id===p.target)?held(own):rows.visits.some(v=>v.id===p.target)?live(own):[]).includes(p);
+};
 export const lastTake=(own:Payment[])=>live(own).findLast(p=>p.amount>0);
 // Le numéro de la prochaine ligne, annoncé au serveur : une page ancienne n'écrit jamais deux fois.
 export const nextEntry=({payments}:Pick<Store,'payments'>)=>(payments.at(-1)?.seq??0)+1;

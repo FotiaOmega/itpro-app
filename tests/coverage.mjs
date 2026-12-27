@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import {begin,fill,holes,screenOf,settle,startsHere,targetsOf,wordsOf} from '../app/help.ts';
+import {begin,fill,holes,moduleState,rootsOf,screenOf,settle,startsHere,targetsOf,told,wordsOf} from '../app/help.ts';
 import {moments,topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';
 import {guides} from '../app/guides.ts';
 import {menu} from '../app/ui.tsx';
 import {apart,brokenLinks,readCode,readScreen,textsIn,unexplained,unmarked,writtenCode} from './support/coverage.mjs';
-import {everything,shown} from './support/everything.mjs';
+import {company,everything,paid,render,shown} from './support/everything.mjs';
 import {screenName,summary} from './support/tableau.mjs';
 
 // Une fonction nouvelle vient avec son aide : ces contrôles échouent sinon. La marche à suivre est dans « docs/aide.md ».
@@ -138,6 +138,8 @@ test('Les textes prennent les mots du métier, sans trou ni accord de travers',(
   for(const [from,line] of written)for(const trade of ['plombier','coiffeur','graphiste','menage']){
     const text=fill(line,trade);
     assert.equal(text.match(foreign[trade])?.[0],undefined,trade+', '+from+' : '+text);
+    // « la fiche de un appareil » : un mot du métier peut commencer par une voyelle.
+    assert.equal(text.match(/(?<![\p{L}’-])(de|que|le|la|je|ne|se|te|me|jusque|lorsque|puisque) (?!on[zc]|oui)[aeiouyàâéèêîôû]\p{L}*/iu)?.[0],undefined,trade+', '+from+' : '+text);
     if(wrong[trade])assert.equal(text.match(wrong[trade])?.[0],undefined,trade+', '+from+' : '+text);
   }
 });
@@ -177,6 +179,58 @@ test('Un bouton cité entre guillemets existe, avec le même nom qu’à l’éc
     }
   }
   assert.deepEqual([...absent],[]);
+});
+// Un bouton cité qui n'est pas encore là : la phrase dit d'abord quoi ouvrir, elle nomme une page, ou le bouton vient en cours de route.
+const elsewhere={detail:['Corriger'],journal:['Corriger'],import:['Clients'],document:['À facturer'],restore:['Restaurer'],agreement:['Effacer']};
+test('Le geste proposé et la correction conseillée se font sur l’écran affiché, dans chaque état',()=>{
+  const absent=new Set();
+  for(const trade of ['plombier','coiffeur','graphiste'])for(const [name,list] of shown)if(name.startsWith(trade+' '))for(const {html,scene} of list){
+    // « Ajouter » est dans le cadre de l'application, sur toutes les pages.
+    const id=screenOf(scene),seen=reading(html)+(scene.panel?'':' | Ajouter');
+    for(const key of ['next','fix'])if(screens[id][key])for(const [,quoted] of flat(fill(told(screens[id][key],scene),trade)).matchAll(/« ([^»]*?) »/g))
+      if(!seen.includes(quoted.replace(/…$/,''))&&!elsewhere[id]?.includes(quoted))absent.add(name+', '+key+' : « '+quoted+' »');
+  }
+  assert.deepEqual([...absent],[]);
+});
+// Ces mots se comprennent seuls : l'explication n'a pas à les reprendre. Et une vieille estimation, d'avant les devis numérotés, s'enregistre avec la même fenêtre qu'un travail.
+const plainWords=new Set('voir faire créer ajouter premier abord nouveau nouvelle tout avoir'.split(' ').flatMap(rootsOf)),former='visit.save : « Enregistrer le devis »';
+test('Le nom écrit sur un bouton se retrouve dans son explication',()=>{
+  const names=new Set(readdirSync('app').filter(f=>/\.tsx$/.test(f)&&!files.includes(f)).flatMap(f=>textsIn('app/'+f)).map(line=>flat(line).trim())),silent=new Set();
+  for(const trade of ['plombier','coiffeur','graphiste']){
+    const words=Object.values(wordsOf(trade));
+    for(const html of all[trade])for(const [,,id,inner] of html.matchAll(/<(button|a)[^>]* data-help="([^"]*)"[^>]*>([\s\S]*?)<\/\1>/g)){
+      // Sans la précision en petit, ni le numéro ou le mot du métier qui finit le nom.
+      const label=flat(inner.replace(/<small[\s\S]*?<\/small>/g,' ').replace(/<[^>]*>/g,' ')).trim(),short=label.replace(/ (?:[A-Z]-)?\d+$/,''),last=words.find(w=>short.endsWith(' '+w));
+      if(![label,short,last&&short.slice(0,-last.length-1)].some(name=>name&&names.has(name)))continue;
+      const t=topics[id],said=new Set(rootsOf(fill(['title','ask','short','how','example','then','later','fix','when','point'].map(key=>t[key]??'').join(' | '),trade)));
+      const lost=rootsOf(short).filter(root=>root.length>2&&!said.has(root)&&!plainWords.has(root));
+      if(lost.length&&id+' : « '+label+' »'!==former)silent.add(id+' : « '+label+' », dans « '+fill(t.title,trade)+' »');
+    }
+  }
+  assert.deepEqual([...silent],[]);
+});
+test('Après une coupure, le dernier règlement et la dernière facture sont en haut, là où l’aide envoie regarder',()=>{
+  const numbers=(place,mark,rule)=>(shown.get('plombier '+place)??[]).map(({html})=>[...html.matchAll(new RegExp('data-help="'+mark+'"[\\s\\S]*?'+rule+'-(\\d{6})','g'))].map(m=>Number(m[1]))).filter(list=>list.length>1);
+  for(const [place,mark,rule,doubt] of [['fenêtre journal','entry\\.line','R','doubt.journal'],['page billing','bill\\.line','F','doubt.ledger']]){
+    const lists=numbers(place,mark,rule);
+    assert.ok(lists.length,place);
+    for(const list of lists)assert.deepEqual(list,[...list].sort((a,b)=>b-a),place);
+    assert.match(topics[doubt].how+topics[doubt].point,/tout en haut.*tout en haut/);
+  }
+});
+test('Un travail payé sans facture mène à la facture, sauf si la facturation est masquée',()=>{
+  const firm=company('plombier'),quiet={...firm,modules:firm.modules.filter(id=>id!=='billing')},panel={type:'detail',id:paid.id};
+  const next=one=>{render(one,{panel});const {scene,html}=shown.get('plombier fenêtre detail').at(-1);return [flat(fill(told(screens.detail.next,scene),'plombier')),readScreen(html).marks.has('bill.prepare')]};
+  const [open,asked]=next(firm),[hidden,none]=next(quiet);
+  assert.match(open,/n’a pas encore sa facture.*« Préparer la facture »/);
+  assert.doesNotMatch(hidden,/facture/);
+  assert.deepEqual([asked,none],[true,false]);
+});
+test('Sans le module Facturation, les informations légales se corrigent encore depuis les réglages',()=>{
+  const firm=company('plombier'),quiet={...firm,modules:firm.modules.filter(id=>id!=='billing')};
+  assert.ok(readScreen(render(quiet,{page:'settings'})).marks.has('issuer.open'),'le bouton est dans les réglages');
+  assert.ok(code.opens.get('issuer.open')?.has('fenêtre issuer'),'il ouvre les informations légales');
+  assert.equal(moduleState(topics['issuer.open'],quiet),'on','son explication ne dit pas que la facturation est masquée');
 });
 
 // Le tableau se refait après les essais du navigateur : la commande est au début de « tests/support/tableau.mjs ».

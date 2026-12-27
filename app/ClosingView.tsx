@@ -30,7 +30,7 @@ export function ClosingSheet(){
     <form className="form handover" onSubmit={submit}>
       <p>Ton compte se ferme tout de suite, sur tous tes appareils.</p>
       <p>Jusqu’au <strong>{pretty(shift(day,keptDays))}</strong> inclus, tu peux te connecter avec la même adresse pour emporter tes fiches ou rouvrir ton compte.</p>
-      <p>La nuit suivante, tout est effacé&nbsp;: tes clients, tes devis, tes factures, tes règlements et tes réglages. Tu reçois un e-mail à chaque étape.</p>
+      <p>La nuit suivante, tes clients, tes devis, tes factures, tes règlements et tes réglages sont effacés. Une trace peut rester 90 jours au plus dans les copies de secours. Tu reçois un e-mail à chaque étape.</p>
       {filled(rows)&&<><Keep className="warning"/>
         {folder('outline')}
         <label className="check" data-help="closing.check"><input type="checkbox" required/><span>J’ai mon dossier, ou je n’en ai pas besoin</span></label></>}
@@ -49,7 +49,7 @@ export function ClosedAccount(){
   return <Explorable as="main" className="access-page" at="access"><section className="card access-card">
     <Brand/>
     <h1 ref={title} tabIndex={-1}>Ton compte est fermé</h1>
-    <p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tout est effacé.</p>
+    <p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tes fiches sont effacées.</p>
     {filled(rows)&&<Keep/>}
     <Notice message={error?{text:error,error:true}:null}/>
     <button className="btn primary full" data-help="handover.open" disabled={busy} onClick={()=>show({type:'handover'})}><FolderDown/>Emporter mes fiches</button>

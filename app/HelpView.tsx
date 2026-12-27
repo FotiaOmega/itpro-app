@@ -88,7 +88,8 @@ function Main(){
 const parts=[['how','Qu’est-ce que je fais maintenant\u00a0?'],['example','Un exemple'],['then','Que va-t-il se passer\u00a0?'],['later','Pourrai-je le changer ensuite\u00a0?'],['fix','Si ça bloque'],['when','Et si je ne le vois pas\u00a0?']] as const;
 function Explanation({id,after}:{id:string;after?:boolean}){
  const {scene,say,push,follow,aid}=useAid(),topic=list[id],[open,unfold]=useState(!!after),[state,voice]=useVoice();
- const off=moduleState(topic,scene.work?.company)!=='on',rest=parts.filter(([key])=>topic[key]);
+ // Module masqué, mais commande encore sous les yeux, comme une facture déjà émise : elle s’explique.
+ const off=moduleState(topic,scene.work?.company)!=='on'&&!locate([id]),rest=parts.filter(([key])=>topic[key]);
  if(off&&topic.module){
   const text=say(moduleOff[topic.module]);
   return <><p>{text}</p><button type="button" className="btn primary full" onClick={()=>follow({show:'settings.modules',move:{page:'settings'}})}>Voir mes réglages</button></>;
@@ -176,19 +177,20 @@ function Stuck(){
   {named.map(({id,empty})=>{const {title,lack,fix}=list[id],name='«\u00a0'+say(title)+'\u00a0»';return <div key={id} className="help-lack"><p>{empty?say(lack??'Il manque une réponse dans')+(lack?'':' '+name+'.'):name+' n’est pas bien rempli. '+say(fix??'')}</p>
    <div className="tools"><button type="button" className="btn primary compact" onClick={()=>follow({show:id})}>{'Aller à '+name}</button><button type="button" className="link" onClick={()=>push({view:'topic',id})}>C’est quoi&nbsp;?</button></div></div>})}
   {!said.length&&!named.length&&off.filter(known).length>0&&<><p>Ces boutons attendent quelque chose. Touche un nom pour savoir quoi.</p><Rows ids={off.filter(known)}/></>}
-  {!said.length&&!named.length&&!off.length&&!work?.busy&&(!work||work.online)&&<p>Je ne vois rien qui bloque sur cet écran. Si un bouton ne répond pas, ferme cette aide et réessaie. Si cela continue, actualise la page.</p>}
+  {!said.length&&!named.length&&!off.length&&!work?.busy&&(!work||work.online)&&<p>Je ne vois rien qui bloque. Ferme l’aide et réessaie. Sinon, note ce que tu as écrit, puis ferme et rouvre Burodepoche.</p>}
  </>
 }
 function Mistake(){
  const {scene,say,unsaved}=useAid(),screen=screens[screenOf(scene)],kind=kindOf(screen,scene);
- const fix=screen.fix&&told(screen.fix,scene);
+ // Sur une fiche, seulement les corrections qui se font d’ici. Une liste peut mener ailleurs.
+ const fix=screen.fix&&told(screen.fix,scene),fixes=(screen.fixes??[]).filter(id=>allowed(scene,list[id])&&(kind==='list'||locate(wayTo(id))));
  return <>
   {kind==='form'&&<p>{unsaved.current()?'Ce que tu viens d’écrire n’est pas encore enregistré. Corrige la case, puis enregistre. Pour tout laisser tomber, touche «\u00a0Fermer\u00a0», puis «\u00a0Abandonner\u00a0».':'Rien n’a encore changé ici. Corrige la case, puis enregistre.'}</p>}
   {kind==='final'&&<p>C’est validé, et cela ne se modifie plus. Une erreur se corrige quand même, d’une autre façon.</p>}
-  {kind==='list'&&!fix&&<p>Touche la fiche où est l’erreur. Son bouton «&nbsp;Modifier&nbsp;» apparaît tant qu’elle peut changer.</p>}
+  {kind==='list'&&!fix&&<p>Touche la fiche où est l’erreur. «&nbsp;Modifier&nbsp;», ou un crayon, apparaît tant qu’elle peut changer.</p>}
   {kind==='choice'&&!fix&&<p>Rien n’a changé. Ferme cette fenêtre, ou choisis autre chose.</p>}
   {fix&&<p>{say(fix)}</p>}
-  <Rows ids={(screen.fixes??[]).filter(id=>allowed(scene,list[id]))}/>
+  <Rows ids={fixes}/>
  </>
 }
 function After(){

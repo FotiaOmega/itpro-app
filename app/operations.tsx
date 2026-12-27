@@ -108,7 +108,7 @@ export function YearReport({year}:{year:string}){
     <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b>
    </button>)}</div>
   {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)}&nbsp;%</small><b>{euros(c.amount)}</b></div>)}</>}
-  <button className="btn primary full" data-help="finance.csv" onClick={exportYear}><Download/>Exporter les mouvements de {current}</button>
+  <button className="btn primary full" data-help="finance.csv" onClick={exportYear}><Download/>Exporter l’année {current}</button>
  </Sheet>
 }
 

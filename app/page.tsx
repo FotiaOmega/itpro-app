@@ -126,7 +126,7 @@ export default function App(){
   return true;
  }
  // Une facture, un règlement ou un acompte : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
- async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,unsure:string,where:'journal'|'ledger'='journal'):Promise<T|null>{
+ async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,unsure:string,where:Exclude<Work['doubt'],''>='journal'):Promise<T|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
@@ -147,7 +147,13 @@ export default function App(){
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
- const billAction=async(command:BillingCommand)=>(await record<{item:BillingRow}>({billing:command},'La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.','ledger'))?.item??null;
+ const billAction=async(command:BillingCommand)=>{
+  // Un brouillon et les informations légales ne sont pas dans le registre : ils se revoient sur leur propre fiche.
+  const answer=await (command.action==='seller'||command.action==='draft'
+   ?record<{item:BillingRow}>({billing:command},'Ta fiche n’a pas pu être enregistrée.','Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.','rows')
+   :record<{item:BillingRow}>({billing:command},'La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.','ledger'));
+  return answer?.item??null;
+ };
  const unsure='Résultat non confirmé. Actualise les données et regarde le journal avant de recommencer.';
  const payAction=async(command:PaymentCommand)=>(await record<{entry:Payment}>({payment:command},'Le règlement n’a pas pu être enregistré.',unsure))?.entry??null;
  // L'acompte et sa facture arrivent ensemble. Sans le module Facturation, « item » est vide.

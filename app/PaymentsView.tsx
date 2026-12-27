@@ -3,7 +3,7 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
 import {Avatar,Empty,Notice,Sheet,useMoney,useWork,type Message} from './ui';
 import {centsText} from './forms';
-import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,held,kept,live,moment,lastTake,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
+import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,kept,lastTake,mendable,moment,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
 import {billTotal,currentBills,emptyBook,legalName} from './invoicing';
 import {lowered,rebatesOf} from './rebate';
@@ -87,7 +87,7 @@ export function EntrySheet({seq}:{seq:number}){
    <div className="billtotal"><span>{q?'Total du devis':p.doc?'Facture '+p.doc:'Total du travail'}</span><b>{euros(p.total)}</b></div></div>
    {bill&&<button className="btn outline full" data-help="bill.line" onClick={()=>show({type:'document',bill})}><ReceiptText/>{'Facture d’acompte '+bill.number}</button>}</>}
   <p className="hint">{'Enregistré le '+moment(p.at)+'. Cette ligne ne se modifie plus.'}{p.restored&&' Restaurée depuis une sauvegarde le '+moment(p.restored)+'.'}</p>
-  {(q?held(own):v?live(own):[]).includes(p)&&<button className="btn outline full" data-help="entry.correct" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
+  {mendable(rows,p)&&<button className="btn outline full" data-help="entry.correct" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
  </Sheet>
 }
 // « refund » : l'artisan vient noter l'argent qu'il a rendu, et rien d'autre.

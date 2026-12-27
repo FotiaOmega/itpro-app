@@ -126,6 +126,44 @@ const scenes={
     check(/ne se modifie plus/.test(fix)&&/baisser une facture/i.test(fix)&&/annuler/i.test(fix),'sur une facture émise, l’aide dit qu’elle ne change plus et propose de la baisser ou de l’annuler');
     await capture('facture-emise');
   },
+  // Ce que l'aide propose après coup : une facture gardée par un module masqué, une facture annulée, une coupure ailleurs que sur l'argent.
+  async corrections(site,{seat,check}){
+    const {page,press,panel,dialog,bar,all,seed,help,says,capture,shut,firm}=await seat('Plombier'),client=person(),day=today(),work=visit(client.id,day);
+    const bill=async command=>{const {status,message}=await post(page,'/api/records',{billing:command});if(status!==200)throw Error('Facture d’essai refusée : '+status+' '+message)};
+    const again=async()=>{await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor()},menu=async mark=>{await shut();await press('Plus d’options');await dialog.locator('[data-help="'+mark+'"]').click()};
+    await seed([legal,client,work]);
+    await bill({action:'draft',value:{kind:'billDraft',rev:0,visitId:work.id,clientId:client.id,buyer:client.name,address:client.street+'\n'+client.city,business:false,buyerSiren:'',buyerVat:'',delivery:'',purchase:'',operation:'Prestations de services',due:day,note:'',lines:[{label:work.label,qty:1,unit:work.price,rate:0}]},visitRev:1,issuerRev:1});
+    await bill({action:'issue',visitId:work.id,visitRev:1,draftRev:1,issuerRev:1,day,seq:1,confirmed:true});
+    // Les informations légales, coupées pendant l'enregistrement : elles ne sont ni dans le journal, ni dans le registre.
+    await again();await menu('page.billing');await page.locator('[data-help="issuer.open"]').click();
+    await dialog.getByLabel('Adresse complète du siège').fill('3 rue Neuve\n68000 Colmar');
+    await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();await route.fetch();await route.abort('failed')});
+    await dialog.locator('[data-help="issuer.save"]').click();await dialog.getByRole('alert').first().waitFor();await help();const cut=await says();
+    check(/ta fiche a été enregistrée/.test(cut)&&!/registre|journal/.test(cut),'des informations légales coupées en route : l’aide parle de la fiche, pas du registre');
+    await capture('coupure-legale');await page.unroute('**/api/records');await press('Fermer l’aide',panel.locator('.sheet-head'));
+    // Facturation masquée : la facture déjà émise reste sur la fiche, et s'explique toujours.
+    const {company}=await page.evaluate(async()=>await (await fetch('/api/records')).json());
+    const hide=async modules=>{const {status,message}=await post(page,'/api/company',{company:{...firm(),modules}});if(status!==200)throw Error('Module d’essai refusé : '+message);await again()};
+    const full=company.modules;await hide(full.filter(id=>id!=='billing'));
+    const job=async()=>{await press('Planning');await page.locator('[data-help="job.line"]').filter({hasText:'Pose d’essai'}).first().click()};
+    await job();const line=dialog.locator('[data-help="bill.line"]');await line.waitFor();
+    await help();await press('Explique-moi cet écran',panel);await line.evaluate(el=>el.scrollIntoView({block:'center'}));await page.waitForTimeout(80);
+    const box=await line.boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await panel.waitFor();
+    check(/facture/i.test(await says())&&!/désactivée/.test(await says()),'facturation masquée, facture gardée : l’aide explique ce bouton, sans le dire désactivé');
+    await capture('facture-gardee');await press('Fermer l’aide',panel.locator('.sheet-head'));await panel.waitFor({state:'detached'});await page.keyboard.press('Escape');await bar.waitFor({state:'detached'});
+    // Sans la page Facturation, les informations légales restent à portée : les devis s'en servent aussi.
+    await menu('page.settings');const legalButton=page.locator('[data-help="issuer.open"]'),there=await legalButton.count();
+    if(there){await legalButton.click();await dialog.getByLabel('Adresse complète du siège').waitFor()}
+    check(there===1,'facturation masquée : les informations légales se corrigent depuis les réglages');
+    await shut();await hide(full);
+    // Une facture annulée ne se corrige plus : l'aide ne propose que ce qui est sous les yeux.
+    await bill({action:'credit',visitId:work.id,visitRev:1,invoiceId:all('invoice')[0].id,day,seq:2,reason:'Erreur d’essai',confirmed:true});await again();
+    await menu('page.billing');await page.locator('[data-help="bill.line"]').filter({hasText:'F-'}).last().click();await dialog.getByText('Facture annulée par avoir').first().waitFor();
+    await help();await panel.getByRole('button',{name:/bloqué ou perdu/}).click();await press('J’ai fait une erreur',panel);
+    const offered=await panel.locator('.actionrows button').evaluateAll(all=>all.map(b=>b.innerText.replace(/\s+/g,' ').trim())),told=await says();
+    check(/déjà annulée/.test(told)&&!offered.some(name=>/avoir|baisser|annuler/i.test(name)),'facture annulée : l’aide le dit, et ne propose plus d’avoir'+(offered.length?' : '+offered.join(', '):''));
+    await capture('facture-annulee');
+  },
   // 08 et 12 : un module masqué, puis la session fermée pendant un guide.
   async masque(site,{seat,check,email}){
     const {page,press,panel,dialog,bar,all,owned,seed,help,ask,says,capture}=await seat('Plombier'),client=person('Mme Discrète');

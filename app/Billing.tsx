@@ -245,7 +245,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
     <Notice message={feedback}/></>}
     {rest(b,book.docs).length>0&&<button className="link minor full" data-help="bill.rebate" onClick={()=>show({type:'rebate',id:v.id})}>Baisser le montant par un avoir</button>}
     <button className="link minor full" data-help="bill.credit" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>
-    {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label data-help="bill.reason">Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
+    {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible. Tu gardes l’argent&nbsp;? Note-le de nouveau après.</p>:<div className="form"><label data-help="bill.reason">Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
      <label className="check" data-help="bill.check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
      <button className="btn delete" data-help="bill.reverse" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
   {cancelled&&<p className="warning">Facture annulée par avoir.</p>}

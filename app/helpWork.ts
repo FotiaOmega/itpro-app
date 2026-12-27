@@ -14,16 +14,16 @@ const deviceList={module:'devices',at:{page:'devices'}} satisfies Partial<Topic>
 const rateList={module:'rates',at:{page:'rates'}} satisfies Partial<Topic>,rateForm={...rateList,trail:['rate.line','rate.new']} satisfies Partial<Topic>;
 
 const pages={
- 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois.',...inMenu},
+ 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois. Sur un ordinateur, elle s’appelle « Tableau de bord ».',...inMenu},
  'page.calendar':{title:'Planning',ask:'Où sont mes {many} ?',says:['voir mon agenda','mon emploi du temps','qu’est-ce que je fais demain','mes rendez-vous de la semaine','mon planning'],
   short:'Tes {many}, jour par jour. Tu peux voir la semaine ou le mois, trouver un créneau libre et retrouver ce qui est déjà fait.',...inMenu,point:'Touche « Planning ».'},
  'page.clients':{title:'Clients',ask:'Où sont mes clients ?',says:['mon répertoire','la liste de mes clients','mon carnet d’adresses'],
-  short:'Ton répertoire. Touche un nom pour appeler, écrire ou voir ce que tu as fait pour cette personne.',...inMenu,point:'Touche « Clients ».'},
+  short:'La liste de tes clients. Touche un nom pour appeler, écrire ou voir ce que tu as fait pour cette personne.',...inMenu,point:'Touche « Clients ».'},
  'page.finance':{title:'Finances',ask:'Combien j’ai gagné ?',says:['mon chiffre d’affaires','mes comptes','mes recettes','l’argent du mois','combien j’ai encaissé'],module:'finance',
   short:'L’argent reçu et l’argent dépensé, mois par mois, et ce que tes clients te doivent encore. Tes cotisations et tes impôts ne sont pas déduits.',...inMenu,point:'Touche « Finances ».',see:['ask.billed','money.due']},
  'page.billing':{title:'Facturation',ask:'Où sont mes factures ?',says:['retrouver une facture','voir mes factures','mes factures','je ne trouve plus une facture'],module:'billing',
   short:'Ce qu’il te reste à facturer, puis toutes tes factures et tes avoirs. Tu vois aussi ce qui est en retard.',...inMenu,point:'Touche « Facturation ».',see:['bill.prepare','bill.filter']},
- 'page.tasks':{title:'Rappels',ask:'Où sont mes rappels ?',says:['ma liste de choses à faire','voir mes rappels'],module:'tasks',short:'Tout ce que tu ne veux pas oublier, rangé par jour. Ce qui est en retard est en haut.',...inMenu,point:'Touche « Rappels ».'},
+ 'page.tasks':{title:'Rappels',ask:'Où sont mes rappels ?',says:['ma liste de choses à faire','voir mes rappels'],module:'tasks',short:'Tout ce que tu ne veux pas oublier, rangé par jour. Ce qui est en retard est en haut. Sur l’accueil, « Voir le suivi » mène ici aussi.',...inMenu,point:'Touche « Rappels ».'},
  'page.devices':{title:'{Things}',module:'devices',short:'Une fiche pour chaque {thing} que tu suis chez tes clients, avec son historique et la prochaine date à retenir.',...inMenu,point:'Touche « {Things} ».'},
  'page.estimates':{title:'Devis',module:'estimates',short:'Tous tes devis, rangés selon la réponse de ton client : en attente, acceptés ou refusés.',...inMenu,point:'Touche « Devis ».',see:['quote.tabs']},
  'page.rates':{title:'Catalogue',ask:'Où sont mes prix ?',says:['mes tarifs','ma liste de prix','mes prestations'],module:'rates',guide:'prices',
@@ -57,7 +57,7 @@ const today={
  'focus.deposit':{title:'Acomptes à encaisser',module:'estimates',short:'Ces devis demandent un acompte, et l’argent n’est pas encore noté. S’il est arrivé, ouvre le devis pour le noter.',at:{page:'home'},see:['quote.collect']},
  'focus.care':{title:'{Due}',module:'devices',short:'Une date que tu as notée sur une fiche arrive ou est passée. Touche la ligne pour savoir quel client rappeler.',at:{page:'home'}},
  'focus.backup':{title:'Sauvegarde à faire',ask:'Pourquoi on me demande une sauvegarde ?',says:['à quoi sert la sauvegarde'],
-  short:'Ta dernière sauvegarde a une semaine ou plus, ou tu n’en as pas encore. Le fichier garde une copie de tes fiches chez toi.',at:{page:'home'},see:['backup.open']},
+  short:'Ta dernière sauvegarde a une semaine ou plus, tu n’en as pas, ou tu as supprimé un client depuis. Le fichier reste chez toi.',at:{page:'home'},see:['backup.open']},
  'focus.archive':{title:'Archive à télécharger',short:'Une année est finie, et ses règlements ne sont pas encore archivés. La loi demande de les garder six ans.',at:{page:'home'},see:['archive.save']}
 } satisfies Record<string,Topic>;
 
@@ -75,8 +75,8 @@ const planning={
  'slots.time':{title:'Une heure libre',short:'Touche une heure : une nouvelle fiche s’ouvre, avec ce jour, cette heure et cette durée.',
   when:'Quand le jour est plein, aucune heure ne s’affiche : essaie une durée plus courte, une marge plus petite ou un autre jour.',...planned},
  'slots.conflict':{title:'Conflit d’agenda',short:'Un travail tombe en même temps qu’un horaire de l’agenda que tu as importé. Touche la ligne pour changer l’heure, ou laisse si c’est voulu.',target:'slots.time',...planned},
- 'diary.open':{title:'Apple et Google Agenda',ask:'Comment mettre mes {many} dans mon agenda ?',says:['google agenda','agenda apple','calendrier de l’iphone','exporter mon agenda','synchroniser mon agenda'],guide:'diary',
-  short:'Copie tes {many} dans l’agenda de ton téléphone, ou compare avec ce qui y est déjà.',
+ 'diary.open':{title:'Mes agendas Apple et Google',ask:'Comment mettre mes {many} dans mon agenda ?',says:['google agenda','agenda apple','calendrier de l’iphone','exporter mon agenda','synchroniser mon agenda'],guide:'diary',
+  short:'Ouvre une fenêtre pour gérer tes agendas : elle copie tes {many} dans celui de ton téléphone, ou compare avec ce qui y est déjà.',
   later:'C’est une copie. Si tu changes une date dans Burodepoche, ton agenda ne suit pas : change-la aussi là-bas.',...planned,point:'Touche ce bouton.'},
  'diary.google':{title:'Ouvrir dans Google Agenda',short:'Ouvre Google Agenda avec le jour et l’heure déjà remplis. Le nom de ton client n’y est pas écrit.',then:'Rien n’est ajouté tant que tu n’as pas enregistré dans Google.',target:'diary.file',at:{page:'calendar'},trail:['diary.open']},
  'diary.lead':{title:'Rappel du fichier calendrier',says:['notification','me prévenir avant','faire sonner mon téléphone'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Burodepoche.',...inAgenda,target:'diary.file'},
@@ -85,7 +85,7 @@ const planning={
  'diary.file':{title:'Apple ou Google · fichier .ics',ask:'Comment ouvrir ce fichier dans mon agenda ?',short:'Crée un fichier à ouvrir avec ton agenda. Il contient ce qui reste à faire dans le mois affiché, ou la fiche d’où tu viens.',
   fix:'N’ouvre le fichier qu’une fois par agenda, sinon tout peut y être en double.',when:'Le bouton n’apparaît que s’il reste quelque chose à faire.',at:{page:'calendar'},trail:['diary.open']},
  'diary.import':{title:'Calendrier Apple, Google Agenda',ask:'Comment éviter deux rendez-vous à la même heure ?',says:['importer mon agenda','comparer mes agendas'],
-  short:'Lit les heures occupées d’un fichier .ics de ton agenda. Burodepoche ne te propose plus ces heures-là.',
+  short:'Lit les heures occupées d’un fichier .ics de ton agenda. Burodepoche évite ces heures-là, sauf ce qui se répète chaque mois ou chaque année.',
   then:'Seuls les horaires sont lus, jamais les noms. Ils sont oubliés quand la page se recharge.',fix:'Le fichier doit finir par .ics et faire moins de 2 Mo. Exporte-le depuis ton agenda.',...inAgenda},
  'diary.forget':{title:'Retirer ces horaires',short:'Oublie les heures lues dans ce fichier. Tes {many} ne changent pas.',...inAgenda,target:'diary.import'}
 } satisfies Record<string,Topic>;
@@ -120,17 +120,17 @@ const jobs={
  'job.finish':{title:'Terminer',ask:'J’ai fini le travail. Que faire ?',says:['terminer un travail','clôturer','fin de chantier','faire signer la fin des travaux','écrire le compte rendu'],guide:'finish',
   short:'Écris ce que tu as fait, puis enregistre. Ton client peut signer sur ton écran, mais ce n’est pas obligatoire.',
   then:'La fiche passe en « Terminé{e} ». Son prix compte alors dans ce que ton client te doit. Aucun message ne part.',
-  later:'Oui, si personne n’a signé. Une signature fige le compte rendu.',when:'Le bouton n’est plus là quand la fiche est annulée, signée, payée ou facturée.',...inJob,point:'Touche ce bouton, puis écris ce que tu as fait.'},
+  later:'Oui, si personne n’a signé. Une signature fige le compte rendu.',when:'Une fois le travail terminé, le bouton s’appelle « Compléter et faire signer ». Il n’est plus là quand la fiche est annulée, signée, payée ou facturée.',...inJob,point:'Touche ce bouton, puis écris ce que tu as fait.'},
  'job.plan':{title:'Planifier {the}',short:'Donne une date à cette ancienne estimation. Elle entre alors dans ton planning.',when:'Le bouton n’existe que sur une ancienne estimation.',target:'job.edit',...inJob},
  'job.edit':{title:'Modifier',ask:'Comment changer la date ou l’heure ?',says:['déplacer un rendez-vous','déplacer un rdv','reporter un rendez-vous','décaler','changer la durée'],guide:'move',
   short:'Rouvre la fiche pour changer la date, l’heure, la durée, le lieu ou le prix. Pour annuler, change le statut.',
   then:'Ton client n’est pas prévenu. Écris-lui avec « Confirmer le rendez-vous », sur la même fiche.',
   when:'Le bouton n’est plus là quand la fiche est signée, payée ou facturée : elle ne change plus.',...inJob,point:'Touche « Modifier ».'},
  'job.print':{title:'Le document à donner',ask:'Quel papier donner à la fin du travail ?',says:['rapport','bon d’intervention','imprimer le compte rendu','document de fin de travail'],
-  short:'Montre ce que tu as fait, la signature et le prix, à imprimer ou à garder en PDF. Ce n’est pas une facture.',when:'Le bouton apparaît quand le travail est terminé.',...inJob},
+  short:'Le rapport montre ce que tu as fait, la signature et le prix, à imprimer ou à garder en PDF. Ce n’est pas une facture.',when:'Le bouton apparaît quand le travail est terminé. Sur une ancienne fiche sans accord, il s’appelle « Estimation ».',...inJob},
  'job.quote':{title:'Voir le devis',module:'estimates',short:'Ouvre le devis d’où vient ce travail, avec l’accord de ton client.',when:'Le bouton apparaît quand le travail vient d’un devis.',target:'job.line',...planned},
  'job.message':{title:'Préparer un message',ask:'Comment prévenir mon client ?',says:['confirmer un rendez-vous','envoyer un message au client','réclamer un paiement','relancer une facture'],
-  short:'Burodepoche écrit un message adapté : confirmer la date, prendre des nouvelles ou rappeler un paiement. Relis-le, change-le, puis envoie-le toi-même.',
+  short:'Burodepoche écrit un message adapté : confirmer le rendez-vous, prendre des nouvelles, relancer un devis ou un règlement. Relis-le, change-le, puis envoie-le toi-même.',
   then:'Le bouton ouvre le texte. Rien ne part tout seul.',...inJob},
  'job.copy':{title:'Dupliquer',ask:'Comment refaire le même travail ?',says:['même travail que la dernière fois','revenir chaque année','copier une fiche'],
   short:'Prépare une nouvelle fiche avec le même client, le même travail et le même prix. Tu choisis la date.',then:'La signature et le règlement restent sur l’ancienne fiche.',...inJob},
@@ -143,7 +143,7 @@ const jobs={
  'job.date':{title:'Date',short:'Le jour du travail. Il apparaît à cette date dans ton planning.',lack:'Il manque la date.',...jobForm},
  'job.time':{title:'Heure',short:'L’heure à laquelle tu commences.',lack:'Il manque l’heure.',fix:'Une nuit par an, une heure n’existe pas à cause du changement d’heure. Choisis-en une autre.',...jobForm},
  'job.minutes':{title:'Durée en minutes',says:['durée du chantier','heure de fin','combien de temps ça dure'],short:'Le temps que tu prévois. Il sert à trouver tes créneaux libres.',example:'Écris 90 pour une heure et demie.',lack:'Il manque la durée.',fix:'Écris un nombre entre 5 et 1 440 minutes, soit une journée entière.',...jobForm},
- 'job.price':{title:'Service (€)',ask:'Quel prix mettre sur la fiche ?',short:'Le prix du travail, taxe comprise, sans le trajet ni ce que tu fournis.',how:'Tu ne sais pas encore ? Laisse 0, et change-le à la fin.',
+ 'job.price':{title:'Service (€)',ask:'Quel prix mettre sur la fiche ?',short:'Le prix du travail, taxe comprise, sans le trajet ni ce que tu fournis.',how:'Pas sûr ? Laisse 0, et change-le avant de faire signer.',
   fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...jobForm},
  'job.travel':{title:'Trajet (€)',short:'Ce que tu fais payer pour venir. Écris 0 si tu ne le comptes pas.',fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...jobForm},
  'job.parts':{title:'{Parts} (€)',short:'Le prix de ce que tu fournis pour ce travail. Écris 0 si tu ne fournis rien.',fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...jobForm},
@@ -154,7 +154,7 @@ const jobs={
  'report.work':{title:'Travail réalisé',ask:'Qu’est-ce que j’écris dans « Travail réalisé » ?',short:'Écris ce que tu as fait, avec tes mots. Ton client le lira sur le document de fin.',example:'« Joint remplacé, essai fait, plus de fuite. »',lack:'Il manque ce que tu as fait.',...inReport,point:'Écris ici ce que tu as fait.'},
  'report.signer':{title:'Nom du signataire',ask:'Quel nom écrire pour la signature ?',short:'Le nom de la personne qui signe. Il ne sert que si quelqu’un signe.',lack:'Il manque le nom de la personne qui signe.',...inReport},
  'report.sign':{title:'Signature du client',ask:'Mon client doit-il signer à la fin ?',says:['signature de fin de travaux'],short:'Ce n’est pas obligatoire. Avec son doigt, ton client signe dans le cadre pour dire qu’il a vu le travail.',
-  then:'Une fois signé et enregistré, le compte rendu ne se modifie plus.',fix:'Il faut un tracé, pas un simple point. « Effacer » vide le cadre.',...inReport}
+  then:'Vérifie d’abord le prix, écrit en haut. Une fois signé et enregistré, le compte rendu ne se modifie plus.',fix:'Il faut un tracé, pas un simple point. « Effacer » vide le cadre.',...inReport}
 } satisfies Record<string,Topic>;
 
 const reminders={
@@ -179,7 +179,7 @@ const followed={
  'device.client':{title:'Client',short:'La personne ou l’entreprise à qui est {thething}.',lack:'Il manque le client.',...deviceForm},
  'device.label':{title:'{Mark}',short:'De quoi reconnaître {thething} dans ta liste.',lack:'Il manque le nom de {thething}.',...deviceForm},
  'device.family':{title:'Type',short:'Choisis ce qui s’en rapproche le plus. « Autre » convient si rien ne va.',...deviceForm},
- 'device.serial':{title:'{Serial}',ask:'À quoi sert « {Serial} » ?',short:'Facultatif. Il t’aide à être sûr de parler du bon {thing}.',fix:'Si ce numéro est déjà sur une autre fiche, Burodepoche te le dit.',...deviceForm},
+ 'device.serial':{title:'{Serial}',ask:'À quoi sert « {Serial} » ?',short:'Facultatif. Il t’aide à être sûr de parler du bon {thing}.',how:'Recopie-le tel quel : il sert aussi à retrouver la fiche.',...deviceForm},
  'device.status':{title:'Situation',ask:'Que choisir dans « Situation » ?',short:'Où se trouve {thething} et ce qu’il attend : chez le client, chez toi, une pièce, ou prêt à rendre.',...deviceForm},
  'device.warranty':{title:'Fin de garantie',short:'Le dernier jour de la garantie. La fiche te le signale pendant les 30 jours d’avant.',...deviceForm},
  'device.care':{title:'{Follow}',ask:'Comment ne pas oublier la prochaine visite ?',says:['entretien annuel','revoir un client dans un an','prochaine visite'],

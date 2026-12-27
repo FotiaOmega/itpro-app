@@ -57,7 +57,7 @@ export function BackupExport(){
         <label data-help="backup.pass">Phrase secrète<input {...field} ref={first} autoComplete="new-password" disabled={running} aria-describedby="pass-help"/></label>
         <small id="pass-help">14 caractères minimum. Choisis plusieurs mots uniques et conserve-les dans ton gestionnaire de mots de passe.</small>
         <label data-help="backup.again">Confirme la phrase secrète<input {...field} ref={second} autoComplete="new-password" disabled={running}/></label>
-        <small>Fichier .burodepoche de 32 Mo maximum, à restaurer dans ce même espace.</small>
+        <small>Fichier .burodepoche de 32 Mo maximum. Venu d’un autre espace, il ne s’ouvre que dans un espace vide.</small>
       </div>
       {error&&<p role="alert" className="errorblock">{error}</p>}
       <button className="btn primary full" data-help="backup.make" disabled={running} onClick={prepare}>

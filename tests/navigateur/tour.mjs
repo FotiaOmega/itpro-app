@@ -21,6 +21,8 @@ const job=label=>[...page('calendar'),'job.line|'+label],offer=(label,tab='En at
 const bill=label=>[...page('billing'),'bill.line|'+label],line=label=>[...page('finance'),'journal.open','entry.line|'+label];
 const ways={
   ...Object.fromEntries(pages.map(id=>[id,[page(id)]])),
+  // Le soir, aujourd'hui n'a plus d'heure libre : la semaine suivante en a toujours.
+  calendar:[page('calendar'),[...page('calendar'),(_,page)=>page.getByRole('button',{name:'Semaine suivante',exact:true}).click()],[...page('calendar'),'calendar.today']],
   finance:[page('finance'),[...page('finance'),'finance.tabs|Recettes'],[...page('finance'),'finance.tabs|Dépenses']],
   estimates:[page('estimates'),[...page('estimates'),'quote.tabs|Acceptés']],
   new:[['nav.add']],search:[['nav.search',dialog=>dialog.getByRole('searchbox').fill('Essai')]],more:[['nav.more']],install:[['nav.more','install.open']],
@@ -35,7 +37,7 @@ const ways={
   quote:[offer('Offre ouverte'),offer('Offre signée','Acceptés'),offer('Offre encaissée','Acceptés'),offer('Offre refusée','Refusés')],
   agreement:[[...offer('Offre ouverte'),'quote.agree']],deposit:[[...offer('Offre signée','Acceptés'),'quote.collect']],
   entry:[line('Essai réglé'),line('Offre encaissée')],undo:[[...line('Offre encaissée'),'entry.correct']],
-  issuer:[[...page('billing'),'issuer.open']],draft:[[...page('billing'),'bill.prepare']],issue:[[...page('billing'),'bill.prepare','draft.save']],
+  issuer:[[...page('settings'),'issuer.open'],[...page('billing'),'issuer.open']],draft:[[...page('billing'),'bill.prepare']],issue:[[...page('billing'),'bill.prepare','draft.save']],
   document:[bill('F-000001'),bill('F-000002')],rebate:[[...bill('F-000001'),'bill.rebate']],
   payment:[[...job('Essai fini'),'pay.new']],correct:[[...line('Essai réglé'),'entry.correct']],journal:[[...page('finance'),'journal.open']],
   expense:[['nav.add','new.expense']],year:[[...page('finance'),'finance.year']],service:[[...page('rates'),'rate.new']],prices:[[...page('rates'),'rate.prices']],travel:[[...page('rates'),'rate.travel']],
@@ -110,19 +112,41 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
     };
   }
   // Lit l'écran ouvert : les zones que l'aide y voit, les commandes sans explication, et celles que le bouton « Aide » cacherait.
-  async function read(page,id,trade,sizes=[[320,568],[390,844]]){
+  async function read(page,id,trade,sizes=[[1280,800],[320,568],[390,844]]){
     const {marks,bare}=await page.evaluate(known=>{
       const root=[...document.querySelectorAll('[data-frame]')].at(-1),shut=el=>{for(let d=el.closest('details');d;d=d.parentElement?.closest('details'))if(!d.open&&!d.querySelector(':scope>summary')?.contains(el))return true;return false};
       const {drawn}=window.robot,mark=el=>el.closest('[data-help]')?.dataset.help??'';
       return {marks:[...new Set([...root.querySelectorAll('[data-help]')].filter(el=>shut(el)||drawn(el)).map(el=>el.dataset.help))].filter(id=>!id.startsWith('help.')),
         bare:[...root.querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>drawn(el)&&!mark(el).startsWith('help.')&&!known.includes(mark(el))).map(el=>el.tagName.toLowerCase()+' « '+(el.getAttribute('aria-label')||el.innerText||el.name||'').slice(0,40)+' »')};
     },known);
-    // Une fois amenée à l'écran, aucune commande n'est derrière « Aide » : petit téléphone, puis téléphone courant.
+    // Une fois amenée à l'écran, aucune commande n'est derrière « Aide » : ordinateur, petit téléphone, puis téléphone courant.
     const hidden=[];
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
+      // Au premier regard, « Aide » ne mord sur aucun bouton principal. En bas de l'écran, elle ne mord sur rien.
+      hidden.push(...await page.evaluate(width=>{
+        const {drawn}=window.robot,root=[...document.querySelectorAll('[data-frame]')].at(-1),help=[...document.querySelectorAll('[data-help="help.open"]')].filter(drawn).at(-1),dock=help?.closest('.help-dock');
+        if(!dock)return [];
+        const frame=root.closest('dialog')??document.scrollingElement,full=getComputedStyle(dock).backgroundColor!=='rgba(0, 0, 0, 0)',found=[];
+        const look=(where,list)=>{
+          const button=help.getBoundingClientRect(),band=dock.getBoundingClientRect();
+          for(const el of list)if(!el.closest('[data-help^="help."]')&&drawn(el)&&!el.closest('details:not([open])>:not(summary)')){
+            const box=el.getBoundingClientRect(),meets=a=>Math.min(box.right,a.right)-Math.max(box.left,a.left)>1&&Math.min(box.bottom,a.bottom)-Math.max(box.top,a.top)>1;
+            // Ce qui glisse sous une bande pleine est hors de l'écran, pas à moitié couvert.
+            const under=full&&meets(band)&&!el.contains(document.elementFromPoint(Math.max(box.left,band.left)+4,(Math.max(box.top,band.top)+Math.min(box.bottom,band.bottom))/2));
+            if(under?where==='en bas':meets(button))found.push(width+' px, '+where+' : '+(el.getAttribute('aria-label')||el.innerText||el.name||el.tagName).slice(0,40));
+          }
+        };
+        frame.scrollTo({top:0,behavior:'instant'});look('au départ',root.querySelectorAll('.btn.primary'));
+        frame.scrollTo({top:frame.scrollHeight,behavior:'instant'});look('en bas',root.querySelectorAll('button,a,input,select,textarea,summary'));
+        // Le bouton qui finit une fenêtre est dans la même bande qu'« Aide » : ses bords ne dépassent pas de la ligne du haut.
+        const last=root.querySelector(':scope .sheet-body>.btn:last-child,:scope .sheet-body>form:last-child>:is(.btn,.footer):last-child');
+        if(last&&full&&drawn(last)){const box=last.getBoundingClientRect(),band=dock.getBoundingClientRect(),over=Math.round(band.top-box.top);if(over>0)found.push(width+' px, au-dessus de la bande de '+over+' px : '+last.innerText.slice(0,40)+' ('+Math.round(box.height)+' px de haut)')}
+        return found;
+      },width));
       hidden.push(...await page.evaluate(width=>[...[...document.querySelectorAll('[data-frame]')].at(-1).querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>{
-        if(!el.getClientRects().length||el.closest('[data-help^="help."]'))return false;
+        // Une liste repliée garde ses mesures : ce qu'elle contient ne se voit pas encore.
+        if(!el.getClientRects().length||el.closest('[data-help^="help."],details:not([open])>:not(summary)'))return false;
         el.scrollIntoView({block:'center',behavior:'instant'});
         const box=el.getBoundingClientRect(),top=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
         return !!top?.closest('.help-dock,[data-help^="help."]')&&!el.contains(top);

@@ -88,7 +88,7 @@ export const guides:Record<string,Guide>={
    done:({facts})=>!!facts.named,missing:'Il manque le nom du travail.'},
   {part:work,at:paper,target:'line.price',write:true,say:'Écris le prix d’une unité. Tu en fais plusieurs ? Change aussi la quantité, juste à côté.',done:({facts})=>!!facts.priced,missing:'Il manque un prix ou une quantité.'},
   {part:work,at:paper,target:'line.total',say:'Voici le total. Pour un autre travail, écris-le dans « Ajouter une ligne ». Sinon, touche « Suite ».'},
-  {part:rest,at:paper,target:'quote.timing',optional:true,write:true,say:'Écris quand tu comptes faire le travail. Tu ne sais pas encore ? Passe.',done:({facts})=>!!facts.timing},
+  {part:rest,at:paper,target:'quote.timing',optional:true,write:true,say:'Écris quand tu comptes faire le travail, ou le temps qu’il te faut.',done:({facts})=>!!facts.timing},
   {part:rest,at:paper,target:'quote.waste',optional:true,write:true,say:'Écris ce que deviennent les déchets du chantier : la loi le demande pour des travaux. Vérifie le texte s’il est déjà rempli.',
    skip:({work})=>!work||!worksite(work.company.trade),done:({facts})=>facts.waste==='own'},
   {part:rest,at:paper,target:'quote.withdrawal',skip:hidden('quote.withdrawal'),say:'Tu fournis du matériel ? Choisis « avec du matériel fourni ». Sinon, garde le choix proposé.'},
@@ -126,7 +126,7 @@ export const guides:Record<string,Guide>={
 
  collect:{title:'Encaisser un acompte',module:'estimates',start:{page:'estimates',tab:1},steps:[
   {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis accepté.',done:on('quote','deposit')},
-  {part:'Le bon devis',at:on('quote'),target:'quote.collect',say:'Touche « Encaisser l’acompte ».',done:on('deposit')},
+  {part:'Le bon devis',at:on('quote'),target:'quote.collect',say:'Touche ce bouton pour noter l’argent reçu.',done:on('deposit')},
   {part:'L’argent reçu',at:on('deposit'),target:'deposit.amount',say:'Vérifie la somme : c’est celle que ton client t’a vraiment versée.'},
   {part:'L’argent reçu',at:on('deposit'),target:'pay.method',say:'Choisis comment il a payé.',done:filled('pay.method'),missing:'Choisis le moyen de paiement.'},
   // L'acompte crée sa facture : elle demande l'adresse du client, et le SIREN d'une entreprise.
@@ -143,7 +143,7 @@ export const guides:Record<string,Guide>={
   write(on('person'),'Le joindre','client.street','Écris le numéro et la rue. L’adresse est reprise sur tes devis et tes factures.',{optional:true}),
   write(on('person'),'Le joindre','client.city','Écris son code postal et sa ville.',{optional:true}),
   {part:keep,at:on('person'),target:'client.save',say:'Enregistre la fiche. Ton client ne reçoit rien.',saves:'person'}
- ],end:{say:'La fiche est dans ton répertoire.',next:[{label:'Faire un devis',guide:'quote'},{label:'Planifier {a}',guide:'visit'}]}},
+ ],end:{say:'La fiche est dans « Clients ». Les contacts de ton téléphone ne changent pas.',next:[{label:'Faire un devis',guide:'quote'},{label:'Planifier {a}',guide:'visit'}]}},
 
  visit:{title:'Planifier {a}',start:{page:'calendar'},steps:[
   ...opening(open,'calendar','new.visit','Touche « {Name} », au-dessus du planning.','new.visit','Choisis « {Name} ».',anywhere,'visit'),
@@ -153,7 +153,7 @@ export const guides:Record<string,Guide>={
   {part:when,at:visit,target:'job.date',say:'Choisis le jour, puis touche « Suite ».'},
   {part:when,at:visit,target:'job.time',say:'Choisis l’heure où tu commences.'},
   {part:when,at:visit,target:'job.minutes',say:'Vérifie la durée, en minutes. Elle sert à trouver tes créneaux libres.'},
-  {part:'Le prix',at:visit,target:'job.price',optional:true,write:true,say:'Écris le prix si tu le connais. Sinon, passe : tu pourras le mettre à la fin.',done:({facts})=>!!facts.priced},
+  {part:'Le prix',at:visit,target:'job.price',optional:true,write:true,say:'Écris le prix si tu l’as. Sinon, passe, et mets-le avant de faire signer.',done:({facts})=>!!facts.priced},
   {part:keep,at:visit,target:'visit.save',say:'Enregistre {the}. Ton client n’est pas prévenu.',saves:'visit'}
  ],end:{say:'{The} est dans ton planning. Ton client n’est pas encore prévenu.',next:[prevenir]}},
 
@@ -169,8 +169,8 @@ export const guides:Record<string,Guide>={
   {part:open,at:free,skip:shown('job.finish'),target:'job.line',say:'Touche {the} que tu viens de finir.',done:on('detail','report')},
   {part:open,at:scene=>free(scene)||on('detail')(scene),target:'job.finish',say:'Touche ce bouton pour écrire ce que tu as fait.',done:on('report')},
   write(on('report'),'Le compte rendu','report.work','Écris ce que tu as fait. Ton client le lira sur le document de fin.'),
-  {part:'Le compte rendu',at:on('report'),target:'report.sign',say:'Ton client est là ? Tends-lui ton appareil : il signe dans le cadre. Sinon, touche « Suite ».'},
-  {part:keep,at:on('report'),target:'report.save',say:'Enregistre. Si ton client a signé, le compte rendu ne change plus.',saves:'visit'}
+  {part:'Le compte rendu',at:on('report'),target:'report.sign',say:'Ton client est là ? Vérifie le prix écrit en haut, puis tends-lui ton appareil : il signe dans le cadre. Sinon, touche « Suite ».'},
+  {part:keep,at:on('report'),target:'report.save',say:'Touche le bouton du bas. Si ton client a signé, le compte rendu ne change plus.',saves:'visit'}
  ],end:{say:'{The} est terminé{e}.',next:[{label:'Noter le règlement',guide:'pay',when:scene=>left(scene)>0},{label:'Faire la facture',guide:'bill',when:scene=>left(scene)>0&&!billed(scene)}]}},
 
  due:{title:'Voir qui me doit de l’argent',module:'finance',start:{page:'finance',tab:0},steps:[
@@ -199,7 +199,7 @@ export const guides:Record<string,Guide>={
   {part:'La correction',at:on('correct','undo'),skip:hidden('correct.amount'),target:'correct.amount',say:'Vérifie la somme que tu as rendue.'},
   {part:'La correction',at:on('correct','undo'),skip:hidden('pay.method'),target:'pay.method',say:'Choisis comment tu l’as rendue.',done:filled('pay.method'),missing:'Choisis le moyen de paiement.'},
   write(on('correct','undo'),'La correction','correct.reason','Écris pourquoi tu corriges, en quelques mots.'),
-  {part:keep,at:on('correct','undo'),target:['correct.save','undo.save'],say:'Enregistre. La première ligne reste dans le journal, avec sa correction.',saves:'payment'}
+  {part:keep,at:on('correct','undo'),target:['correct.save','undo.save'],say:'Touche le bouton du bas. « Annuler » annule la ligne, pas ta correction.',saves:'payment'}
  ],end:{say:scene=>jobOpen(scene)?'La correction est dans ton journal. Le montant était faux ? Note maintenant le bon règlement.':'La correction est dans ton journal. Le montant était faux ? Note maintenant le bon acompte.',
   next:[{label:'Noter le bon règlement',guide:'pay',when:scene=>left(scene)>0},{label:'Noter le bon acompte',guide:'collect',when:scene=>!jobOpen(scene)}]}},
 
@@ -265,7 +265,7 @@ export const guides:Record<string,Guide>={
   {part:'Ton fichier',at:on('import'),skip:shown('import.add'),target:'import.file',say:'Touche la case, puis choisis ton fichier.',done:shown('import.add')},
   {part:'Ta liste',at:on('import'),target:'import.pick',say:'Coche les clients à ajouter, et décoche les autres.'},
   {part:'Ta liste',at:on('import'),target:'import.add',say:'Touche ce bouton pour ajouter les clients cochés. Garde la page ouverte.',saves:'person'}
- ],end:{say:'Les clients ajoutés sont dans ton répertoire.'}},
+ ],end:{say:'Les clients ajoutés sont dans « Clients ». Les contacts de ton téléphone ne changent pas.'}},
 
  backup:{title:'Faire une sauvegarde',start:{page:'settings'},steps:[
   {part:'La phrase secrète',at:page('settings'),target:'backup.open',say:'Touche « Sauvegarde chiffrée ».',done:on('backup')},

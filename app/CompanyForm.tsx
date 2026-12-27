@@ -21,7 +21,7 @@ export function CompanyForm({company,label,submit,children}:{company:Company;lab
   <div className="pair contactfields"><label data-help="company.phone">Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" autoComplete="tel" defaultValue={company.phone}/></label>
   <label data-help="company.mail">E-mail<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={company.email}/></label></div>
   <label data-help="company.address">Adresse<textarea name="address" rows={2} maxLength={320} autoComplete="street-address" defaultValue={company.address}/></label>
-  <small>Le téléphone, l’e-mail et l’adresse sont facultatifs. Tes clients les verront sur tes devis et tes rapports.</small>
+  <small>Le téléphone, l’e-mail et l’adresse sont facultatifs. Ils sont écrits sur tes rapports. Ceux de tes devis sont dans tes informations légales.</small>
   {children}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" data-help={company.rev?'company.save':'welcome.open'} disabled={busy}><Check/>{label}</button>

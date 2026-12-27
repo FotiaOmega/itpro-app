@@ -1,7 +1,9 @@
 import type {Move,Scene,ScreenHelp,ScreenId} from './help';
-import {currentBills} from './invoicing';
-import {balance,kept} from './payments';
-import {quoteState} from './quotes';
+import {moduleState} from './help';
+import {currentBills,reversedBills} from './invoicing';
+import {total} from './model';
+import {balance,kept,mendable} from './payments';
+import {jobOf,quoteState} from './quotes';
 import type {ModuleId} from './trades';
 
 // Ce que l'aide dit de chaque écran : sa tâche, les questions les plus utiles, les gestes qui comptent et comment corriger une erreur.
@@ -9,7 +11,10 @@ import type {ModuleId} from './trades';
 const named=({panel}:Scene)=>panel&&'id' in panel?panel.id:undefined;
 const quoteIn=(scene:Scene)=>scene.work?.rows.quotes.find(q=>q.id===named(scene));
 const stateIn=(scene:Scene)=>{const q=quoteIn(scene);return q&&quoteState(q,scene.work!.day)};
-const signed=(scene:Scene)=>stateIn(scene)==='agreed';
+const signed=(scene:Scene)=>stateIn(scene)==='agreed',shelved=(scene:Scene)=>['refused','dropped'].includes(stateIn(scene)??'');
+// Le travail qui vient déjà de ce devis.
+const planned=(scene:Scene)=>{const q=quoteIn(scene);return !!q&&!!jobOf(scene.work!.rows,q)};
+const masked=({work}:Scene,module:ModuleId)=>moduleState({module},work?.company)!=='on';
 // Une fiche déjà enregistrée se modifie, une fiche neuve s'ajoute.
 const edited=({panel}:Scene)=>!!panel&&'row' in panel&&'rev' in panel.row&&panel.row.rev>0;
 const either=(change:string,add:string)=>(scene:Scene)=>edited(scene)?change:add;
@@ -28,12 +33,45 @@ const seals={
 function nextOnJob(scene:Scene){
  const v=jobIn(scene),{work}=scene;
  if(!v||!work)return 'Ferme cette fenêtre, puis actualise les données.';
- if(v.state==='plan')return 'Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.';
+ if(v.state==='plan')return 'Touche « Démarrer » quand tu commences'+(sealed(scene)?'.':', ou « Modifier » pour changer la date.');
  if(v.state==='actif')return 'Quand tu as fini, touche « Terminer et faire signer ».';
  if(v.state==='devis')return 'Touche « Planifier {the} » quand ton client est d’accord.';
- return balance(work.rows,v,work.book.docs).owed>0?'Quand ton client te paie, touche « Enregistrer le règlement ».':'Rien ne presse ici. « Dupliquer » prépare {a} semblable.';
+ if(balance(work.rows,v,work.book.docs).owed>0)return 'Quand ton client te paie, touche « Enregistrer le règlement ».';
+ const unbilled=v.state==='fini'&&total(v)>0&&!currentBills(work.book).has(v.id);
+ return unbilled&&!masked(scene,'billing')?'Ce travail n’a pas encore sa facture : touche « Préparer la facture ».':'Rien ne presse ici. « Dupliquer » prépare {a} semblable.';
 }
+// Une ligne du journal : celle qui se corrige encore, la trace d'une archive, ou une ligne déjà corrigée.
+const entryIn=({panel,work}:Scene)=>panel?.type==='entry'?work?.rows.payments.find(p=>p.seq===panel.seq):undefined;
+const mends=(scene:Scene)=>{const p=entryIn(scene);return !!p&&mendable(scene.work!.rows,p)};
+// Une facture ou un avoir : ce qu'on peut encore y corriger.
+const papers={
+ copy:'Cette copie se lit et s’imprime. Elle ne se corrige pas.',
+ live:'Un avoir baisse le montant de la facture, ou l’annule en entier. Tu peux ensuite la refaire.',
+ deposit:'Touche « Corriger l’acompte », en bas : un avoir annule cette facture en même temps.',
+ over:'Cette facture est déjà annulée : il n’y a plus rien à y corriger.',
+ returned:'Cet avoir annule la facture de l’acompte. Pour noter l’acompte de nouveau, ouvre le devis.',
+ lowered:'Si la somme enlevée est fausse, ouvre la facture et annule-la par un avoir intégral, puis refais-la.',
+ cancelled:'La facture est annulée. Tu peux la refaire : le travail est de nouveau dans « À facturer ».',
+ redone:'La facture est annulée, et une nouvelle l’a remplacée : il n’y a plus rien à corriger ici.',
+ ended:'La facture de cet avoir est annulée depuis : il n’y a plus rien à corriger ici.'
+};
 const billIn=({panel}:Scene)=>panel?.type==='document'?panel.bill:undefined;
+function paperIn(scene:Scene):keyof typeof papers{
+ const {panel,work}=scene,b=billIn(scene);
+ if(!b||!work||panel?.type==='document'&&panel.archive)return 'copy';
+ const gone=reversedBills(work.book.docs);
+ if(b.kind!=='credit')return gone.has(b.number)?'over':b.deposit?'deposit':'live';
+ if(b.deposit)return 'returned';
+ if(b.left)return gone.has(b.original)?'ended':'lowered';
+ return currentBills(work.book).has(b.draft.visitId)?'redone':'cancelled';
+}
+function nextOnBill(scene:Scene){
+ const {work}=scene,b=billIn(scene),paper=paperIn(scene);
+ if(paper==='copy')return 'Lis cette copie, ou garde-la en PDF.';
+ if(paper==='over')return 'Rien ne presse ici : cette facture est annulée.';
+ const v=paper==='live'&&work!.rows.visits.find(v=>v.id===b!.draft.visitId);
+ return 'Donne le PDF à ton client.'+(v&&balance(work!.rows,v,work!.book.docs).owed>0?' Note ensuite son règlement.':'');
+}
 const unchanged='Tes documents déjà enregistrés gardent leur prix.';
 
 export const screens:Record<ScreenId,ScreenHelp>={
@@ -49,7 +87,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  devices:{title:'La page « {Things} »',about:'Ce que tu suis pour tes clients, avec la prochaine date à ne pas manquer.',asks:['new.device','device.care','ask.empty'],kind:'list',fix:'Touche la fiche, corrige-la, puis enregistre.',next:'Touche une fiche pour l’ouvrir, ou le bouton du haut pour en ajouter une.'},
  estimates:{title:'Tes devis',about:'Tous tes devis sont ici, rangés selon la réponse de ton client.',asks:['new.quote','quote.copy','quote.tabs'],guide:'quote',kind:'list',next:'Touche « Devis » pour en faire un, ou ouvre un devis de la liste.'},
  rates:{title:'Ton catalogue',about:'Tes prestations et leurs prix. Ils remplissent tes devis et tes fiches, pour ne pas tout réécrire.',asks:['rate.prices','rate.new','rate.travel'],guide:'prices',kind:'list',
-  fix:'Touche la prestation, corrige-la, puis enregistre. '+unchanged,next:'Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous.'},
+  fix:'Touche la prestation, corrige-la, puis enregistre. '+unchanged,next:({work})=>work?.company.services.length?'Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous.':'Touche « Prestation » pour ajouter un travail que tu fais souvent.'},
  settings:{title:'Tes réglages',about:'Ton entreprise, ce que montre ton menu, tes sauvegardes et ta connexion.',asks:['settings.company','settings.modules','backup.open','ask.phone'],kind:'list',fix:'Touche le réglage à corriger, change-le, puis enregistre.',next:'Touche le réglage à ouvrir.'},
 
  // Ajouter, chercher, se déplacer.
@@ -67,13 +105,13 @@ export const screens:Record<ScreenId,ScreenHelp>={
  device:{title:either('Modifier une fiche','Ajouter {athing}'),about:'Ce que tu suis pour un client, avec la prochaine date à ne pas manquer.',asks:['device.care','device.status','device.serial'],acts:['device.save'],kind:'form',next:'Choisis le client, écris le nom, puis enregistre.'},
 
  // Le travail.
- visit:{title:either('Modifier {a}','Planifier {a}'),about:'Choisis le client, le jour et l’heure. Le prix peut attendre la fin du travail.',asks:['job.price','job.state','slots.duration'],guide:'visit',acts:['visit.save'],kind:'form',next:'Choisis le client, vérifie le jour et l’heure, puis enregistre.'},
+ visit:{title:either('Modifier {a}','Planifier {a}'),about:'Choisis le client, le jour et l’heure. Mets le prix avant de faire signer.',asks:['job.price','job.state','slots.duration'],guide:'visit',acts:['visit.save'],kind:'form',next:'Choisis le client, vérifie le jour et l’heure, puis enregistre.'},
  detail:{title:'La fiche {of}',about:'Tout ce qui concerne ce travail : le client, le prix, ce que tu as fait et l’argent reçu.',asks:['job.finish','pay.new','bill.prepare','job.edit','job.message','job.print'],
   acts:['job.start','job.finish','job.edit','pay.new','bill.prepare','job.message'],kind:scene=>sealed(scene)?'final':'record',fix:scene=>seals[sealed(scene)],fixes:['job.edit','job.copy','entry.correct','bill.rebate'],next:nextOnJob},
  report:{title:'Le compte rendu',about:'Écris ce que tu as fait. Si ton client est là, il peut signer avec son doigt.',asks:['report.sign','report.work','report.signer'],guide:'finish',acts:['report.save'],kind:'form',
-  fix:'« Effacer » vide la signature tant que rien n’est enregistré. Une fois signé et enregistré, le compte rendu ne change plus.',next:'Écris le travail fait, fais signer si tu peux, puis enregistre.'},
+  fix:'« Effacer » vide la signature tant que rien n’est enregistré. Une fois signé et enregistré, le compte rendu ne change plus.',next:'Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas.'},
  print:{title:'Le document à imprimer',about:'Le rapport du travail, ou une estimation. Ce n’est pas une facture.',asks:['job.print','bill.prepare'],kind:'record',
-  fix:'Ce document reprend la fiche. Touche « Retour », puis « Modifier », et corrige la fiche.',fixes:['job.edit'],next:'Relis le document, puis imprime-le ou enregistre-le en PDF.'},
+  fix:'Ce document reprend la fiche. Touche « Retour » : elle se corrige tant que rien n’est signé, payé ou facturé.',fixes:['job.edit'],next:'Relis le document, puis imprime-le ou enregistre-le en PDF.'},
  message:{title:'Le message à ton client',about:'Le texte est prêt. Relis-le, puis envoie-le avec ton e-mail ou ta messagerie.',asks:['message.body','message.mail','message.copy'],acts:['message.mail','message.done'],kind:'form',
   fix:'Tant que tu ne l’as pas envoyé, personne ne l’a reçu. Un message déjà parti ne se rattrape pas ici : écris à ton client.',next:'Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ».'},
  diary:{title:'Ton agenda',about:'Copie ton planning dans ton agenda, ou lis tes heures occupées pour ne pas avoir deux {many} à la fois.',asks:['diary.open','diary.import','diary.file'],guide:'diary',kind:'choice',
@@ -85,16 +123,18 @@ export const screens:Record<ScreenId,ScreenHelp>={
  // Les devis et leurs acomptes.
  estimate:{title:either('Modifier un devis','Faire un devis'),about:'Choisis ton client, écris le travail et son prix, puis enregistre. Le reste est facultatif ou déjà rempli.',
   asks:['quote.deposit','quote.withdrawal','line.price'],guide:'quote',acts:['quote.save'],kind:'form',fixes:['line.row','client.change'],next:'Choisis le client, écris le travail et son prix, puis enregistre.'},
- quote:{title:'Ton devis',about:'Le devis tel que ton client le lira. Tu peux l’envoyer, le faire signer ou le corriger.',asks:['quote.send','quote.agree','quote.edit','quote.collect','quote.plan','quote.copy'],guide:'send',
-  acts:['quote.agree','quote.send','quote.collect','quote.plan','quote.refused','quote.dropped','quote.remove'],kind:scene=>signed(scene)?'final':'record',
-  fix:scene=>signed(scene)?'Pour un autre prix, touche « Dupliquer », corrige le nouveau devis, puis fais-le signer. Si ton client ne veut plus, touche « Le client renonce ».'
-   :['refused','dropped'].includes(stateIn(scene)??'')?'Ce devis est classé. Touche « Rouvrir » pour le reprendre.':'Ce devis est enregistré et se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',
-  fixes:['quote.edit','quote.copy'],next:scene=>signed(scene)?'Planifie {the}, ou note l’acompte quand tu l’as reçu.':'Relis le devis, puis envoie-le ou fais-le signer.'},
+ quote:{title:'Ton devis',about:'Le devis tel que ton client le lira. Les boutons changent selon sa réponse.',asks:['quote.send','quote.agree','quote.edit','quote.collect','quote.plan','quote.copy'],guide:'send',
+  acts:['quote.agree','quote.send','quote.collect','quote.plan','quote.refused','quote.dropped','quote.remove'],kind:scene=>signed(scene)&&!masked(scene,'estimates')?'final':'record',
+  fix:scene=>masked(scene,'estimates')?'Les devis sont désactivés dans ton espace. Celui-ci se lit, sans se corriger.'
+   :signed(scene)?'Pour un autre prix, touche « Dupliquer », corrige le nouveau devis, puis fais-le signer. Ton client ne veut plus ? '+(planned(scene)?'Annule d’abord {the}, puis reviens ici pour classer ce devis.':'Touche « Le client renonce ».')
+   :shelved(scene)?'Ce devis est classé. Touche « Rouvrir » pour le reprendre.':'Ce devis est enregistré et se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',
+  fixes:['quote.edit','quote.copy'],next:scene=>planned(scene)?'Touche « Voir {the} » pour ouvrir le travail.':masked(scene,'estimates')?'Relis le devis, puis ferme cette fenêtre.':signed(scene)?'Planifie {the}, ou note l’acompte quand tu l’as reçu.'
+   :shelved(scene)?'Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.':'Relis le devis, puis envoie-le ou fais-le signer.'},
  agreement:{title:'L’accord de ton client',about:'Ton client relit le devis, puis signe sur ton écran. Ensuite, le devis ne change plus.',asks:['agree.sign','agree.written','agree.early'],guide:'agree',acts:['agree.save'],kind:'form',
   fix:'Avant d’enregistrer, « Effacer » vide la signature. Après, le devis ne se modifie plus.',next:'Fais signer ton client dans le cadre, puis enregistre l’accord.'},
  deposit:{title:'Encaisser un acompte',about:'Note ici l’argent que ton client t’a versé à l’avance. Aucune carte n’est débitée.',asks:['deposit.amount','quote.deposit','deposit.correct'],guide:'collect',acts:['deposit.save'],kind:'form',
   fix:'Une fois enregistré, un acompte ne se modifie plus. Il s’annule ou se rend en entier, depuis sa ligne.',next:'Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre.'},
- undo:{title:'Corriger un acompte',about:'Dis si c’était une erreur de saisie, ou si tu as rendu l’acompte. Une nouvelle ligne l’annule.',asks:['undo.kind','correct.reason','ask.credit'],guide:'correct',acts:['undo.save'],kind:'form',next:'Choisis ce qui s’est passé, écris le motif, puis enregistre.'},
+ undo:{title:'Corriger un acompte',about:'Dis si c’était une erreur de saisie, ou si tu as rendu l’acompte. Une nouvelle ligne l’annule.',asks:['undo.kind','correct.reason','ask.credit'],guide:'correct',acts:['undo.save'],kind:'form',next:'Dis ce qui s’est passé, écris le motif, puis touche le bouton du bas.'},
 
  // Les factures.
  issuer:{title:'Tes informations légales',about:'La loi demande de dire qui tu es sur un devis et une facture. Tu remplis ces cases une seule fois.',asks:['issuer.siren','issuer.tax','issuer.initial'],guide:'issuer',acts:['issuer.save'],kind:'form',
@@ -103,18 +143,18 @@ export const screens:Record<ScreenId,ScreenHelp>={
  issue:{title:'La facture à relire',about:'La facture telle que ton client la lira. Elle n’est pas encore émise : tu peux encore tout corriger.',asks:['issue.send','issue.check','issue.edit'],guide:'bill',acts:['issue.send'],kind:'record',
   fix:'Le brouillon se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',fixes:['issue.edit'],next:'Relis tout, coche la case, puis touche « Émettre ».'},
  document:{title:scene=>{const b=billIn(scene);return scene.panel?.type==='document'&&scene.panel.archive?'Une copie d’archive':b?.kind==='credit'?'Un avoir':'Une facture émise'},
-  about:'Ce document a son numéro et ne change plus. Donne-le à ton client avec le PDF.',asks:['pdf.download','pay.new','bill.chase','bill.rebate','bill.credit','ask.credit'],acts:['pay.new','bill.chase','bill.rebate','bill.credit'],kind:'final',
-  fix:scene=>{const b=billIn(scene);return b?.kind!=='credit'?'Un avoir baisse le montant de la facture, ou l’annule en entier. Tu peux ensuite la refaire.'
-   :b.left?'Si la somme enlevée est fausse, ouvre la facture et annule-la par un avoir intégral, puis refais-la.':'La facture est annulée. Tu peux la refaire : le travail est de nouveau dans « À facturer ».'},
-  fixes:['bill.rebate','bill.credit'],next:'Donne le PDF à ton client. Note ensuite son règlement.'},
+  about:'Ce document a son numéro et ne change plus. Donne-le à ton client avec le PDF.',asks:['pdf.download','pay.new','bill.chase','bill.rebate','bill.credit','ask.credit'],acts:['pay.new','bill.chase','bill.rebate','bill.credit'],kind:scene=>['copy','over','redone','ended'].includes(paperIn(scene))?'record':'final',
+  fix:scene=>papers[paperIn(scene)],fixes:['bill.rebate','bill.credit','deposit.correct'],next:nextOnBill},
  rebate:{title:'Baisser une facture',about:'Un avoir enlève une somme à cette facture. Elle reste valable, avec un montant plus bas.',asks:['ask.credit','rebate.amount','rebate.reason'],guide:'rebate',acts:['rebate.save'],kind:'form',next:'Écris la somme à enlever et le motif, coche la case, puis émets l’avoir.'},
 
  // L'argent.
  payment:{title:'Noter un règlement',about:'Écris ce que ton client t’a donné, le jour et le moyen de paiement. Aucune carte n’est débitée.',asks:['pay.amount','pay.method','ask.billed'],guide:'pay',acts:['pay.save'],kind:'form',
   fix:'Une fois enregistré, un règlement ne se modifie plus : une nouvelle ligne le corrige.',next:'Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre.'},
- entry:{title:'Une ligne du journal',about:'De l’argent reçu, rendu ou annulé, avec son jour et son numéro. Cette ligne ne se modifie plus.',asks:['entry.correct','pay.refund','archive.save'],kind:'final',
-  fix:'Touche « Corriger » : une nouvelle ligne annule celle-ci, ou note l’argent rendu.',fixes:['entry.correct','pay.refund'],next:'Relis la ligne. Touche « Corriger » si elle est fausse.'},
- correct:{title:({panel})=>panel?.type==='correct'&&panel.refund?'Noter l’argent rendu':'Corriger un règlement',about:'La première ligne reste dans le journal, et la correction s’ajoute dessous.',asks:['correct.kind','pay.refund','correct.reason'],guide:'correct',acts:['correct.save'],kind:'form',next:'Écris le motif, puis enregistre.'},
+ entry:{title:'Une ligne du journal',about:'De l’argent reçu, rendu ou annulé, avec son jour et son numéro. Cette ligne ne se modifie plus.',asks:['entry.correct','pay.refund','archive.save'],kind:scene=>mends(scene)?'final':'record',
+  fix:scene=>mends(scene)?'Touche « Corriger » : une nouvelle ligne annule celle-ci, ou note l’argent rendu.'
+   :entryIn(scene)?.action==='archive'?'Cette ligne garde la trace d’une archive. Il n’y a rien à corriger.':'Cette ligne ne se corrige pas. L’argent est bien arrivé ? Note-le de nouveau sur la fiche.',
+  fixes:['entry.correct','pay.refund'],next:scene=>mends(scene)?'Relis la ligne. Touche « Corriger » si elle est fausse.':'Relis la ligne, puis ferme cette fenêtre.'},
+ correct:{title:({panel})=>panel?.type==='correct'&&panel.refund?'Noter l’argent rendu':'Corriger un règlement',about:'La première ligne reste dans le journal, et la correction s’ajoute dessous.',asks:['correct.kind','pay.refund','correct.reason'],guide:'correct',acts:['correct.save'],kind:'form',next:'Écris le motif, puis touche le bouton du bas.'},
  journal:{title:'Le journal des règlements',about:'Tout l’argent reçu ou rendu, ligne par ligne. Rien ne s’y efface : une erreur se corrige avec une autre ligne.',asks:['entry.correct','archive.save','pay.refund'],guide:'correct',kind:'list',
   fix:'Touche la ligne fausse, puis « Corriger ».',fixes:['entry.correct'],next:'Touche une ligne pour voir le détail.'},
  expense:{title:either('Modifier une dépense','Noter une dépense'),about:'Ce que tu as payé pour ton entreprise. Garde le ticket de ton côté : Burodepoche ne le range pas.',asks:['expense.category','expense.amount','expense.date'],guide:'expense',acts:['expense.save'],kind:'form',next:'Écris ce que tu as payé et le montant, puis enregistre.'},
@@ -128,7 +168,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  travel:{title:'Le prix du déplacement',about:'Ce que tu fais payer pour venir. Il s’ajoute tout seul aux nouvelles fiches et aux devis « Sur place ».',asks:['rate.travel','travel.price'],acts:['rate.save'],kind:'form',fix:unchanged,next:'Écris le prix, ou 0 si tu ne le comptes pas, puis enregistre.'},
 
  // Les réglages.
- company:{title:'Ton entreprise',about:'Ton nom, ton logo et ton adresse, écrits en haut de tes devis et de tes factures.',asks:['logo.pick','company.name','company.address'],acts:['company.save'],kind:'form',
+ company:{title:'Ton entreprise',about:'Ton nom et ton logo, en haut de tes devis, de tes factures et de tes rapports.',asks:['logo.pick','company.name','company.address'],acts:['company.save'],kind:'form',
   fix:'Un document déjà signé ou émis garde le nom et le logo de son jour.',next:'Corrige ce qu’il faut, puis enregistre.'},
  modules:{title:'Ton métier et tes modules',about:'Choisis ton métier, puis ce que tu veux voir dans ton menu. Masquer une partie n’efface rien.',asks:['modules.pick','trade.change','settings.modules'],acts:['modules.save'],kind:'form',
   fix:'Une partie masquée par erreur ? Coche-la de nouveau : ses fiches reviennent comme avant.',next:'Coche ce que tu utilises, puis enregistre.'},
@@ -138,12 +178,12 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Rien n’est ajouté avant « Restaurer ». Les fiches déjà présentes ne changent pas.',next:'Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ».'},
  handover:{title:'Emporter tes fiches',about:'Un dossier avec tous tes documents, à ouvrir sans Burodepoche. Tes fiches restent aussi ici.',asks:['handover.open','handover.make','backup.open'],acts:['handover.make'],kind:'choice',
   fix:'Préparer ce dossier n’efface et ne change aucune fiche.',next:'Touche « Préparer le dossier », puis télécharge-le.'},
- closing:{title:'Fermer ton compte',about:'Ton compte se ferme tout de suite, et tu as 30 jours pour changer d’avis. Ensuite, tout est effacé.',asks:['closing.open','handover.open','settings.signout'],acts:['closing.save'],kind:'choice',
+ closing:{title:'Fermer ton compte',about:'Ton compte se ferme tout de suite, et tu as 30 jours pour changer d’avis. Ensuite, tes fiches sont effacées.',asks:['closing.open','handover.open','settings.signout'],acts:['closing.save'],kind:'choice',
   fix:'Rien n’est fermé tant que tu n’as pas touché « Fermer mon compte », en bas. Après, tu as 30 jours pour le rouvrir.',next:'Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore.'},
 
  // Avant d'entrer dans son espace, ou quand il est fermé.
  login:{title:'La connexion',about:'Écris ton adresse e-mail : tu reçois un code à 8 chiffres. Il n’y a aucun mot de passe à retenir.',asks:['login.send','ask.phone','ask.session'],acts:['login.send'],kind:'form',next:'Écris ton adresse e-mail, puis touche « Recevoir mon code ».'},
- code:{title:'Ton code de connexion',about:'Si ton adresse est invitée, le code est dans ta boîte e-mail. Il vaut 10 minutes, sur l’appareil où tu l’as demandé.',asks:['login.code','login.again','ask.phone'],kind:'form',
+ code:{title:'Ton code de connexion',about:'Si ton adresse est invitée, le code est dans ta boîte e-mail. Il vaut 10 minutes, là où tu l’as demandé.',asks:['login.code','login.again','ask.phone'],kind:'form',
   fix:'Mauvaise adresse ? Touche « Demander un nouveau code », puis écris la bonne.',next:'Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ».'},
  welcome:{title:'Tes premiers réglages',about:'Trois étapes : ton métier, les parties à montrer dans ton menu, puis ton entreprise. Tout se change plus tard.',asks:['trade.search','modules.pick','company.name','agreement.box'],acts:['welcome.open'],kind:'form',
   fix:'« Revenir à l’étape précédente » garde ce que tu as déjà choisi.',next:'Réponds à la question affichée, puis touche le bouton du bas.'},
@@ -165,6 +205,6 @@ export const moduleOff:Record<ModuleId,string>={
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={
  journal:{text:'La connexion a été coupée. Je ne peux pas encore confirmer si le paiement a été enregistré. Vérifie d’abord le journal pour éviter de le noter deux fois.',label:'Vérifier le journal',move:{panel:'journal'}},
- ledger:{text:'La connexion a été coupée. Je ne peux pas encore confirmer si la facture a été créée. Vérifie d’abord le registre pour éviter d’en faire deux.',label:'Vérifier le registre',move:{page:'billing'}},
+ ledger:{text:'La connexion a été coupée. Je ne peux pas encore confirmer si le document a été créé. Vérifie d’abord le registre pour éviter d’en faire deux.',label:'Vérifier le registre',move:{page:'billing'}},
  rows:{text:'La connexion a été coupée. Je ne peux pas encore confirmer si ta fiche a été enregistrée. Actualise, puis regarde si elle est là avant de recommencer.',label:'Actualiser les données',move:{}}
 };
