@@ -53,6 +53,14 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await post(page,'/api/closing',{close:true})===422&&closed()===null,'le serveur refuse aussi de fermer sans cette archive');
     await press('Préparer mon dossier');
     await sheet('Emporter mes fiches');
+    const prepare=dialog.getByRole('button',{name:'Préparer le dossier',exact:true});
+    const consent=dialog.getByRole('checkbox',{name:/Je confirme que je veux ce ZIP non chiffré/});
+    const alternative=dialog.getByRole('button',{name:'Créer une sauvegarde chiffrée'});
+    check(await prepare.isDisabled()&&await alternative.isVisible()&&await wide(),'avertissement et alternative chiffrée avant toute préparation');
+    await consent.check();
+    await consent.uncheck();
+    check(await prepare.isDisabled()&&entries()===1,'retirer son accord bloque le ZIP et ne crée aucune archive');
+    await consent.check();
     await press('Préparer le dossier');
     const link=dialog.getByRole('link',{name:'Télécharger le dossier'});
     const [file]=await Promise.all([page.waitForEvent('download'),link.click()]);
@@ -87,6 +95,8 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Emporter mes fiches',page.getByRole('main'));
     await sheet('Emporter mes fiches');
     check(!/sauvegarde chiffrée/.test(await says()),'la sauvegarde chiffrée n’est plus proposée');
+    check(await prepare.isDisabled()&&!await consent.isChecked(),'compte fermé, chaque ZIP demande encore confirmation');
+    await consent.check();
     await press('Préparer le dossier');
     const [again]=await Promise.all([page.waitForEvent('download'),link.click()]);
     check(!!await again.path()&&entries()===2,'le dossier se prépare encore, et le journal ne change pas');

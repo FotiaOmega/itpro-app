@@ -270,6 +270,10 @@ test('Les réglages proposent d’emporter ses fiches, et la fenêtre prévient 
   const window=text(render({panel:{type:'handover'}}));
   assert.match(window,/tableaux/);
   assert.match(window,/pas protégé par un mot de passe/);
+  assert.match(window,/Ce ZIP n’est pas chiffré/);
+  assert.match(window,/Créer une sauvegarde chiffrée/);
+  assert.match(window,/Je confirme que je veux ce ZIP non chiffré/);
+  assert.match(render({panel:{type:'handover'}}),/<button[^>]+disabled[^>]*>[^<]*<svg[\s\S]*?Préparer le dossier/);
   assert.match(window,/Préparer le dossier/);
   // Les mots du métier, ici aussi.
   assert.match(window,/interventions/);

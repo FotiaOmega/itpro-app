@@ -120,6 +120,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       check(answer.includes(me.mark)&&![them.mark,them.email,ids[them.mark]].some(secret=>answer.includes(secret)),me.contact+' : le serveur ne lui envoie rien de l’autre');
       await open('Réglages');
       await press('Préparer mon dossier',main);
+      await dialog.getByRole('checkbox',{name:/ZIP non chiffré/}).check();
       await press('Préparer le dossier');
       const link=dialog.getByRole('link',{name:'Télécharger le dossier'});await link.waitFor();
       const [file]=await Promise.all([page.waitForEvent('download'),link.click()]),inside=unzip(readFileSync(await file.path())),text=JSON.stringify([...inside].map(([name,bytes])=>[name,Buffer.from(bytes).toString('utf8')]));

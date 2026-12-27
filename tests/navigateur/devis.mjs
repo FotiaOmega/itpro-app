@@ -221,6 +221,8 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       await open('Réglages');
       await press('Préparer mon dossier',main);
       await sheet('Emporter mes fiches');
+      check(await dialog.getByRole('button',{name:'Préparer le dossier'}).isDisabled(),'le dossier exige une nouvelle confirmation');
+      await dialog.getByRole('checkbox',{name:/ZIP non chiffré/}).check();
     };
     await pack();
     check(/pas protégé par un mot de passe/.test(await says())&&await wide()&&await apart(),'la fenêtre prévient que le dossier n’est pas protégé');
