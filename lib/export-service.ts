@@ -3,6 +3,7 @@ import {digest} from '../app/seal';
 import type {Account} from './login';
 import {error,fromApp,readBody,reply,spaceFor} from './requests';
 import {outcome,securityLog,type References} from './security-log';
+import {limitAction} from './rate-limit';
 
 type Db=Pick<D1Database,'prepare'|'batch'>;
 const envelope=z.union([
@@ -32,6 +33,9 @@ export async function exportRequest(request:Request,identity:()=>Promise<Account
     const parsed=envelope.safeParse(body.value);
     if(!parsed.success)return finish(error('Demande incomprise. Actualise la page.',422));
     const data=parsed.data;
+    event=data.action==='prepare'?'zip_prepare':'zip_result';
+    const refusal=await limitAction(db,company,event,now);
+    if(refusal)return finish(refusal);
     const receipt=async(id:string)=>'zip:'+await digest(JSON.stringify([company,account,id]));
     if(data.action==='prepare'){
       const operation=crypto.randomUUID();
@@ -42,7 +46,6 @@ export async function exportRequest(request:Request,identity:()=>Promise<Account
       refs.operation=operation;
       return finish(reply({operation},202));
     }
-    event='zip_result';
     const used=await db.prepare('DELETE FROM limits WHERE id=? AND expires>?').bind(await receipt(data.operation),now).run();
     if(!used.meta.changes)return finish(error('Préparation inconnue ou expirée.',409));
     refs.operation=data.operation;

@@ -66,3 +66,17 @@ test('ZIP : un reçu expiré ou une panne de la base ne valent jamais confirmati
   assert.equal(lines.at(-1).result,'failed');
   assert.doesNotMatch(JSON.stringify(lines)+await res.text(),/confidentielle/);
 });
+
+test('ZIP : D1 partage les cinq préparations entre instances, les refus ne prolongent pas la fenêtre',async t=>{
+  const {call,lines,sqlite}=await fixture(t);
+  const responses=await Promise.all(Array.from({length:7},()=>call(start)));
+  assert.deepEqual(responses.map(r=>r.status).sort(),[202,202,202,202,202,429,429]);
+  assert.equal(lines.filter(r=>r.result==='limited').length,2);
+  assert.equal(sqlite.prepare("SELECT count(*) n FROM limits WHERE id LIKE 'zip:%'").get().n,5);
+  const blocked=await call(start,{now:59_501});
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.headers.get('Retry-After'),'1');
+  const {operation}=await responses.find(r=>r.status===202).json();
+  assert.equal((await call({action:'ready',operation},{now:59_900})).status,200);
+  assert.equal((await call(start,{now:60_001})).status,202);
+});

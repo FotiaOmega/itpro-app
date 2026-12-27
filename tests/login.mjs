@@ -213,6 +213,7 @@ test('Un même poste est arrêté à la treizième demande, sans pénaliser les 
   const {browser,mails,state}=bench(),noisy=browser('198.51.100.7');
   for(let i=0;i<12;i++)assert.equal((await noisy.ask('essai'+i+'@exemple.fr')).status,202);
   const stopped=await noisy.ask(paul);
+  assert.equal(stopped.headers.get('Retry-After'),'900');
   assert.equal(stopped.status,429);assert.match((await stopped.json()).message,/minutes/);
   assert.equal(mails.length,0);
   assert.equal((await browser('198.51.100.8').ask(paul)).status,202);assert.equal(mails.length,1);
@@ -242,6 +243,7 @@ test('La sixième demande de la minute est refusée sans toucher à la base',asy
   const noisy=browser('198.51.100.7');
   for(let i=0;i<5;i++)assert.equal((await noisy.ask('essai'+i+'@exemple.fr')).status,202);
   const before=dump(),stopped=await noisy.ask(paul);
+  assert.equal(stopped.headers.get('Retry-After'),'60');
   assert.equal(stopped.status,429);assert.match((await stopped.json()).message,/une minute/);
   assert.equal(dump(),before);assert.equal(mails.length,0);
   assert.equal((await browser('198.51.100.8').ask(paul)).status,202);
@@ -259,6 +261,7 @@ test('Des essais de code en rafale s’arrêtent avant la base, et le bon code r
   state.pace=pacer(3);
   for(let i=0;i<3;i++)assert.equal((await b.check(wrong(code))).status,401);
   const before=dump(),stopped=await b.check(code);
+  assert.equal(stopped.headers.get('Retry-After'),'60');
   assert.equal(stopped.status,429);assert.match((await stopped.json()).message,/une minute/);
   assert.equal(dump(),before);
   state.pace=pacer(3);

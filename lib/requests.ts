@@ -8,6 +8,11 @@ export function reply(data:unknown,status=200,cookies:string[]=[]) {
   return Response.json(data,{status,headers});
 }
 export const error = (message:string,status:number) => reply({message},status);
+export function limited(message:string,remainingMs:number){
+  const response=error(message,429);
+  response.headers.set('Retry-After',String(Math.max(1,Math.ceil(remainingMs/1000))));
+  return response;
+}
 // 412 : l'appareil recharge la page et montre l'écran d'un compte fermé.
 export const closedAccount = () => error('Ton compte est fermé. Rouvre-le pour continuer.',412);
 

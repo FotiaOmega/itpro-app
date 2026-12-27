@@ -297,6 +297,7 @@ test('Trois fermetures par jour au plus : personne ne vide le quota d’e-mails'
   for(let i=0;i<3;i++){assert.equal((await shut(me)).status,200);assert.equal((await shut(me,false)).status,200)}
   const answer=await shut(me);
   assert.equal(answer.status,429);assert.match(answer.message,/demain/);assert.equal(closedAt(me.site.sqlite),null);
+  assert.ok(Number((await me.user.closing(true,await space(me))).headers.get('Retry-After'))>0);
   assert.equal(me.site.letters.length,6);
   // Le lendemain, le compteur est reparti.
   me.site.sqlite.prepare('UPDATE limits SET expires=expires-?').run(oneDay);

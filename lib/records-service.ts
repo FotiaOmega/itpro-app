@@ -13,6 +13,7 @@ import {writeDeposit} from './deposit-service';
 import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
+import {limitAction} from './rate-limit';
 import {closedAccount,error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
@@ -53,7 +54,14 @@ export async function recordsRequest(
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;
     // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
-    if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
+    const archive=only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive';
+    if(account.closed && !archive) return closedAccount();
+    // Ni les lectures ni les brouillons ni l'import des fiches ne consomment ce quota.
+    const billing=only(data.value,'billing') && (data.value.billing as {action?:unknown}|null)?.action;
+    if(only(data.value,'payment')||only(data.value,'deposit')||billing==='seller'||billing==='issue'||billing==='credit'||billing==='rebate'){
+      const refusal=await limitAction(db,owner,'critical_write',Date.now(),archive);
+      if(refusal)return refusal;
+    }
     if(only(data.value,'billing')){
       const outcome=await writeBill(db,owner,data.value.billing);
       return 'item' in outcome?reply(outcome):error(outcome.message,outcome.status);
@@ -81,6 +89,10 @@ export async function recordsRequest(
     if(!parsed.success) return error('Vérifie les champs du formulaire.',422);
     const {row,remove}=parsed.data;
     if(remove && row.rev===0) return error('Fiche non enregistrée.',422);
+    if(remove){
+      const refusal=await limitAction(db,owner,'critical_write');
+      if(refusal)return refusal;
+    }
     if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
       return error('La réponse du client est datée dans le futur.',422);
     }

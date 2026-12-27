@@ -5,7 +5,7 @@ import {parisStart} from '../app/paris';
 import {publisher} from '../app/publisher';
 import type {Account} from './login';
 import type {Letter,Post} from './mail';
-import {error,fromApp,readBody,reply,spaceFor} from './requests';
+import {error,fromApp,limited,readBody,reply,spaceFor} from './requests';
 
 const oneDay=86_400_000,perDay=3;
 const envelope=z.object({close:z.boolean()}).strict();
@@ -57,16 +57,16 @@ export async function closingRequest(request:Request,identity:()=>Promise<Accoun
     }
     // Trois fermetures par jour au plus : chacune envoie des e-mails, et leur nombre est compté chez Brevo.
     const counter='fermetures:'+space,used='COALESCE((SELECT count FROM limits WHERE id=?),0)';
-    const [,shut,,state]=await db.batch<{closed:number|null;archived:number}>([
+    const [,shut,,state]=await db.batch<{closed:number|null;archived:number;expires:number}>([
       db.prepare('DELETE FROM limits WHERE expires<=?').bind(now),
       db.prepare('UPDATE companies SET closed=? WHERE id=? AND closed IS NULL AND '+archived+' AND '+used+'<?').bind(now,company,company,counter,perDay),
       db.prepare('INSERT INTO limits (id,count,expires) SELECT ?,1,? WHERE EXISTS (SELECT 1 FROM companies WHERE id=? AND closed=?) ON CONFLICT(id) DO UPDATE SET count=count+1').bind(counter,now+oneDay,company,now),
-      db.prepare('SELECT closed,'+archived+' AS archived FROM companies WHERE id=?').bind(company,company)
+      db.prepare('SELECT closed,'+archived+' AS archived,(SELECT expires FROM limits WHERE id=?) AS expires FROM companies WHERE id=?').bind(company,counter,company)
     ]);
     const [row]=state.results;
     if(!row)return moved();
     if(!row.closed)return row.archived
-      ?error('Tu as déjà fermé ce compte trois fois aujourd’hui. Réessaie demain.',429)
+      ?limited('Tu as déjà fermé ce compte trois fois aujourd’hui. Réessaie demain.',row.expires-now)
       :error('Prépare d’abord ton dossier avec « Emporter mes fiches » : la loi demande de garder tes règlements 6 ans.',422);
     // Un double clic trouve le compte déjà fermé : même date, aucun e-mail de plus.
     if(shut.meta.changes){

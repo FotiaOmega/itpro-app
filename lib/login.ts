@@ -1,5 +1,5 @@
 import {digest} from '../app/seal';
-import {error,fromApp,readBody,reply} from './requests';
+import {error,fromApp,limited,readBody,reply} from './requests';
 import {securityLog,outcome,type References} from './security-log';
 import type {Guard} from './turnstile';
 
@@ -54,7 +54,7 @@ function network(ip:string){
 const placeOf=(request:Request)=>digest('ip:'+network(request.headers.get('cf-connecting-ip')??''));
 // Si cette limite est en panne, la connexion continue : celles de la base restent.
 const tooFast=async(pace:Pace['pace'],place:string)=>!(await pace?.limit({key:place}).catch(()=>null)??{success:true}).success;
-const slowDown=()=>error('Trop de demandes. Attends une minute, puis réessaie.',429);
+const slowDown=()=>limited('Trop de demandes. Attends une minute, puis réessaie.',minute);
 const tooLong='Demande trop longue.';
 
 // L'écran de connexion y lit la clé publique de Turnstile, vide quand il n'y a rien à vérifier.
@@ -97,16 +97,16 @@ export const askCode=logged('login_request',async(request,{db,allowed,now=Date.n
     const values=(n:number)=>steps.slice(0,n).flatMap(step=>[step.id,step.max]);
     // La ligne est écrite pour toute adresse : la durée de réponse ne dit pas qui a un accès.
     // Sans invitation, l'adresse n'est pas gardée et le code n'est jamais envoyé.
-    const results=await db.batch<{count:number}>([
+    const results=await db.batch<{count:number;expires:number}>([
       ...['limits','login_codes','sessions'].map(table=>db.prepare('DELETE FROM '+table+' WHERE expires<=?').bind(now)),
       ...steps.map((step,i)=>db.prepare('INSERT INTO limits (id,count,expires) SELECT ?,1,? WHERE '+passed(i)+' ON CONFLICT(id) DO UPDATE SET count=count+1')
         .bind(step.id,now+step.life,...values(i))),
       db.prepare('INSERT INTO login_codes (id,email,proof,tries,expires) SELECT ?,?,?,?,? WHERE '+passed(steps.length))
         .bind(id,welcome?email:'',proof,attempts,now+codeLife,...values(steps.length)),
-      db.prepare('SELECT count FROM limits WHERE id=?').bind(steps[0].id)
+      db.prepare('SELECT count,expires FROM limits WHERE id=?').bind(steps[0].id)
     ]);
     const [saved,used]=results.slice(-2);
-    if(used.results[0].count>maxPerPlace)return error('Trop de demandes. Réessaie dans 15 minutes.',429);
+    if(used.results[0].count>maxPerPlace)return limited('Trop de demandes. Réessaie dans 15 minutes.',used.results[0].expires-now);
     // Double clic : le code déjà envoyé et le cookie déjà reçu restent valables.
     if(!saved.meta.changes)return reply({},202);
     refs.challenge=secret;
