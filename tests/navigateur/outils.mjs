@@ -196,8 +196,9 @@ export async function rateLines(dialog,rates){
 export function inSight(){
   const bar=document.querySelector('.help-bar'),el=document.querySelector('[data-pointed]');
   if(!bar)return null;
-  const box=el?.getBoundingClientRect(),low=innerHeight,head=el?.closest('.sheet-sticky')?0:el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
-  const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,el.closest('.mobile-nav,.headline')?low:bar.getBoundingClientRect().top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
+  // Sur ordinateur, la consigne est à droite : elle ne cache rien du menu, à gauche.
+  const box=el?.getBoundingClientRect(),low=innerHeight,told=bar.getBoundingClientRect(),beside=!!box&&(box.right<=told.left||box.left>=told.right),head=el?.closest('.sheet-sticky')?0:el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
+  const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,beside||el.closest('.mobile-nav,.headline')?low:told.top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
   return {screen:bar.dataset.screen,words:bar.querySelector('[role=status]')?.textContent.replace(/\s+/g,' ')??'',step:bar.querySelector('.help-step')?.textContent??'',done:[...bar.querySelectorAll('.ends button')].map(b=>b.textContent.trim()),
     mark:el?.dataset.help??'',seen:!!hit&&to-from>=Math.min(box.height,40)-1&&(el.contains(hit)||hit.contains(el))};
 }
@@ -232,6 +233,17 @@ export async function followGuide(page,answers){
     else if(value===undefined)await target.click();
   }
   return {read,screens,hidden,end:'',why:'bloqué sur « '+last+' »'};
+}
+// « Je suis perdu » : l'écran dont parle l'aide, le prochain geste qu'elle donne, et les boutons qu'elle nomme sans qu'ils soient là.
+export async function nextGesture(page){
+  const dialog=page.locator('dialog[open]:not(.help-panel)'),panel=page.locator('.help-panel'),press=name=>panel.getByRole('button',{name,exact:true}).first().click();
+  await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();
+  const screen=await panel.getAttribute('data-screen');
+  await press('Je suis bloqué ou perdu');await press('Je suis perdu');
+  const words=(await panel.locator('p.info').innerText()).replace(/\s+/g,' ').replace(/^Le prochain geste : /,'');
+  await press('Fermer l’aide');await panel.waitFor({state:'detached'});
+  const shown=await page.evaluate(()=>{const frame=[...document.querySelectorAll('[data-frame]')].at(-1);return [frame.innerText,...[...frame.querySelectorAll('[aria-label]')].map(el=>el.getAttribute('aria-label'))].join(' | ').replace(/\s+/g,' ')});
+  return {screen,words,absent:[...words.matchAll(/« (.*?) »/g)].map(([,name])=>name).filter(name=>!shown.includes(name))};
 }
 // Ce qu'un parcours de l'aide a observé : « tests/support/tableau.mjs » en fait le tableau de « docs/aide.md ».
 export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.json'),JSON.stringify(facts,null,1));

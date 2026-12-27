@@ -50,7 +50,7 @@ await journey({accounts},async site=>{
         await panel.getByRole('button',{name:'Fais-le avec moi'}).click();
       }
       const run=await followGuide(page,{...usual,'client.list':someone,'client.name':someone,'agree.sign':sign,...more});
-      if(run.end&&!run.hidden.length)played[id]={trade,steps:run.read.length,screens:run.screens};
+      if(run.end&&!run.hidden.length)played[id]={trades:[...played[id]?.trades??[],trade],steps:run.read.length,screens:[...new Set([...played[id]?.screens??[],...run.screens])]};
       if(run.end)await bar.getByRole('button',{name:'Terminer'}).click();else await capture('bloque-'+id);
       check(!!run.end&&!run.hidden.length,trade+', guide « '+id+' » : '+(run.end?run.read.length+' gestes, puis « '+run.end+' »':run.why)+(run.hidden.length?' ; commande cachée : '+run.hidden.join(', '):''));
       return run;
@@ -73,6 +73,9 @@ await journey({accounts},async site=>{
       is(!!kept('quote')[0].accepted&&!!kept('quote')[0].signature,'le devis est accepté, avec sa signature');
       await guide('collect','jai recu lacompte');
       is(kept('payment').length===1&&kept('payment')[0].amount===7500&&kept('invoice').length===1,'l’acompte de 75 € est dans le journal, avec sa facture');
+      // Le même guide corrige un règlement ou un acompte : l'avoir part en même temps.
+      await guide('correct','jai fait une erreur dans lacompte',{'correct.reason':'Somme mal écrite'});
+      is(kept('payment').map(p=>p.amount).join(' ')==='7500 -7500'&&kept('credit').length===1,'l’acompte faux est annulé par une ligne de plus, avec son avoir');
       await guide('again','la meme chose que la derniere fois');
       is(kept('quote').length===2&&!kept('quote')[1].accepted&&kept('quote')[1].seq===2,'le nouveau devis a son propre numéro, l’ancien n’a pas changé');
     }),
@@ -120,5 +123,5 @@ await journey({accounts},async site=>{
       is(kept('issuer')[0].legal==='Léa Test','les informations légales sont corrigées');
     })
   ]);
-  observe('guides',played);
+  if(!site.problems.length)observe('guides',played);
 });

@@ -82,7 +82,7 @@ const deposits={
  'deposit.save':{title:'Enregistrer l’acompte',short:'Note que l’argent est arrivé. Il sera retiré du prix à payer à la fin.',
   then:'La somme entre dans ton journal. Avec le module Facturation, la facture d’acompte est créée en même temps, avec son numéro. Ton client ne reçoit rien tout seul.',
   later:'Ni l’acompte ni sa facture ne se modifient ensuite. Une erreur se corrige depuis la ligne de l’acompte.',...inDeposit},
- 'deposit.correct':{title:'Corriger l’acompte',ask:'Je dois rendre un acompte. Que faire ?',says:['rendre un acompte','annuler un acompte','me suis trompé dans l’acompte','rembourser l’acompte'],
+ 'deposit.correct':{title:'Corriger l’acompte',ask:'Je dois rendre un acompte. Que faire ?',guide:'correct',says:['rendre un acompte','annuler un acompte','me suis trompé dans l’acompte','j’ai fait une erreur dans l’acompte','rembourser l’acompte','mon client veut récupérer son acompte'],
   short:'Annule un acompte noté par erreur, ou note que tu l’as rendu en entier. S’il a une facture, un avoir l’annule en même temps.',
   fix:'La facture finale déduit déjà cet acompte ? Annule d’abord cette facture par un avoir intégral.',when:'Le lien n’est plus là quand l’acompte est déjà annulé ou rendu.',target:'entry.correct',...inEntry},
  'undo.kind':{title:'Que s’est-il passé ?',ask:'Acompte faux ou acompte rendu : que choisir ?',short:'« Erreur de saisie » : l’acompte n’est pas arrivé, ou son montant est faux. « J’ai rendu l’acompte » : tu l’avais reçu, et tu l’as rendu en entier.',

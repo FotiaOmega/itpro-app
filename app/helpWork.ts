@@ -73,7 +73,7 @@ const planning={
   short:'Choisis le temps qu’il te faut. Burodepoche montre les heures libres de ce jour, entre 8 h et 18 h.',how:'Touche ensuite une heure : la fiche s’ouvre, avec le jour et l’heure déjà remplis.',...planned,point:'Choisis la durée, puis touche une heure.'},
  'slots.margin':{title:'Marge avant et après',short:'Le temps que tu gardes pour la route ou une pause, avant et après.',example:'Tu finis à 10 h. Avec 30 min de marge, le premier créneau proposé commence à 10 h 30.',...planned},
  'slots.time':{title:'Une heure libre',short:'Touche une heure : une nouvelle fiche s’ouvre, avec ce jour, cette heure et cette durée.',
-  fix:'Aucune heure ? Essaie une durée plus courte, une marge plus petite ou un autre jour.',...planned},
+  when:'Quand le jour est plein, aucune heure ne s’affiche : essaie une durée plus courte, une marge plus petite ou un autre jour.',...planned},
  'slots.conflict':{title:'Conflit d’agenda',short:'Un travail tombe en même temps qu’un horaire de l’agenda que tu as importé. Touche la ligne pour changer l’heure, ou laisse si c’est voulu.',target:'slots.time',...planned},
  'diary.open':{title:'Apple et Google Agenda',ask:'Comment mettre mes {many} dans mon agenda ?',says:['google agenda','agenda apple','calendrier de l’iphone','exporter mon agenda','synchroniser mon agenda'],guide:'diary',
   short:'Copie tes {many} dans l’agenda de ton téléphone, ou compare avec ce qui y est déjà.',

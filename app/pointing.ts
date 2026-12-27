@@ -10,7 +10,8 @@ function folds(el:HTMLElement){
   if(!fold.open&&!fold.querySelector(':scope>summary')?.contains(el))list.push(fold);
  return list;
 }
-const drawn=(el:HTMLElement)=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+// Une liste sans aucune ligne ne prend pas de place : il n'y a rien à montrer.
+const drawn=(el:HTMLElement)=>[...el.getClientRects()].some(box=>box.width>0&&box.height>0)&&getComputedStyle(el).visibility!=='hidden';
 export const folded=(el:HTMLElement)=>folds(el).length>0;
 // La première marque présente à l'écran, dans l'ordre demandé. Une marque repliée passe après une marque visible.
 export function locate(ids:readonly string[],seen=false):HTMLElement|null{

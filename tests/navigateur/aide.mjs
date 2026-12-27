@@ -2,7 +2,8 @@
 // Chaque personne a son navigateur et avance en même temps que les autres. Toutes les fiches sont inventées.
 // Un Chromium aux dimensions d'un téléphone n'est pas un vrai téléphone : le clavier qui s'ouvre et la voix y sont imités.
 import {randomUUID} from 'node:crypto';
-import {followGuide,journey,legal,observe,post,startCompany,until} from './outils.mjs';
+import {readFileSync} from 'node:fs';
+import {followGuide,journey,legal,nextGesture,observe,post,startCompany,until} from './outils.mjs';
 
 const person=(name='Mme Test',more={})=>({id:randomUUID(),rev:0,kind:'person',name,phone:'06 00 00 00 01',email:'test@exemple.fr',plan:'Particulier',street:'2 rue du Test',city:'68000 Colmar',notes:'',...more});
 const visit=(clientId,date,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId,service:'custom',label:'Pose d’essai',date,time:'09:00',minutes:60,state:'fini',place:'onsite',price:50000,travel:0,parts:0,work:'',signature:'',signer:'',...more});
@@ -321,6 +322,80 @@ const scenes={
     await help();await press('Fermer l’aide',panel.locator('.sheet-head'));await panel.waitFor({state:'detached'});await dialog.locator('[data-help="job.edit"]').first().click();
     await until(async()=>await dialog.locator('[data-help="visit.save"]').count(),'la fiche à modifier, dès le premier appui',3000);
   },
+  // Les écrans du quotidien qu'aucun guide ne traverse : « Je suis perdu » donne le prochain geste, il est fait, et ce que l'aide annonce arrive.
+  async quotidien(site,{seat}){
+    const {page,press,dialog,all,seed,play,shut}=await seat('Plombier'),client=person(),done=visit(client.id,today());
+    const more=async mark=>{await shut();await press('Plus d’options');await dialog.locator('[data-help="'+mark+'"]').click()};
+    await page.addInitScript('window.print=()=>{window.imprime=(window.imprime??0)+1}');
+    await seed([legal,client,done,{id:randomUUID(),rev:0,kind:'task',clientId:client.id,label:'Rappel d’essai',date:today(),completed:'',important:false,notes:''}]);
+    await press('Plus d’options');
+    await play('more',()=>dialog.locator('[data-help="page.tasks"]').click(),async()=>!await dialog.count()&&await page.getByRole('heading',{name:'Rappels',exact:true}).first().isVisible(),'la page choisie s’ouvre');
+    await play('tasks',()=>press('Terminer Rappel d’essai'),()=>all('task')[0].completed===today(),'le rappel coché est terminé');
+    await more('page.devices');
+    await play('devices',()=>page.locator('[data-help="new.device"]').first().click(),()=>dialog.locator('[data-help="device.save"]').count(),'le bouton du haut ouvre une fiche');
+    await play('device',async()=>{await dialog.locator('[data-help="device.client"] select').selectOption({label:'Mme Test'});await dialog.locator('[data-help="device.label"] input').fill('Chaudière d’essai');await dialog.locator('[data-help="device.save"]').last().click()},
+      async()=>all('device')[0]?.label==='Chaudière d’essai'&&await dialog.locator('[data-help="contact.edit"]').count(),'la fiche est enregistrée et rangée avec son client');
+    await shut();await page.locator('[data-help="nav.search"]').filter({visible:true}).first().click();
+    await play('search',async()=>{await dialog.getByRole('searchbox').fill('chaudiere');await dialog.getByRole('button',{name:/Chaudière d’essai/}).click()},()=>dialog.locator('[data-help="device.save"]').count(),'quelques lettres sans accent retrouvent la fiche');
+    await more('install.open');
+    await play('install',()=>press('iPhone et iPad',dialog),async()=>/Sur l’écran d’accueil/.test(await dialog.innerText()),'les étapes de l’appareil choisi s’affichent');
+    await shut();await press('Planning');await page.locator('[data-help="job.line"]').filter({hasText:'Pose d’essai'}).first().click();await dialog.locator('[data-help="job.print"]').click();
+    await play('print',()=>dialog.locator('[data-help="pdf.print"]').first().click(),()=>page.evaluate(()=>window.imprime===1),'la fenêtre d’impression de l’appareil s’ouvre');
+    // « Annuler » garde la fiche, « Supprimer » l'efface.
+    const removing=async()=>{await more('page.tasks');await page.locator('[data-help="task.tabs"]').getByRole('button',{name:/^Terminés/}).click();await page.getByText('Rappel d’essai').first().click();await dialog.locator('[data-help="entry.remove"]').first().click()};
+    await removing();await play('remove',()=>press('Annuler',dialog),async()=>!await dialog.count()&&all('task').length===1,'« Annuler » garde la fiche');
+    await removing();await play('remove',()=>press('Supprimer',dialog),()=>!all('task').length,'« Supprimer » l’efface');
+    await shut();await press('Accueil');await page.locator('[data-help="finance.year"]').first().click();
+    const file=page.waitForEvent('download');
+    await play('year',()=>dialog.locator('[data-help="finance.csv"]').click(),async()=>(await file).suggestedFilename()==='Burodepoche-'+today().slice(0,4)+'.csv','« Exporter » donne un fichier');
+  },
+  // Les réglages et les cas rares, de la même façon : prix, entreprise, modules, sauvegarde reprise, dossier, compte fermé puis rouvert, textes à accepter, réseau coupé.
+  async reglages(site,{seat,check,email}){
+    const {page,press,panel,dialog,all,owned,seed,play,shut,firm}=await seat('Coiffeur à domicile',{expected:/ERR_FAILED/}),client=person(),work=visit(client.id,today());
+    const settings=async mark=>{await shut();await press('Plus d’options');await dialog.locator('[data-help="page.settings"]').click();await page.locator('[data-help="'+mark+'"]').first().click()},phrase='quatre mots pour ce contrôle';
+    await seed([legal,client,work,{id:randomUUID(),rev:0,kind:'task',clientId:client.id,label:'Rappel d’essai',date:today(),completed:'',important:false,notes:''}]);
+    const paid=await post(page,'/api/records',{payment:{action:'take',seq:1,target:work.id,rev:1,day:today(),method:'Espèces',amount:20000,rate:0}});if(paid.status!==200)throw Error('Règlement d’essai refusé : '+paid.message);
+    const catalogue=async mark=>{await shut();await press('Plus d’options');await dialog.locator('[data-help="page.rates"]').click();await page.locator('[data-help="'+mark+'"]').first().click()};
+    await catalogue('rate.new');
+    await play('service',async()=>{await dialog.getByLabel('Nom',{exact:true}).fill('Coupe d’essai');await dialog.getByLabel('Prix TTC (€)').fill('45');await press('Enregistrer',dialog)},()=>firm().services.some(s=>s.label==='Coupe d’essai'&&s.price===4500),'la prestation est au catalogue, à 45 €');
+    await catalogue('rate.travel');
+    await play('travel',async()=>{await dialog.getByLabel('Prix TTC (€)').fill('15');await press('Enregistrer',dialog)},()=>firm().travel===1500,'le prix du déplacement est gardé');
+    await shut();await press('Ajouter');await dialog.locator('[data-help="new.visit"]').click();
+    check(await dialog.locator('[data-help="job.travel"] input').inputValue()==='15','et il s’ajoute tout seul à la fiche suivante');
+    await settings('settings.company');
+    await play('company',async()=>{await dialog.getByLabel('Nom de l’entreprise').fill('Coiffure Neuve');await dialog.locator('[data-help="company.save"]').click()},()=>firm().name==='Coiffure Neuve','le nouveau nom est gardé');
+    await settings('settings.modules');
+    const tick=async on=>{await dialog.getByRole('checkbox',{name:/^Rappels/})[on?'check':'uncheck']();await dialog.locator('[data-help="modules.save"]').click()},menu=async()=>{await shut();await press('Plus d’options');return dialog.locator('[data-help="page.tasks"]').count()};
+    await play('modules',()=>tick(false),()=>!firm().modules.includes('tasks'),'la partie décochée est masquée');
+    check(!await menu()&&all('task').length===1,'elle quitte le menu, et ses fiches restent');
+    await settings('settings.modules');await tick(true);await until(()=>firm().modules.includes('tasks'),'le module recoché');
+    check(await menu()===1,'cochée de nouveau, elle revient');
+    // Une sauvegarde, un rappel supprimé, puis le fichier qui le ramène.
+    await settings('backup.open');for(const field of await dialog.locator('input[type=password]').all())await field.fill(phrase);
+    await dialog.locator('[data-help="backup.make"]').click();const saved=page.waitForEvent('download');await dialog.locator('[data-help="backup.download"]').click();const copy=readFileSync(await (await saved).path());
+    const [lost]=all('task');await post(page,'/api/records',{row:lost,remove:true});await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
+    await settings('restore.open');const before=owned();
+    await play('restore',async()=>{await dialog.locator('input[type=file]').setInputFiles({name:'essai.burodepoche',buffer:copy,mimeType:'application/octet-stream'});await dialog.locator('input[type=password]').fill(phrase);await press('Vérifier le fichier',dialog)},()=>dialog.locator('[data-help="restore.add"]').count(),'le fichier s’ouvre et montre la fiche qui manque');
+    check(!all('task').length&&owned()===before,'rien n’est ajouté avant « Restaurer »');
+    await dialog.locator('[data-help="restore.add"]').click();await until(()=>all('task')[0]?.label==='Rappel d’essai','la fiche revenue');
+    // Le dossier à emporter, puis la fermeture : sans archive des règlements, l'écran demande d'abord le dossier.
+    const kept=()=>JSON.stringify(['person','visit','task','issuer','quote'].map(all));
+    await settings('closing.open');
+    await play('closing',()=>press('Préparer mon dossier',dialog),()=>dialog.locator('[data-help="handover.make"]').count(),'le dossier se prépare d’abord');
+    const same=kept(),folder=page.waitForEvent('download');
+    await play('handover',async()=>{await dialog.locator('[data-help="handover.make"]').click();await dialog.locator('[data-help="handover.download"]').click()},async()=>/^Burodepoche-fiches-.*\.zip$/.test((await folder).suggestedFilename()),'le dossier se télécharge');
+    check(kept()===same&&all('payment').at(-1).action==='archive','aucune fiche n’a changé, et le journal garde la trace de l’archive');
+    await settings('closing.open');
+    await play('closing',async()=>{await dialog.getByRole('checkbox').check();await dialog.locator('[data-help="closing.save"]').click()},()=>page.getByRole('heading',{name:'Ton compte est fermé'}).count(),'le compte se ferme tout de suite');
+    await play('closed',()=>press('Rouvrir mon compte'),async()=>await page.getByRole('heading',{name:/^Bonjour/}).count()&&kept()===same,'le compte rouvre, avec toutes ses fiches');
+    const agreed=()=>site.sqlite.prepare('SELECT version FROM agreements WHERE company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email=?)').all(email);
+    site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email=?)").run(email);
+    await page.reload();await page.locator('[data-help="agreement.accept"]').waitFor();
+    await play('asked',()=>press('J’accepte les deux textes'),async()=>agreed().length===2&&await page.getByRole('heading',{name:/^Bonjour/}).count(),'l’accord est enregistré et l’espace s’ouvre');
+    await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await page.locator('[data-help="offline.retry"]').waitFor();
+    await play('offline',async()=>{await page.unroute('**/api/records');await press('Réessayer')},async()=>await page.getByRole('heading',{name:/^Bonjour/}).count()&&kept()===same,'le réseau revenu, les fiches sont là');
+    check(!await panel.count(),'l’aide n’est jamais restée ouverte');
+  },
   // 13 : celui qui connaît déjà l'application n'a aucun geste de plus, et rien ne s'ouvre tout seul.
   async habitue(site,{seat,check}){
     const {page,press,panel,bar,dialog,all,seed,calls}=await seat('Plombier');
@@ -364,12 +439,22 @@ await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.
       const says=async(place=panel)=>(await place.innerText()).replace(/\s+/g,' ');
       // Un guide joué par le robot, qui note aussi les écrans traversés.
       const follow=async answers=>{const run=await followGuide(page,answers);used.push(...run.screens.filter(id=>!used.includes(id)));return run};
+      // L'aide dit le prochain geste, l'essai le fait, puis vérifie dans la base ou à l'écran ce qu'elle annonce.
+      const play=async(id,act,proof,result)=>{
+        const {screen,words,absent}=await nextGesture(page);
+        if(screen!==id||absent.length)throw Error(id+' : l’aide parle de « '+screen+' »'+(absent.length?' et nomme « '+absent.join(' », « ')+' », absent de l’écran':''));
+        if(!used.includes(id))used.push(id);
+        await act();await until(proof,id+' : '+result);check(true,id+', « '+words+' » '+result);
+      };
+      // Une fenêtre qui enregistre encore se ferme toute seule, ou attend la réponse du serveur.
+      const shut=()=>until(async()=>{if(await dialog.count())await dialog.last().locator('.sheet-head [data-help="sheet.close"]').click({timeout:500}).catch(()=>{});return !await dialog.count()},'les fenêtres fermées');
+      const firm=()=>JSON.parse(site.sqlite.prepare('SELECT payload FROM companies WHERE id=?').get(owner()).payload);
       if(open)await startCompany(site,page,{trade});
-      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,seed,help,ask,says,follow};
+      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,seed,help,ask,says,follow,play,shut,firm};
     }
     // Une personne arrêtée n'arrête pas les autres.
     try{await scenes[name](site,{seat,check,email});check(!tiny.size,'chaque commande de l’aide fait au moins 44 pixels'+[...tiny].map(t=>' ; '+t).join(''))}
     catch(error){await last?.('arret').catch(()=>{});check(false,String(error.message).split('\n').slice(0,4).join(' '))}
   }));
-  if(!chosen.length)observe('situations',helped);
+  if(!chosen.length&&!site.problems.length)observe('situations',helped);
 });

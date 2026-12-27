@@ -192,15 +192,16 @@ export const guides:Record<string,Guide>={
   {part:keep,at:on('payment'),target:'pay.save',say:'Relis la somme, puis enregistre. Aucune carte n’est débitée.',saves:'payment'}
  ],end:{say:scene=>left(scene)>0?'Le règlement est noté. Il reste '+euros(left(scene))+' à payer.':'Le règlement est noté dans ton journal.',next:[{label:'Faire la facture',guide:'bill',when:scene=>!!jobOpen(scene)&&!billed(scene)}]}},
 
- correct:{title:'Corriger un règlement',start:{panel:'journal'},steps:[
-  {part:'La bonne ligne',at:on('journal'),target:'entry.line',say:'Touche le règlement à corriger.',done:on('entry','correct','undo')},
+ correct:{title:'Corriger un règlement ou un acompte',start:{panel:'journal'},steps:[
+  {part:'La bonne ligne',at:on('journal'),target:'entry.line',say:'Touche le règlement ou l’acompte à corriger.',done:on('entry','correct','undo')},
   {part:'La bonne ligne',at:on('entry'),target:'entry.correct',say:'Touche « Corriger ».',done:on('correct','undo')},
   {part:'La correction',at:on('correct','undo'),skip:(_,s)=>!s.shown('correct.kind')&&!s.shown('undo.kind'),target:['correct.kind','undo.kind'],say:'Dis ce qui s’est passé. « Erreur de saisie » annule toute la ligne.'},
   {part:'La correction',at:on('correct','undo'),skip:hidden('correct.amount'),target:'correct.amount',say:'Vérifie la somme que tu as rendue.'},
   {part:'La correction',at:on('correct','undo'),skip:hidden('pay.method'),target:'pay.method',say:'Choisis comment tu l’as rendue.',done:filled('pay.method'),missing:'Choisis le moyen de paiement.'},
   write(on('correct','undo'),'La correction','correct.reason','Écris pourquoi tu corriges, en quelques mots.'),
   {part:keep,at:on('correct','undo'),target:['correct.save','undo.save'],say:'Enregistre. La première ligne reste dans le journal, avec sa correction.',saves:'payment'}
- ],end:{say:'La correction est dans ton journal. Le montant était faux ? Note maintenant le bon règlement.',next:[{label:'Noter le bon règlement',guide:'pay',when:scene=>left(scene)>0}]}},
+ ],end:{say:scene=>jobOpen(scene)?'La correction est dans ton journal. Le montant était faux ? Note maintenant le bon règlement.':'La correction est dans ton journal. Le montant était faux ? Note maintenant le bon acompte.',
+  next:[{label:'Noter le bon règlement',guide:'pay',when:scene=>left(scene)>0},{label:'Noter le bon acompte',guide:'collect',when:scene=>!jobOpen(scene)}]}},
 
  bill:{title:'Faire une facture',module:'billing',start:{page:'billing'},steps:[
   {part:'Le travail',at:scene=>page('billing')(scene)||on('detail')(scene),target:'bill.prepare',say:({panel})=>panel?'Touche « Préparer la facture ».':'Touche le travail à facturer, en haut de la page.',done:on('issuer','draft','issue','document')},

@@ -1,5 +1,5 @@
 // Connexion par e-mail, écran par écran. Il faut une base locale (npm run db:local).
-import {journey,newPlace,until} from './outils.mjs';
+import {journey,newPlace,nextGesture,observe,until} from './outils.mjs';
 
 const email='paul@exemple.fr';
 await journey({dev:true},async site=>{
@@ -23,6 +23,9 @@ await journey({dev:true},async site=>{
   await page.reload();
   await code.waitFor();
   check(true,'page rechargée : la saisie du code revient');
+  // L'aide de cet écran. Le code écrit plus bas est le vrai, reçu à la demande suivante.
+  const advice=await nextGesture(page);
+  check(advice.screen==='code'&&/recopie les 8 chiffres/.test(advice.words)&&!advice.absent.length,'l’aide dit le prochain geste : '+advice.words);
 
   await page.getByRole('button',{name:'Demander un nouveau code'}).click();
   await address.fill('Paul@Exemple.fr');
@@ -36,6 +39,7 @@ await journey({dev:true},async site=>{
   await code.press('Enter');
   await address.waitFor({state:'detached'});
   await until(async()=>(await context.cookies()).some(c=>c.name==='__Host-session'),'ouverture de la session');
+  if(!site.problems.length)observe('connexion',{connexion:['code']});
   const cookies=await context.cookies();
   check(cookies.length===1&&cookies[0].httpOnly&&cookies[0].secure&&cookies[0].sameSite==='Strict','un seul cookie, protégé');
 
