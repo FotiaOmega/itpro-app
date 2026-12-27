@@ -8,6 +8,8 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 
 ## Avant les premiers artisans invités
 
+Sur le build local, lancer le [test de sécurité](../tests/navigateur/securite.mjs) puis l'essai de connexion avec le vrai service Turnstile accessible. Vérifier également sur le domaine de test que le cadre de Cloudflare s'ouvre, que le service worker démarre et que le journal ne reçoit aucun contenu de fiche. Les seuils D1 et la correspondance des événements sont dans le [README](../README.md#sécurité-des-connexions-et-du-zip).
+
 | N° | Point | État | Ce qui reste |
 | --- | --- | --- | --- |
 | A1 | Base de données dans l'Union européenne | Commande prête dans le README, avec `--jurisdiction=eu`. Aucune vraie base n'existe | **Pour Guillaume** : ouvrir le compte Cloudflare. Ensuite, créer la base et vérifier que `npx wrangler d1 info burodepoche` affiche « eu » |

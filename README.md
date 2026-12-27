@@ -149,6 +149,20 @@ La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, v
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 
+## Sécurité des connexions et du ZIP
+
+Le Worker applique une CSP active avec un nonce par page transmis à Vinext et interdit l'affichage en cadre. Le test suivant se lance après le build. Il utilise le vrai Worker local et simule le script et le cadre de Turnstile. L'essai de connexion en ligne reste nécessaire pour contrôler le service externe.
+
+```sh
+node --no-warnings tests/navigateur/securite.mjs
+```
+
+Le ZIP est lisible sans mot de passe. L'écran propose la sauvegarde chiffrée quand le compte est ouvert et demande une confirmation pour chaque ZIP. Le navigateur prépare le dossier. Le serveur vérifie la session, l'origine et l'espace, puis délivre un reçu valable 15 minutes et consommé une seule fois.
+
+Les événements de sécurité indiquent le type, le résultat et des empreintes techniques distinctes des clés de la base. Pour suivre un incident, relier `login_request` à `login_verify` par `challenge`, puis à `logout` par `session`. Relier `zip_prepare` à `zip_result` par `operation`. Un résultat `reported_ready` signifie que le navigateur déclare le ZIP prêt. Il ne prouve aucun téléchargement. En cas d'interruption, la préparation peut rester sans résultat.
+
+Les quotas de connexion existants restent en place. D1 compte par entreprise et par minute 5 préparations ZIP, 15 retours de résultat et 60 écritures critiques dans des compteurs séparés. Les écritures couvertes sont les suppressions de fiches, les changements d'identité de facturation, les émissions de factures, les avoirs, les règlements, les archives et les acomptes. Les lectures, les brouillons et les imports ordinaires restent disponibles. Les réponses 429 indiquent le délai de reprise dans `Retry-After`.
+
 ## Mise en ligne
 
 Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.

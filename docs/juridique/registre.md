@@ -24,24 +24,25 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 
 Dans « Mes outils », les photos, les avis sur les consignes et les essais restent sur l’appareil. L’analyse des fiches terminées est lancée par l’artisan. Le comptage facultatif des choix du menu « Ajouter » ne garde que des nombres en mémoire, effacés à l’arrêt ou au rechargement. Un texte transféré au compte rendu puis enregistré suit le dossier client.
 
-### Protection de la connexion
+### Protection de la connexion et des opérations sensibles
 
 | Point | Réponse |
 | --- | --- |
 | But | Écarter les robots et les essais répétés |
-| Personnes | Toute personne qui demande un code |
-| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session, nombre de fermetures du compte. Signaux lus par Turnstile, chez Cloudflare |
+| Personnes | Toute personne qui demande un code et les artisans connectés |
+| Données | Empreintes de la connexion internet, de l'adresse e-mail, du code et de la session. Compteurs de fermetures, d'exports ZIP et d'écritures sensibles. Empreinte du reçu de préparation ZIP. Signaux lus par Turnstile chez Cloudflare |
 | Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes |
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
-| Durée | Compteurs de la connexion : 15 minutes. Compteur des fermetures : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
+| Durée | Les compteurs de connexion et les reçus de ZIP expirent au plus après 15 minutes, les compteurs d'exports et d'écritures après une minute, les fermetures après 24 heures. Le code est valable 10 minutes et la session 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
 
-### Journal des pannes
+### Journal de sécurité et des pannes
 
 | Point | Réponse |
 | --- | --- |
-| But | Voir qu'une page plante ou qu'un e-mail ne part pas |
-| Personnes | Aucune directement : ni fiche, ni nom, ni adresse e-mail |
+| But | Repérer les échecs de connexion, les abus, les préparations ZIP et les pannes |
+| Personnes | Utilisateurs de la connexion et artisans connectés |
+| Données | Type, résultat, heure et identifiants techniques pseudonymisés. Aucun code, cookie, nom, contenu de fiche, adresse e-mail ou IP dans ces événements |
 | Base légale | L'intérêt légitime (article 6.1.f) |
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Possible : Cloudflare garde les journaux sur ses serveurs, dans le monde |
