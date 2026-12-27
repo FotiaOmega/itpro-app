@@ -373,6 +373,8 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .help-bar{z-index:4;max-height:50vh;overflow:auto;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:3px solid var(--blue);box-shadow:0 -5px 18px #0f24431f}
 .help-bar p{margin:0;font-size:1.02rem}
 .help-bar:is(.page,.access){position:fixed;right:20px;bottom:calc(20px + var(--lift));width:min(94vw,430px);border:1px solid #bccbe2;border-top:3px solid var(--blue);border-radius:16px}
+/* Un message passager monte en haut de l'écran : il ne couvre pas la consigne. */
+body:has(.help-bar) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .help-bar.sheet{position:relative;bottom:var(--lift)}
 .help-step{display:flex;flex-wrap:wrap;gap:0 10px;margin-bottom:3px;color:var(--muted);font-size:.9rem}
 .help-step b{color:var(--blue)}

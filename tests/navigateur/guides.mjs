@@ -2,7 +2,7 @@
 // il lit la consigne, touche la commande entourée ou « Suite », et remplit les cases avec de fausses réponses.
 // Un métier du bâtiment, un métier à rendez-vous et un indépendant avancent en même temps. Toutes les personnes sont inventées.
 import {randomUUID} from 'node:crypto';
-import {journey,startCompany} from './outils.mjs';
+import {followGuide,journey,startCompany} from './outils.mjs';
 
 const phrase='quatre mots pour ce contrôle',accounts=['plombier@exemple.fr','coiffeur@exemple.fr','graphiste@exemple.fr'];
 // Une réponse par case entourée. Une case absente de cette liste se passe avec « Suite » ou « Passer », un bouton se touche.
@@ -24,22 +24,6 @@ await journey({accounts},async site=>{
       const {space}=await (await fetch('/api/records')).json();
       for(const row of rows)await fetch('/api/records',{method:'POST',body:JSON.stringify({row,remove:false}),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
     },rows);
-    // Ce que l'écran montre en ce moment : la consigne, ses boutons, et si la commande entourée se voit vraiment.
-    const look=()=>page.evaluate(()=>{
-      const bar=document.querySelector('.help-bar'),el=document.querySelector('[data-pointed]');
-      if(!bar)return null;
-      const box=el?.getBoundingClientRect(),low=innerHeight,head=el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
-      const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,el.closest('.mobile-nav,.headline')?low:bar.getBoundingClientRect().top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
-      return {words:bar.querySelector('[role=status]')?.textContent.replace(/\s+/g,' ')??'',step:bar.querySelector('.help-step')?.textContent??'',hint:bar.querySelector('[role=alert]')?.textContent??'',
-        buttons:[...bar.querySelectorAll('button')].map(b=>b.textContent.trim()),mark:el?.dataset.help??'',seen:!!hit&&to-from>=Math.min(box.height,40)-1&&(el.contains(hit)||hit.contains(el))};
-    });
-    async function answer(target,value){
-      if(typeof value==='function')return value(target);
-      const field=await target.evaluate(el=>el.matches('input,select,textarea'))?target:target.locator('input,select,textarea').first();
-      if(value===true)return field.check();
-      if(await field.evaluate(el=>el.matches('select')))return field.selectOption(value);
-      await field.fill(value);
-    }
     // Un client se choisit dans la liste s'il y est. Sinon, son nom s'écrit en entier. Déjà choisi, il se vérifie.
     const someone=async()=>{
       const box=dialog.getByPlaceholder('Nom, ou début du nom');
@@ -54,26 +38,6 @@ await journey({accounts},async site=>{
       for(let i=1;i<20;i++)await page.mouse.move(box.x+30+i*9,box.y+50+Math.sin(i/2)*20);
       await page.mouse.up();
     };
-    // Suit la consigne jusqu'à la fin. Rend ce qui a été lu, et la phrase de fin.
-    async function follow(id,more={}){
-      const answers={...usual,'client.list':someone,'client.name':someone,'agree.sign':sign,...more},read=[],hidden=[];let last='',since=Date.now();
-      while(Date.now()-since<6000){
-        await page.waitForTimeout(130);
-        const now=await look();
-        if(!now)return {id,read,hidden,end:'',why:'la consigne a disparu'};
-        if(now.buttons.includes('Terminer')&&now.words){await bar.getByRole('button',{name:'Terminer'}).click();return {id,read,hidden,end:now.words}}
-        const key=now.step+now.words+now.mark,step=bar.getByRole('button',{name:/^(Suite|Passer)$/});
-        if(!now.mark||!now.words||key===last)continue;
-        // La commande arrive à l'écran juste après la consigne.
-        if(!now.seen){await page.waitForTimeout(200);const again=await look();if(again?.mark===now.mark&&!again.seen)hidden.push(now.mark)}
-        last=key;since=Date.now();read.push(now.words);
-        const target=page.locator('[data-pointed]').first(),value=answers[now.mark];
-        if(value!==undefined){await answer(target,value);await page.waitForTimeout(200);const after=await look();if(!after||after.step+after.words+after.mark!==key)continue}
-        if(await step.count())await step.click();
-        else if(value===undefined)await target.click();
-      }
-      return {id,read,hidden,end:'',why:'bloqué sur « '+last+' »'};
-    }
     const shut=async()=>{for(let i=0;i<4&&await dialog.count();i++){await dialog.last().locator('.sheet-head').getByRole('button',{name:'Fermer',exact:true}).click();await page.waitForTimeout(120)}};
     // L'artisan cherche avec ses mots, ouvre la première réponse, puis « Fais-le avec moi ».
     async function guide(id,words,more){
@@ -85,8 +49,8 @@ await journey({accounts},async site=>{
         await panel.locator('.actionrows button').first().click();
         await panel.getByRole('button',{name:'Fais-le avec moi'}).click();
       }
-      const run=await follow(id,more);
-      if(run.why)await capture('bloque-'+id);
+      const run=await followGuide(page,{...usual,'client.list':someone,'client.name':someone,'agree.sign':sign,...more});
+      if(run.end)await bar.getByRole('button',{name:'Terminer'}).click();else await capture('bloque-'+id);
       check(!!run.end&&!run.hidden.length,trade+', guide « '+id+' » : '+(run.end?run.read.length+' gestes, puis « '+run.end+' »':run.why)+(run.hidden.length?' ; commande cachée : '+run.hidden.join(', '):''));
       return run;
     }

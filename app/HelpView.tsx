@@ -72,7 +72,7 @@ function Main(){
    :<p>{say(screen.about)}</p>}
   {known(here)&&<div className="actionrows"><Row icon={<TextCursorInput/>} note={say(list[here].title)} act={()=>push({view:'topic',id:here})}>Explique-moi ce champ</Row></div>}
   <Rows ids={asks}/>
-  {guide&&allowed(scene,guide)&&!aid.running&&<button type="button" className="btn primary full" onClick={()=>follow({guide:screen.guide})}><Footprints/>Fais-le avec moi</button>}
+  {guide&&allowed(scene,guide)&&!aid.running&&!doubt&&<button type="button" className="btn primary full" onClick={()=>follow({guide:screen.guide})}><Footprints/>Fais-le avec moi</button>}
   <div className="actionrows">
    {aid.paused&&<Row icon={<Footprints/>} note={say(guides[aid.paused.id].title)} act={()=>set({looks:[],running:resume(aid.paused!),paused:null})}>Reprendre mon guide</Row>}
    <Row icon={<Compass/>} act={()=>set({looks:[],exploring:true,mark:null})}>Explique-moi cet écran</Row>
@@ -332,7 +332,9 @@ function Pointed({id}:{id:string}){
   <div className="help-tools"><button type="button" className="btn outline" onClick={()=>open({view:'topic',id})}>Revoir l’explication</button><button type="button" className="btn primary" onClick={done}>C’est bon</button></div></>
 }
 function Guided(){
- const {scene,aid,set,say,push,follow}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at],waiting=!!run.over||!!run.lost;
+ const {scene,aid,set,say,push,follow}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at];
+ // Le module a été masqué pendant le guide, peut-être depuis un autre appareil.
+ const masked=!!guide.module&&!allowed(scene,guide),waiting=!!run.over||!!run.lost||masked;
  const [beat,repeat]=useState(0),[hints,hold]=useState({at:-1,text:''}),[,look]=useState(0),touched=useRef(false);
  // Une remarque ne vaut que pour son étape.
  const hint=hints.at===run.at?hints.text:'',warn=(text:string)=>hold({at:run.at,text});
@@ -352,8 +354,7 @@ function Guided(){
  });
  const stop=()=>set(old=>({running:null,paused:old.running?.over?null:old.running}));
  if(run.over)return <Ended/>;
- // Le module a été masqué pendant le guide, peut-être depuis un autre appareil.
- if(guide.module&&!allowed(scene,guide))return <><Told>{say(moduleOff[guide.module])}</Told>
+ if(masked)return <><Told>{say(moduleOff[guide.module!])}</Told>
   <div className="help-tools"><button type="button" className="btn outline" onClick={()=>set({running:null,paused:null})}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{set({running:null,paused:null});follow({show:'settings.modules',move:{page:'settings'}})}}>Voir mes réglages</button></div></>;
  if(run.lost)return <><Told>{'Ton guide «\u00a0'+say(guide.title)+'\u00a0» t’attend sur un autre écran.'}</Told>
   <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const open=step.open?.(scene);follow(open?{open}:{guide:run.id})}}>Reprendre</button></div></>;

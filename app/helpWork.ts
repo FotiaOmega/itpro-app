@@ -82,7 +82,7 @@ const planning={
  'diary.lead':{title:'Rappel du fichier calendrier',says:['notification','me prévenir avant','faire sonner mon téléphone'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Burodepoche.',...inAgenda,target:'diary.file'},
  'diary.details':{title:'Inclure les noms et les adresses',short:'Coche pour lire le nom du client et l’adresse dans ton agenda. Sans la coche, le titre reste général.',
   later:'Si tu partages ton agenda avec quelqu’un, cette personne les verra aussi.',...inAgenda,target:'diary.file'},
- 'diary.file':{title:'Apple ou Google · fichier .ics',short:'Crée un fichier à ouvrir avec ton agenda. Il contient ce qui reste à faire dans le mois affiché, ou la fiche d’où tu viens.',
+ 'diary.file':{title:'Apple ou Google · fichier .ics',ask:'Comment ouvrir ce fichier dans mon agenda ?',short:'Crée un fichier à ouvrir avec ton agenda. Il contient ce qui reste à faire dans le mois affiché, ou la fiche d’où tu viens.',
   fix:'N’ouvre le fichier qu’une fois par agenda, sinon tout peut y être en double.',when:'Le bouton n’apparaît que s’il reste quelque chose à faire.',at:{page:'calendar'},trail:['diary.open']},
  'diary.import':{title:'Calendrier Apple, Google Agenda',ask:'Comment éviter deux rendez-vous à la même heure ?',says:['importer mon agenda','comparer mes agendas'],
   short:'Lit les heures occupées d’un fichier .ics de ton agenda. Burodepoche ne te propose plus ces heures-là.',
@@ -151,8 +151,8 @@ const jobs={
  'job.work':{title:'Compte rendu',short:'Ce qui est prévu, ou ce que tu as fait. Ton client peut le lire : ce texte est écrit sur le document de fin.',
   later:'Pour une note que toi seul dois voir, écris-la dans « Notes internes », sur la fiche du client.',...jobForm},
  'job.overlap':{title:'Créneau déjà occupé',short:'Autre chose est prévu à la même heure. Vérifie le jour, l’heure et la durée.',later:'Si c’est voulu, tu peux enregistrer quand même.',target:'job.time',...jobForm},
- 'report.work':{title:'Travail réalisé',short:'Écris ce que tu as fait, avec tes mots. Ton client le lira sur le document de fin.',example:'« Joint remplacé, essai fait, plus de fuite. »',lack:'Il manque ce que tu as fait.',...inReport,point:'Écris ici ce que tu as fait.'},
- 'report.signer':{title:'Nom du signataire',short:'Le nom de la personne qui signe. Il ne sert que si quelqu’un signe.',lack:'Il manque le nom de la personne qui signe.',...inReport},
+ 'report.work':{title:'Travail réalisé',ask:'Qu’est-ce que j’écris dans « Travail réalisé » ?',short:'Écris ce que tu as fait, avec tes mots. Ton client le lira sur le document de fin.',example:'« Joint remplacé, essai fait, plus de fuite. »',lack:'Il manque ce que tu as fait.',...inReport,point:'Écris ici ce que tu as fait.'},
+ 'report.signer':{title:'Nom du signataire',ask:'Quel nom écrire pour la signature ?',short:'Le nom de la personne qui signe. Il ne sert que si quelqu’un signe.',lack:'Il manque le nom de la personne qui signe.',...inReport},
  'report.sign':{title:'Signature du client',ask:'Mon client doit-il signer à la fin ?',says:['signature de fin de travaux'],short:'Ce n’est pas obligatoire. Avec son doigt, ton client signe dans le cadre pour dire qu’il a vu le travail.',
   then:'Une fois signé et enregistré, le compte rendu ne se modifie plus.',fix:'Il faut un tracé, pas un simple point. « Effacer » vide le cadre.',...inReport}
 } satisfies Record<string,Topic>;
@@ -162,10 +162,10 @@ const reminders={
  'task.line':{title:'Un rappel',short:'Touche le texte pour ouvrir le rappel, changer le jour ou lire tes notes.',...taskList},
  'task.tabs':{title:'En cours, Prioritaires, Terminés',short:'« En cours » montre tout ce qui reste à faire. « Prioritaires » ne garde que le plus important. « Terminés » montre ce que tu as coché.',...taskList},
  'task.label':{title:'À faire',short:'Ce que tu ne veux pas oublier, en quelques mots.',example:'« Rappeler Mme Muller pour son devis »',lack:'Il manque ce qu’il y a à faire.',...taskForm,point:'Écris ici ce qu’il y a à faire.'},
- 'task.client':{title:'Client',short:'Facultatif. Si tu choisis un client, le rappel apparaît aussi sur sa fiche.',...taskForm},
- 'task.date':{title:'Échéance',short:'Le jour où ce rappel doit apparaître sur l’accueil.',lack:'Il manque le jour.',...taskForm},
+ 'task.client':{title:'Client',ask:'Faut-il choisir un client ?',short:'Facultatif. Si tu choisis un client, le rappel apparaît aussi sur sa fiche.',...taskForm},
+ 'task.date':{title:'Échéance',ask:'Quand le rappel va-t-il apparaître ?',short:'Le jour où ce rappel doit apparaître sur l’accueil.',lack:'Il manque le jour.',...taskForm},
  'task.soon':{title:'Aujourd’hui, Demain, Dans 7 jours',short:'Ces boutons remplissent le jour à ta place.',...taskForm},
- 'task.important':{title:'Prioritaire',short:'Ajoute un petit drapeau. Le rappel est aussi rangé dans l’onglet « Prioritaires ».',...taskForm},
+ 'task.important':{title:'Prioritaire',ask:'À quoi sert « Prioritaire » ?',short:'Ajoute un petit drapeau. Le rappel est aussi rangé dans l’onglet « Prioritaires ».',...taskForm},
  'task.notes':{title:'Notes internes',short:'Un détail pour t’en souvenir. Ton client ne le voit pas.',...taskForm},
  'task.done':{title:'Marquer comme terminé',short:'Enregistre le rappel et le range dans « Terminés ». Le même bouton sert ensuite à le rouvrir.',target:'task.check',...taskList}
 } satisfies Record<string,Topic>;
@@ -179,8 +179,8 @@ const followed={
  'device.client':{title:'Client',short:'La personne ou l’entreprise à qui est {thething}.',lack:'Il manque le client.',...deviceForm},
  'device.label':{title:'{Mark}',short:'De quoi reconnaître {thething} dans ta liste.',lack:'Il manque le nom de {thething}.',...deviceForm},
  'device.family':{title:'Type',short:'Choisis ce qui s’en rapproche le plus. « Autre » convient si rien ne va.',...deviceForm},
- 'device.serial':{title:'{Serial}',short:'Facultatif. Il t’aide à être sûr de parler du bon {thing}.',fix:'Si ce numéro est déjà sur une autre fiche, Burodepoche te le dit.',...deviceForm},
- 'device.status':{title:'Situation',short:'Où se trouve {thething} et ce qu’il attend : chez le client, chez toi, une pièce, ou prêt à rendre.',...deviceForm},
+ 'device.serial':{title:'{Serial}',ask:'À quoi sert « {Serial} » ?',short:'Facultatif. Il t’aide à être sûr de parler du bon {thing}.',fix:'Si ce numéro est déjà sur une autre fiche, Burodepoche te le dit.',...deviceForm},
+ 'device.status':{title:'Situation',ask:'Que choisir dans « Situation » ?',short:'Où se trouve {thething} et ce qu’il attend : chez le client, chez toi, une pièce, ou prêt à rendre.',...deviceForm},
  'device.warranty':{title:'Fin de garantie',short:'Le dernier jour de la garantie. La fiche te le signale pendant les 30 jours d’avant.',...deviceForm},
  'device.care':{title:'{Follow}',ask:'Comment ne pas oublier la prochaine visite ?',says:['entretien annuel','revoir un client dans un an','prochaine visite'],
   short:'La prochaine date à ne pas manquer. La fiche la signale 30 jours avant, puis elle apparaît sur l’accueil le jour venu.',later:'Oui. Après ta visite, écris la date suivante.',...deviceForm},
@@ -198,14 +198,14 @@ const rates={
   short:'Ajoute d’un coup les travaux courants de ton métier. Ils arrivent sans prix : c’est à toi d’écrire les tiens.',later:'Oui. Tu peux en changer le nom ou en retirer.',when:'Le lien n’est plus là quand tu les as toutes.',target:'rate.new',...rateList},
  'rate.travel':{title:'Déplacement',ask:'Comment faire payer le trajet ?',says:['frais de déplacement','prix du déplacement'],short:'Le prix que tu demandes pour venir. Il s’ajoute tout seul aux nouvelles fiches et aux devis « Sur place ».',...rateList},
  'rate.label':{title:'Nom',short:'Le nom du travail, tel que ton client le lira.',example:'« {service} »',lack:'Il manque le nom de la prestation.',...rateForm},
- 'rate.price':{title:'Prix TTC (€)',short:'Le prix que ton client paie, taxe comprise. Laisse la case vide si tu le fixes à chaque fois.',fix:'Écris un prix avec deux chiffres au plus après la virgule, ou vide la case.',...rateForm},
- 'rate.minutes':{title:'Durée en minutes',short:'Le temps habituel de ce travail. Il remplit la durée dans ton planning.',example:'Écris 60 pour une heure.',lack:'Il manque la durée.',fix:'Écris un nombre entre 5 et 1 440.',...rateForm},
- 'rate.place':{title:'Lieu',short:'Où se fait ce travail d’habitude : chez ton client, dans tes locaux ou à distance.',...rateForm},
+ 'rate.price':{title:'Prix TTC (€)',ask:'Quel prix écrire, avec ou sans la taxe ?',short:'Le prix que ton client paie, taxe comprise. Laisse la case vide si tu le fixes à chaque fois.',fix:'Écris un prix avec deux chiffres au plus après la virgule, ou vide la case.',...rateForm},
+ 'rate.minutes':{title:'Durée en minutes',ask:'À quoi sert la durée ?',short:'Le temps habituel de ce travail. Il remplit la durée dans ton planning.',example:'Écris 60 pour une heure.',lack:'Il manque la durée.',fix:'Écris un nombre entre 5 et 1 440.',...rateForm},
+ 'rate.place':{title:'Lieu',ask:'Quel lieu choisir ?',short:'Où se fait ce travail d’habitude : chez ton client, dans tes locaux ou à distance.',...rateForm},
  'rate.remove':{title:'Retirer du catalogue',short:'Enlève cette prestation de ta liste. Burodepoche te demande de confirmer.',later:'Tes fiches et tes devis déjà enregistrés ne changent pas. Tu pourras la remettre à la main.',target:'rate.line',...rateList},
  'rate.save':{title:'Enregistrer',short:'Garde tes prix. Ils serviront pour tes prochains devis et tes prochaines fiches.',then:'Tes clients ne reçoivent rien. Les devis déjà faits gardent leur ancien prix.',later:'Oui, quand tu veux. Ce qui est déjà enregistré ne change pas.',target:'rate.prices',...rateList},
  'rate.quote':{title:'Préparer un devis',module:'estimates',short:'Commence un devis avec cette prestation déjà écrite. Il te restera à choisir le client.',target:'rate.line',at:{page:'rates'}},
- 'prices.line':{title:'Un prix',short:'Le prix de cette prestation, taxe comprise. Laisse la case vide si tu le fixes à chaque fois.',fix:'Écris un prix avec deux chiffres au plus après la virgule, ou vide la case.',...rateList,trail:['rate.prices']},
- 'travel.price':{title:'Prix du déplacement',short:'Ce que tu fais payer pour venir, taxe comprise. Écris 0 si tu ne le comptes pas.',lack:'Il manque un prix. Écris 0 si tu ne comptes pas le trajet.',fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...rateList,trail:['rate.travel']}
+ 'prices.line':{title:'Un prix',ask:'Et si mon prix change à chaque fois ?',short:'Le prix de cette prestation, taxe comprise. Laisse la case vide si tu le fixes à chaque fois.',fix:'Écris un prix avec deux chiffres au plus après la virgule, ou vide la case.',...rateList,trail:['rate.prices']},
+ 'travel.price':{title:'Prix du déplacement',ask:'Comment faire payer mon déplacement ?',short:'Ce que tu fais payer pour venir, taxe comprise. Écris 0 si tu ne le comptes pas.',lack:'Il manque un prix. Écris 0 si tu ne comptes pas le trajet.',fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...rateList,trail:['rate.travel']}
 } satisfies Record<string,Topic>;
 
 export const workTopics={...pages,...today,...planning,...people,...jobs,...reminders,...followed,...rates};

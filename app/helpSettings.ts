@@ -28,7 +28,7 @@ const access={
  'ask.session':{title:'Reconnexion demandée',ask:'Pourquoi je dois me reconnecter ?',says:['session expirée','on me redemande un code','je suis déconnecté','accès refusé','connexion requise'],
   short:'Une connexion dure 30 jours au plus. Ensuite, Burodepoche te redemande un code pour protéger tes fiches.',how:'Écris ton adresse, reçois le code, et ton espace revient. Tout ce qui était enregistré est là.',
   fix:'Une fiche que tu étais en train de remplir est à refaire : elle n’était pas enregistrée.',target:'',see:['login.code']},
- 'offline.retry':{title:'Réessayer',ask:'Mon espace ne s’ouvre pas',says:['connexion indisponible','ça ne s’ouvre pas','page blanche'],
+ 'offline.retry':{title:'Réessayer',ask:'Mon espace ne s’ouvre pas. Que faire ?',says:['connexion indisponible','ça ne s’ouvre pas','page blanche'],
   short:'Burodepoche n’arrive pas à lire tes fiches. Vérifie ton réseau, puis touche « Réessayer ».',how:'Change d’endroit, ou passe du wifi au réseau de ton téléphone.',later:'Tes fiches enregistrées ne sont pas perdues : elles ne sont pas gardées sur ton appareil.',point:'Touche ici quand tu as du réseau.'},
  'settings.signout':{title:'Se déconnecter',ask:'Comment me déconnecter ?',says:['fermer ma session','prêter mon téléphone','quitter l’application'],
   short:'Ferme ton espace sur cet appareil. Il faudra un nouveau code pour revenir.',how:'Fais-le sur un appareil que d’autres utilisent. Sur ton téléphone à toi, ce n’est pas nécessaire.',then:'Rien n’est effacé. Tes fiches t’attendent.',...settings},
@@ -43,7 +43,7 @@ const setup={
   later:'L’application installée peut te demander un nouveau code par e-mail, surtout sur iPhone.',...settings,target:'install.device',trail:['install.open'],point:'Choisis ton appareil : les étapes sont dessous.'},
  'install.device':{title:'Appareil à équiper',short:'Les étapes changent d’un appareil à l’autre. Burodepoche a déjà choisi le tien.',...settings,point:'Choisis ton appareil : les étapes sont dessous.'},
  'install.button':{title:'Installer sur cet appareil',short:'Ton navigateur sait l’installer tout seul. Touche ce bouton, puis confirme dans la fenêtre qui s’ouvre.',when:'Le bouton n’apparaît que si ton navigateur le propose. Sinon, suis les étapes affichées.',...settings,trail:['install.device']},
- 'install.steps':{title:'Les étapes de l’installation',short:'Suis les lignes dans l’ordre. Elles nomment les boutons de ton navigateur, pas ceux de Burodepoche.',fix:'Les noms changent d’une version à l’autre. Si un bouton manque, cherche celui qui y ressemble.',...settings,trail:['install.device']},
+ 'install.steps':{title:'Les étapes de l’installation',ask:'Quelles étapes suivre pour l’installer ?',short:'Suis les lignes dans l’ordre. Elles nomment les boutons de ton navigateur, pas ceux de Burodepoche.',fix:'Les noms changent d’une version à l’autre. Si un bouton manque, cherche celui qui y ressemble.',...settings,trail:['install.device']},
  'trade.search':{title:'Chercher un métier',ask:'Je ne trouve pas mon métier',says:['mon métier n’est pas dans la liste','choisir mon métier'],short:'Écris un mot de ton travail, même sans connaître le nom exact du métier.',example:'« robinet » montre le plombier.',
   fix:'Rien ne va ? Prends le métier le plus proche. Tu pourras changer ses prestations.',target:'trade.search'},
  'trade.family':{title:'Une famille de métiers',short:'Les métiers sont rangés par famille. Touche une famille pour l’ouvrir, puis choisis le tien.'},
@@ -61,18 +61,18 @@ const setup={
  'agreement.box':{title:'Conditions et contrat',ask:'Qu’est-ce que j’accepte ?',says:['conditions générales','contrat de sous-traitance'],
   short:'Deux textes : les règles de cet essai gratuit, et ce que Burodepoche fait des données de tes clients. Ouvre-les, lis-les, puis coche.',how:'Ils s’ouvrent à part. Ce que tu as déjà rempli reste en place.',lack:'Il manque ton accord sur les deux textes.'},
  'agreement.accept':{title:'J’accepte les deux textes',short:'Enregistre ton accord, avec le jour et l’heure. Burodepoche s’ouvre ensuite comme avant.',fix:'Tu ne veux pas accepter ? Emporte tes fiches, puis ferme ton compte : les boutons sont plus bas.'},
- 'agreement.later':{title:'Plus tard',short:'Ouvre Burodepoche sans répondre. La question reviendra la prochaine fois. Il faudra répondre avant la date affichée.'},
+ 'agreement.later':{title:'Plus tard',ask:'Puis-je répondre plus tard ?',short:'Ouvre Burodepoche sans répondre. La question reviendra la prochaine fois. Il faudra répondre avant la date affichée.'},
  'legal.links':{title:'Textes juridiques',short:'Qui édite Burodepoche, ce que deviennent les données, les conditions de l’essai et le contrat.',how:'Touche un titre pour lire le texte en entier.',...settings}
 } satisfies Record<string,Topic>;
 
 const company={
  'settings.company':{title:'Modifier mon entreprise',ask:'Comment changer mon nom ou mon logo ?',says:['mettre mon logo','changer le nom de mon entreprise','changer mon numéro de téléphone','changer mon adresse'],
   short:'Ton nom, ton téléphone, ton adresse et ton logo, comme tes clients les voient en haut de tes documents.',later:'Oui, quand tu veux. Un devis accepté ou une facture émise garde ce qui était écrit ce jour-là.',...settings,point:'Touche ici pour tout corriger.'},
- 'company.name':{title:'Nom de l’entreprise',short:'Le nom que tes clients connaissent. Il est écrit en haut de tes devis, de tes factures et de tes rapports.',later:'Ton nom officiel se règle à part, dans tes informations légales.',lack:'Il manque le nom de ton entreprise.',...inCompany},
+ 'company.name':{title:'Nom de l’entreprise',ask:'Quel nom écrire pour mon entreprise ?',short:'Le nom que tes clients connaissent. Il est écrit en haut de tes devis, de tes factures et de tes rapports.',later:'Ton nom officiel se règle à part, dans tes informations légales.',lack:'Il manque le nom de ton entreprise.',...inCompany},
  'company.contact':{title:'Ton prénom et ton nom',short:'Ton prénom s’affiche sur l’accueil. Ton nom signe tes messages.',lack:'Il manque ton prénom et ton nom.',...inCompany},
  'company.phone':{title:'Téléphone',short:'Le numéro où tes clients peuvent t’appeler. Ils le verront sur tes devis et tes rapports. Tu peux laisser la case vide.',fix:'La case accepte des chiffres, des espaces, des points, des tirets, des parenthèses et le signe +.',...inCompany},
  'company.mail':{title:'E-mail',short:'L’adresse que tes clients verront. Ce n’est pas forcément celle qui ouvre ton espace. Tu peux laisser la case vide.',fix:'Il faut une adresse entière, avec un @ au milieu et sans espace.',...inCompany},
- 'company.address':{title:'Adresse',short:'L’adresse que tes clients verront sur tes devis et tes rapports. Tu peux laisser la case vide.',...inCompany},
+ 'company.address':{title:'Adresse',ask:'Quelle adresse mes clients vont-ils voir ?',short:'L’adresse que tes clients verront sur tes devis et tes rapports. Tu peux laisser la case vide.',...inCompany},
  'company.save':{title:'Enregistrer mon entreprise',short:'Garde ces informations. Tes prochains documents les porteront.',then:'Les devis encore en attente changent aussi. Ceux déjà acceptés gardent leur texte.',later:'Oui, quand tu veux. Un devis accepté ou une facture émise ne change pas.',fix:'Vérifie le nom de l’entreprise, ton nom, le téléphone et l’e-mail.',...inCompany},
  'logo.pick':{title:'Logo',ask:'Comment mettre mon logo ?',says:['logo','ajouter une image','logo sur mes devis'],short:'Choisis une image sur ton appareil. Elle se place au-dessus du nom de ton entreprise, sur tes documents.',
   then:'Burodepoche réduit l’image sur ton appareil. Elle n’est gardée que lorsque tu enregistres.',fix:'Il faut une image PNG ou JPEG. Une photo prise avec ton téléphone convient.',...inCompany,point:'Touche ici, puis choisis ton image.'},
@@ -91,9 +91,9 @@ const copies={
  'restore.open':{title:'Vérifier ou restaurer',ask:'Comment retrouver mes fiches avec une sauvegarde ?',says:['restaurer mes fiches','remettre une sauvegarde','j’ai perdu mes fiches','ouvrir une sauvegarde'],
   short:'Ouvre un fichier de sauvegarde, te montre ce qu’il contient, puis remet les fiches qui manquent.',then:'Rien n’est ajouté avant « Restaurer ». Les fiches déjà présentes ne changent pas.',...settings,point:'Touche ici, puis choisis ton fichier.'},
  'restore.file':{title:'Sauvegarde .burodepoche',short:'Choisis le fichier d’une sauvegarde. Son nom finit par .burodepoche.',lack:'Il manque le fichier.',fix:'Il doit faire 32 Mo au plus et venir de ce même espace.',...inRestore},
- 'restore.pass':{title:'Phrase secrète du fichier',short:'La phrase choisie le jour de cette sauvegarde.',lack:'Il manque la phrase secrète du fichier.',fix:'Vérifie les majuscules et les espaces. Sans la bonne phrase, le fichier ne s’ouvre pas.',...inRestore},
+ 'restore.pass':{title:'Phrase secrète du fichier',ask:'Quelle phrase secrète écrire ?',short:'La phrase choisie le jour de cette sauvegarde.',lack:'Il manque la phrase secrète du fichier.',fix:'Vérifie les majuscules et les espaces. Sans la bonne phrase, le fichier ne s’ouvre pas.',...inRestore},
  'restore.check':{title:'Vérifier le fichier',short:'Ouvre le fichier sur ton appareil et le compare à tes fiches. Rien ne change.',...inRestore},
- 'restore.list':{title:'Les fiches du fichier',short:'Touche la ligne pour voir les fiches une par une : celles qui manquent, ou celles qui sont différentes et ne seront pas reprises.',target:'restore.check',...inRestore},
+ 'restore.list':{title:'Les fiches du fichier',ask:'Qu’y a-t-il dans ce fichier ?',short:'Touche la ligne pour voir les fiches une par une : celles qui manquent, ou celles qui sont différentes et ne seront pas reprises.',target:'restore.check',...inRestore},
  'restore.add':{title:'Restaurer',short:'Remet dans ton espace les fiches qui manquent. Celles qui y sont déjà ne changent pas.',then:'Une fiche que tu avais supprimée exprès peut revenir. Un client supprimé, lui, ne revient jamais.',
   later:'Tu peux supprimer ensuite une fiche revenue par erreur.',fix:'La connexion a coupé ? Rouvre le fichier : Burodepoche ne propose que les fiches qui manquent encore.',target:'restore.check',...inRestore},
  'restore.profile':{title:'Reprendre le profil et le catalogue',short:'Remplace ton entreprise, ton métier, tes modules et tes prix par ceux de la sauvegarde.',later:'Tes réglages et tes prix d’aujourd’hui sont remplacés. Vérifie le nom affiché avant de toucher.',target:'restore.check',...inRestore},
@@ -101,7 +101,7 @@ const copies={
  'handover.open':{title:'Préparer mon dossier',ask:'Comment emporter toutes mes fiches ?',says:['récupérer mes données','exporter mes fiches','changer de logiciel','tout exporter','emporter mes fiches'],
   short:'Crée un dossier qui s’ouvre sans Burodepoche : tes fiches dans des tableaux, tes devis et tes factures en PDF.',how:'Il sert à changer de logiciel, ou à tout garder chez toi.',then:'Tes fiches ne changent pas. Le dossier n’a pas de mot de passe : range-le en lieu sûr.',
   fix:'Il ne remplace pas la sauvegarde chiffrée : Burodepoche ne sait pas le relire.',...settings},
- 'handover.make':{title:'Préparer le dossier',short:'Fabrique le dossier sur ton appareil. Garde la page ouverte jusqu’à la fin.',then:'Si tu as des règlements, leur archive est dedans, et le journal en garde la trace.',...inFolder},
+ 'handover.make':{title:'Préparer le dossier',ask:'Que fait « Préparer le dossier » ?',short:'Fabrique le dossier sur ton appareil. Garde la page ouverte jusqu’à la fin.',then:'Si tu as des règlements, leur archive est dedans, et le journal en garde la trace.',...inFolder},
  'handover.download':{title:'Télécharger le dossier',short:'Garde le dossier sur ton appareil. Il contient les coordonnées de tes clients : range-le en lieu sûr.',how:'Commence par le fichier LISEZ-MOI.txt : il explique tous les autres.',target:'handover.make',...inFolder}
 } satisfies Record<string,Topic>;
 
@@ -112,16 +112,16 @@ const leaving={
  'closing.check':{title:'J’ai mon dossier',short:'Coche si ton dossier est rangé en lieu sûr, ou si tu n’en as pas besoin.',lack:'Il manque ta réponse sur le dossier.',...inClosing},
  'closing.save':{title:'Fermer mon compte',short:'Ferme ton compte tout de suite, sur tous tes appareils.',then:'Tu reçois un e-mail. Jusqu’à la date affichée, tu peux te reconnecter pour emporter tes fiches ou rouvrir. La nuit suivante, tout est effacé.',
   later:'Oui, jusqu’à la date affichée. Connecte-toi, puis touche « Rouvrir mon compte ».',...inClosing},
- 'closing.reopen':{title:'Rouvrir mon compte',short:'Ton espace revient comme avant, avec toutes tes fiches. Rien n’a encore été effacé.'},
- 'remove.confirm':{title:'Supprimer pour de bon',short:'Efface cette fiche sur tous tes appareils.',then:'Burodepoche ne sait pas annuler ce geste. Seule une sauvegarde faite avant peut remettre une fiche, et jamais un client supprimé.',
+ 'closing.reopen':{title:'Rouvrir mon compte',ask:'Comment rouvrir mon compte ?',short:'Ton espace revient comme avant, avec toutes tes fiches. Rien n’a encore été effacé.'},
+ 'remove.confirm':{title:'Supprimer pour de bon',ask:'Qu’est-ce qui sera effacé ?',short:'Efface cette fiche sur tous tes appareils.',then:'Burodepoche ne sait pas annuler ce geste. Seule une sauvegarde faite avant peut remettre une fiche, et jamais un client supprimé.',
   fix:'La suppression est refusée ? La fiche est liée à une autre, comme un client qui a un devis.',target:''},
- 'remove.cancel':{title:'Annuler',short:'Ferme cette fenêtre. Rien n’est supprimé.',target:''}
+ 'remove.cancel':{title:'Annuler',ask:'Comment ne rien supprimer ?',short:'Ferme cette fenêtre. Rien n’est supprimé.',target:''}
 } satisfies Record<string,Topic>;
 
 const contacts={
  'import.file':{title:'Fichier de contacts ou tableau',short:'Choisis le fichier où sont tes clients : un fichier .vcf de ton téléphone, ou un tableau .csv.',how:'Tu ne l’as pas encore ? Suis les étapes affichées plus bas.',
   then:'Le fichier se lit sur ton appareil. Rien ne s’enregistre pour l’instant.',fix:'Un fichier Excel se change d’abord en CSV : ouvre-le, puis enregistre-le au format CSV.',...inImport,point:'Touche ici, puis choisis ton fichier.'},
- 'import.where':{title:'Où trouver ce fichier ?',short:'Choisis d’où viennent tes clients : un iPhone, un Android ou un tableau. Les étapes à suivre s’affichent dessous.',...inImport,point:'Choisis d’où viennent tes clients.'},
+ 'import.where':{title:'Où trouver ce fichier ?',ask:'Où trouver mon fichier de contacts ?',short:'Choisis d’où viennent tes clients : un iPhone, un Android ou un tableau. Les étapes à suivre s’affichent dessous.',...inImport,point:'Choisis d’où viennent tes clients.'},
  'import.plan':{title:'Particulier ou Professionnel',short:'Le fichier ne le dit pas toujours. Choisis ce que sont la plupart de tes clients.',later:'Oui, fiche par fiche. Dans le doute, garde « Particulier » : ses devis portent alors tous ses droits.',target:'import.file',...inImport},
  'import.tabs':{title:'Nouveaux, Doublons',ask:'Pourquoi certains contacts ne sont pas cochés ?',says:['clients en double','doublons'],short:'« Nouveaux » : ceux que tu n’as pas encore. « Doublons » : ceux qui ressemblent à une fiche déjà là. Un doublon n’est pas coché.',
   how:'Dans un carnet de téléphone, personne n’est coché : il contient aussi tes proches.',target:'import.file',...inImport},

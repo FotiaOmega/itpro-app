@@ -168,6 +168,43 @@ export async function rateLines(dialog,rates){
     await dialog.getByRole('combobox',{name:'TVA',exact:true}).selectOption(rate);
   }
 }
+// Suit un guide « Fais-le avec moi » sans rien savoir de l'application : il lit la consigne, répond à la commande entourée, touche « Suite ».
+// « answers » : une réponse par marque, un texte, « true » pour une case à cocher, ou un geste. Une case sans réponse se passe, un bouton se touche.
+// Rend les consignes lues, les commandes que la consigne cachait, et la phrase de fin. Sans fin, « why » dit où il s'est arrêté.
+export async function followGuide(page,answers){
+  const bar=page.locator('.help-bar'),read=[],hidden=[];let last='',since=Date.now();
+  const look=()=>page.evaluate(()=>{
+    const bar=document.querySelector('.help-bar'),el=document.querySelector('[data-pointed]');
+    if(!bar)return null;
+    const box=el?.getBoundingClientRect(),low=innerHeight,head=el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
+    const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,el.closest('.mobile-nav,.headline')?low:bar.getBoundingClientRect().top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
+    return {words:bar.querySelector('[role=status]')?.textContent.replace(/\s+/g,' ')??'',step:bar.querySelector('.help-step')?.textContent??'',done:[...bar.querySelectorAll('.ends button')].map(b=>b.textContent.trim()),
+      mark:el?.dataset.help??'',seen:!!hit&&to-from>=Math.min(box.height,40)-1&&(el.contains(hit)||hit.contains(el))};
+  });
+  async function answer(target,value){
+    if(typeof value==='function')return value(target);
+    const field=await target.evaluate(el=>el.matches('input,select,textarea'))?target:target.locator('input,select,textarea').first();
+    if(value===true)return field.check();
+    if(await field.evaluate(el=>el.matches('select')))return field.selectOption(value);
+    await field.fill(value);
+  }
+  while(Date.now()-since<6000){
+    await page.waitForTimeout(130);
+    const now=await look();
+    if(!now)return {read,hidden,end:'',why:'la consigne a disparu'};
+    if(now.done.length&&now.words)return {read,hidden,end:now.words,offers:now.done};
+    const key=now.step+now.words+now.mark,step=bar.getByRole('button',{name:/^(Suite|Passer)$/});
+    if(!now.mark||!now.words||key===last)continue;
+    // La commande arrive à l'écran juste après la consigne.
+    if(!now.seen){await page.waitForTimeout(200);const again=await look();if(again?.mark===now.mark&&!again.seen)hidden.push(now.mark)}
+    last=key;since=Date.now();read.push(now.words);
+    const target=page.locator('[data-pointed]').first(),value=typeof answers==='function'?answers(now):answers[now.mark];
+    if(value!==undefined){await answer(target,value);await page.waitForTimeout(200);const after=await look();if(!after||after.step+after.words+after.mark!==key)continue}
+    if(await step.count())await step.click();
+    else if(value===undefined)await target.click();
+  }
+  return {read,hidden,end:'',why:'bloqué sur « '+last+' »'};
+}
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.
 export async function journey(options,steps){
   const site=await launch(options);

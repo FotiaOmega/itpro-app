@@ -106,6 +106,8 @@ test('Chaque écran a un titre, une phrase, quelques questions et un genre',()=>
     // Trois questions s'affichent. Une fiche en a plus, car elles dépendent de ses boutons.
     assert.ok(s.asks.length>=2&&s.asks.length<=6,id+' : '+s.asks.length+' questions');
     assert.ok(s.about.length<=190,id+' : '+s.about.length+' signes');
+    // Ce que l'artisan se demande, pas le nom d'une case.
+    assert.deepEqual(s.asks.filter(ask=>!/\?$|^(Je|J’)/.test(topics[ask].ask??'')),[],id+' : une question manque');
     if(typeof s.kind==='function'||s.kind==='final')assert.ok(s.fix||s.fixes?.length,id+' : aucune correction');
     // « Que va-t-il se passer ? » a une réponse pour chaque geste important.
     assert.deepEqual((s.acts??[]).filter(act=>!topics[act].then),[],id);
