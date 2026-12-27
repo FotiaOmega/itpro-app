@@ -1,0 +1,371 @@
+'use client';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode,type RefObject} from 'react';
+import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
+import {useHelp,type Aid} from './assist';
+import {begin,fill,moduleState,previous,progress,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Next,type Scene,type Sight,type Topic} from './help';
+import {topics,type TopicId} from './helpTexts';
+import {doubts,moduleOff,screens} from './helpScreens';
+import {guides} from './guides';
+import {bring,fieldIn,frame,locate,markOf,obstacles,reveal,writing,written,zones} from './pointing';
+import {reader,type Reading} from './speech';
+import {newCompany} from './company';
+import {SearchBox} from './ui';
+export {Training} from './TrainingView';
+
+const usual=newCompany().trade,list:Record<string,Topic>=topics,known=(id:string)=>id in topics;
+const tradeOf=({work}:Scene)=>work?.company.trade??usual;
+// Ce que le navigateur montre en ce moment, pour les critères des guides.
+const sight=(touched=false):Sight=>({touched,
+ filled:id=>{const f=fieldIn(locate([id]));return !!f&&!!f.value.trim()&&f.validity.valid},
+ shown:id=>!!locate([id],true),
+ busy:ids=>{const at=document.activeElement;return !!at?.matches(written)&&!!locate(ids)?.contains(at)}
+});
+export const start=(id:string,scene:Scene)=>begin(id,guides[id],scene,sight());
+// Les éléments qui répondent à un sujet, du plus précis au premier geste à faire pour y arriver.
+const wayTo=(id:string)=>[list[id]?.target??id,...(list[id]?.trail??[])];
+function useAid(){
+ const help=useHelp()!,{scene,aid,set,unsaved}=help,{work}=scene,trade=tradeOf(scene);
+ const say=(text:string)=>fill(text,trade),push=(look:Look)=>set(old=>({looks:[...old.looks,look]})),close=()=>set({looks:[]});
+ // Va au bon écran, puis montre la commande ou lance le guide. Rien de ce que l'artisan a écrit n'est touché ici.
+ function go({show,guide,move}:Aim){
+  if(move&&work){
+   if(move.page)work.go(move.page,move.tab===undefined?undefined:{tab:move.tab});
+   if(move.panel)work.show({type:move.panel});
+  }
+  set(old=>({looks:[],exploring:false,mark:show?{id:show}:null,...(guide?{running:start(guide,scene),paused:null}:{running:old.running})}));
+ }
+ // Quitter une fiche à moitié remplie se demande d'abord.
+ function follow(aim:Aim){
+  let {move}=aim;
+  if(aim.show&&locate(wayTo(aim.show)))move=undefined;
+  if(aim.guide){
+   const guide=guides[aim.guide];
+   move=settle(guide,start(aim.guide,scene),scene,sight()).lost?guide.start:undefined;
+  }
+  const next={...aim,move};
+  if(move&&unsaved.current())push({view:'leave',then:next});else go(next);
+ }
+ return {...help,work,trade,say,push,close,go,follow};
+}
+const allowed=(scene:Scene,topic?:Pick<Topic,'module'>)=>!topic||moduleState(topic,scene.work?.company)==='on';
+
+// Une ligne qui mène à une autre réponse.
+function Row({icon,children,note,act,help}:{icon:ReactNode;children:ReactNode;note?:string;act:()=>void;help?:string}){
+ return <button type="button" onClick={act} data-help={help}><span className="tile lightblue">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
+}
+const Rows=({ids}:{ids:readonly string[]})=>{
+ const {say,push}=useAid();
+ return ids.length>0&&<div className="actionrows">{ids.map(id=><Row key={id} icon={<CircleQuestionMark/>} act={()=>push({view:'topic',id})}>{say(list[id].ask??list[id].title)}</Row>)}</div>
+};
+// La première réponse : où j'en suis, les questions utiles ici, puis de quoi aller plus loin.
+function Main(){
+ const {scene,aid,say,push,close,follow,set,field,train}=useAid(),{work}=scene,screen=screens[screenOf(scene)];
+ const last=field.current,here=last?.isConnected&&frame()?.contains(last)?markOf(last):'',doubt=work?.doubt&&doubts[work.doubt];
+ const asks=screen.asks.filter(id=>allowed(scene,list[id])&&id!==here).slice(0,3),guide=screen.guide&&guides[screen.guide];
+ return <>
+  {doubt?<div className="warning"><p>{say(doubt.text)}</p><button type="button" className="btn outline full" onClick={()=>{work!.reload();follow({move:doubt.move})}}>{say(doubt.label)}</button></div>
+   :<p>{say(screen.about)}</p>}
+  {known(here)&&<div className="actionrows"><Row icon={<TextCursorInput/>} note={say(list[here].title)} act={()=>push({view:'topic',id:here})}>Explique-moi ce champ</Row></div>}
+  <Rows ids={asks}/>
+  {guide&&allowed(scene,guide)&&!aid.running&&<button type="button" className="btn primary full" onClick={()=>follow({guide:screen.guide})}><Footprints/>Fais-le avec moi</button>}
+  <div className="actionrows">
+   {aid.paused&&<Row icon={<Footprints/>} note={say(guides[aid.paused.id].title)} act={()=>set({looks:[],running:{...aid.paused!,held:false},paused:null})}>Reprendre mon guide</Row>}
+   <Row icon={<Compass/>} act={()=>set({looks:[],exploring:true,mark:null})}>Explique-moi cet écran</Row>
+   <Row icon={<LifeBuoy/>} act={()=>push({view:'doubt'})}>Je suis bloqué ou perdu</Row>
+   <Row icon={<Search/>} act={()=>push({view:'find'})}>Chercher autre chose</Row>
+   {train&&!scene.panel&&<Row icon={<Play/>} note="Avec une cliente inventée. Rien n’est envoyé." act={()=>{close();train()}}>Faire un devis d’essai</Row>}
+  </div>
+  <button type="button" className="btn outline full" onClick={close}>Fermer l’aide</button>
+ </>
+}
+const parts=[['how','Qu’est-ce que je fais maintenant\u00a0?'],['example','Un exemple'],['then','Que va-t-il se passer\u00a0?'],['later','Pourrai-je le changer ensuite\u00a0?'],['fix','Si ça bloque']] as const;
+function Explanation({id,after}:{id:string;after?:boolean}){
+ const {scene,say,push,follow,aid}=useAid(),topic=list[id],[open,unfold]=useState(!!after),[state,voice]=useVoice();
+ const off=moduleState(topic,scene.work?.company)!=='on',rest=parts.filter(([key])=>topic[key]);
+ if(off&&topic.module){
+  const text=say(moduleOff[topic.module]);
+  return <><p>{text}</p><button type="button" className="btn primary full" onClick={()=>follow({show:'settings.modules',move:{page:'settings'}})}>Voir mes réglages</button></>;
+ }
+ // Une commande éteinte dit d'abord ce qu'elle attend.
+ const asleep=!!locate([id])?.matches(':disabled')&&!scene.work?.busy;
+ const now=topic.now?.(scene),guide=topic.guide&&guides[topic.guide],way=topic.target===''?[]:wayTo(id),near=way.length>0&&(!!locate(way)||!!topic.at&&!!scene.work&&!scene.work.closed&&!scene.asked);
+ // Seuls les textes de l'aide sont lus, jamais une fiche ni un montant du dossier.
+ const aloud=()=>[topic.short,...(open?rest.map(([key])=>topic[key]!):[])].map(say).join(' ');
+ return <>
+  {now?<p className="info">{say(now)}</p>:asleep&&<p className="info">{'Ce bouton n’est pas disponible pour l’instant. '+say(topic.fix??'')}</p>}
+  <p className="help-answer">{say(topic.short)}</p>
+  {topic.choices&&<div className="actionrows">{topic.choices.map(c=><Row key={c.topic} icon={<CircleQuestionMark/>} act={()=>push({view:'topic',id:c.topic})}>{say(c.label)}</Row>)}</div>}
+  {rest.length>0&&(open?<div className="help-more" tabIndex={-1} ref={more=>{if(!after)more?.focus({preventScroll:true})}}>{rest.map(([key,name])=><section key={key}><h3>{name}</h3><p>{say(topic[key]!)}</p></section>)}</div>
+   :<button type="button" className="link" aria-expanded={false} onClick={()=>unfold(true)}>En savoir plus<ChevronDown size={17}/></button>)}
+  <div className="stack">
+   {near&&!aid.exploring&&<button type="button" className="btn primary" onClick={()=>follow({show:id,move:topic.at})}><Eye/>Montre-moi</button>}
+   {guide&&!aid.running&&allowed(scene,guide)&&<button type="button" className={'btn '+(near&&!aid.exploring?'outline':'primary')} onClick={()=>follow({guide:topic.guide})}><Footprints/>Fais-le avec moi</button>}
+   {state==='reading'||state==='paused'?<div className="tools split">
+     <button type="button" className="btn outline" onClick={state==='reading'?voice.pause:voice.resume}>{state==='reading'?<><Pause/>Pause</>:<><Play/>Reprendre</>}</button>
+     <button type="button" className="btn outline" onClick={voice.stop}><Square/>Arrêter</button></div>
+    :<button type="button" className="btn outline" onClick={()=>voice.read(aloud())}><Volume2/>Lis-moi l’explication</button>}
+   {state==='mute'&&<p className="hint" role="status">Ton appareil n’a pas de voix française installée. L’explication reste écrite ici.</p>}
+  </div>
+  <Rows ids={(topic.see??[]).filter(other=>allowed(scene,list[other]))}/>
+ </>
+}
+// La voix s'arrête avec l'explication : fenêtre fermée, écran changé ou téléphone en veille.
+function useVoice(){
+ const [state,change]=useState<Reading>('idle');
+ const voice=useMemo(()=>reader(window.speechSynthesis,text=>new SpeechSynthesisUtterance(text),change),[]);
+ useEffect(()=>{
+  const hide=()=>{if(document.hidden)voice.stop()};
+  document.addEventListener('visibilitychange',hide);
+  return ()=>{document.removeEventListener('visibilitychange',hide);voice.stop()};
+ },[voice]);
+ return [state,voice] as const
+}
+// Les zones de l'écran, en liste : la même exploration, au clavier ou avec un lecteur d'écran.
+function Zones(){
+ const {say,push}=useAid(),all=zones().filter(z=>known(z.id));
+ return <><p>Choisis ce que tu veux comprendre. Aucune action ne sera lancée.</p>
+  <div className="actionrows">{all.map(({id,folded,off})=><Row key={id} icon={<CircleQuestionMark/>} note={off?'Indisponible pour l’instant':folded?'Dans une partie repliée':undefined} act={()=>push({view:'topic',id})}>{say(list[id].title)}</Row>)}</div></>
+}
+function Find(){
+ const {scene,trade,say,push,back}=useBack(),[query,set]=useState(''),find=useMemo(()=>searcher(topics,trade),[trade]);
+ const found=find(query,scene.work?.company),typed=query.trim().length>1;
+ return <><p>Écris avec tes mots, comme tu le dirais à quelqu’un.</p>
+  <SearchBox value={query} set={set} placeholder="Ex. on me doit de l’argent"/>
+  <div role="status">{typed&&(found.length?found.length+(found.length>1?' réponses':' réponse'):'Je n’ai pas trouvé de réponse sûre. Essaie un autre mot, ou reviens aux questions de cet écran.')}</div>
+  {typed&&found.length>0&&<div className="actionrows">{found.map(id=><Row key={id} icon={<CircleQuestionMark/>} act={()=>push({view:'topic',id})}>{say(list[id].ask??list[id].title)}</Row>)}</div>}
+  {typed&&!found.length&&<button type="button" className="btn outline full" onClick={back}>Revenir aux questions de cet écran</button>}</>
+}
+const useBack=()=>{const all=useAid();return {...all,back:()=>all.set(old=>({looks:old.looks.length>1?old.looks.slice(0,-1):[{view:'main'}]}))}};
+function Doubt(){
+ const {push,aid,set,say,scene}=useAid(),screen=screens[screenOf(scene)];
+ return <div className="actionrows">
+  <Row icon={<Compass/>} act={()=>push({view:'lost'})}>Je suis perdu</Row>
+  <Row icon={<CircleQuestionMark/>} act={()=>push({view:'stuck'})}>Pourquoi c’est bloqué&nbsp;?</Row>
+  <Row icon={<CircleQuestionMark/>} act={()=>push({view:'mistake'})}>J’ai fait une erreur</Row>
+  {!!screen.acts?.length&&<Row icon={<CircleQuestionMark/>} act={()=>push({view:'after'})}>Que va-t-il se passer&nbsp;?</Row>}
+  {(aid.running||aid.paused)&&<Row icon={<Footprints/>} note={say(guides[(aid.running??aid.paused)!.id].title)} act={()=>set(old=>({looks:[],running:old.running??{...old.paused!,held:false},paused:null}))}>Reprendre mon guide</Row>}
+ </div>
+}
+function Lost(){
+ const {scene,aid,say,set,follow}=useAid(),screen=screens[screenOf(scene)],run=aid.running,step=run&&guides[run.id].steps[run.at],{work}=scene;
+ const next=step&&!run.lost?step.say:screen.next;
+ return <>
+  <p>{'Tu es ici\u00a0: '+say(told(screen.title,scene))+'.'}</p>
+  {run&&<p>{'Ton guide «\u00a0'+say(guides[run.id].title)+'\u00a0» en est à l’étape '+progress(guides[run.id],run).step+'.'}</p>}
+  {next&&<p className="info">{'Le prochain geste\u00a0: '+say(told(next,scene))}</p>}
+  <div className="stack">
+   {run&&<button type="button" className="btn primary" onClick={()=>set({looks:[]})}><Footprints/>Reprendre mon guide</button>}
+   {work&&!work.closed&&!scene.asked&&(work.page!=='home'||scene.panel)&&<button type="button" className="btn outline" onClick={()=>follow({move:{page:'home'}})}>Revenir à l’accueil</button>}
+  </div></>
+}
+// La condition qui manque, lue à l'écran. Quand rien ne se voit, l'aide le dit.
+function Stuck(){
+ const {say,follow,push,scene}=useAid(),{wrong,said,off}=obstacles(),{work}=scene,named=wrong.filter((w,i)=>known(w.id)&&wrong.findIndex(o=>o.id===w.id)===i);
+ return <>
+  {work?.busy&&<p>Un enregistrement est en cours. Attends quelques secondes.</p>}
+  {work&&!work.online&&<p>La connexion est coupée. Burodepoche ne peut rien enregistrer sans elle.</p>}
+  {said.map(text=><p key={text} className="info">{'Le message affiché\u00a0: '+text}</p>)}
+  {named.map(({id,empty})=>{const {title,lack,fix}=list[id],name='«\u00a0'+say(title)+'\u00a0»';return <div key={id} className="help-lack"><p>{empty?say(lack??'Il manque une réponse dans')+(lack?'':' '+name+'.'):name+' n’est pas bien rempli. '+say(fix??'')}</p>
+   <div className="tools"><button type="button" className="btn primary compact" onClick={()=>follow({show:id})}>{'Aller à '+name}</button><button type="button" className="link" onClick={()=>push({view:'topic',id})}>C’est quoi&nbsp;?</button></div></div>})}
+  {!said.length&&!named.length&&off.filter(known).length>0&&<><p>Ces boutons attendent quelque chose. Touche un nom pour savoir quoi.</p><Rows ids={off.filter(known)}/></>}
+  {!said.length&&!named.length&&!off.length&&!work?.busy&&(!work||work.online)&&<p>Je ne vois rien qui bloque sur cet écran. Si un bouton ne répond pas, ferme cette aide et réessaie. Si cela continue, actualise la page.</p>}
+ </>
+}
+function Mistake(){
+ const {scene,say,unsaved}=useAid(),screen=screens[screenOf(scene)],kind=typeof screen.kind==='string'?screen.kind:screen.kind(scene);
+ const fix=screen.fix&&told(screen.fix,scene);
+ return <>
+  {kind==='form'&&<p>{unsaved.current()?'Ce que tu viens d’écrire n’est pas encore enregistré. Corrige la case, puis enregistre. Pour tout laisser tomber, touche «\u00a0Fermer\u00a0», puis «\u00a0Abandonner\u00a0».':'Rien n’a encore changé ici. Corrige la case, puis enregistre.'}</p>}
+  {kind==='final'&&<p>Ce document est validé. Il ne se modifie plus, mais une erreur se corrige.</p>}
+  {kind==='list'&&<p>Touche la fiche où est l’erreur. Son bouton «&nbsp;Modifier&nbsp;» apparaît tant qu’elle peut changer.</p>}
+  {fix&&<p>{say(fix)}</p>}
+  <Rows ids={(screen.fixes??[]).filter(id=>allowed(scene,list[id]))}/>
+ </>
+}
+function After(){
+ const {scene,say}=useAid(),acts=(screens[screenOf(scene)].acts??[]).filter(id=>list[id].then&&allowed(scene,list[id]));
+ return <div className="help-more">{acts.map(id=><section key={id}><h3>{say(list[id].title)}</h3><p>{say(list[id].then!)}</p>{list[id].later&&<p>{say(list[id].later!)}</p>}</section>)}</div>
+}
+function Leave({then}:{then:Aim}){
+ const {scene,say,go,set}=useAid();
+ return <><p>{'Pour continuer, il faut quitter «\u00a0'+say(told(screens[screenOf(scene)].title,scene))+'\u00a0». Ce que tu as écrit ici n’est pas enregistré et sera perdu.'}</p>
+  <div className="stack"><button type="button" className="btn primary" onClick={()=>set({looks:[]})}>Rester ici</button>
+  <button type="button" className="btn delete" onClick={()=>go(then)}>Quitter sans garder</button></div></>
+}
+const titles={main:'',list:'Les zones de cet écran',find:'Chercher dans l’aide',doubt:'Bloqué ou perdu',lost:'Je suis perdu',stuck:'Pourquoi c’est bloqué\u00a0?',mistake:'J’ai fait une erreur',after:'Que va-t-il se passer\u00a0?',leave:'Ta saisie n’est pas enregistrée'};
+const views={main:<Main/>,list:<Zones/>,find:<Find/>,doubt:<Doubt/>,lost:<Lost/>,stuck:<Stuck/>,mistake:<Mistake/>,after:<After/>};
+export function HelpPanel(){
+ const {aid,scene,say,close,back}=useBack(),look=aid.looks.at(-1)!,ref=useRef<HTMLDialogElement>(null),first=useRef(true);
+ const title=look.view==='topic'?say(list[look.id].title):titles[look.view]||say(told(screens[screenOf(scene)].title,scene)),spot=look.view+('id' in look?look.id:'');
+ // Fermée avant de quitter la page : le navigateur rend alors le clavier à la commande d'avant.
+ useLayoutEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>dialog.close()},[]);
+ // Une nouvelle réponse se lit depuis son titre, pas depuis le bas de la précédente.
+ useEffect(()=>{if(first.current)first.current=false;else{ref.current!.scrollTop=0;ref.current!.querySelector<HTMLElement>('h2')?.focus({preventScroll:true})}},[spot]);
+ return <dialog className="help-panel" ref={ref} aria-labelledby="help-heading" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
+  <section className="sheet"><div className="sheet-sticky"><div className="sheet-head"><div className="grow"><h2 id="help-heading" tabIndex={-1}>{title}</h2></div>
+   {aid.looks.length>1&&<button type="button" className="link" onClick={back}>Retour</button>}<button type="button" className="iconbtn" aria-label="Fermer l’aide" onClick={close}><X/></button></div></div>
+  <div className="sheet-body help-body" key={spot}>
+   {look.view==='topic'?<Explanation id={look.id}/>:look.view==='leave'?<Leave then={look.then}/>:views[look.view]}
+  </div></section>
+ </dialog>
+}
+
+// Le clavier du téléphone couvre le bas de l'écran sans que la page le sache : la consigne remonte juste au-dessus.
+const view=()=>{const v=window.visualViewport,hidden=v?window.innerHeight-v.height-v.offsetTop:0;return hidden>120?Math.round(hidden):0};
+function watchView(run:()=>void){
+ const v=window.visualViewport;
+ v?.addEventListener('resize',run);v?.addEventListener('scroll',run);
+ return ()=>{v?.removeEventListener('resize',run);v?.removeEventListener('scroll',run)};
+}
+export function HelpBar({at}:{at:'page'|'sheet'|'access'}){
+ const {aid}=useHelp()!,lift=useSyncExternalStore(watchView,view);
+ // Un appui dans la consigne ne ferme pas le clavier avant d'avoir servi.
+ return <div className={'help-bar '+at+(lift?' tight':'')} role="region" aria-label="Aide en cours" style={{'--lift':lift+'px'} as CSSProperties} onMouseDown={e=>e.preventDefault()}>
+  {aid.exploring?<Exploring/>:aid.mark?<Pointed key={aid.mark.id} id={aid.mark.id}/>:<Guided/>}
+ </div>
+}
+// La vitre posée sur l'écran exploré : l'appui s'arrête sur elle, l'écran dessous est inerte.
+export function Glass(){
+ const {push}=useAid();
+ function pick(e:MouseEvent<HTMLDivElement>){
+  const glass=e.currentTarget,still=[...document.querySelectorAll<HTMLElement>('[inert]')];
+  // Le temps d'une lecture, sans qu'aucun appui ne passe : quel élément est sous le doigt ?
+  still.forEach(el=>{el.inert=false});glass.style.pointerEvents='none';
+  const id=markOf(document.elementFromPoint(e.clientX,e.clientY) as HTMLElement|null);
+  glass.style.pointerEvents='';still.forEach(el=>{el.inert=true});
+  push(known(id)?{view:'topic',id}:{view:'list'});
+ }
+ return <div className="help-glass" aria-hidden onClick={pick}/>
+}
+function Exploring(){
+ const {set,push,aid}=useAid(),first=useRef<HTMLButtonElement>(null),closed=!aid.looks.length;
+ useEffect(()=>{first.current?.focus({preventScroll:true})},[]);
+ useEffect(()=>{
+  // Sans « preventDefault », le même appui fermerait aussi la fiche.
+  const quit=(e:KeyboardEvent)=>{if(e.key==='Escape'&&closed){e.preventDefault();set({exploring:false})}};
+  window.addEventListener('keydown',quit);
+  return ()=>window.removeEventListener('keydown',quit);
+ });
+ return <><p role="status"><b>Tu explores l’écran. Aucune action ne sera lancée.</b> Touche une zone entourée pour la comprendre.</p>
+  <div className="help-tools"><button type="button" className="btn outline" ref={first} onClick={()=>push({view:'list'})}>Voir la liste</button>
+  <button type="button" className="btn primary" onClick={()=>set({exploring:false})}>Quitter l’exploration</button></div></>
+}
+// Une consigne annoncée à chaque changement : la zone existe d'abord vide, sinon un lecteur d'écran ne la lit pas.
+// Clavier ouvert, seule la première phrase reste visible : c'est elle qui dit le geste.
+function Told({children:text}:{children:string}){
+ const [shown,show]=useState('');
+ useEffect(()=>{show(text)},[text]);
+ const first=/^.*?[.!?…](?=\s|$)/.exec(shown)?.[0]??shown;
+ return <p role="status">{first}<span className="rest">{shown.slice(first.length)}</span></p>
+}
+// Entoure la commande, l'amène à l'écran, et la suit si la page la redessine.
+// « pressed » : l'artisan vient de toucher la consigne. Sinon, l'aide ne lui prend pas la case où il écrit.
+function useTarget(ids:readonly string[],beat:string,pressed:RefObject<boolean>){
+ const [found,find]=useState<HTMLElement|null>(null),names=ids.join(' ');
+ useEffect(()=>{
+  let current:HTMLElement|null=null,timer=0;
+  // Après l'affichage de la consigne et l'ouverture du clavier : ce qui se voyait peut ne plus se voir.
+  const show=()=>{window.clearTimeout(timer);timer=window.setTimeout(()=>{if(current?.isConnected)reveal(current)},90)};
+  function place(){
+   const next=locate(names.split(' ').filter(Boolean));
+   if(next===current)return;
+   current?.removeAttribute('data-pointed');
+   current=next;find(next);
+   if(!next)return;
+   next.setAttribute('data-pointed','');
+   const at=pressed.current?null:writing();
+   if(!at)bring(next);
+   if(!at?.matches(written))show();
+   pressed.current=false;
+  }
+  place();
+  const watch=new MutationObserver(place),screen=window.visualViewport;
+  watch.observe(document.body,{childList:true,subtree:true});
+  screen?.addEventListener('resize',show);
+  return ()=>{watch.disconnect();screen?.removeEventListener('resize',show);window.clearTimeout(timer);current?.removeAttribute('data-pointed')};
+ },[names,beat,pressed]);
+ return found
+}
+// Chaque geste dans l'écran fait relire où en est l'artisan, une fois que l'application a répondu au geste.
+function useGestures(run:(e:Event)=>void){
+ const latest=useRef(run);
+ useEffect(()=>{latest.current=run});
+ useEffect(()=>{
+  const kinds=['input','change','click','focusout','toggle','invalid'],timers=new Set<number>();
+  const hear=(e:Event)=>{if(e.target instanceof Element&&!e.target.closest('.help-bar,.help-panel'))timers.add(window.setTimeout(()=>latest.current(e),60))};
+  kinds.forEach(kind=>document.addEventListener(kind,hear,true));
+  return ()=>{kinds.forEach(kind=>document.removeEventListener(kind,hear,true));timers.forEach(t=>window.clearTimeout(t))};
+ },[]);
+}
+// « Montre-moi » : la commande reste entourée jusqu'à ce que le geste soit fait. Si elle est plus loin, chaque geste qui y mène est montré à son tour.
+function Pointed({id}:{id:string}){
+ const {say,set,open}=useAid(),way=wayTo(id),target=useTarget(way,id,useRef(true)),[late,wait]=useState(false),changed=useRef(false),done=()=>set({mark:null});
+ const topic=list[id],at=target?.dataset.help??'',there=at===way[0];
+ useEffect(()=>{const timer=window.setTimeout(()=>wait(true),600);return ()=>window.clearTimeout(timer)},[]);
+ useGestures(e=>{
+  const mine=there&&target?.contains(e.target as Node);
+  if(e.type==='click'&&mine&&target!.matches('button,a,summary'))done();
+  if((e.type==='input'||e.type==='change')&&mine)changed.current=true;
+  if(changed.current&&!target?.contains(document.activeElement))done();
+ });
+ const name='«\u00a0'+say(topic.title)+'\u00a0»';
+ return <><Told>{there?'C’est ici\u00a0: '+name+'. '+say(topic.point??''):target?'Pour trouver '+name+'\u00a0: '+say(list[at]?.point??'touche ici.'):late?'Je ne trouve pas '+name+' sur cet écran. '+say(topic.how??''):''}</Told>
+  <div className="help-tools"><button type="button" className="btn outline" onClick={()=>open({view:'topic',id})}>Revoir l’explication</button><button type="button" className="btn primary" onClick={done}>C’est bon</button></div></>
+}
+function Guided(){
+ const {scene,aid,set,say,push,go}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at],waiting=!!run.over||!!run.lost;
+ const [beat,repeat]=useState(0),[hint,warn]=useState(''),[,look]=useState(0),touched=useRef(false),pressed=useRef(false);
+ const ids=step&&!waiting?targetsOf(step):[],target=useTarget(ids,run.at+' '+beat,pressed);
+ useEffect(()=>{touched.current=false;warn('')},[run.at]);
+ // Relit l'application après chaque affichage : le guide n'avance que si elle confirme.
+ useEffect(()=>{
+  if(run.over)return;
+  const next=settle(guide,run,scene,sight(touched.current));
+  if(next.at!==run.at||!!next.lost!==!!run.lost||!!next.over!==!!run.over)set(old=>old.running===run?{running:next}:{});
+ });
+ useGestures(e=>{
+  if((e.type==='input'||e.type==='change'||e.type==='click')&&target?.contains(e.target as Node))touched.current=true;
+  if(e.type==='invalid'){const id=markOf(e.target as HTMLElement);if(known(id))warn('Ce n’est pas encore enregistré. À remplir ou à corriger\u00a0: '+say(list[id].title)+'.')}
+  else if(e.type==='click'&&target?.contains(e.target as Node)&&obstacles().said.length)warn('Ce n’est pas encore fait. Lis le message en rouge, corrige, puis recommence.');
+  look(n=>n+1);
+ });
+ const stop=()=>set(old=>({running:null,paused:old.running?.over?null:old.running}));
+ if(run.over)return <Ended/>;
+ if(run.lost)return <><Told>{'Ton guide «\u00a0'+say(guide.title)+'\u00a0» t’attend sur un autre écran.'}</Told>
+  <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const there=step.open?.(scene);if(there)scene.work?.show(there);else go({guide:run.id,move:guide.start})}}>Reprendre</button></div></>;
+ const {step:n,total,part}=progress(guide,run),before=previous(guide,run,scene,sight()),text=say(told(step.say,scene)),topic=step.topic??ids[0];
+ const button=!step.done||step.optional||step.write||step.wait||run.held;
+ function on(){
+  // Une étape à regarder, ou facultative, se passe. Une case obligatoire doit d'abord être remplie.
+  pressed.current=true;
+  if(step.done&&!step.optional&&!step.done(scene,sight(touched.current))){const field=fieldIn(locate(ids)),{fix='',lack}=list[ids[0]]??{};warn(say(step.missing??(field?.value.trim()&&fix?fix:lack??'Il manque encore la réponse à cette étape.')));repeat(b=>b+1);return}
+  set(old=>old.running?.at===run.at?{running:{...run,at:run.at+1,held:false}}:{});
+ }
+ const passing=step.optional&&!sight().filled(ids[0]);
+ return <>
+  <div className="help-step"><b>{'Étape '+n+' sur '+total}</b>{part&&<span>{say(part)}</span>}</div>
+  <Told>{text}</Told>
+  {hint&&<p className="help-hint" role="alert">{hint}</p>}
+  {button&&<div className="help-tools"><button type="button" className="btn primary" onClick={on}>{passing?'Passer':'Suite'}</button></div>}
+  <div className="help-tools minor">
+   <button type="button" className="link" disabled={before<0} onClick={()=>{pressed.current=true;set({running:{...run,at:before,held:true}})}}>Retour</button>
+   <button type="button" className="link" onClick={()=>{pressed.current=true;repeat(b=>b+1)}}>Répéter</button>
+   {known(topic)&&<button type="button" className="link" onClick={()=>push({view:'topic',id:topic})}>C’est quoi&nbsp;?</button>}
+   <button type="button" className="link" onClick={stop}>Arrêter le guide</button></div>
+ </>
+}
+// La fin dit ce qui est vraiment fait, puis propose la suite.
+function Ended(){
+ const {scene,aid,set,say,go,push,own,again}=useAid(),{end}=guides[aid.running!.id],over=()=>set({running:null,paused:null});
+ function next({guide,topic,move,run}:Next){
+  over();
+  if(run==='own')own?.();else if(run==='again')again?.();else if(run==='quit')scene.work?.training?.quit();
+  else if(topic)push({view:'topic',id:topic});
+  else go({guide,move});
+ }
+ const offers=(end.next??[]).filter(n=>(n.run!=='own'||own)&&(!n.guide||allowed(scene,guides[n.guide])));
+ return <><Told>{say(told(end.say,scene))}</Told>
+  <div className="help-tools ends">{offers.map((n,i)=><button type="button" key={n.label} className={'btn '+(i?'outline':'primary')} onClick={()=>next(n)}>{say(n.label)}</button>)}
+  {!scene.work?.training&&<button type="button" className="link" onClick={over}>Terminer</button>}</div></>
+}
+export type {TopicId,Aid};

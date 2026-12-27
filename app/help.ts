@@ -1,0 +1,183 @@
+import {activeModules,type Company} from './company';
+import {cap} from './model';
+import {device,trades,type ModuleId,type Trade} from './trades';
+import {jobFor,spaced} from './words';
+import type {Page,Panel,Plain,Work} from './ui';
+
+// Les règles de l'aide, sans aucun affichage. Les textes sont dans « helpTexts », les guides dans « guides ».
+// L'aide regarde l'application et ne fait rien à sa place : elle n'enregistre, n'envoie et ne supprime rien.
+
+export type Access='unavailable'|'email'|'code'|'company'|'ready';
+// Ce qu'un formulaire dit de lui-même pendant qu'il se remplit. L'aide ne refait aucun calcul.
+export type Facts=Record<string,string|number|boolean>;
+// L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace.
+export type Scene={access:Access;panel:Panel|null;work:Work|null;asked:boolean;facts:Facts};
+export type ScreenId=Page|Panel['type']|'login'|'code'|'welcome'|'offline'|'closed'|'asked';
+export function screenOf({access,panel,work,asked}:Pick<Scene,'access'|'panel'|'work'|'asked'>):ScreenId{
+ if(access!=='ready'||!work)return ({unavailable:'offline',email:'login',code:'code',company:'welcome',ready:'offline'} as const)[access];
+ return panel?.type??(work.closed?'closed':asked?'asked':work.page);
+}
+// Où aller : une page du menu, avec son onglet, ou une fenêtre qui s'ouvre sans fiche.
+export type Move={page?:Page;tab?:number;panel?:Plain|'issuer'|'diary'|'handover'};
+// Une explication. Son identifiant est aussi la marque « data-help » de ce qu'elle explique.
+export type Topic={
+ title:string;
+ // La question de l'artisan, quand elle dit mieux que le titre ce qu'il va lire.
+ ask?:string;
+ // Les mots avec lesquels il la cherche.
+ says?:string[];
+ // La première réponse, en quelques lignes.
+ short:string;
+ // La suite, dans l'ordre des questions : que faire maintenant, un exemple, ce qui va se passer, ce qui reste modifiable.
+ how?:string;example?:string;then?:string;later?:string;
+ // Si ça bloque : ce qui manque ou ce que la case accepte. « lack » : la phrase courte quand la case est vide.
+ fix?:string;lack?:string;
+ // Ce que l'état du dossier change, dit en premier.
+ now?:(scene:Scene)=>string;
+ module?:ModuleId;
+ // « Montre-moi » : quel élément entourer s'il ne porte pas le même nom (aucun s'il est vide), et la phrase à côté.
+ // Ailleurs, « at » ouvre la page et « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
+ target?:string;point?:string;at?:Move;trail?:string[];
+ guide?:string;
+ // Les sujets voisins, ou les réponses d'une question à préciser.
+ see?:string[];choices?:{label:string;topic:string}[];
+};
+// Ce que l'aide dit d'un écran : sa tâche, ses questions, ses gestes importants et comment corriger une erreur.
+export type Kind='form'|'record'|'final'|'list'|'choice';
+export type ScreenHelp={title:Said;about:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
+// Un texte, ou celui que l'état du dossier demande.
+export type Said=string|((scene:Scene)=>string);
+export const told=(text:Said,scene:Scene)=>typeof text==='string'?text:text(scene);
+
+// Les textes prennent les mots du métier : « {the} » donne l'intervention, le rendez-vous ou la mission. « {The} » y met une majuscule.
+export function wordsOf(trade:Trade):Record<string,string>{
+ const job=jobFor(trade),{follow,services}=trades[trade],kept=follow??device,thing=kept.name.toLocaleLowerCase('fr-FR'),vowel=/^[aeéiouh]/i;
+ return {...job,this:(job.e?'cette ':'ce ')+job.name,your:(job.e&&!vowel.test(job.name)?'ta ':'ton ')+job.name,
+  thing,things:kept.module,athing:'un '+thing,thething:(vowel.test(thing)?'l’':'le ')+thing,follow:kept.care,service:services[0].label};
+}
+export const holes=/\{(\w+)\}/g;
+export function fill(text:string,trade:Trade){
+ const list=wordsOf(trade);
+ return spaced(text.replace(holes,(whole,key:string)=>{
+  const low=key[0].toLowerCase()+key.slice(1),word=list[low];
+  return word===undefined?whole:low===key?word:cap(word);
+ }));
+}
+// Le module d'une explication, quand l'entreprise l'a masqué ou que son métier ne l'a pas. « gone » : ce métier ne l'a jamais.
+export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'off'|'gone'{
+ if(!topic.module||!company)return 'on';
+ if(topic.module==='devices'&&!trades[company.trade].follow)return 'gone';
+ return activeModules(company).includes(topic.module)?'on':'off';
+}
+
+// La recherche. Elle part des mots de l'artisan : sans accents, avec des fautes, l'apostrophe oubliée ou le pluriel de travers.
+const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+const root=(word:string)=>{const one=word.length>3?word.replace(/[sx]$/,''):word;return one.length>3?one.replace(/(ement|ee|er|ez|e)$/,''):one};
+// Trop courants pour choisir une réponse.
+const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et ou mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
+export function rootsOf(text:string){
+ const all=plain(text).split(' ').filter(Boolean);
+ const kept=all.filter(word=>!common.has(word)&&!(/^(j|l|d|c|m|t|s|n|qu)[aeiouyh]/.test(word)&&common.has(word.replace(/^(qu|.)/,''))));
+ return (kept.length?kept:all).map(root);
+}
+// Une faute compte dans un mot assez long : une lettre oubliée, ajoutée, changée ou inversée avec sa voisine.
+export function mistakes(a:string,b:string,most:number){
+ if(Math.abs(a.length-b.length)>most)return most+1;
+ let before:number[]=[],row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  const next=[i];
+  for(let j=1;j<=b.length;j++){
+   next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+Number(a[i-1]!==b[j-1]));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])next[j]=Math.min(next[j],before[j-2]+1);
+  }
+  before=row;row=next;
+ }
+ return row[b.length];
+}
+function near(typed:string,known:string){
+ if(typed===known)return 1;
+ const short=Math.min(typed.length,known.length);
+ if(short>3&&(typed.startsWith(known)||known.startsWith(typed)))return .8;
+ const allowed=short<4?0:short<7?1:2;
+ if(allowed&&mistakes(typed,known,allowed)<=allowed)return .75;
+ // « largent » : l'apostrophe a sauté.
+ const bare=typed.replace(/^(qu|[ldjmtsnc])(?=[aeiouyh])/,'');
+ return bare!==typed&&bare.length>3?(bare===known?.95:mistakes(bare,known,1)<=1?.7:0):0;
+}
+export type Library=Record<string,Topic>;
+export function searcher(topics:Library,trade:Trade){
+ const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].filter(Boolean).map(line=>rootsOf(fill(line,trade)))}));
+ const seen=new Map<string,number>();
+ for(const {lines} of list)for(const word of new Set(lines.flat()))seen.set(word,(seen.get(word)??0)+1);
+ const weight=(word:string)=>Math.log(1+list.length/(seen.get(word)??list.length));
+ // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
+ return (query:string,company?:Company,most=4)=>{
+  const typed=[...new Set(rootsOf(query))];
+  if(!typed.length)return [];
+  const known=[...seen.keys()],best=typed.map(word=>{
+   const matches=new Map(known.map(k=>[k,near(word,k)] as const).filter(([,n])=>n>0));
+   return {matches,worth:matches.size?Math.max(...[...matches].map(([k,n])=>weight(k)*n)):1};
+  });
+  const asked=best.reduce((n,b)=>n+b.worth,0);
+  return list.map(({id,lines})=>{
+   const score=Math.max(...lines.map(line=>{
+    const met=best.reduce((n,{matches})=>n+Math.max(0,...line.map(word=>(matches.get(word)??0)*weight(word))),0);
+    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3;
+   }));
+   return {id,score};
+  }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')
+   .sort((a,b)=>b.score-a.score).slice(0,most).map(({id})=>id);
+ };
+}
+
+// Un guide avance quand l'application montre que le geste a réussi. Une erreur ne fait jamais avancer.
+// « touched » : l'artisan a changé la case de cette étape. « busy » : il est encore dedans.
+export type Sight={touched:boolean;filled:(id:string)=>boolean;shown:(id:string)=>boolean;busy:(ids:string[])=>boolean};
+export type Step={
+ // Plusieurs gestes d'une même partie comptent pour une seule étape.
+ part?:string;
+ at:(scene:Scene)=>boolean;target:string|string[];say:Said;
+ // Le critère de réussite. Sans critère, c'est une étape à regarder : « Suite » la termine.
+ done?:(scene:Scene,sight:Sight)=>boolean;
+ // Une case à écrire attend que l'artisan en sorte. Une case facultative se passe. « wait » : l'artisan dit lui-même qu'il a fini, comme pour une signature.
+ write?:boolean;optional?:boolean;wait?:boolean;skip?:(scene:Scene,sight:Sight)=>boolean;
+ // La fenêtre où cette étape se fait, quand le début du guide n'y mène plus.
+ open?:(scene:Scene)=>Panel|null;
+ missing?:string;topic?:string;
+};
+export type Next={label:string;guide?:string;topic?:string;move?:Move;run?:'again'|'own'|'quit'};
+export type Guide={title:string;module?:ModuleId;start:Move;steps:Step[];end:{say:Said;next?:Next[]}};
+export type Running={id:string;at:number;kept:number[];held?:boolean;lost?:boolean;over?:boolean};
+export const targetsOf=({target}:Step)=>Array.isArray(target)?target:[target];
+export function settle({steps}:Pick<Guide,'steps'>,run:Running,scene:Scene,sight:Sight):Running{
+ const met=(step:Step)=>step.done?.(scene,sight)??false,skipped=(step:Step)=>step.skip?.(scene,sight)??false;
+ for(let at=run.at;at<steps.length;at++){
+  const step=steps[at],same=at===run.at,ok=met(step);
+  if(skipped(step))continue;
+  if(step.at(scene)){
+   const left=!sight.busy(targetsOf(step));
+   // Le geste vient d'être fait, ou l'était déjà avant d'arriver ici. Après « Retour », il faut le refaire ou toucher « Suite ».
+   if(ok&&(!same||!step.wait&&(step.optional?sight.touched&&left:(!step.write||left)&&(!run.held||sight.touched))))continue;
+   return {...run,at,held:same&&run.held,lost:false};
+  }
+  if(ok)continue;
+  // L'écran n'est plus celui du guide : il reprend au dernier geste qui se fait encore ici, sinon il attend.
+  const there=step.open?.(scene),back=there&&there.type!==scene.panel?.type?-1:steps.findLastIndex((s,i)=>i<at&&s.at(scene)&&!skipped(s)&&!met(s));
+  return back<0?{...run,at,held:false,lost:true}:{...run,at:back,held:false,lost:false};
+ }
+ return {...run,at:steps.length,held:false,lost:false,over:true};
+}
+// « kept » : les étapes utiles au départ. Leur nombre reste le même jusqu'à la fin.
+export const begin=(id:string,{steps}:Pick<Guide,'steps'>,scene:Scene,sight:Sight):Running=>({id,at:0,kept:steps.flatMap((step,i)=>step.skip?.(scene,sight)?[]:[i])});
+export function progress({steps}:Pick<Guide,'steps'>,{at,kept}:Running){
+ const list=[...new Set([...kept,at])].sort((a,b)=>a-b).filter(i=>i<steps.length),parts=[...new Set(list.map(i=>steps[i].part??i))],mine=steps[at]?.part??at;
+ return {step:parts.indexOf(mine)+1,total:parts.length,part:steps[at]?.part??''};
+}
+// L'étape d'avant qui se fait sur le même écran, ou -1.
+export const previous=({steps}:Pick<Guide,'steps'>,{at}:Running,scene:Scene,sight:Sight)=>steps.findLastIndex((step,i)=>i<at&&step.at(scene)&&!step.skip?.(scene,sight));
+
+// Ce que montre la fenêtre d'aide. Chaque vue s'ajoute à la précédente : « Retour » y revient.
+export type Look={view:'main'|'list'|'find'|'doubt'|'lost'|'stuck'|'mistake'|'after'}|{view:'topic',id:string}|{view:'leave',then:Aim};
+// Une chose à montrer, ou un guide à suivre, une fois sur le bon écran.
+export type Aim={show?:string;guide?:string;move?:Move};
+export type Mark={id:string};

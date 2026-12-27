@@ -53,31 +53,31 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
  return <div className="bill-lines" id="bill-lines" ref={frame} role="group" aria-label="Lignes" tabIndex={-1}>
   {shown.map(l=>{
    const line=readLine(l),done=complete(l),{gross}=amounts(line),n=lines.indexOf(l)+1,needed=kept.includes(l);
-   if(done&&l.id!==open)return <button type="button" className="line-row" key={l.id} title="Modifier cette ligne" onClick={()=>{target.current='#line-'+l.id;setOpen(l.id)}}>
+   if(done&&l.id!==open)return <button type="button" className="line-row" data-help="line.row" key={l.id} title="Modifier cette ligne" onClick={()=>{target.current='#line-'+l.id;setOpen(l.id)}}>
     <span className="grow">{l.label}{(!!l.measure||line.qty!==1||each)&&<small>{quantity(line,'unité')+' × '+unitPrice(line.unit)+(each?' · TVA '+rateText(line.rate):'')}</small>}</span><b>{euros(gross)}</b><SquarePen/></button>;
    // Seule une case à écrire replie la ligne d'avant : sous un bouton ou une liste, l'écran bougerait pendant la touche.
    return <div className="bill-edit" key={l.id} id={'line-'+l.id} role="group" aria-label={n?'Ligne '+n:'Ligne suivante'} tabIndex={-1} onFocus={({target:field})=>{if(field instanceof HTMLInputElement&&open!==l.id)holdStill(field,()=>setOpen(l.id))}}>
-    <div className="line-name"><label>{n?'Désignation '+n:'Ajouter une ligne'}<input required={needed} maxLength={160} enterKeyHint="next" value={l.label} onChange={e=>set(l,{label:e.target.value})}/></label>
-     {blank(l)&&!!catalogue?.services.length&&<select aria-label="Ajouter depuis le catalogue" value="" onChange={e=>pick(e.target.value)}><option value="">Catalogue</option>{catalogue.services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select>}</div>
+    <div className="line-name"><label data-help="line.label">{n?'Désignation '+n:'Ajouter une ligne'}<input required={needed} maxLength={160} enterKeyHint="next" value={l.label} onChange={e=>set(l,{label:e.target.value})}/></label>
+     {blank(l)&&!!catalogue?.services.length&&<select data-help="line.catalogue" aria-label="Ajouter depuis le catalogue" value="" onChange={e=>pick(e.target.value)}><option value="">Catalogue</option>{catalogue.services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select>}</div>
     {n>0&&<div className="bill-qty">
-     <label>Quantité<input required={needed} inputMode="decimal" enterKeyHint="next" maxLength={7} value={l.qty} onChange={e=>set(l,{qty:e.target.value})}/></label>
-     <label>Unité<select value={l.measure??''} onChange={e=>set(l,{measure:measures.find(m=>m===e.target.value)})}><option value="">unité</option>{measures.map(m=><option key={m} value={m}>{m}</option>)}</select></label>
-     <label>{taxed?'Prix TTC (€)':'Prix (€)'}<input data-price required={needed} inputMode="decimal" enterKeyHint="next" maxLength={9} value={l.unit} onChange={e=>set(l,{unit:e.target.value})}/></label>
-     <button type="button" className="iconbtn danger" aria-label={'Supprimer la ligne '+n} disabled={lines.length===1} onClick={()=>{target.current='#bill-lines';edit(lines.filter(o=>o!==l))}}><Trash2/></button>
+     <label data-help="line.qty">Quantité<input required={needed} inputMode="decimal" enterKeyHint="next" maxLength={7} value={l.qty} onChange={e=>set(l,{qty:e.target.value})}/></label>
+     <label data-help="line.unit">Unité<select value={l.measure??''} onChange={e=>set(l,{measure:measures.find(m=>m===e.target.value)})}><option value="">unité</option>{measures.map(m=><option key={m} value={m}>{m}</option>)}</select></label>
+     <label data-help="line.price">{taxed?'Prix TTC (€)':'Prix (€)'}<input data-price required={needed} inputMode="decimal" enterKeyHint="next" maxLength={9} value={l.unit} onChange={e=>set(l,{unit:e.target.value})}/></label>
+     <button type="button" className="iconbtn danger" data-help="line.remove" aria-label={'Supprimer la ligne '+n} disabled={lines.length===1} onClick={()=>{target.current='#bill-lines';edit(lines.filter(o=>o!==l))}}><Trash2/></button>
     </div>}
     {n>0&&(each||done&&line.qty!==1)&&<div className="line-foot">
-     {each&&<label>TVA<select value={l.rate} onChange={e=>set(l,{rate:Number(e.target.value)})}>{highFirst.map(r=><option value={r} key={r}>{rateText(r)}</option>)}</select></label>}
+     {each&&<label data-help="line.rate">TVA<select value={l.rate} onChange={e=>set(l,{rate:Number(e.target.value)})}>{highFirst.map(r=><option value={r} key={r}>{rateText(r)}</option>)}</select></label>}
      <b>{done&&euros(gross)}</b>
     </div>}
    </div>
   })}
   {lines.length>=30&&<small className="line-full">30 lignes au maximum.</small>}
   <div className="bill-sum">
-   {taxed&&<label>Taux de TVA<select value={each?'':rate} onChange={e=>{
+   {taxed&&<label data-help="line.tax">Taux de TVA<select value={each?'':rate} onChange={e=>{
     const next=Number(e.target.value);split(!next);
     if(next){edit(lines.map(l=>({...l,rate:next})));rated?.(next)}
    }}>{highFirst.map(r=><option value={r} key={r}>{rateText(r)+(site?reasons[r]??'':'')}</option>)}<option value="">Un taux par ligne</option></select></label>}
-   <div className="billtotal">{taxed?<><b>{euros(t.gross)} TTC</b><small>{euros(t.net)} HT</small><small>TVA {euros(t.tax)}</small></>:<><span>Total</span><b>{euros(t.gross)}</b></>}</div>
+   <div className="billtotal" data-help="line.total">{taxed?<><b>{euros(t.gross)} TTC</b><small>{euros(t.net)} HT</small><small>TVA {euros(t.tax)}</small></>:<><span>Total</span><b>{euros(t.gross)}</b></>}</div>
   </div>
  </div>
 }
@@ -100,8 +100,8 @@ export function PDFButtons({name,title,build,print=true}:{name:string;title:stri
   catch(e){if((e as Error).name!=='AbortError')notify('Partage indisponible. Télécharge le PDF puis partage-le depuis Fichiers.')}
  }
  return <div className="not-paper pdf-buttons">
-  {file?<><a className="btn primary full" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
-    {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" onClick={share}><Share2/>Partager le PDF</button>}</>:
+  {file?<><a className="btn primary full" data-help="pdf.download" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
+    {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" data-help="pdf.share" onClick={share}><Share2/>Partager le PDF</button>}</>:
     failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
   <Notice message={message?{text:message,error:true}:null}/>
   {print&&<PrintButton full/>}

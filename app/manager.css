@@ -360,3 +360,79 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 @media (max-width:540px){
  .next-job .btn{flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
 }
+
+/* L'aide : le bouton en bas à droite, sous le pouce. Sur un grand écran, il est dans le menu de gauche. */
+.help-dock{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;pointer-events:none}
+.help-dock>*{pointer-events:auto}
+.help-dock .btn{color:var(--blue);border-color:#bccbe2;box-shadow:0 3px 12px #0f244326}
+.help-dock .errorblock{margin:0}
+.help-dock.sheet{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
+.help-dock:is(.page,.access){position:fixed;z-index:4;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+.help-dock.page{display:none}
+/* La consigne d'un guide, d'une exploration ou de « Montre-moi ». Elle a sa place sous l'écran : rien ne reste caché derrière. */
+.help-bar{z-index:4;max-height:50vh;overflow:auto;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:3px solid var(--blue);box-shadow:0 -5px 18px #0f24431f}
+.help-bar p{margin:0;font-size:1.02rem}
+.help-bar:is(.page,.access){position:fixed;right:20px;bottom:calc(20px + var(--lift));width:min(94vw,430px);border:1px solid #bccbe2;border-top:3px solid var(--blue);border-radius:16px}
+.help-bar.sheet{position:relative;bottom:var(--lift)}
+.help-step{display:flex;flex-wrap:wrap;gap:0 10px;margin-bottom:3px;color:var(--muted);font-size:.9rem}
+.help-step b{color:var(--blue)}
+.help-hint{margin-top:6px!important;color:var(--red);font-size:.95rem!important}
+.help-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px;margin-top:8px}
+.help-tools .link{min-height:44px;padding-inline:4px}
+.help-tools.minor{justify-content:space-between;margin-top:2px}
+.help-tools.minor .link{color:var(--muted);font-weight:550}
+.help-tools.ends{align-items:stretch;flex-direction:column}
+/* Clavier ouvert : la consigne se replie sur une ligne ou deux, pour laisser voir la case. */
+.help-bar.tight{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 14px}
+.help-bar.tight p{flex:1 1 60%;font-size:.98rem;line-height:1.35}
+.help-bar.tight .help-tools{margin:0}
+.help-bar.tight :is(.help-step,.help-tools.minor,.rest){display:none}
+/* Pendant l'exploration, une vitre arrête les appuis. Elle défile avec la fenêtre qu'elle couvre. */
+.sheet{position:relative}
+.help-glass{position:fixed;inset:0;z-index:3;cursor:help}
+.sheet .help-glass{position:absolute}
+[inert] [data-help]:not(:has([data-help])),[inert][data-help]{outline:2px dashed var(--blue);outline-offset:2px;border-radius:10px}
+[data-pointed]{outline:3px solid var(--blue)!important;outline-offset:4px;border-radius:12px}
+.mobile-nav [data-pointed],.searchbox[data-pointed]{outline-offset:2px}
+/* La fenêtre d'aide laisse voir l'écran d'où elle vient. */
+dialog.help-panel{width:min(94vw,440px);max-height:84dvh}
+dialog.help-panel::backdrop{background:#0b1c3766;backdrop-filter:none}
+.help-body>:first-child{margin-top:0}
+.help-body>.actionrows{margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
+.help-body>.actionrows:first-child{margin-top:0;padding-top:0;border-top:0}
+.help-panel :is(.link,.sheet-head .iconbtn){min-height:44px}
+.help-panel .sheet-head .iconbtn{width:44px}
+.help-panel .actionrows button{min-height:52px;padding-block:9px;color:var(--text)}
+.help-answer{font-size:1.06rem}
+.help-more section+section{margin-top:16px}
+.help-more h3{margin:0 0 4px}
+.help-more p{margin:0}
+.help-more p+p{margin-top:6px}
+.help-lack+.help-lack,.help-lack+.actionrows{margin-top:16px}
+.help-lack p{margin:0 0 6px}
+/* Une question sous un mot difficile, jamais dans l'étiquette de la case. */
+.asked{display:grid;grid-template-columns:minmax(0,1fr)}
+.what{justify-self:start;min-height:44px;margin-bottom:-8px}
+/* L'entraînement se rappelle en haut de chaque écran, avec sa sortie. */
+.practice{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 18px;color:#693f0c;background:#fff5da}
+.practice small{color:inherit}
+.practice .btn{min-height:44px}
+.sheet .practice{position:static}
+.sample{margin:0 0 12px;padding:8px;border:2px dashed #b06f12;border-radius:10px;color:#693f0c;text-align:center;font-size:1.1rem;font-weight:750;letter-spacing:.14em}
+.first-try{margin-top:18px;padding-top:4px;border-top:1px solid var(--stroke)}
+.first-try .link{min-height:45px}
+@media (max-width:855px){
+ .help-dock.page{display:flex;bottom:calc(76px + env(safe-area-inset-bottom))}
+ /* Le bouton a sa propre bande : « Continuer » reste visible au-dessus. */
+ .help-dock.access{right:0;left:0;bottom:0;padding:8px 14px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--stroke)}
+ .access-page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .access-page .advance{bottom:calc(62px + env(safe-area-inset-bottom))}
+ .help-bar:is(.page,.access){right:0;left:0;width:auto;border-width:3px 0 0;border-radius:0}
+ .help-bar.access{bottom:var(--lift)}
+ .help-bar.page{bottom:calc(65px + env(safe-area-inset-bottom));padding-bottom:12px}
+ .help-bar.page.tight{bottom:var(--lift)}
+ .shell:has(~.help-bar) .wrap{padding-bottom:calc(330px + env(safe-area-inset-bottom))}
+}
+@media (max-width:540px){dialog.help-panel{max-height:84dvh}}
+@media (max-width:370px){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
+@media print{.help-dock,.help-bar,.help-glass,.practice,.help-panel{display:none!important}}

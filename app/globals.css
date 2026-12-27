@@ -197,7 +197,8 @@ dialog::backdrop{background:#0b1c3790;backdrop-filter:blur(3px)}
 .sheet-head{position:sticky;z-index:2;top:0;padding:16px 21px 16px 24px;background:white;border-bottom:1px solid var(--stroke)}
 .sheet-head .iconbtn{background:var(--bg);border-radius:50%;width:37px;min-height:37px}
 .sheet-body{padding:20px 24px 24px}
-.sheet>.errorblock{position:sticky;bottom:0;z-index:3;border-radius:0}
+.sheet-foot{position:sticky;bottom:0;z-index:3}
+.sheet-foot>.errorblock{border-radius:0}
 .sheet-body>p:first-child{margin-top:0}
 .actionrows,.stack{gap:10px}
 .actionrows{gap:0}
@@ -275,7 +276,7 @@ dialog::backdrop{background:#0b1c3790;backdrop-filter:blur(3px)}
 .mobile-top .mode{font-size:.81rem;min-height:32px;padding:6px 9px}
 .brand{font-size:1.21rem;gap:8px}
 .brand img{width:32px;height:32px;border-radius:9px}
-.wrap{padding:calc(16px + env(safe-area-inset-top)) 22px calc(88px + env(safe-area-inset-bottom))}
+.wrap{padding:calc(16px + env(safe-area-inset-top)) 22px calc(140px + env(safe-area-inset-bottom))}
 .mobile-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;z-index:4;bottom:0;left:0;right:0;border-top:1px solid #dfe6f0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#fffffff5;backdrop-filter:blur(15px);box-shadow:0 -4px 18px #122e5b05}
 .mobile-nav .slot{grid-row:1}
 .mobile-nav .slot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#61718b;font-size:.76rem;font-weight:530;min-height:50px;width:100%}
@@ -285,7 +286,7 @@ dialog::backdrop{background:#0b1c3790;backdrop-filter:blur(3px)}
 .s0{grid-column:1}.s1{grid-column:2}.s2{grid-column:4}.s3{grid-column:5}
 .float{grid-column:3;grid-row:1;justify-self:center;display:grid;place-items:center;min-height:49px;min-width:49px;border-radius:17px}
 .headline{margin-bottom:20px}
-.toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(136px + env(safe-area-inset-bottom))}
 }
 @media (max-width:740px){
 .dashboard{display:flex;flex-direction:column;align-items:stretch;gap:var(--g)}
@@ -354,11 +355,10 @@ input,select,textarea{font-size:1rem}
 .select-small{font-size:1rem}
 .totals{padding:14px 11px}
 dialog,dialog.wide{margin:auto 0 0;min-width:100vw;max-height:94dvh;border-radius:23px 23px 0 0}
-.sheet-body{padding:17px 17px calc(22px + env(safe-area-inset-bottom))}
+.sheet-body{padding:17px 17px 12px}
 .sheet-head{padding:14px 16px 13px 17px}
 .sheet-head h2{font-size:1.1rem}
 .sheet-head .link{font-size:.85rem}
-.sheet>.errorblock{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 .form{gap:14px}
 .form input,.form select,.form textarea{padding-inline:10px}
 .form select{padding-right:28px}

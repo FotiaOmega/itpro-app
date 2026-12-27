@@ -35,8 +35,12 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
   } finally {clearTimeout(timer)}
 }
 
+// Pendant l'entraînement, aucun envoi ne part, même si une commande y était oubliée. Rend de quoi rouvrir la porte.
+let held=0;
+export function holdSending(){held++;return ()=>{held--}}
 // Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus.
 export async function send<T extends object>(path:string,body:unknown,space='') {
+  if(held)throw Error('Envoi fermé pendant l’entraînement.');
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),16000);
   try {

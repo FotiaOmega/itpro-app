@@ -21,3 +21,5 @@ export function stateNames(trade:Trade):Record<Visit['state'],string>{
  const {e}=jobFor(trade);
  return {devis:'Devis',plan:'Planifié'+e,actif:'En cours',fini:'Terminé'+e,annule:'Annulé'+e};
 }
+// Les textes longs sont tapés avec des espaces ordinaires. À l'écran, un signe ne passe jamais seul à la ligne.
+export const spaced=(text:string)=>text.replace(/ (?=[:;?!»%€])/g,'\u00a0').replace(/« /g,'«\u00a0');

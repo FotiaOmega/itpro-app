@@ -5,7 +5,7 @@ import type {Asked} from './agreement';
 import {AgreedLinks} from './legal-links';
 import {pretty,today} from './model';
 import {parisTime} from './paris';
-import {Brand,Notice,useWork} from './ui';
+import {Brand,Explorable,Notice,useWork} from './ui';
 
 // À la création de l'entreprise. L'artisan coche lui-même : la case n'est jamais remplie d'avance.
 export const AgreementBox=({agreed,accept}:{agreed:boolean;accept:(agreed:boolean)=>void})=><div className="subsection">
@@ -20,7 +20,7 @@ export function AgreementAsked({asked,wait}:{asked:Asked;wait:()=>void}){
   const title=useRef<HTMLHeadingElement>(null);
   // Le lecteur d'écran annonce le changement : l'écran d'avant a disparu.
   useEffect(()=>{title.current?.focus()},[]);
-  return <main className="access-page"><section className="card access-card">
+  return <Explorable as="main" className="access-page" at="access"><section className="card access-card">
     <Brand/>
     <h1 ref={title} tabIndex={-1}>Deux textes à accepter</h1>
     {news.length?<><p>Les conditions de Burodepoche changent. Voici l’essentiel&nbsp;:</p>
@@ -37,7 +37,7 @@ export function AgreementAsked({asked,wait}:{asked:Asked;wait:()=>void}){
       <button className="link full" onClick={()=>show({type:'closing'})}><UserX size={17}/>Fermer mon compte</button>
       <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={17}/>Se déconnecter</button>
     </div>
-  </section></main>
+  </section></Explorable>
 }
 
 // Dans les réglages : la trace que le contrat promet de garder.

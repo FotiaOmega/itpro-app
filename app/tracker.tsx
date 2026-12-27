@@ -114,7 +114,7 @@ export function TaskEditor({row:t}:{row:Task}){
    <div className="choices">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
    <label className="check"><input type="checkbox" name="important" defaultChecked={t.important}/>Prioritaire</label>
    <label>Notes internes<textarea name="notes" maxLength={1500} defaultValue={t.notes}/></label>
-   <Submit row={t} canRemove/>
+   <Submit row={t} help="task.save" canRemove/>
    {t.rev>0&&<button className="btn outline" name="toggle" type="submit" disabled={busy}>{t.completed?<RotateCcw/>:<Check/>}{t.completed?'Rouvrir ce rappel':'Marquer comme terminé'}</button>}
   </form>
   {t.clientId&&<button className="link full" onClick={()=>show({type:'contact',id:t.clientId})}><UserRound size={17}/>Fiche client</button>}
@@ -187,7 +187,7 @@ export function DeviceEditor({row:d}:{row:Device}){
    {words.object&&<label>Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
    <div className={words.object?'pair':undefined}>{words.object&&<label>Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label>{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
    <label>{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>
-   <Submit row={d} canRemove/>
+   <Submit row={d} help="device.save" canRemove/>
   </form>}
  </Sheet>
 }

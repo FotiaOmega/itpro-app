@@ -8,13 +8,15 @@ import {ClientField,useClient} from './ClientField';
 import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
+import type {TopicId} from './helpTexts';
 import {type Expense,type Visit,type Person,type Place,type Entry,plans,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
-export function Submit({row,label='Enregistrer',canRemove=false}:{row:Entry;label?:string;canRemove?:boolean}){
+// « help » : l'explication du bouton, propre à chaque fiche.
+export function Submit({row,help,label='Enregistrer',canRemove=false}:{row:Entry;help:TopicId;label?:string;canRemove?:boolean}){
  const {busy,show}=useWork();
- return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" disabled={busy}><Check/>{label}</button></div>
+ return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" data-help="entry.remove" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" data-help={help} disabled={busy}><Check/>{label}</button></div>
 }
 // Entrée passe à la case vide suivante : une fiche à moitié écrite ne s'enregistre pas toute seule.
 export function nextField(e:KeyboardEvent<HTMLFormElement>){
@@ -36,14 +38,14 @@ export function PersonForm({row}:{row:Person}){
  };
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={row.rev?()=>show({type:'contact',id:row.id}):undefined}>
  <form onSubmit={submit} className="form">
- <label>Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
+ <label data-help="client.full">Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
  <label>Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
  <div className="pair contactfields"><label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label>E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
  {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
- <Submit row={row} canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)}/>
+ <Submit row={row} help="client.save" canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
@@ -95,7 +97,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
     <div className="billtotal"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>
   <label>{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
-  {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
+  {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="visit.save" label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
  </form></Sheet>
 }
 export function ExpenseForm({row}:{row:Expense}){
@@ -112,7 +114,7 @@ export function ExpenseForm({row}:{row:Expense}){
  <label>Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
  <label>Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  <label>Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
- <Submit row={row} canRemove/></form></Sheet>
+ <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }
 // Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
 export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';
@@ -125,8 +127,8 @@ export function SignaturePad({label,ink,draw}:{label:string;ink:string;draw:Disp
   return x+','+y
  };
  const stop=(e:PointerEvent<SVGSVGElement>)=>{if(e.pointerId===writing.current)writing.current=null};
- return <><div className="siglabel">{label}<button className="link" type="button" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
- <div className="pad-sign">{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
+ return <><div className="siglabel">{label}<button className="link" type="button" data-help="agree.clear" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
+ <div className="pad-sign" data-help="agree.sign">{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
  <svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-label="Zone de signature"
  onPointerDown={e=>{
   if(writing.current!==null||ink.length>=21900)return;
@@ -157,5 +159,5 @@ export function Report({row}:{row:Visit}){
  <SignaturePad label="Signature du client · facultative" ink={ink} draw={next=>{draw(next);setError('')}}/>
  <small>Une signature fige le rapport dans cette fiche.</small>
  {error&&<p className="errorblock" role="alert">{error}</p>}
- <Submit row={row} label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/></form></Sheet>
+ <Submit row={row} help="report.save" label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/></form></Sheet>
 }

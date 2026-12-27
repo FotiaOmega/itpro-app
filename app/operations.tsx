@@ -45,13 +45,13 @@ export function DraftMessage({id}:{id:string}){
   {!late&&file}
   <div className="form" data-draft=""><div><strong>{p?.name}</strong>{late&&<small>{late.label+' · '+(chaseReason(late,day)||'Relancé le '+pretty(lastChase(late)))}</small>}</div>
   {late&&p?.phone&&<Contacts p={p} to="" mail={false}/>}
-  <label>Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
-  <label>Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
-  {p?.email&&body.trim()&&<a href={mail} className="btn primary"><Mail/>Ouvrir l’e-mail</a>}
-  <div className="tools split"><button className="btn outline" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
-   <button className="btn outline" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
+  <label data-help="message.subject">Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
+  <label data-help="message.body">Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
+  {p?.email&&body.trim()&&<a href={mail} className="btn primary" data-help="message.mail"><Mail/>Ouvrir l’e-mail</a>}
+  <div className="tools split"><button className="btn outline" data-help="message.copy" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
+   <button className="btn outline" data-help="message.share" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
   <Notice message={info}/>
-  {late&&<button className="btn outline" disabled={busy} onClick={async()=>{if(await save({...late,chased:day}))show(null)}}><Check/>Relance faite</button>}
+  {late&&<button className="btn outline" data-help="message.done" disabled={busy} onClick={async()=>{if(await save({...late,chased:day}))show(null)}}><Check/>Relance faite</button>}
   <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.{late&&' Après ton message ou ton appel, «\u00a0Relance faite\u00a0» enlève ce devis de ta liste.'}</small></div>
   {late&&file}
  </Sheet>

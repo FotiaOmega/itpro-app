@@ -1,5 +1,5 @@
 'use client';
-import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
@@ -15,6 +15,7 @@ import type {Logos} from './logo';
 import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import {initials,places} from './model';
+import {HelpDock,HelpGlass,useHelp} from './assist';
 
 export const menu=[
  {id:'home',name:'Accueil',icon:LayoutGrid},
@@ -35,6 +36,8 @@ export function menuFor(company:Company){
  return menu.filter(({id})=>!modules.some(m=>m.id===id)||active.some(m=>m===id))
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
+// Les fenêtres qui s'ouvrent sans fiche.
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -43,7 +46,7 @@ export type Panel=
  |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
- |{type:'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import'};
+ |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
 export type Work={
@@ -54,6 +57,10 @@ export type Work={
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:View)=>void;view?:View;
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
+ // Ce qu'un envoi coupé laisse dans le doute, et où le vérifier : le journal, le registre des factures ou les fiches.
+ doubt:''|'journal'|'ledger'|'rows';
+ // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
+ training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
@@ -100,7 +107,7 @@ export function Brand(){return <div className="brand"><img src="/favicon.svg" he
 export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} data-help="nav.home" aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};
@@ -123,7 +130,7 @@ export function Contacts({p,to,mail=true,children}:{p?:Person;to:string;mail?:bo
  </div>
 }
 export function SearchBox({value,set,placeholder='Rechercher…'}:{value:string;set:(s:string)=>void;placeholder?:string}){
- return <label className="searchbox"><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>
+ return <label className="searchbox" data-help="list.search"><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>
 }
 export function Badge({v}:{v:Visit}){
  const {company}=useWork();
@@ -133,32 +140,52 @@ export function Badge({v}:{v:Visit}){
 export function Empty({title,children}:{title:string;children?:ReactNode}){
  return <div className="empty"><Inbox size={27} strokeWidth={1.6}/><strong>{title}</strong>{children}</div>
 }
+// Une page qui s'explore. Pendant l'exploration, elle ne répond à aucun appui.
+export function Explorable({as:Tag='div',className,at,children}:{as?:'div'|'main';className:string;at:'page'|'access';children:ReactNode}){
+ const help=useHelp();
+ return <><Tag className={className} data-frame="" inert={!!help?.aid.exploring&&!help.scene.panel}>{children}</Tag><HelpGlass at={at}/><HelpDock at={at}/></>
+}
+// L'entraînement se rappelle sur chaque écran, avec sa sortie.
+export function Practice(){
+ const {training}=useWork();
+ return training&&<div className="practice"><div className="grow"><b>Entraînement</b><small role="status">{training.note||'Rien n’est envoyé ni enregistré.'}</small></div>
+  <button type="button" className="btn outline compact" data-help="training.quit" onClick={training.quit}>Quitter</button></div>
+}
 // Replie quelque chose au-dessus de la case en cours, sans que celle-ci bouge sous le doigt.
 export function holdStill(field:Element,change:()=>void){
  const {top}=field.getBoundingClientRect(),sheet=field.closest('dialog');
  flushSync(change);
  if(sheet)sheet.scrollTop+=field.getBoundingClientRect().top-top;
 }
+// Un envoi coupé a peut-être réussi : on regarde avant de recommencer.
+const checks={journal:'Vérifier le journal',ledger:'Vérifier le registre',rows:'Actualiser les données'};
+function Doubtful(){
+ const {doubt,reload,show,go}=useWork();
+ return doubt&&<button type="button" className="btn outline full" data-help={'doubt.'+doubt} onClick={()=>{reload();if(doubt==='journal')show({type:'journal'});else if(doubt==='ledger')go('billing')}}>{checks[doubt]}</button>
+}
 export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
- const {show,busy,issue}=useWork();const ref=useRef<HTMLDialogElement>(null);
- const changed=useRef(false);
+ const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
+ const changed=useRef(false),unsaved=help?.unsaved;
  const [leaving,setLeaving]=useState<'back'|'close'|null>(null);
  function leave(action:'back'|'close',force=false){
   if(busy||blocked)return;
   if(changed.current&&!force){setLeaving(action);return}
   if(action==='back'&&back)back();else show(null);
  }
- useEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>{dialog.close()}},[]);
- return <dialog aria-labelledby="modal-heading" ref={ref} className={wide?'wide':''} onCancel={e=>{e.preventDefault();if(leaving)setLeaving(null);else leave('close')}} onClick={e=>{if(e.target===ref.current)leave('close')}}
+ // Fermée avant de quitter la page : le navigateur rend alors le clavier à la commande d'avant.
+ useLayoutEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>{dialog.close()}},[]);
+ // L'aide demande avant de quitter une fiche à moitié remplie.
+ useEffect(()=>{if(!unsaved)return;unsaved.current=()=>changed.current;return ()=>{unsaved.current=()=>false}},[unsaved]);
+ return <dialog aria-labelledby="modal-heading" data-frame="" ref={ref} className={wide?'wide':''} onCancel={e=>{e.preventDefault();if(exploring)help!.set({exploring:false});else if(leaving)setLeaving(null);else leave('close')}} onClick={e=>{if(e.target===ref.current&&!exploring)leave('close')}}
   onInputCapture={e=>{if((e.target as Element).closest('form,[data-draft]'))changed.current=true}}
   onPointerDownCapture={e=>{if((e.target as Element).closest('.pad-sign'))changed.current=true}}>
-  <section className="sheet"><div className="sheet-sticky"><div className="sheet-head"><div className="grow"><h2 id="modal-heading">{title}</h2></div>
-  {back&&<button className="link" onClick={()=>leave('back')} disabled={busy||blocked}>Retour</button>}<button className="iconbtn" aria-label="Fermer" disabled={busy||blocked} onClick={()=>leave('close')}><X/></button></div>
-  {leaving&&<div className="unsaved" role="alert">
+  <section className="sheet"><div className="sheet-sticky" inert={exploring}><Practice/><div className="sheet-head"><div className="grow"><h2 id="modal-heading">{title}</h2></div>
+  {back&&<button className="link" data-help="sheet.back" onClick={()=>leave('back')} disabled={busy||blocked}>Retour</button>}<button className="iconbtn" data-help="sheet.close" aria-label="Fermer" disabled={busy||blocked} onClick={()=>leave('close')}><X/></button></div>
+  {leaving&&<div className="unsaved" role="alert" data-help="sheet.unsaved">
     <strong>Quitter sans garder tes modifications&nbsp;?</strong>
     <div className="tools split"><button className="btn outline" onClick={()=>setLeaving(null)}>Continuer</button><button className="btn delete" onClick={()=>leave(leaving,true)}>Abandonner</button></div>
    </div>}</div>
-  <div className="sheet-body" onInputCapture={()=>setLeaving(null)}>{children}</div>{issue&&<div className="errorblock" role="alert">{issue}</div>}{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>
+  <div className="sheet-body" inert={exploring} onInputCapture={()=>setLeaving(null)}>{children}</div><HelpGlass at="sheet"/><div className="sheet-foot">{issue&&<div className="errorblock" role="alert" inert={exploring}>{issue}<Doubtful/></div>}<HelpDock at="sheet"/></div>{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>
  </dialog>
 }
 export const expenseIcon=Receipt;

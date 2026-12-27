@@ -2,114 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
-import {journal} from './support/journal.mjs';
-import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift,total} from '../app/model.ts';
-import {newCompany,newService,suggestions,usualPlace,visible,visitFor} from '../app/company.ts';
+import {arrange,newPerson,total} from '../app/model.ts';
+import {newService,suggestions,usualPlace,visible,visitFor} from '../app/company.ts';
 import {families,modules,tradeIds,trades} from '../app/trades.ts';
 import {deviceTable,eventFile,messageFor} from '../app/activity.ts';
-import {emptySources,eventLink} from '../app/agenda.ts';
-import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../app/invoicing.ts';
-import {deducted,makeDeposit} from '../app/deposits.ts';
-import {lowered,makeRebate} from '../app/rebate.ts';
-import {accept,jobFrom,newQuote,quoteMessage} from '../app/quotes.ts';
+import {eventLink} from '../app/agenda.ts';
+import {quoteMessage} from '../app/quotes.ts';
 import {kindNames} from '../app/Backups.tsx';
-import {Workspace,menuFor} from '../app/ui.tsx';
-import {Screens} from '../app/screens.tsx';
-import {Dialogs} from '../app/dialogs.tsx';
-import {ClosedAccount} from '../app/ClosingView.tsx';
-import {AgreementAsked} from '../app/AgreementView.tsx';
-import {Welcome} from '../app/Welcome.tsx';
-import {MonthCalendar} from '../app/operations.tsx';
+import {menuFor} from '../app/ui.tsx';
 import {ModuleChoice} from '../app/Setup.tsx';
-
-// Trois familles ont d'autres mots que l'artisan : elles donnent des rendez-vous, mènent des missions ou reçoivent dans leurs locaux.
-const day='2026-12-24',onSite='Services sur place',appointments='Métiers à rendez-vous',desk='Freelances de bureau';
-const inFamily=name=>tradeIds.filter(id=>trades[id].family===name);
-const company=trade=>({...newCompany(),rev:1,name:'Studio Martin',contact:'Léa Martin',trade,address:'12 rue du Test\n68000 Colmar',travel:2500});
-const client={...newPerson(),rev:1,name:'Cliente de contrôle',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
-const visit=(label,state,more={})=>({...newVisit(day,client.id),rev:1,label,state,price:9000,...more});
-const quote=visit('Offre en attente','devis'),planned=visit('Visite prévue','plan',{parts:1500}),started=visit('Visite en cours','actif'),
-  late=visit('Visite oubliée','plan',{date:shift(day,-3)}),done=visit('Visite finie','fini',{date:shift(day,-40),work:'Fait'}),
-  paid=visit('Visite réglée','fini',{work:'Fait'}),dropped=visit('Visite annulée','annule');
-// Un journal avec chaque sorte de ligne : reçu, annulé, rendu et archivé.
-const log=await journal({v:paid,at:day+'T08:00:00.000Z',method:'Chèque'},{v:paid,at:day+'T08:05:00.000Z',action:'cancel',amount:-9000,method:'Chèque',original:1,reason:'Mauvais mode'},{v:paid,at:day+'T08:06:00.000Z'},
-  {v:late,at:day+'T09:00:00.000Z'},{v:late,at:day+'T10:00:00.000Z',action:'refund',amount:-1000,reason:'Geste'},{at:day+'T11:00:00.000Z',action:'archive',method:'',original:5});
-const task={...newTask(day,client.id),rev:1,label:'Rappeler'},followed={...newDevice(client.id),rev:1,label:'Rex',serial:'AB-123',maintenance:day,warranty:day},cost={...newExpense(day),rev:1,label:'Achat',amount:100};
-const rows=[client,quote,planned,started,late,done,paid,dropped,task,followed,cost];
-const seller={kind:'issuer',rev:1,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
-const draft={...newDraft(done,client,seller,day),rev:1},bill=makeInvoice(seller,draft,done.date,day,1);
-// Un devis dans chaque état, et un travail qui vient d'un devis accepté.
-const offer=(firm,label,seq,more={})=>({...newQuote(firm,day,client.id,seller),id:'devis-'+seq,rev:1,seq,label,lines:[{label,qty:1,unit:9000,rate:0}],withdrawal:'services',...more});
-const signing={accepted:day,signer:client.name,signature:'M10,10L30,30L50,20'};
-function offers(firm){
-  const agreed=accept(offer(firm,'Offre signée',3),signing,seller,client),followed=accept(offer(firm,'Offre planifiée',4),signing,seller,client);
-  return [offer(firm,'Offre ouverte',1),offer(firm,'Offre dépassée',2,{date:shift(day,-60),until:shift(day,-30)}),agreed,followed,offer(firm,'Offre refusée',5,{refused:day}),{...agreed,id:'devis-6',seq:6,label:'Offre abandonnée',refused:day}];
-}
-
-function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null}={}){
-  const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,sources:emptySources(),agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
-  return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
-}
-// Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
-const share=(id,more)=>({at:day+'T08:00:00.000Z',target:id,amount:3000,total:9000,lines:[{label:'Offre',qty:1,unit:9000,rate:0}],...more});
-const advances=await journal(share('devis-3'),share('devis-3',{action:'cancel',amount:-3000,original:1,reason:'Erreur'}),share('devis-4',{doc:'F-000001'}),share('devis-6',{amount:2000}));
-function deposits(firm){
-  const list=offers(firm).map(q=>({...q,deposit:50})),[,,agreed,followed,,left]=list,buyer={buyer:client.name,address:'Adresse test',business:true,buyerSiren:'123456782',buyerVat:'',purchase:'',operation:operations[2]};
-  const paper=(seller,q)=>{
-    const first=makeDeposit(seller,q,{seq:1,...buyer},{seq:3,day,method:'Carte',amount:3000},day),job={...jobFrom(q,day),id:crypto.randomUUID(),rev:1,state:'fini'};
-    const draft={...newDraft(job,client,seller,day,q,first),rev:1},last=makeInvoice(seller,draft,day,day,2,deducted([{...advances[2],lines:q.lines}]));
-    return {job,draft,docs:[makeCredit(last,day,3,'Erreur'),last,first]};
-  };
-  // Avec TVA, la facture finale explique aussi la TVA des acomptes.
-  const {job,draft,docs}=paper(seller,followed),taxed=paper({...seller,tax:'tva',vatId:'FR00123456782'},{...followed,lines:[{label:'Offre',qty:1,unit:5000,rate:1000},{label:'Offre',qty:1,unit:4000,rate:2000}]});
-  const book={issuer:seller,drafts:[draft],docs:docs.slice(2)},all={entries:[client,...list,job],payments:advances,book},quiet={...firm,modules:firm.modules.filter(m=>m!=='billing')};
-  return [
-    ...[...[agreed,followed,left].flatMap(({id})=>[{type:'quote',id},{type:'deposit',id},{type:'message',id}]),...advances.flatMap(({seq})=>[{type:'entry',seq},{type:'undo',seq}]),
-      ...[...docs,...taxed.docs].map(bill=>({type:'document',bill})),{type:'draft',id:job.id},{type:'issue',id:job.id},{type:'detail',id:job.id},{type:'payment',row:job},{type:'contact',id:client.id},{type:'journal'}].map(panel=>render(firm,{...all,panel})),
-    ...['home','estimates','finance','billing'].map(page=>render(firm,{...all,page,tab:1})),
-    // La facture finale déjà émise, puis l'entreprise sans le module Facturation.
-    render(firm,{...all,panel:{type:'undo',seq:3},book:{...book,docs:docs.slice(1)}}),render(firm,{...all,page:'billing',book:{...book,docs}}),
-    ...[{type:'deposit',id:agreed.id},{type:'undo',seq:4}].map(panel=>render(quiet,{...all,panel}))
-  ];
-}
-// Une facture baissée par un avoir : rien de payé, trop payé, puis de l'argent rendu sans avoir. Et une facture à deux taux.
-const given=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-1000,reason:'Geste'}),emptied=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-9000,reason:'Geste'});
-function rebates(firm){
-  const book=docs=>({...emptyBook(),issuer:seller,docs}),asked=(amount,rate=0)=>[{amount,rate}],facts={day,after:0,reason:'Geste'};
-  const small=makeRebate(bill,[bill],asked(1000),{...facts,seq:2}),end=makeCredit(lowered(bill,[small,bill]),day,3,'Erreur');
-  const taxed={...bill,issuer:{...seller,tax:'tva',vatId:'FR00123456782'},draft:{...draft,lines:[{label:'Pose',qty:1,unit:5000,rate:1000},{label:'Pose',qty:1,unit:4000,rate:2000}]}},less=makeRebate(taxed,[taxed],asked(1000,2000),{...facts,seq:2});
-  const windows=[{type:'rebate',id:done.id},{type:'rebate',id:done.id,amount:1000},{type:'detail',id:done.id},{type:'payment',row:done}];
-  return [
-    ...[[[],[small,bill]],[given.slice(0,1),[small,bill]],[given,[bill]],[emptied,[bill]],[[],[less,taxed]],[given,[taxed]],[[],[end,small,bill]]].flatMap(([payments,docs])=>
-      [...windows,...docs.map(b=>({type:'document',bill:b})),...payments.map(({seq})=>({type:'correct',seq,refund:true}))].map(panel=>render(firm,{payments,book:book(docs),panel}))),
-    render(firm,{payments:given.slice(0,1),book:book([small,bill]),page:'billing'})
-  ];
-}
-// Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
-function everything(trade){
-  const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
-  const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','modules','company','travel','prices','backup','restore','handover','closing','diary'].map(type=>({type})),
-    ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
-    {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
-    {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
-    {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'remove',row:planned},
-    {type:'task',row:newTask(day)},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
-  const bills=[{type:'issuer'},{type:'draft',id:done.id},{type:'issue',id:done.id}].map(panel=>render(firm,{panel,book}));
-  const invoiced={...book,docs:[bill]},quotes=offers(firm),job={...jobFrom(quotes[3],day),rev:1};
-  const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
-  return [
-    ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
-    render(firm,{view:MonthCalendar}),render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z')}),render(firm,{view:Welcome}),
-    ...[true,false].map(later=>render(firm,{view:()=>el(AgreementAsked,{asked:{missing:[{version:day,from:later?shift(day,30):day,changes:'Un délai plus court.'}],later},wait(){}})})),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
-    ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
-    ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
-    ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
-    html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}}))
-  ];
-}
+import {appointments,client,company,cost,day,desk,done,everything,followed,inFamily,offers,onSite,paid,planned,quote,render,rows} from './support/everything.mjs';
 
 test('Un coiffeur a des rendez-vous, un graphiste des missions, un plombier et une aide au ménage des interventions',()=>{
   const words={intervention:/intervention/i,mission:/(?<!\p{L})missions?(?!\p{L})/iu};

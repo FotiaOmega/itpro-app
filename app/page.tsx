@@ -1,16 +1,17 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {RefreshCw,Search,CloudCheck,CloudOff,Plus,Menu,LockKeyhole,LogOut} from 'lucide-react';
-import {arrange,initials,recordSchema,today,type Entry} from './model';
-import {firstName,newCompany,visible,type Company} from './company';
+import {RefreshCw,LogOut} from 'lucide-react';
+import {arrange,recordSchema,today,type Entry} from './model';
+import {newCompany,visible,type Company} from './company';
 import {Welcome} from './Welcome';
 import {Login} from './Login';
 import {ClosedAccount} from './ClosingView';
 import {AgreementAsked} from './AgreementView';
 import {current as terms,pending,type Given} from './agreement';
-import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel,type View} from './ui';
+import {Assist} from './assist';
+import {Brand,Explorable,Workspace,menuFor,type Page,type Panel,type View,type Work} from './ui';
 import type {Marks} from './retention';
-import {Screens} from './screens';
+import {Shell} from './Shell';
 import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
@@ -35,6 +36,8 @@ export default function App(){
  const [online,setOnline]=useState(true);
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
+ // Un envoi coupé a peut-être réussi. Le doute dure jusqu'à la prochaine lecture des données.
+ const [doubt,setDoubt]=useState<Work['doubt']>(''),[training,train]=useState(false);
  const space=useRef('');
  const activeSpace=space.current;
  const sequence=useRef(0),editing=useRef(false),writing=useRef(false);
@@ -48,7 +51,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -56,7 +59,7 @@ export default function App(){
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
  }
  async function snapshot(){
   const expected=activeSpace;
@@ -91,8 +94,8 @@ export default function App(){
  }
  // Les textes ont changé : leur page remplace l'application, sauf si l'artisan a choisi de répondre plus tard et que leur date n'est pas passée.
  const missing=pending(agreements,day),asked=missing?.later&&waiting?null:missing;
- // Un compte fermé ou un accord à donner n'a que sa propre page : la recherche au clavier ne s'y ouvre pas.
- const shut=useRef(false),alone=!!closed||!!asked;
+ // Un compte fermé, un accord à donner ou l'entraînement n'ont que leur propre page : la recherche au clavier ne s'y ouvre pas.
+ const shut=useRef(false),alone=!!closed||!!asked||training;
  useEffect(()=>{shut.current=alone},[alone]);
  useEffect(()=>{
   const now=today();setDay(now);selectDate(now);
@@ -123,7 +126,7 @@ export default function App(){
   return true;
  }
  // Une facture, un règlement ou un acompte : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
- async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,doubt:string):Promise<T|null>{
+ async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,unsure:string,where:'journal'|'ledger'='journal'):Promise<T|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
@@ -139,11 +142,11 @@ export default function App(){
    if(item&&'issuer' in item&&item.issuer.logo&&!logos[item.issuer.logo])window.setTimeout(load);
    setOnline(true);return data as T;
   }catch{
-   if(space.current===expected){setOnline(false);setIssue(doubt)}
+   if(space.current===expected){setOnline(false);setIssue(unsure);setDoubt(where)}
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
- const billAction=async(command:BillingCommand)=>(await record<{item:BillingRow}>({billing:command},'La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.'))?.item??null;
+ const billAction=async(command:BillingCommand)=>(await record<{item:BillingRow}>({billing:command},'La facture n’a pas pu être enregistrée.','Résultat non confirmé. Actualise le registre avant toute nouvelle émission.','ledger'))?.item??null;
  const unsure='Résultat non confirmé. Actualise les données et regarde le journal avant de recommencer.';
  const payAction=async(command:PaymentCommand)=>(await record<{entry:Payment}>({payment:command},'Le règlement n’a pas pu être enregistré.',unsure))?.entry??null;
  // L'acompte et sa facture arrivent ensemble. Sans le module Facturation, « item » est vide.
@@ -233,16 +236,15 @@ export default function App(){
     setLive(prev=>update(prev,saved));setOnline(true);
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
     msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return saved;
-  }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');return null}
+  }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');setDoubt('rows');return null}
   finally{writing.current=false;setBusy(false)}
  }
  const rows=useMemo(()=>visible(arrange(live,payments),company),[live,payments,company]);
  const entries=useMemo(()=>menuFor(company),[company]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
- const late=rows.tasks.filter(t=>!t.completed&&t.date<=day).length;
  const getPerson=(id:string)=>clients.get(id);
  if(!day||loading)return <div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
- if(access!=='ready')return <main className="access-page">
+ if(access!=='ready')return <Assist key={activeSpace} scene={{access,panel:null,work:null,asked:false}}><Explorable as="main" className="access-page" at="access">
    <section className="card access-card">
      <Brand/>
      {access==='unavailable'?<>
@@ -256,45 +258,14 @@ export default function App(){
       <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
      </>:<Login step={access} go={setAccess} enter={()=>load()}/>}
    </section>
- </main>;
+ </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
- const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
- return <Workspace.Provider value={{space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
- {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<div className="shell">
-  <aside className="side">
-   <HomeButton className="wordmark"/>
-   <div className="navgroup">{entries.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} aria-current={id===current.id?'page':undefined} onClick={()=>go(id)}><Icon/>{id==='home'?'Tableau de bord':name}{id==='tasks'&&late>0&&<b className="nav-count">{late}</b>}</button>)}</div>
-   <div className="navbottom">
-    <button className="navbtn sync" aria-label="Actualiser les données" onClick={()=>load(true)} disabled={refreshing}>{online?<CloudCheck/>:<CloudOff/>}{online?'Synchronisé':'Hors connexion'}<RefreshCw size={15} className={refreshing?'spin':''}/></button>
-    {entries.slice(-1).map(({id,icon:Icon,name})=><button key={id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} onClick={()=>go(id)}><Icon/>{name}</button>)}
-    <button className="profile" onClick={()=>go('settings')}><span className="avatar">{initials(company.contact)}</span><span>{company.contact}<small>{company.name}</small></span></button>
-   </div>
-  </aside>
-  <main><div className="wrap">
-    <div className="mobile-top"><HomeButton/>
-     <span className="mode">{online?<><LockKeyhole size={15}/>Privé</>:<><CloudOff size={16}/>Hors ligne</>}</span>
-     <button className="iconbtn" aria-label="Rechercher" onClick={()=>show({type:'search'})}><Search/></button>
-     <button className="avatar menu-toggle" aria-label="Plus d’options" onClick={()=>show({type:'more'})}><Menu size={19}/>{late>0&&<i/>}</button>
-    </div>
-    <div className="headline">
-     <div className="grow"><h1>{onHome?'Bonjour '+firstName(company):current.name}</h1>
-     <div className="date">{new Date(day+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</div></div>
-     <div className="desktop-actions">
-
-      <button className="iconbtn outline" aria-label="Rechercher" title="Rechercher (Ctrl + K)" onClick={()=>show({type:'search'})}><Search/></button>
-      <button className="btn primary" onClick={()=>show({type:'new'})}><Plus/>Ajouter</button>
-     </div>
-    </div>
-    <div role="alert">{!online&&<button className="errorblock" onClick={()=>load(true)}>Connexion interrompue. Appuie ici pour actualiser.</button>}</div>
-    <Screens key={current.id}/>
-
-  </div></main>
-  <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}
-  <button className="float" aria-label="Ajouter" onClick={()=>show({type:'new'})}><Plus size={27}/></button>
-  </nav>
- </div>}
- {panel&&<Dialogs key={panel.type} panel={panel}/>}
+ const current=entries.find(m=>m.id===page)??entries[0];
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ return <Workspace.Provider value={work}><Assist key={activeSpace} scene={{access,panel,work,asked:!!asked}} training={training} train={train}>
+ {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
+ {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>
  <SessionGuard space={activeSpace} expire={leave}/>
- {!panel&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
+ {!panel&&!training&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
  </Workspace.Provider>
 }

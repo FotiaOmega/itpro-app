@@ -5,14 +5,13 @@ import {LegalLinks,legalPages,type LegalPath} from './legal-links';
 import {pretty} from './model';
 import {PrintButton} from './PrintButton';
 import {Brand} from './ui';
+import {spaced} from './words';
 
 // eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu : l'application vérifie la connexion avant d'afficher une fiche
 const Home=(props:ComponentProps<'a'>)=><a href="/" {...props}/>;
 const titleOf=(path:LegalPath)=>legalPages.find(([known])=>known===path)![1];
 export const legalMetadata=(path:LegalPath):Metadata=>({title:titleOf(path)+' · Burodepoche'});
 
-// Les textes sont tapés avec des espaces ordinaires. Ici, un signe ne passe jamais seul à la ligne.
-const spaced=(text:string)=>text.replace(/ (?=[:;?!»%€])/g,'\u00a0').replace(/« /g,'«\u00a0');
 // « [texte](adresse) » donne un lien.
 function Line({text}:{text:string}){
   return text.split(/(\[[^\]]+\]\([^)\s]+\))/).map((part,i)=>{

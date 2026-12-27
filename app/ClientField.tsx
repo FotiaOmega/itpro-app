@@ -57,31 +57,31 @@ export function ClientField({client,locked=false}:{client:ReturnType<typeof useC
  });
  // Après un choix, le clavier se range : seul le nom à taper le rouvre.
  const take=(id:string)=>{target.current=id?'button':'input';choose(id)};
- const card=(title:string,p:Person,action:ReactNode)=><div className="client-field" ref={box}><span className="label">{title}</span>
+ const card=(title:string,p:Person,action:ReactNode)=><div className="client-field" data-help="client.name" ref={box}><span className="label">{title}</span>
   <div className="client-chosen"><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{p.city||p.phone}</small></div>{action}</div></div>;
- if(known)return card('Client',known,!locked&&<button type="button" className="btn outline compact" onClick={()=>take('')}>Changer</button>);
- if(folded&&filled)return card('Nouveau client',draft,<button type="button" className="btn outline compact" onClick={()=>{target.current='.client-new';setFolded(false)}}>Modifier</button>);
+ if(known)return card('Client',known,!locked&&<button type="button" className="btn outline compact" data-help="client.change" onClick={()=>take('')}>Changer</button>);
+ if(folded&&filled)return card('Nouveau client',draft,<button type="button" className="btn outline compact" data-help="client.reopen" onClick={()=>{target.current='.client-new';setFolded(false)}}>Modifier</button>);
  return <div className="client-field" ref={box}>
-  <label>Client<input type="text" required maxLength={120} autoComplete="off" autoCapitalize="words" enterKeyHint="next" placeholder="Nom, ou début du nom" value={draft.name} onChange={e=>write({name:e.target.value})}
+  <label data-help="client.name">Client<input type="text" required maxLength={120} autoComplete="off" autoCapitalize="words" enterKeyHint="next" placeholder="Nom, ou début du nom" value={draft.name} onChange={e=>write({name:e.target.value})}
    onKeyDown={e=>{
     // Entrée prend le client quand il n'y en a qu'un, et n'envoie jamais la fiche.
     if(e.key!=='Enter'||e.nativeEvent.isComposing||creating||!found.length)return;
     e.preventDefault();e.stopPropagation();if(found.length===1)take(found[0].id);
    }}/></label>
   <small role="status">{!creating&&found.length>0&&(found.length===1?'1 client trouvé':found.length+' clients trouvés'+(found.length>5?'. Écris la suite du nom pour en voir moins.':''))}</small>
-  {!creating&&found.length>0&&<div className="client-list">
-   {found.slice(0,5).map(p=><button type="button" key={p.id} onClick={()=>take(p.id)}><Avatar name={p.name}/><span className="grow">{p.name}<small>{[p.city,p.phone].filter(Boolean).join(' · ')}</small></span></button>)}
-   <button type="button" className="link" onClick={()=>{target.current='.client-new';start()}}><Plus size={18}/>Nouveau client</button>
+  {!creating&&found.length>0&&<div className="client-list" data-help="client.list">
+   {found.slice(0,5).map(p=><button type="button" data-help="client.list" key={p.id} onClick={()=>take(p.id)}><Avatar name={p.name}/><span className="grow">{p.name}<small>{[p.city,p.phone].filter(Boolean).join(' · ')}</small></span></button>)}
+   <button type="button" className="link" data-help="client.new" onClick={()=>{target.current='.client-new';start()}}><Plus size={18}/>Nouveau client</button>
   </div>}
   {problem&&<p className="errorblock" role="alert">{problem.text}</p>}
-  {creating&&<div className="client-new" role="group" aria-label="Nouveau client" tabIndex={-1}>
-   <div className="section-title"><b>Nouveau client</b><button type="button" className="link" onClick={()=>take('')}>Annuler</button></div>
-   <div className="pair"><label>Type de client<select value={draft.plan} onChange={e=>write({plan:e.target.value as Person['plan']})}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
-   <label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" enterKeyHint="next" autoComplete="tel" value={draft.phone} onChange={e=>write({phone:e.target.value})}/></label></div>
-   <label>E-mail<input type="email" maxLength={254} enterKeyHint="next" autoComplete="email" value={draft.email} onChange={e=>write({email:e.target.value})}/></label>
-   {same&&<div className="warning" role="status">Ces coordonnées sont déjà sur la fiche «&nbsp;{same.name}&nbsp;». <button type="button" className="link" onClick={()=>take(same.id)}>Prendre cette fiche</button></div>}
-   <label>Adresse<input maxLength={180} enterKeyHint="next" autoComplete="street-address" placeholder="Numéro et rue" value={draft.street} onChange={e=>write({street:e.target.value})}/></label>
-   <label>Code postal et ville<input maxLength={100} enterKeyHint="next" autoComplete="off" value={draft.city} onChange={e=>write({city:e.target.value})}/></label>
+  {creating&&<div className="client-new" data-help="client.new" role="group" aria-label="Nouveau client" tabIndex={-1}>
+   <div className="section-title"><b>Nouveau client</b><button type="button" className="link" data-help="client.change" onClick={()=>take('')}>Annuler</button></div>
+   <div className="pair"><label data-help="client.plan">Type de client<select value={draft.plan} onChange={e=>write({plan:e.target.value as Person['plan']})}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
+   <label data-help="client.phone">Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" enterKeyHint="next" autoComplete="tel" value={draft.phone} onChange={e=>write({phone:e.target.value})}/></label></div>
+   <label data-help="client.mail">E-mail<input type="email" maxLength={254} enterKeyHint="next" autoComplete="email" value={draft.email} onChange={e=>write({email:e.target.value})}/></label>
+   {same&&<div className="warning" role="status" data-help="client.same">Ces coordonnées sont déjà sur la fiche «&nbsp;{same.name}&nbsp;». <button type="button" className="link" onClick={()=>take(same.id)}>Prendre cette fiche</button></div>}
+   <label data-help="client.street">Adresse<input maxLength={180} enterKeyHint="next" autoComplete="street-address" placeholder="Numéro et rue" value={draft.street} onChange={e=>write({street:e.target.value})}/></label>
+   <label data-help="client.city">Code postal et ville<input maxLength={100} enterKeyHint="next" autoComplete="off" value={draft.city} onChange={e=>write({city:e.target.value})}/></label>
   </div>}
  </div>
 }

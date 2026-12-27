@@ -73,12 +73,12 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'closing':return <ClosingSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
-    <button onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>
-    <button onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
-    {has('estimates')&&<button onClick={()=>draft()}><span className="tile purple"><FileText/></span>Devis</button>}
-    {has('tasks')&&<button onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
-    {has('finance')&&<button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
+    <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>
+    <button data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
+    {has('estimates')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile purple"><FileText/></span>Devis</button>}
+    {has('tasks')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
+    {has('devices')&&<button data-help="new.device" onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
+    {has('finance')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}

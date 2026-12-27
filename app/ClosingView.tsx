@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {FolderDown,LogOut,UserCheck,UserX} from 'lucide-react';
-import {Brand,Notice,Sheet,useWork} from './ui';
+import {Brand,Explorable,Notice,Sheet,useWork} from './ui';
 import {archivedAll} from './payments';
 import {keptDays,lastDay} from './closing';
 import {pretty,shift,type Store} from './model';
@@ -46,7 +46,7 @@ export function ClosedAccount(){
   const title=useRef<HTMLHeadingElement>(null);
   // Le lecteur d'écran annonce le changement : l'écran d'avant a disparu.
   useEffect(()=>{title.current?.focus()},[]);
-  return <main className="access-page"><section className="card access-card">
+  return <Explorable as="main" className="access-page" at="access"><section className="card access-card">
     <Brand/>
     <h1 ref={title} tabIndex={-1}>Ton compte est fermé</h1>
     <p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tout est effacé.</p>
@@ -55,5 +55,5 @@ export function ClosedAccount(){
     <button className="btn primary full" disabled={busy} onClick={()=>show({type:'handover'})}><FolderDown/>Emporter mes fiches</button>
     <button className="btn outline full" disabled={busy} onClick={async()=>{warn('');warn(await closeAccount(false))}}><UserCheck/>Rouvrir mon compte</button>
     <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
-  </section></main>
+  </section></Explorable>
 }

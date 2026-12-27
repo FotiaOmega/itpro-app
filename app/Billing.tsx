@@ -94,28 +94,28 @@ export function IssuerForm({next}:{next?:Panel}){
  }
  return <Sheet title="Tes informations légales"><form className="form" onSubmit={submit}>
   <p className="hint">Elles sont obligatoires sur un devis et sur une facture. Tu les remplis une seule fois. Vérifie ton statut et ton régime de TVA avant d’envoyer un document.</p>
-  <label>Statut<select value={form} onChange={e=>setForm(e.target.value)} required><option value="">Choisir</option><option value="EI">Entreprise individuelle, micro incluse</option><option>Société</option></select></label>
-  <label>{form==='EI'?'Prénom et nom, sans la mention EI':'Dénomination sociale'}<input name="legal" required maxLength={130} defaultValue={s?.legal}/></label>
-  {form==='Société'&&<div className="bill-filters"><label>Forme juridique<input required name="companyType" maxLength={40} defaultValue={s?.companyType}/></label><label>Capital avec devise<input required name="capital" maxLength={40} defaultValue={s?.capital}/></label></div>}
-  <label>SIREN<input name="siren" required inputMode="numeric" readOnly={locked} maxLength={11} defaultValue={s?.siren}/></label>
-  <label>Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address??company.address}/></label>
-  <div className="pair contactfields"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" defaultValue={s?.phone??company.phone}/></label><label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email??company.email}/></label></div>
+  <label data-help="issuer.form">Statut<select value={form} onChange={e=>setForm(e.target.value)} required><option value="">Choisir</option><option value="EI">Entreprise individuelle, micro incluse</option><option>Société</option></select></label>
+  <label data-help="issuer.legal">{form==='EI'?'Prénom et nom, sans la mention EI':'Dénomination sociale'}<input name="legal" required maxLength={130} defaultValue={s?.legal}/></label>
+  {form==='Société'&&<div className="bill-filters" data-help="issuer.company"><label>Forme juridique<input required name="companyType" maxLength={40} defaultValue={s?.companyType}/></label><label>Capital avec devise<input required name="capital" maxLength={40} defaultValue={s?.capital}/></label></div>}
+  <label data-help="issuer.siren">SIREN<input name="siren" required inputMode="numeric" readOnly={locked} maxLength={11} defaultValue={s?.siren}/></label>
+  <label data-help="issuer.address">Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address??company.address}/></label>
+  <div className="pair contactfields" data-help="issuer.contact"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" defaultValue={s?.phone??company.phone}/></label><label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email??company.email}/></label></div>
   <small>Un client particulier doit pouvoir te joindre&nbsp;: ils sont écrits sur tes devis.</small>
-  <label>Régime de TVA<select value={tax} required onChange={e=>setTax(e.target.value)}><option value="">À vérifier</option><option value="franchise">Franchise en base</option><option value="tva">TVA facturée</option></select></label>
-  {tax==='tva'&&<><label>Numéro de TVA français<input name="vatId" maxLength={18} required defaultValue={s?.vatId}/></label>
-  <label className="check"><input type="checkbox" name="debits" defaultChecked={s?.debits}/>Option pour les débits</label></>}
-  <label>Assurance professionnelle<textarea name="insurance" rows={2} maxLength={400} defaultValue={s?.insurance} placeholder="Assureur, adresse, zone couverte"/><small>À écrire sur chaque devis et facture si ton métier doit être assuré, avec la décennale par exemple. Joins aussi ton attestation.</small></label>
-  <label>Médiateur de la consommation<textarea name="mediator" rows={2} maxLength={300} defaultValue={s?.mediator} placeholder="Nom, adresse, site internet"/><small>Obligatoire dès que tu travailles pour des particuliers.</small></label>
+  <label data-help="issuer.tax">Régime de TVA<select value={tax} required onChange={e=>setTax(e.target.value)}><option value="">À vérifier</option><option value="franchise">Franchise en base</option><option value="tva">TVA facturée</option></select></label>
+  {tax==='tva'&&<><label data-help="issuer.vat">Numéro de TVA français<input name="vatId" maxLength={18} required defaultValue={s?.vatId}/></label>
+  <label className="check" data-help="issuer.debits"><input type="checkbox" name="debits" defaultChecked={s?.debits}/>Option pour les débits</label></>}
+  <label data-help="issuer.insurance">Assurance professionnelle<textarea name="insurance" rows={2} maxLength={400} defaultValue={s?.insurance} placeholder="Assureur, adresse, zone couverte"/><small>À écrire sur chaque devis et facture si ton métier doit être assuré, avec la décennale par exemple. Joins aussi ton attestation.</small></label>
+  <label data-help="issuer.mediator">Médiateur de la consommation<textarea name="mediator" rows={2} maxLength={300} defaultValue={s?.mediator} placeholder="Nom, adresse, site internet"/><small>Obligatoire dès que tu travailles pour des particuliers.</small></label>
   <h3>Numéros de tes factures et avoirs</h3>
   {!locked&&<p className="hint">{has('billing')?'Mets 1 si tu n’as jamais fait de facture. Sinon, continue la suite de tes anciens numéros.':'Ils serviront si tu fais tes factures ici. Mets 1 si tu n’en as jamais fait.'}</p>}
-  <div className="bill-filters"><label>Préfixe<input name="prefix" required readOnly={locked} maxLength={16} defaultValue={s?.prefix??'F-'}/></label>
-  <label>Premier numéro<input type="number" inputMode="numeric" required min={1} max={999999999} readOnly={locked} name="initial" defaultValue={s?.initial}/></label></div>
+  <div className="bill-filters"><label data-help="issuer.prefix">Préfixe<input name="prefix" required readOnly={locked} maxLength={16} defaultValue={s?.prefix??'F-'}/></label>
+  <label data-help="issuer.initial">Premier numéro<input type="number" inputMode="numeric" required min={1} max={999999999} readOnly={locked} name="initial" defaultValue={s?.initial}/></label></div>
   <small>Exemple avec F- et 1, le premier document porte le numéro F-000001. Le SIREN et la série sont verrouillés dès la première émission.</small>
-  <label>Délai de paiement par défaut, en jours<input name="delay" type="number" min={0} max={60} required defaultValue={s?.delay??0}/></label>
-  <label>Instructions de règlement<textarea name="instructions" required maxLength={350} defaultValue={s?.instructions} placeholder="Modes acceptés, coordonnées de règlement…"/></label>
-  <label>Mentions complémentaires<textarea name="mentions" rows={3} maxLength={600} defaultValue={s?.mentions} placeholder="Immatriculation, adresse de facturation distincte…"/></label>
+  <label data-help="issuer.delay">Délai de paiement par défaut, en jours<input name="delay" type="number" min={0} max={60} required defaultValue={s?.delay??0}/></label>
+  <label data-help="issuer.instructions">Instructions de règlement<textarea name="instructions" required maxLength={350} defaultValue={s?.instructions} placeholder="Modes acceptés, coordonnées de règlement…"/></label>
+  <label data-help="issuer.mentions">Mentions complémentaires<textarea name="mentions" rows={3} maxLength={600} defaultValue={s?.mentions} placeholder="Immatriculation, adresse de facturation distincte…"/></label>
   {error&&<div className="errorblock" role="alert">{error}</div>}
-  <button disabled={busy} className="btn primary"><Check/>Enregistrer</button>
+  <button disabled={busy} className="btn primary" data-help="issuer.save"><Check/>Enregistrer</button>
  </form></Sheet>
 }
 

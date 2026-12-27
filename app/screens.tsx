@@ -21,6 +21,7 @@ import {placeName} from './words';
 import {InstallGuide} from './Install';
 import {LegalLinks} from './legal-links';
 import {AgreementLine} from './AgreementView';
+import {useHelp} from './assist';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
@@ -67,11 +68,14 @@ function Home(){
  </div>
 }
 function FirstClient(){
- const {show}=useWork(),has=useModules(),job=useJob();
+ const {show}=useWork(),has=useModules(),job=useJob(),help=useHelp();
  return <section className="card pad first-client"><h2>Ton premier client</h2>
   <p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
-  <div className="tools"><button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
-  <button className="btn outline" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div></section>
+  <div className="tools"><button className="btn primary" data-help="home.client" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
+  <button className="btn outline" data-help="home.import" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div>
+  {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Burodepoche&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
+   <div className="tools"><button className="btn outline" data-help="home.try" onClick={help.train}>Découvrir avec un exemple</button>
+   <button className="link" data-help="home.direct" onClick={()=>help.set({quiet:true})}>Commencer directement</button></div></div>}</section>
 }
 // Le prochain travail, avec les gestes d'avant et d'après la route. Celui d'un autre jour ne se démarre pas d'ici.
 function NextJob({v}:{v:Visit}){
@@ -201,9 +205,9 @@ function Estimates(){
  const former=filterVisits(rows,q).filter(v=>v.state==='devis');
  const late=toChase(found,day),lists=[[...late,...pick('waiting','expired').filter(x=>!late.includes(x))],pick('agreed'),pick('refused','dropped')],quotes=lists[tab],older=tab?[]:former;
  const sum=quotes.reduce((n,x)=>n+quoteTotal(x),0)+older.reduce((n,v)=>n+total(v),0);
- return <section className="card pad"><div className="section-title"><h2>Devis</h2><button className="btn primary compact" onClick={()=>draft()}><Plus/>Devis</button></div>
+ return <section className="card pad"><div className="section-title"><h2>Devis</h2><button className="btn primary compact" data-help="quote.new" onClick={()=>draft()}><Plus/>Devis</button></div>
  <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>
- <div className="tabs quote-tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
+ <div className="tabs quote-tabs" data-help="quote.tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
  {tab<2&&sum>0&&<p className="hint">{'Total\u00a0: '+euros(sum)}</p>}
  {quotes.map(x=><QuoteLine key={x.id} q={x}/>)}{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
  {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]}/>}</section>
