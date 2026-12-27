@@ -8,6 +8,7 @@ import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
+import {Checks,KitBar} from './WorkshopView';
 import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useModules,useMoney,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
@@ -48,6 +49,7 @@ function Home(){
  {!rows.people.length&&<FirstClient/>}
  <div className="now">{next&&<NextJob v={next}/>}<Focus/></div>
  <Shortcuts/>
+  <KitBar/>
  <section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>
  {has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
    <div className="balance">{euros(amount)}</div>
@@ -82,6 +84,7 @@ function NextJob({v}:{v:Visit}){
   <button className={'vline '+v.state} onClick={()=>show({type:'detail',id:v.id})}>
    <span className="timecell"><b>{v.time}</b><small>{readable(v.minutes)}</small></span><span className="stripe"/>
    <span className="grow"><b>{v.label}</b><small>{p?.name||'Client'}</small><small>{site||placeName(v.place,company.trade)}</small></span><ChevronRight size={17}/></button>
+  <Checks visit={v}/>
   <Contacts p={p} to={site} mail={false}>
    {running?<button className="btn primary" onClick={()=>show({type:'report',row:v})}><PenLine/>Terminer</button>
     :v.date===day&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}

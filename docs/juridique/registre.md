@@ -16,11 +16,13 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | --- | --- |
 | But | Ouvrir un accès, reconnaître l'artisan, signer ses documents, garder la preuve de son accord |
 | Personnes | Les artisans invités |
-| Données | Adresse e-mail, date de création, date, heure et version des conditions et du contrat acceptés, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
+| Données | Adresse e-mail, date de création, date, heure et version des conditions et du contrat acceptés, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur, modèles, consignes, références et raccourcis choisis |
 | Base légale | Le contrat (article 6.1.b) |
 | Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail, code de connexion, messages de fermeture et d'effacement du compte) |
 | Hors de l'Union européenne | Possible : l'application s'exécute près de la personne connectée. Clauses types et cadre de protection des données. La base reste dans l'Union |
 | Durée | Tant que le compte est ouvert, puis 30 jours. Une tâche de nuit efface ensuite tout de la base. Un compte sans entreprise s'efface quand sa connexion prend fin. L'adresse reste sur la liste des invités jusqu'à ce que Guillaume l'en retire, dans le mois qui suit (README, « Fermer un compte ») |
+
+Dans « Mes outils », les photos, les avis sur les consignes et les essais restent sur l’appareil. L’analyse des fiches terminées est lancée par l’artisan. Le comptage facultatif des choix du menu « Ajouter » ne garde que des nombres en mémoire, effacés à l’arrêt ou au rechargement. Un texte transféré au compte rendu puis enregistré suit le dossier client.
 
 ### Protection de la connexion
 

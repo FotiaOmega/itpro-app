@@ -360,3 +360,41 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 @media (max-width:540px){
  .next-job .btn{flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
 }
+
+/* Mes outils. Une seule entrée sur l’accueil tant qu’il n’y a pas de bouton personnel. */
+.kitbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.kitbar .btn{flex:1 1 124px;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:12px}
+.kitbar .btn:first-child{color:var(--blue)}
+.kit-checks,.kit-summary,.kit-suggestion{padding:14px;background:var(--soft);border-radius:14px;overflow-wrap:anywhere}
+.kit-checks{color:var(--text);font-size:.94rem}
+.next-job .kit-checks{margin-bottom:12px}
+.kit-summary{white-space:pre-wrap}
+.kit-suggestion .btn,.kit-form .btn{white-space:normal;overflow-wrap:anywhere;min-width:0;padding-block:9px}
+.kit-suggestion.stack{grid-template-columns:minmax(0,1fr)}
+.kit-checks label{margin-block:12px}
+.kit-item{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-bottom:1px solid var(--stroke);padding-block:7px;overflow-wrap:anywhere}
+.kit-item>.tools{width:100%}
+.kit-item .iconbtn{width:44px;padding:0}
+.kit-open{flex:1;min-width:0;min-height:44px;font-weight:600;overflow-wrap:anywhere}
+.kit-actions button,.kit-form .link,.kit-form .check,.kit-ref summary{min-height:44px}
+.kit-field{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:6px;align-items:center}
+.kit-field .iconbtn{padding:0}
+.kit-form .kit-field select{padding-inline:7px}
+.kit-form summary{cursor:pointer;color:var(--blue);font-weight:600;padding-block:12px;min-height:44px}
+.kit-form details label{padding-block:6px}
+.kit-photo,.kit-form,.kit-form details,.kit-form>div{min-width:0}
+.kit-photo small{margin:8px 0}
+.kit-image{position:relative;max-width:100%;margin:auto;width:fit-content}
+.kit-image img{display:block;width:auto;max-width:100%;max-height:48vh}
+.kit-image.picking img{cursor:crosshair}
+.kit-image svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kit-match{padding-block:6px;overflow-wrap:anywhere}
+.kit-form .tools.split{flex-wrap:wrap}
+.kit-form .tools.split .btn{flex-basis:110px}
+@media print{
+ .kit-summary{background:white;border:1px solid var(--stroke);max-width:100mm;break-inside:avoid}
+ .kit-entry{display:block}
+ .kit-entry>:not(.kit-attach),.kit-attach>:not(.kit-image){display:none!important}
+ .kit-attach .kit-image{break-inside:avoid;margin:5mm 0;max-width:100mm}
+ .kit-attach img{max-height:80mm}
+}

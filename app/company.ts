@@ -3,6 +3,7 @@ import {required,text} from './lines';
 import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
+import {kitSchema} from './toolkit';
 
 const cents=z.number().int().min(0).max(99999999);
 // « price » vide : l'entreprise n'a pas encore fixé ce prix.
@@ -22,7 +23,8 @@ export const companySchema=z.object({
  trade:z.enum(tradeIds),
  modules:z.array(z.enum(modules.map(m=>m.id) as [ModuleId,...ModuleId[]])).refine(unique),
  services:z.array(z.preprocess(withPlace,serviceSchema)).max(150).refine(list=>unique(list.map(s=>s.id))),
- travel:cents
+ travel:cents,
+ kit:kitSchema.optional()
 }).strict();
 export type Company=z.infer<typeof companySchema>;
 export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.map(m=>m.id),services:[],travel:0});

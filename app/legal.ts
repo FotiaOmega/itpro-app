@@ -36,7 +36,7 @@ const notices:LegalText={updated:'2026-12-25',intro:[],sections:[
     'Burodepoche utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
 ]};
 
-const privacy:LegalText={updated:'2026-12-25',intro:[
+const privacy:LegalText={updated:'2026-12-27',intro:[
   'Cette page dit ce que Burodepoche garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
@@ -45,7 +45,10 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
   {title:'Ce qui est gardé, et combien de temps',level:2,body:[]},
   {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert, puis 30 jours. Si tu ne crées pas d’entreprise, il s’efface quand ta connexion prend fin. Ton adresse est aussi sur la liste des invités : elle en est retirée dans le mois qui suit l’effacement.']},
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
-  {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
+  {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tes modèles, consignes, références de pièces et raccourcis enregistrés font aussi partie de ton profil. Tant que ton compte est ouvert, puis 30 jours.']},
+  {title:'Mes outils',level:3,body:[
+    'Sur ta demande, ton appareil cherche des habitudes dans tes fiches terminées. Tu peux aussi activer le comptage des choix dans le menu « Ajouter ». Ces compteurs restent dans la page et s’effacent à l’arrêt ou au rechargement.',
+    'Les photos, les essais et les avis sur les consignes restent sur l’appareil. Tu peux inclure une photo dans une impression. Si tu reprends le texte dans un compte rendu et enregistres la fiche, ce texte fait partie du dossier client.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
   {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},

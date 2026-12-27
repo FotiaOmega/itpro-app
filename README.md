@@ -39,6 +39,17 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
 - l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
+### Mes outils
+
+Depuis l’accueil ou « Ajouter », quatre fonctions sont à essayer.
+
+- **Créer un outil**. Décris les champs en français ou écris un champ par ligne. Corrige les propositions, essaie la fiche puis enregistre ton bouton. Les deux premiers modèles restent sur l’accueil. Les photos sont temporaires. Coche les photos à imprimer avant de passer au planning. Seul le texte est repris dans le compte rendu visible du client.
+- **Éviter un oubli**. Décris le problème, choisis une expression dans l’intitulé ou un lieu, puis teste la consigne sur les fiches terminées. Les avis « utile » et « inutile » servent à cet essai. Après activation, la consigne apparaît à la saisie, dans la fiche et sur le prochain travail à l’accueil.
+- **Retrouver une pièce par ses fixations**. Ajoute tes références avec leur entraxe. Saisis la mesure ou indique quatre points sur une photo de face, deux sur une règle puis deux au centre des fixations. Compare les écarts. Jusqu’à 160 mm, tu peux télécharger un gabarit SVG à imprimer à 100 %. Vérifie la barre de 50 mm et les autres dimensions avant de choisir la pièce.
+- **Proposer des raccourcis**. Trois travaux terminés avec les mêmes intitulé, durée et lieu peuvent donner un modèle. Sur demande, l’application compte aussi les choix du menu « Ajouter » dans cet onglet. Après trois choix identiques, essaie le formulaire puis nomme le bouton à placer sur l’accueil. Arrêter le comptage ou recharger la page supprime les compteurs.
+
+La reconnaissance des phrases repose sur un vocabulaire limité dans l’application. Les images, les essais et les compteurs restent dans la page. Seuls les réglages confirmés rejoignent le profil et les sauvegardes. Les catalogues fournisseurs et la modélisation 3D restent à développer.
+
 **En cours** :
 
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;

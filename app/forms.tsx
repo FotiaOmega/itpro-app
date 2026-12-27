@@ -3,6 +3,7 @@ import {useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type Poi
 import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
+import {Checks} from './WorkshopView';
 import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
@@ -84,6 +85,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {services.length>0&&!v.quote&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
+  <Checks visit={v}/>
   <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label>Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
   <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>

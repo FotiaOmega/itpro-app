@@ -12,6 +12,7 @@ import {Brand,HomeButton,Workspace,menuFor,type Page,type Panel,type View} from 
 import type {Marks} from './retention';
 import {Screens} from './screens';
 import {Dialogs} from './dialogs';
+import {ActionSession} from './AddActions';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
@@ -260,6 +261,7 @@ export default function App(){
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0],onHome=current.id==='home';
  return <Workspace.Provider value={{space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)}}>
+ <ActionSession key={closed||asked?'closed':'open'}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<div className="shell">
   <aside className="side">
    <HomeButton className="wordmark"/>
@@ -294,6 +296,7 @@ export default function App(){
   </nav>
  </div>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}
+ </ActionSession>
  <SessionGuard space={activeSpace} expire={leave}/>
  {!panel&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
  </Workspace.Provider>

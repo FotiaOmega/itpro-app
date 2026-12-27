@@ -19,11 +19,13 @@ import {depositsOf,kept,paymentsOf} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
+import {Checks,Workshop} from './WorkshopView';
+import {AddMenu} from './AddActions';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
+import {CalendarPlus,Plus,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {Sheet,Avatar,Contacts,Empty,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {cap,newDevice,newTask,euros,total,readable,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
@@ -31,9 +33,9 @@ import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './scre
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 export function Dialogs({panel}:{panel:Panel}){
- const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
- const chosen=page==='calendar'?date:day;
+ const {show,go,reload,company}=useWork(),{installed}=useInstall();
  switch(panel.type){
+  case 'kit':return <Workshop run={panel.run}/>;
   case 'diary':return <Diary id={panel.id}/>;
   case 'issuer':return <IssuerForm next={panel.next}/>;
   case 'quote':return <QuoteDetail id={panel.id}/>;
@@ -72,14 +74,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'handover':return <HandoverSheet closing={panel.closing}/>;
   case 'closing':return <ClosingSheet/>;
   case 'search':return <SearchAll/>;
-  case 'new':return <Sheet title="Ajouter"><div className="actionrows">
-    <button onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>
-    <button onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
-    {has('estimates')&&<button onClick={()=>draft()}><span className="tile purple"><FileText/></span>Devis</button>}
-    {has('tasks')&&<button onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&<button onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
-    {has('finance')&&<button onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
-  </div></Sheet>;
+  case 'new':return <AddMenu/>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
    {!installed&&<button onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
@@ -155,6 +150,7 @@ function VisitDetail({id}:{id:string}){
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
  <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
+ <Checks visit={v}/>
  <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>

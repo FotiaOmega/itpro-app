@@ -32,11 +32,22 @@ const forms:Record<Quote['withdrawal'],string>={'':'Pas de formulaire',services:
 // Un logo porte le nom que « tout.json » lui donne : son empreinte.
 const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data:image/png')?'.png':'.jpg');
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,logo,trade,travel}:Company,{issuer:s}:Book,logos:Logos={}){
+function profile({name,contact,phone,email,address,logo,trade,travel,kit}:Company,{issuer:s}:Book,logos:Logos={}){
   const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
       ['Préfixe des factures',s.prefix],['Premier numéro',String(s.initial)],['Délai de paiement en jours',String(s.delay)],['Instructions de règlement',s.instructions],['Mentions complémentaires',s.mentions]] satisfies [string,string][]:[])];
+  const formats={text:'texte',check:'case à cocher',photo:'photo'};
+  for(const {title,fields,preset} of kit?.tools??[]){
+    list.push(['Outil · '+title,fields.map(f=>f.label+' ('+formats[f.kind]+')').join(' · ')]);
+    if(preset)list.push(['Planning · '+title,[preset.label,preset.minutes+' min',placeName(preset.place,trade)].join(' · ')]);
+  }
+  if(kit?.pin){
+    const buttons={visit:jobFor(trade).name,person:'Client',estimate:'Devis',task:'Rappel',device:(trades[trade].follow??device).name,expense:'Dépense'};
+    list.push(['Raccourci · '+kit.pin.title,buttons[kit.pin.action]]);
+  }
+  for(const rule of kit?.rules??[])list.push([['Vérification',rule.topic,rule.place==='any'?'Tous les lieux':placeName(rule.place,trade)].filter(Boolean).join(' · '),rule.message]);
+  for(const part of kit?.parts??[])list.push(['Entraxe · '+part.name,decimal(part.spacing)+' mm']);
   return list.filter(([,value])=>value);
 }
 
