@@ -12,7 +12,7 @@ const inDraft={...billing,trail:['bill.prepare']} satisfies Partial<Topic>,inIss
 const inRebate={...billing,trail:['bill.rebate','bill.line']} satisfies Partial<Topic>,inCredit={...billing,trail:['bill.credit','bill.line']} satisfies Partial<Topic>;
 
 const income={
- 'money.due':{title:'À encaisser',ask:'Qui me doit encore de l’argent ?',says:['on me doit encore de l’argent','on me doit de l’argent','le client n’a pas payé','impayés','qui n’a pas payé','somme restant à encaisser','argent en attente'],module:'finance',guide:'due',
+ 'money.due':{title:'À encaisser',ask:'Qui me doit encore de l’argent ?',says:['on me doit encore de l’argent','on me doit de l’argent','le client n’a pas payé','impayés','qui n’a pas payé','somme restant à encaisser','argent en attente','solde à payer','reste à payer'],module:'finance',guide:'due',
   short:'Les {many} terminé{e}s qui ne sont pas encore payé{e}s en entier. Chaque ligne dit qui, depuis combien de jours et combien.',
   how:'Touche une ligne pour ouvrir la fiche. Tu peux alors noter un règlement ou préparer un message.',
   fix:'Il manque quelqu’un ? Son travail n’est peut-être pas encore terminé, ou il n’a pas de prix. L’acompte d’un devis se trouve dans « Devis ».',at:{page:'finance',tab:0},point:'Touche une ligne pour ouvrir la fiche.'},
@@ -53,7 +53,7 @@ const payments={
  'pay.amount':{title:'Montant reçu (€)',short:'La somme que tu as vraiment reçue. La case propose tout ce qui reste à payer : change-la si ton client n’a payé qu’une partie.',
   example:'Il te devait 500 € et te donne 250 €. Écris 250 : il restera 250 € à payer.',lack:'Il manque le montant reçu.',fix:'Écris un montant plus grand que zéro, et pas plus que ce qui reste à payer.',...inPay,point:'Écris ici la somme que tu as reçue.'},
  'pay.day':{title:'Reçu le',short:'Le jour où l’argent est arrivé. Pour un virement, c’est le jour où tu le vois sur ton compte.',lack:'Il manque le jour où l’argent est arrivé.',fix:'Ce jour ne peut pas être dans le futur.',...inPay},
- 'pay.method':{title:'Mode de règlement',short:'Comment ton client t’a payé. C’est une note pour tes comptes : Burodepoche ne débite aucune carte.',how:'« Stripe » est un service de paiement sur internet. Ne le choisis que si tu t’en sers.',lack:'Il manque la façon dont ton client a payé.',...inPay},
+ 'pay.method':{title:'Mode de règlement',says:['paiement par carte','carte bancaire','moyen de paiement'],short:'Comment ton client t’a payé. C’est une note pour tes comptes : Burodepoche ne débite aucune carte.',how:'« Stripe » est un service de paiement sur internet. Ne le choisis que si tu t’en sers.',lack:'Il manque la façon dont ton client a payé.',...inPay},
  'pay.rate':{title:'TVA de ce travail',short:'La taxe comprise dans ce prix. Burodepoche la demande quand aucun devis et aucune facture ne la donne.',how:'Tu ne factures pas la TVA ? Choisis « Pas de TVA, franchise en base ». En cas de doute, demande à ton comptable.',lack:'Il manque le taux de TVA.',target:'pay.new',...inPay,see:['issuer.tax']},
  'pay.save':{title:'Enregistrer le règlement',short:'Ajoute ce règlement à ton journal. Relis d’abord le montant, le jour et le moyen de paiement.',
   then:'La somme compte dans ce que tu as encaissé. Ton client ne reçoit aucun message.',later:'Non, cette ligne ne se modifie plus. Une erreur se corrige avec une nouvelle ligne : ouvre le règlement, puis touche « Corriger ».',...inPay},
@@ -109,7 +109,7 @@ const invoices={
  'bill.unpaid':{title:'À encaisser',short:'Ce qu’on te doit encore sur tes factures déjà émises. Touche ce bloc pour voir lesquelles.',...billing},
  'bill.late':{title:'En retard',ask:'Quelles factures sont en retard ?',says:['factures impayées','factures non payées','facture en retard'],short:'Les factures dont la date de paiement est dépassée. Touche ce bloc pour voir lesquelles.',how:'Ouvre ensuite une facture, puis touche « Préparer une relance ».',...billing,point:'Touche ici pour voir les factures en retard.'},
  'issuer.open':{title:'Mon entreprise',short:'Ton nom officiel, ton SIREN, ta TVA et le numéro de ta prochaine facture. À remplir avant ta première facture.',...billing},
- 'bill.prepare':{title:'Préparer la facture',ask:'Comment faire une facture ?',says:['faire une facture','créer une facture','facturer un client','facturer un travail','première facture'],guide:'bill',
+ 'bill.prepare':{title:'Préparer la facture',ask:'Comment faire une facture ?',says:['faire une facture','créer une facture','facturer un client','facturer un travail','facturer {a}','première facture','facture sans devis'],guide:'bill',
   short:'Une facture se fait à partir d’un travail terminé. Le client, les lignes et le prix sont déjà remplis : tu relis, puis tu émets.',
   how:'Termine d’abord le travail. Il apparaît ensuite dans « À facturer ».',then:'Tu passes par un brouillon. Rien n’est définitif avant « Émettre ».',when:'Le travail n’est pas dans la liste ? Il n’est pas terminé, ou il n’a pas de prix.',...billing,point:'Touche le travail à facturer.'},
  'billing.ledger':{title:'Registre',short:'La liste de toutes tes factures et de tous tes avoirs, avec leur numéro et leur état. Un brouillon n’y est pas.',...billing},
@@ -121,7 +121,7 @@ const invoices={
  'bill.chase':{title:'Préparer une relance',ask:'Comment réclamer une facture impayée ?',says:['relancer une facture','le client ne paie pas sa facture','réclamer un paiement'],short:'Ouvre un e-mail déjà écrit, qui rappelle la facture et la somme qui reste à payer.',
   how:'Relis le texte, ajoute la facture en PDF, puis envoie.',then:'Rien ne part tant que tu n’as pas touché « Envoyer » dans ton e-mail.',when:'Le bouton apparaît tant qu’il reste une somme à payer.',...inBill},
  'bill.copy':{title:'Copier la relance',short:'Garde le texte en mémoire. Ouvre ensuite ton SMS ou ta messagerie, appuie longtemps dans la case, puis choisis « Coller ».',target:'bill.chase',...inBill},
- 'ask.credit':{title:'Avoir',ask:'C’est quoi un avoir ?',says:['corriger une facture','note de crédit','à quoi sert un avoir','modifier une facture','facture fausse'],module:'billing',
+ 'ask.credit':{title:'Avoir',ask:'C’est quoi un avoir ?',says:['corriger une facture','note de crédit','à quoi sert un avoir','modifier une facture','ma facture est fausse','erreur sur ma facture'],module:'billing',
   short:'Ce document sert à corriger tout ou partie d’une facture déjà émise, car une facture émise ne se modifie pas.',example:'Pour une facture de 500 € réduite de 50 €, le montant corrigé est de 450 €.',
   later:'Si ton client a déjà payé, vérifie aussi la somme à lui rendre.',target:'',choices:[{label:'Baisser le montant d’une facture',topic:'bill.rebate'},{label:'Annuler une facture entière',topic:'bill.credit'}]},
  'bill.rebate':{title:'Baisser le montant par un avoir',ask:'Comment baisser une facture déjà faite ?',says:['enlever 50 euros sur une facture','remise après la facture','facture trop chère','geste commercial','me suis trompé sur la facture'],guide:'rebate',

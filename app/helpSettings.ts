@@ -7,7 +7,7 @@ const inBackup={at:{panel:'backup'}} satisfies Partial<Topic>,inRestore={at:{pan
 const inClosing={at:{panel:'closing'}} satisfies Partial<Topic>,inImport={at:{panel:'import'}} satisfies Partial<Topic>;
 
 const access={
- 'login.mail':{title:'Adresse e-mail',short:'Écris l’adresse e-mail de ton invitation. Elle ouvre ton espace sur tous tes appareils.',how:'Il n’y a pas de mot de passe : Burodepoche t’envoie un code à cette adresse.',
+ 'login.mail':{title:'Adresse e-mail',short:'Écris l’adresse e-mail de ton invitation. Elle ouvre ton espace sur tous tes appareils.',says:['mon adresse e-mail a changé','changer mon adresse de connexion'],how:'Il n’y a pas de mot de passe : Burodepoche t’envoie un code à cette adresse.',later:'Cette adresse ne se change pas dans l’application.',
   lack:'Il manque ton adresse e-mail.',fix:'Il faut une adresse entière, avec un @ au milieu et sans espace.',point:'Écris ici ton adresse.'},
  'login.human':{title:'Vérification de sécurité',short:'Cette zone vérifie que la demande vient d’une personne, et non d’un robot. Le plus souvent, tu n’as rien à faire.',how:'Si une case apparaît, coche-la, puis touche « Recevoir mon code ».',
   fix:'Rien ne s’affiche ? Un bloqueur de publicité l’empêche peut-être. Désactive-le pour cette page, puis réessaie.',target:'login.send'},
@@ -38,7 +38,7 @@ const access={
 } satisfies Record<string,Topic>;
 
 const setup={
- 'install.open':{title:'Installer Burodepoche',ask:'Comment mettre Burodepoche sur mon écran d’accueil ?',says:['installer l’application','télécharger l’application','application sur mon téléphone','app store','play store'],guide:'install',
+ 'install.open':{title:'Installer Burodepoche',ask:'Comment mettre Burodepoche sur mon écran d’accueil ?',says:['installer l’application','télécharger l’application','application sur mon téléphone','sur iphone','sur android','app store','play store'],guide:'install',
   short:'Place Burodepoche à côté de tes autres applications. Tu l’ouvres alors d’une touche.',how:'Choisis ton appareil, puis suis les étapes affichées.',then:'Tes fiches restent les mêmes. Il n’y a rien à acheter.',
   later:'L’application installée peut te demander un nouveau code par e-mail, surtout sur iPhone.',...settings,target:'install.device',trail:['install.open'],point:'Choisis ton appareil : les étapes sont dessous.'},
  'install.device':{title:'Appareil à équiper',short:'Les étapes changent d’un appareil à l’autre. Burodepoche a déjà choisi le tien.',...settings,point:'Choisis ton appareil : les étapes sont dessous.'},
@@ -74,7 +74,7 @@ const company={
  'company.mail':{title:'E-mail',short:'L’adresse que tes clients verront. Ce n’est pas forcément celle qui ouvre ton espace. Tu peux laisser la case vide.',fix:'Il faut une adresse entière, avec un @ au milieu et sans espace.',...inCompany},
  'company.address':{title:'Adresse',short:'L’adresse que tes clients verront sur tes devis et tes rapports. Tu peux laisser la case vide.',...inCompany},
  'company.save':{title:'Enregistrer mon entreprise',short:'Garde ces informations. Tes prochains documents les porteront.',then:'Les devis encore en attente changent aussi. Ceux déjà acceptés gardent leur texte.',later:'Oui, quand tu veux. Un devis accepté ou une facture émise ne change pas.',fix:'Vérifie le nom de l’entreprise, ton nom, le téléphone et l’e-mail.',...inCompany},
- 'logo.pick':{title:'Logo',ask:'Comment mettre mon logo ?',says:['ajouter une image','logo sur mes devis'],short:'Choisis une image sur ton appareil. Elle se place au-dessus du nom de ton entreprise, sur tes documents.',
+ 'logo.pick':{title:'Logo',ask:'Comment mettre mon logo ?',says:['logo','ajouter une image','logo sur mes devis'],short:'Choisis une image sur ton appareil. Elle se place au-dessus du nom de ton entreprise, sur tes documents.',
   then:'Burodepoche réduit l’image sur ton appareil. Elle n’est gardée que lorsque tu enregistres.',fix:'Il faut une image PNG ou JPEG. Une photo prise avec ton téléphone convient.',...inCompany,point:'Touche ici, puis choisis ton image.'},
  'logo.remove':{title:'Enlever le logo',short:'Tes prochains documents porteront seulement ton nom. Enregistre ensuite pour garder ce choix.',target:'logo.pick',...inCompany}
 } satisfies Record<string,Topic>;
@@ -106,7 +106,7 @@ const copies={
 } satisfies Record<string,Topic>;
 
 const leaving={
- 'closing.open':{title:'Fermer mon compte',ask:'Comment supprimer mon compte ?',says:['effacer mon compte','arrêter burodepoche','me désinscrire'],
+ 'closing.open':{title:'Fermer mon compte',ask:'Comment supprimer mon compte ?',says:['effacer mon compte','supprimer mes données','arrêter burodepoche','me désinscrire'],
   short:'Ferme ton compte sur tous tes appareils. Tu as ensuite 30 jours pour emporter tes fiches ou changer d’avis.',how:'Prépare d’abord ton dossier. La loi demande de garder tes factures 10 ans et l’archive de tes règlements 6 ans.',
   then:'Après ces 30 jours, tout est effacé : tes clients, tes devis, tes factures, tes règlements et tes réglages.',later:'Oui, pendant 30 jours. Connecte-toi, puis touche « Rouvrir mon compte ».',...settings,point:'Touche ici. Une fenêtre explique tout avant de fermer.'},
  'closing.check':{title:'J’ai mon dossier',short:'Coche si ton dossier est rangé en lieu sûr, ou si tu n’en as pas besoin.',lack:'Il manque ta réponse sur le dossier.',...inClosing},
@@ -148,7 +148,14 @@ const rare={
   short:'Soit il n’y a encore rien à montrer, soit un tri cache tes fiches.',how:'Vide la case de recherche, puis choisis « Tous » ou « Toutes ». Sur la page « Finances », regarde aussi le mois affiché.',
   fix:'C’est toute une page qui manque au menu ? Elle est masquée dans « Métier et modules ».',target:'',see:['settings.modules','nav.search']},
  'ask.cost':{title:'Le prix de Burodepoche',ask:'Est-ce que Burodepoche est payant ?',says:['abonnement','combien ça coûte','est-ce gratuit'],
-  short:'Burodepoche est en essai : c’est gratuit, aide comprise. Aucune carte ne t’est demandée.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings}
+  short:'Burodepoche est en essai : c’est gratuit, aide comprise. Aucune carte ne t’est demandée.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
+ // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.
+ 'ask.absent':{title:'Pas encore dans Burodepoche',ask:'Qu’est-ce que Burodepoche ne fait pas encore ?',
+  says:['mettre une photo','photos du chantier','appel manqué','envoyer un sms tout seul','faire payer par carte','stock','mes cotisations','urssaf','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe','lien avec ma banque'],
+  short:'Pas de photo, pas de SMS automatique, pas de paiement par carte, pas de stock, pas de calcul de cotisations. Burodepoche n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
+  how:'Garde tes photos dans ton téléphone et note l’essentiel sur la fiche. Pour un message, Burodepoche écrit le texte, et c’est toi qui l’envoies.',target:''},
+ 'ask.small':{title:'Agrandir le texte',ask:'C’est écrit trop petit. Que faire ?',says:['écrit trop petit','écrire plus gros','je ne vois pas bien','agrandir','zoomer'],
+  short:'Pose deux doigts sur l’écran, puis écarte-les : tout grossit. Rapproche-les pour revenir.',how:'Une explication peut aussi être lue à voix haute : touche « Lis-moi l’explication ».',target:''}
 } satisfies Record<string,Topic>;
 
 export const settingsTopics={...access,...setup,...company,...copies,...leaving,...contacts,...rare};

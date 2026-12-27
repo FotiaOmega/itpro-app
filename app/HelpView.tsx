@@ -1,9 +1,9 @@
 'use client';
-import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode,type RefObject} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
 import {begin,fill,kindOf,moduleState,previous,progress,resume,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
-import {topics,type TopicId} from './helpTexts';
+import {library,moments,topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {guides} from './guides';
 import {bring,fieldIn,frame,locate,markOf,obstacles,reveal,writing,written,zones} from './pointing';
@@ -27,7 +27,7 @@ const wayTo=(id:string)=>[list[id]?.target??id,...(list[id]?.trail??[])];
 // Où cela se passe : la première page que l'entreprise n'a pas masquée. Rien tant que l'artisan n'est pas dans son espace.
 const placeOf=(at:Move|Move[]|undefined,{work,asked}:Scene)=>!work||work.closed||asked?undefined:[at??[]].flat().find(({page})=>!page||menuFor(work.company).some(m=>m.id===page));
 function useAid(){
- const help=useHelp()!,{scene,aid,set,unsaved}=help,{work}=scene,trade=tradeOf(scene);
+ const help=useHelp()!,{scene,set,unsaved}=help,{work}=scene,trade=tradeOf(scene);
  const say=(text:string)=>fill(text,trade),push=(look:Look)=>set(old=>({looks:[...old.looks,look]})),close=()=>set({looks:[]});
  // Va au bon écran, puis montre la commande ou lance le guide. Rien de ce que l'artisan a écrit n'est touché ici.
  function go({show,guide,move,open}:Aim){
@@ -128,13 +128,14 @@ function Zones(){
  return <><p>Choisis ce que tu veux comprendre. Aucune action ne sera lancée.</p>
   <div className="actionrows">{all.map(({id,folded,off})=><Row key={id} icon={<CircleQuestionMark/>} note={off?'Indisponible pour l’instant':folded?'Dans une partie repliée':undefined} act={()=>push({view:'topic',id})}>{say(list[id].title)}</Row>)}</div></>
 }
+const moment=(id:string):id is keyof typeof moments=>id in moments;
 function Find(){
- const {scene,trade,say,push,back}=useBack(),[query,set]=useState(''),find=useMemo(()=>searcher(topics,trade),[trade]);
+ const {scene,trade,say,push,back}=useBack(),[query,set]=useState(''),find=useMemo(()=>searcher(library,trade),[trade]);
  const found=find(query,scene.work?.company),typed=query.trim().length>1;
  return <><p>Écris avec tes mots, comme tu le dirais à quelqu’un.</p>
   <SearchBox value={query} set={set} placeholder="Ex. on me doit de l’argent"/>
   <div role="status">{typed&&(found.length?found.length+(found.length>1?' réponses':' réponse'):'Je n’ai pas trouvé de réponse sûre. Essaie un autre mot, ou reviens aux questions de cet écran.')}</div>
-  {typed&&found.length>0&&<div className="actionrows">{found.map(id=><Row key={id} icon={<CircleQuestionMark/>} act={()=>push({view:'topic',id})}>{say(list[id].ask??list[id].title)}</Row>)}</div>}
+  {typed&&found.length>0&&<div className="actionrows">{found.map(id=><Row key={id} icon={<CircleQuestionMark/>} act={()=>push(moment(id)?{view:id}:{view:'topic',id})}>{say(moment(id)?moments[id].title:list[id].ask??list[id].title)}</Row>)}</div>}
   {typed&&!found.length&&<button type="button" className="btn outline full" onClick={back}>Revenir aux questions de cet écran</button>}</>
 }
 const useBack=()=>{const all=useAid();return {...all,back:()=>all.set(old=>({looks:old.looks.length>1?old.looks.slice(0,-1):[{view:'main'}]}))}};
@@ -257,23 +258,23 @@ function Exploring(){
 // Clavier ouvert, seule la première phrase reste visible : c'est elle qui dit le geste.
 function Told({children:text}:{children:string}){
  const [shown,show]=useState('');
- useEffect(()=>{show(text)},[text]);
+ useEffect(()=>{const timer=window.setTimeout(()=>show(text));return ()=>window.clearTimeout(timer)},[text]);
  const first=/^.*?[.!?…](?=\s|$)/.exec(shown)?.[0]??shown;
  return <p role="status">{first}<span className="rest">{shown.slice(first.length)}</span></p>
 }
 // Entoure la commande, l'amène à l'écran, et la suit si la page la redessine.
-// « pressed » : l'artisan vient de toucher la consigne. Sinon, l'aide ne lui prend pas la case où il écrit.
-function useTarget(ids:readonly string[],beat:string,pressed:RefObject<boolean>){
- const [found,find]=useState<HTMLElement|null>(null),names=ids.join(' ');
+// « press » : l'artisan vient de toucher la consigne. Sinon, l'aide ne lui prend pas la case où il écrit.
+function useTarget(ids:readonly string[],beat:string,asked=false){
+ const [found,find]=useState<HTMLElement|null>(null),names=ids.join(' '),pressed=useRef(asked),spot=useRef<HTMLElement>(null);
  useEffect(()=>{
-  let current:HTMLElement|null=null,timer=0;
+  let timer=0;
   // Après l'affichage de la consigne et l'ouverture du clavier : ce qui se voyait peut ne plus se voir.
-  const show=()=>{window.clearTimeout(timer);timer=window.setTimeout(()=>{if(current?.isConnected)reveal(current)},90)};
+  const show=()=>{window.clearTimeout(timer);timer=window.setTimeout(()=>{if(spot.current?.isConnected)reveal(spot.current)},90)};
   function place(){
    const next=locate(names.split(' ').filter(Boolean));
-   if(next===current)return;
-   current?.removeAttribute('data-pointed');
-   current=next;find(next);
+   if(next===spot.current)return;
+   spot.current?.removeAttribute('data-pointed');
+   spot.current=next;find(next);
    if(!next)return;
    next.setAttribute('data-pointed','');
    const at=pressed.current?null:writing();
@@ -285,9 +286,9 @@ function useTarget(ids:readonly string[],beat:string,pressed:RefObject<boolean>)
   const watch=new MutationObserver(place),screen=window.visualViewport;
   watch.observe(document.body,{childList:true,subtree:true});
   screen?.addEventListener('resize',show);
-  return ()=>{watch.disconnect();screen?.removeEventListener('resize',show);window.clearTimeout(timer);current?.removeAttribute('data-pointed')};
- },[names,beat,pressed]);
- return found
+  return ()=>{watch.disconnect();screen?.removeEventListener('resize',show);window.clearTimeout(timer);spot.current?.removeAttribute('data-pointed');spot.current=null};
+ },[names,beat]);
+ return [found,()=>{pressed.current=true}] as const
 }
 // Chaque geste dans l'écran fait relire où en est l'artisan, une fois que l'application a répondu au geste.
 function useGestures(run:(e:Event)=>void){
@@ -315,7 +316,7 @@ function Absent({id}:{id:string}){
 }
 // « Montre-moi » : la commande reste entourée jusqu'à ce que le geste soit fait. Si elle est plus loin, chaque geste qui y mène est montré à son tour.
 function Pointed({id}:{id:string}){
- const {say,set,open}=useAid(),way=wayTo(id),target=useTarget(way,id,useRef(true)),late=useLate(),changed=useRef(false),done=()=>set({mark:null});
+ const {say,set,open}=useAid(),way=wayTo(id),[target]=useTarget(way,id,true),late=useLate(),changed=useRef(false),done=()=>set({mark:null});
  const topic=list[id],at=target?.dataset.help??'',there=at===way[0];
  useGestures(e=>{
   const mine=there&&target?.contains(e.target as Node);
@@ -329,9 +330,11 @@ function Pointed({id}:{id:string}){
 }
 function Guided(){
  const {scene,aid,set,say,push,follow}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at],waiting=!!run.over||!!run.lost;
- const [beat,repeat]=useState(0),[hint,warn]=useState(''),[,look]=useState(0),touched=useRef(false),pressed=useRef(false);
- const ids=step&&!waiting?targetsOf(step):[],target=useTarget(ids,run.at+' '+beat,pressed);
- useEffect(()=>{touched.current=false;warn('')},[run.at]);
+ const [beat,repeat]=useState(0),[hints,hold]=useState({at:-1,text:''}),[,look]=useState(0),touched=useRef(false);
+ // Une remarque ne vaut que pour son étape.
+ const hint=hints.at===run.at?hints.text:'',warn=(text:string)=>hold({at:run.at,text});
+ const ids=step&&!waiting?targetsOf(step):[],[target,press]=useTarget(ids,run.at+' '+beat);
+ useEffect(()=>{touched.current=false},[run.at]);
  // Relit l'application après chaque affichage : le guide n'avance que si elle confirme.
  useEffect(()=>{
   if(run.over)return;
@@ -352,7 +355,7 @@ function Guided(){
  const button=!step.done&&!step.saves||step.optional||step.write||step.wait||run.held;
  function on(){
   // Une étape à regarder, ou facultative, se passe. Une case obligatoire doit d'abord être remplie.
-  pressed.current=true;
+  press();
   if(step.done&&!step.optional&&!step.done(scene,sight(touched.current))){const field=fieldIn(locate(ids)),{fix='',lack}=list[ids[0]]??{};warn(say(step.missing??(field?.value.trim()&&fix?fix:lack??'Il manque encore la réponse à cette étape.')));repeat(b=>b+1);return}
   set(old=>old.running?.at===run.at?{running:{...run,at:run.at+1,held:false}}:{});
  }
@@ -363,8 +366,8 @@ function Guided(){
   {hint?<p className="help-hint" role="alert">{hint}</p>:!target&&<Absent key={run.at+' '+beat} id={ids[0]}/>}
   {button&&<div className="help-tools"><button type="button" className="btn primary" onClick={on}>{passing?'Passer':'Suite'}</button></div>}
   <div className="help-tools minor">
-   <button type="button" className="link" disabled={before<0} onClick={()=>{pressed.current=true;set({running:{...run,at:before,held:true}})}}>Retour</button>
-   <button type="button" className="link" onClick={()=>{pressed.current=true;repeat(b=>b+1)}}>Répéter</button>
+   <button type="button" className="link" disabled={before<0} onClick={()=>{press();warn('');set({running:{...run,at:before,held:true}})}}>Retour</button>
+   <button type="button" className="link" onClick={()=>{press();repeat(b=>b+1)}}>Répéter</button>
    {known(topic)&&<button type="button" className="link" onClick={()=>push({view:'topic',id:topic})}>C’est quoi&nbsp;?</button>}
    <button type="button" className="link" onClick={stop}>Arrêter le guide</button></div>
  </>

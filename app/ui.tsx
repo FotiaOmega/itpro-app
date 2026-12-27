@@ -168,7 +168,7 @@ function Doubtful(){
 }
 export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
  const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
- const changed=useRef(false),unsaved=help?.unsaved;
+ const changed=useRef(false),watch=help?.watch;
  const [leaving,setLeaving]=useState<'back'|'close'|null>(null);
  function leave(action:'back'|'close',force=false){
   if(busy||blocked)return;
@@ -178,7 +178,7 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
  // Fermée avant de quitter la page : le navigateur rend alors le clavier à la commande d'avant.
  useLayoutEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>{dialog.close()}},[]);
  // L'aide demande avant de quitter une fiche à moitié remplie.
- useEffect(()=>{if(!unsaved)return;unsaved.current=()=>changed.current;return ()=>{unsaved.current=()=>false}},[unsaved]);
+ useEffect(()=>watch?.(()=>changed.current),[watch]);
  return <dialog aria-labelledby="modal-heading" data-frame="" ref={ref} className={wide?'wide':''} onCancel={e=>{e.preventDefault();if(exploring)help!.set({exploring:false});else if(leaving)setLeaving(null);else leave('close')}} onClick={e=>{if(e.target===ref.current&&!exploring)leave('close')}}
   onInputCapture={e=>{if((e.target as Element).closest('form,[data-draft]'))changed.current=true}}
   onPointerDownCapture={e=>{if((e.target as Element).closest('.pad-sign'))changed.current=true}}>

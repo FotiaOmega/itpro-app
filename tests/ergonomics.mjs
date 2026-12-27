@@ -8,10 +8,11 @@ import {arrange,newPerson} from '../app/model.ts';
 import {Workspace} from '../app/ui.tsx';
 import {Screens} from '../app/screens.tsx';
 import {newCompany} from '../app/company.ts';
+import {bare} from './support/screen.mjs';
 
 const day='2026-12-22';
 const value={day,date:day,rows:arrange([]),company:newCompany(),online:true,getPerson:()=>undefined};
-const render=(child,more={})=>renderToStaticMarkup(el(Workspace.Provider,{value:{...value,...more}},child));
+const render=(child,more={})=>bare(renderToStaticMarkup(el(Workspace.Provider,{value:{...value,...more}},child)));
 
 // Chaque bloc « sélecteurs{déclarations} », requêtes média comprises.
 const rules=['app/globals.css','app/manager.css'].flatMap(file=>

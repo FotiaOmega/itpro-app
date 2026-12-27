@@ -45,7 +45,7 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
   keepLogo:nothing,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
   saveCompany:async()=>quiet,closeAccount:async()=>quiet,agree:async()=>quiet,recordBackup:async()=>false,snapshot:()=>Promise.reject(Error())
  };
- return <Workspace.Provider value={work}><Assist scene={{access:'ready',panel,work,asked:false}} guide="training" own={own} again={again}>
+ return <Workspace.Provider value={work}><Assist scene={{access:'ready',panel,asked:false}} guide="training" own={own} again={again}>
   <Shell/>{panel&&<Dialogs key={panel.type} panel={panel}/>}
  </Assist></Workspace.Provider>
 }

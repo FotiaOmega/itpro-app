@@ -1,8 +1,9 @@
 'use client';
-import {createContext,useContext,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {LifeBuoy} from 'lucide-react';
 import {activeModules} from './company';
 import type {Facts,Look,Mark,Running,Scene} from './help';
+import {Workspace,type Work} from './ui';
 
 // Ce que chaque écran porte de l'aide : le bouton « Aide » et son état, gardé en mémoire seulement, jamais sur l'appareil.
 // Les textes, les guides et l'entraînement sont dans « HelpView », chargé une fois la page au repos : il sert encore si la connexion tombe.
@@ -14,7 +15,7 @@ export type Assistance={
  scene:Scene;aid:Aid;set:(next:Change)=>void;kit:Kit|null;
  open:(first?:Look)=>void;lost:boolean;
  // La dernière case touchée, et si la fenêtre ouverte contient une saisie qui n'est pas enregistrée.
- field:RefObject<HTMLElement|null>;unsaved:RefObject<()=>boolean>;note:(facts:Facts)=>void;
+ field:RefObject<HTMLElement|null>;unsaved:RefObject<()=>boolean>;watch:(changed:()=>boolean)=>()=>void;note:(facts:Facts)=>void;
  // Ouvre l'entraînement. Absent là où il n'a pas de sens.
  train?:()=>void;
  // Après l'entraînement : ouvrir un vrai devis, vide, ou recommencer l'exercice.
@@ -27,9 +28,16 @@ let loaded:Kit|null=null,coming:Promise<Kit>|null=null;
 const load=()=>coming??=import('./HelpView').then(kit=>loaded=kit,problem=>{coming=null;throw problem});
 const nothing:Facts={},safe=()=>false;
 
-export function Assist({scene:shown,guide='',training=false,train:practise,own,again,children}:{scene:Omit<Scene,'facts'>;guide?:string;training?:boolean;train?:(on:boolean)=>void;own?:()=>void;again?:()=>void;children:ReactNode}){
+type Props={scene:Omit<Scene,'facts'|'work'>;guide?:string;training?:boolean;train?:(on:boolean)=>void;own?:()=>void;again?:()=>void;children:ReactNode};
+// Un autre espace repart d'une aide vide : rien d'un dossier ne passe à un autre.
+export function Assist(props:Props){
+ const work:Work|null=useContext(Workspace)??null;
+ return <Assisted key={work?.space??''} work={work} {...props}/>
+}
+function Assisted({scene,work,guide='',training=false,train:practise,own,again,children}:Props&{work:Work|null}){
+ const shown={...scene,work};
  const [aid,setAid]=useState<Aid>(()=>guide&&loaded?{...calm,running:loaded.start(guide,{...shown,facts:nothing})}:calm),[kit,setKit]=useState(loaded),[lost,lose]=useState(false),[facts,note]=useState(nothing);
- const field=useRef<HTMLElement|null>(null),unsaved=useRef(safe);
+ const field=useRef<HTMLElement|null>(null),unsaved=useRef(safe),watch=useCallback((changed:()=>boolean)=>{unsaved.current=changed;return ()=>{unsaved.current=safe}},[]);
  useEffect(()=>{
   const remember=({target}:FocusEvent)=>{if(target instanceof HTMLElement&&target.matches('input,select,textarea')&&!target.closest('.help-panel'))field.current=target};
   document.addEventListener('focusin',remember);
@@ -41,9 +49,9 @@ export function Assist({scene:shown,guide='',training=false,train:practise,own,a
   const go=(next:Kit)=>{setKit(next);lose(false);then()};
   if(kit)go(kit);else load().then(go,()=>lose(true));
  }
- const {work,panel,asked}=shown,free=practise&&work&&!work.closed&&!asked&&!panel&&activeModules(work.company).includes('estimates');
+ const {panel,asked}=scene,free=practise&&work&&!work.closed&&!asked&&!panel&&activeModules(work.company).includes('estimates');
  const value:Assistance={
-  scene:{...shown,facts},aid,kit,lost,field,unsaved,note,own,again,
+  scene:{...shown,facts},aid,kit,lost,field,unsaved,watch,note,own,again,
   set:next=>setAid(old=>({...old,...(typeof next==='function'?next(old):next)})),
   open:(first={view:'main'})=>ready(()=>setAid(old=>({...old,looks:[...old.looks,first]}))),
   train:free?()=>ready(()=>{setAid(old=>({...calm,quiet:old.quiet,paused:old.running??old.paused}));practise(true)}):undefined

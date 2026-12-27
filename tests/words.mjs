@@ -11,6 +11,7 @@ import {quoteMessage} from '../app/quotes.ts';
 import {kindNames} from '../app/Backups.tsx';
 import {menuFor} from '../app/ui.tsx';
 import {ModuleChoice} from '../app/Setup.tsx';
+import {bare} from './support/screen.mjs';
 import {appointments,client,company,cost,day,desk,done,everything,followed,inFamily,offers,onSite,paid,planned,quote,render,rows} from './support/everything.mjs';
 
 test('Un coiffeur a des rendez-vous, un graphiste des missions, un plombier et une aide au ménage des interventions',()=>{
@@ -39,7 +40,7 @@ test('La phrase s’accorde avec le mot du métier',()=>{
   // Ces listes parlent d'autre chose, pour tous les métiers : les factures au féminin, les clients et les rappels au masculin.
   const others=/<select[^>]*aria-label="(État|Type de client)">.*?<\/select>|<div class="tabs tracker-tabs">.*?<\/div>|<section id="ledger".*?<\/section>/gs;
   for(const [trade,mistake] of Object.entries(wrong))
-    for(const screen of everything(trade))assert.equal(screen.replace(others,'').match(mistake)?.[0],undefined,trade);
+    for(const screen of everything(trade).map(bare))assert.equal(screen.replace(others,'').match(mistake)?.[0],undefined,trade);
   const planning=trade=>render(company(trade),{page:'calendar'});
   for(const [trade,states] of [['coiffeur',['Planifié','En cours','Terminés','Annulés','Tous']],['graphiste',['Planifiée','En cours','Terminées','Annulées','Toutes']]])
     for(const state of states)assert.ok(planning(trade).includes('>'+state+'<'),trade+' : '+state);

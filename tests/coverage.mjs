@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readdirSync} from 'node:fs';
 import {begin,fill,holes,settle,targetsOf,wordsOf} from '../app/help.ts';
 import {topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';

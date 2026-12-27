@@ -77,7 +77,7 @@ export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'o
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
 const root=(word:string)=>{const one=word.length>3?word.replace(/[sx]$/,''):word;return one.length>3?one.replace(/(ement|ee|er|ez|e)$/,''):one};
 // Trop courants pour choisir une réponse.
-const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et ou mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
+const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
 export function rootsOf(text:string){
  const all=plain(text).split(' ').filter(Boolean);
  const kept=all.filter(word=>!common.has(word)&&!(/^(j|l|d|c|m|t|s|n|qu)[aeiouyh]/.test(word)&&common.has(word.replace(/^(qu|.)/,''))));
@@ -100,14 +100,15 @@ export function mistakes(a:string,b:string,most:number){
 function near(typed:string,known:string){
  if(typed===known)return 1;
  const short=Math.min(typed.length,known.length);
- if(short>3&&(typed.startsWith(known)||known.startsWith(typed)))return .8;
+ if((short>3||short===3&&Math.abs(typed.length-known.length)===1)&&(typed.startsWith(known)||known.startsWith(typed)))return .8;
  const allowed=short<4?0:short<7?1:2;
  if(allowed&&mistakes(typed,known,allowed)<=allowed)return .75;
  // « largent » : l'apostrophe a sauté.
  const bare=typed.replace(/^(qu|[ldjmtsnc])(?=[aeiouyh])/,'');
- return bare!==typed&&bare.length>3?(bare===known?.95:mistakes(bare,known,1)<=1?.7:0):0;
+ return bare!==typed&&bare.length>3?(bare===known?.95:bare.length>4&&mistakes(bare,known,1)<=1?.7:0):0;
 }
-export type Library=Record<string,Topic>;
+// Ce qui se cherche : les explications, et les moments de doute.
+export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'>>;
 export function searcher(topics:Library,trade:Trade){
  const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].filter(Boolean).map(line=>rootsOf(fill(line,trade)))}));
  const seen=new Map<string,number>();
@@ -116,16 +117,17 @@ export function searcher(topics:Library,trade:Trade){
  // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
  return (query:string,company?:Company,most=4)=>{
   const typed=[...new Set(rootsOf(query))];
-  if(!typed.length)return [];
+  if(typed.join('').length<2)return [];
   const known=[...seen.keys()],best=typed.map(word=>{
    const matches=new Map(known.map(k=>[k,near(word,k)] as const).filter(([,n])=>n>0));
    return {matches,worth:matches.size?Math.max(...[...matches].map(([k,n])=>weight(k)*n)):1};
   });
   const asked=best.reduce((n,b)=>n+b.worth,0);
   return list.map(({id,lines})=>{
-   const score=Math.max(...lines.map(line=>{
+   // À égalité, le titre passe avant les autres formulations.
+   const score=Math.max(...lines.map((line,i)=>{
     const met=best.reduce((n,{matches})=>n+Math.max(0,...line.map(word=>(matches.get(word)??0)*weight(word))),0);
-    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3;
+    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+(i?0:.01);
    }));
    return {id,score};
   }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')

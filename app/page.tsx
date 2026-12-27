@@ -245,7 +245,7 @@ export default function App(){
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
  const getPerson=(id:string)=>clients.get(id);
  if(!day||loading)return <div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
- if(access!=='ready')return <Assist key={activeSpace} scene={{access,panel:null,work:null,asked:false}}><Explorable as="main" className="access-page" at="access">
+ if(access!=='ready')return <Assist scene={{access,panel:null,asked:false}}><Explorable as="main" className="access-page" at="access">
    <section className="card access-card">
      <Brand/>
      {access==='unavailable'?<>
@@ -263,7 +263,7 @@ export default function App(){
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
  const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
- return <Workspace.Provider value={work}><Assist key={activeSpace} scene={{access,panel,work,asked:!!asked}} training={training} train={train}>
+ return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>
  <SessionGuard space={activeSpace} expire={leave}/>
