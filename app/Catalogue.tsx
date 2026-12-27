@@ -13,15 +13,15 @@ export function Catalogue(){
  const {company,show,saveCompany,busy}=useWork(),job=useJob();
  const [q,setQ]=useState(''),[error,warn]=useState('');
  const list=company.services.filter(s=>normalized(s.label).includes(normalized(q))),missing=suggestions(company);
- return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button></div>
+ return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" data-help="rate.new" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button></div>
   <SearchBox value={q} set={setQ} placeholder="Rechercher une prestation…"/>
   <p className="hint">Tes prix remplissent tes nouvelles fiches. Tu peux les ajuster à chaque fois.</p>
-  {company.services.length>0&&!q&&<button className="btn outline full price-open" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
-  {list.map(s=><button className="rate" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
+  {company.services.length>0&&!q&&<button className="btn outline full price-open" data-help="rate.prices" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
+  {list.map(s=><button className="rate" data-help="rate.line" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
   {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'}/>}
-  {missing.length>0&&!q&&<button className="link full" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
+  {missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <div className="subsection"><button className="rate" onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b><ChevronRight size={17}/></button></div>
+  <div className="subsection"><button className="rate" data-help="rate.travel" onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b><ChevronRight size={17}/></button></div>
  </section>
 }
 // Enregistre une modification du catalogue, puis ferme la fenêtre si elle est confirmée.
@@ -47,17 +47,17 @@ export function ServiceForm({row}:{row:Service}){
   void store({services:saved?company.services.map(s=>s.id===row.id?next:s):[...company.services,next]},'Catalogue enregistré');
  }
  return <Sheet title={saved?'Modifier la prestation':'Nouvelle prestation'}><form className="form" onSubmit={submit}>
-  <label>Nom<input name="label" required maxLength={120} defaultValue={row.label}/></label>
-  <div className="pair"><label>Prix TTC (€)<input name="price" inputMode="decimal" maxLength={9} defaultValue={row.price===null?'':typed(row.price)}/></label>
-  <label>Durée en minutes<input name="minutes" type="number" inputMode="numeric" required min="5" max="1440" defaultValue={row.minutes}/></label></div>
+  <label data-help="rate.label">Nom<input name="label" required maxLength={120} defaultValue={row.label}/></label>
+  <div className="pair"><label data-help="rate.price">Prix TTC (€)<input name="price" inputMode="decimal" maxLength={9} defaultValue={row.price===null?'':typed(row.price)}/></label>
+  <label data-help="rate.minutes">Durée en minutes<input name="minutes" type="number" inputMode="numeric" required min="5" max="1440" defaultValue={row.minutes}/></label></div>
   <small>Laisse le prix vide si tu le fixes à chaque devis.</small>
-  <label>Lieu<select name="place" defaultValue={row.place}><PlaceOptions/></select></label>
+  <label data-help="rate.place">Lieu<select name="place" defaultValue={row.place}><PlaceOptions/></select></label>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  {removing?<div className="unsaved" role="alert"><strong>Retirer cette prestation du catalogue&nbsp;?</strong> Tes fiches déjà enregistrées ne changent pas.
+  {removing?<div className="unsaved" role="alert" data-help="rate.remove"><strong>Retirer cette prestation du catalogue&nbsp;?</strong> Tes fiches déjà enregistrées ne changent pas.
    <div className="tools split"><button type="button" className="btn outline" onClick={()=>remove(false)}>Annuler</button><button type="button" className="btn delete" disabled={busy} onClick={()=>store({services:others},'Prestation retirée')}>Retirer</button></div></div>
-  :<div className="tools footer">{saved&&<button type="button" className="iconbtn danger" aria-label="Retirer du catalogue" onClick={()=>remove(true)}><Trash2/></button>}<button className="btn primary grow" disabled={busy}><Check/>Enregistrer</button></div>}
+  :<div className="tools footer">{saved&&<button type="button" className="iconbtn danger" data-help="rate.remove" aria-label="Retirer du catalogue" onClick={()=>remove(true)}><Trash2/></button>}<button className="btn primary grow" data-help="rate.save" disabled={busy}><Check/>Enregistrer</button></div>}
  </form>
- {saved&&has('estimates')&&<button className="link full" onClick={()=>draft('',row)}><FileText size={16}/>Préparer un devis</button>}
+ {saved&&has('estimates')&&<button className="link full" data-help="rate.quote" onClick={()=>draft('',row)}><FileText size={16}/>Préparer un devis</button>}
  </Sheet>
 }
 // Tous les prix sur un seul écran : une case par prestation, un seul enregistrement.
@@ -69,13 +69,13 @@ export function PriceList(){
   if(wrong)warn('Vérifie «\u00a0'+wrong+'\u00a0»\u00a0: indique un prix positif avec au plus deux décimales, ou laisse la case vide.');
   else void store(next,'Prix enregistrés');
  }
- const field=(name:string,label:string,price:number|null)=><label className="price-line" key={name}><span>{label}</span><input name={name} inputMode="decimal" enterKeyHint="next" maxLength={9} defaultValue={price===null?'':typed(price)}/></label>;
+ const field=(name:string,label:string,price:number|null)=><label className="price-line" data-help={name==='travel'?'travel.price':'prices.line'} key={name}><span>{label}</span><input name={name} inputMode="decimal" enterKeyHint="next" maxLength={9} defaultValue={price===null?'':typed(price)}/></label>;
  return <Sheet title="Mes prix"><form className="form price-list" onSubmit={submit}>
   <p className="hint">Prix TTC, en euros. Laisse une case vide si tu fixes ce prix à chaque fois.</p>
   {company.services.map(s=>field(s.id,s.label,s.price))}
   {field('travel','Déplacement',company.travel)}
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary full" disabled={busy}><Check/>Enregistrer</button>
+  <button className="btn primary full" data-help="rate.save" disabled={busy}><Check/>Enregistrer</button>
  </form></Sheet>
 }
 export function TravelForm(){
@@ -86,9 +86,9 @@ export function TravelForm(){
   else void store({travel},'Déplacement enregistré');
  }
  return <Sheet title="Déplacement"><form className="form" onSubmit={submit}>
-  <label>Prix TTC (€)<input name="travel" inputMode="decimal" required maxLength={9} defaultValue={typed(company.travel)}/></label>
+  <label data-help="travel.price">Prix TTC (€)<input name="travel" inputMode="decimal" required maxLength={9} defaultValue={typed(company.travel)}/></label>
   <small>Ce prix remplit tes nouvelles fiches sur place. Indique 0 si tu ne le factures pas.</small>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary full" disabled={busy}><Check/>Enregistrer</button>
+  <button className="btn primary full" data-help="rate.save" disabled={busy}><Check/>Enregistrer</button>
  </form></Sheet>
 }

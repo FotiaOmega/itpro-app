@@ -1,7 +1,11 @@
 import type {Scene,Topic} from './help';
+import {moneyTopics} from './helpMoney';
+import {settingsTopics} from './helpSettings';
+import {workTopics} from './helpWork';
 import {quoteState} from './quotes';
 
 // Les explications, dans les mots des vrais boutons. Pour en ajouter une, voir « docs/aide.md ».
+// Ici, l'accueil, les clients et les devis. Le planning et le travail sont dans « helpWork », l'argent dans « helpMoney », les réglages et les cas rares dans « helpSettings ».
 // « {the} » prend le mot du métier : l'intervention, le rendez-vous, la mission. Les espaces devant « : » se tapent normalement.
 const quoteIn=({panel,work}:Scene)=>panel&&'id' in panel?work?.rows.quotes.find(q=>q.id===panel.id):undefined;
 const stateIn=(scene:Scene)=>{const q=quoteIn(scene);return q&&quoteState(q,scene.work!.day)};
@@ -51,7 +55,8 @@ const everywhere={
   short:'La connexion a été coupée. Je ne peux pas confirmer que ta fiche est enregistrée. Actualise, puis regarde si elle est là avant de recommencer.',target:'nav.sync'},
  'training.quit':{title:'Quitter l’entraînement',short:'Tu retrouves ton espace. Tout ce que tu as fait ici disparaît : la cliente inventée, le devis d’essai et ses montants.'},
  'list.search':{title:'Chercher dans la liste',says:['trier la liste','filtrer'],short:'Écris les premières lettres d’un nom, une ville ou un mot : la liste ne garde que ce qui correspond.',
-  how:'La liste te paraît vide ? Efface ce que tu as écrit ici : tout revient.',point:'Écris ici ce que tu cherches.'}
+  how:'La liste te paraît vide ? Efface ce que tu as écrit ici : tout revient.',point:'Écris ici ce que tu cherches.'},
+ 'list.more':{title:'Voir la suite',short:'La liste est longue : ce bouton montre les lignes suivantes, sous celles que tu vois déjà.',target:''}
 } satisfies Record<string,Topic>;
 
 const home={
@@ -251,7 +256,7 @@ const quotes={
 
 const saves={
  'entry.remove':{title:'Supprimer',ask:'Que se passe-t-il si je supprime ?',says:['effacer une fiche','supprimer un client','supprimer une dépense','corbeille'],short:'Ouvre une fenêtre qui te demande de confirmer. Rien n’est effacé avant.',
-  then:'Si tu confirmes, la fiche disparaît pour de bon. Burodepoche ne sait pas la faire revenir.',fix:'Une fiche liée à une autre ne s’efface pas : un client qui a des devis ou des {many}, par exemple.',target:''},
+  then:'Si tu confirmes, la fiche disparaît pour de bon. Seule une sauvegarde faite avant peut la remettre, sauf pour un client.',fix:'Une fiche liée à une autre ne s’efface pas : un client qui a des devis ou des {many}, par exemple.',target:''},
  'client.save':{title:'Enregistrer le client',short:'Garde la fiche dans ton répertoire.',later:'Oui. Tu peux la modifier quand tu veux. Un devis déjà accepté et une facture déjà émise gardent le nom et l’adresse de leur jour.',
   fix:'Il faut au moins un nom. L’e-mail et le téléphone sont vérifiés s’ils sont remplis.',target:'client.full',trail:['new.person','nav.add'],at:{page:'home'}},
  'visit.save':{title:'Enregistrer {the}',short:'Garde {the} dans ton planning.',then:'Ton client n’est pas prévenu : c’est à toi de le faire.',later:'Oui, tant que rien n’est signé, réglé ou facturé.',target:'new.visit',trail:['nav.add'],at:{page:'home'}},
@@ -309,5 +314,5 @@ const identity={
   later:'Tu peux les corriger plus tard. Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-export const topics={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity};
+export const topics={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics};
 export type TopicId=keyof typeof topics;

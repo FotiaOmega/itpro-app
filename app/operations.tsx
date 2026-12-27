@@ -17,10 +17,10 @@ export function VisitTools({v}:{v:Visit}){
  const duplicateDate=v.date>day?v.date:day;
  return <div className="visit-extras">
   <CalendarExport items={[v]}/>
-  {v.state!=='annule'&&<button className="btn outline" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
+  {v.state!=='annule'&&<button className="btn outline" data-help="job.message" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
   <div className="tools split">
-  <button className="btn outline" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>
-  {has('tasks')&&<button className="btn outline" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>}
+  <button className="btn outline" data-help="job.copy" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>
+  {has('tasks')&&<button className="btn outline" data-help="job.task" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>}
   </div>
  </div>
 }
@@ -65,10 +65,10 @@ export function MonthCalendar(){
  const tasks=rows.tasks.filter(t=>!t.completed);
  const keys=monthGrid(date);
  return <>
-  <div className="month-jump"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>selectDate(shiftMonth(date,-1))}><ChevronLeft/></button>
-   <button className="link" onClick={()=>selectDate(day)}>Aujourd’hui</button>
+  <div className="month-jump" data-help="calendar.move"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>selectDate(shiftMonth(date,-1))}><ChevronLeft/></button>
+   <button className="link" data-help="calendar.today" onClick={()=>selectDate(day)}>Aujourd’hui</button>
    <button className="iconbtn" aria-label="Mois suivant" onClick={()=>selectDate(shiftMonth(date,1))}><ChevronRight/></button></div>
-  <div className="month-days">
+  <div className="month-days" data-help="calendar.day">
    {['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(label=><small key={label}>{label}</small>)}
    {keys.map(key=>{
     const n=list.filter(v=>v.date===key).length, reminders=tasks.filter(t=>t.date===key).length;
@@ -80,7 +80,7 @@ export function MonthCalendar(){
   </div>
   <div className="calendar-key"><span><i/> {cap(job.name)}</span>{has('tasks')&&<span><i className="for-task"/> Rappel</span>}</div>
   <div className="daybar"><b>{cap(pretty(date,{weekday:'long',day:'numeric',month:'long'}))}</b><span>{chosen.length} RDV</span></div>
-  <div className="inline-reminders">{tasks.filter(t=>t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><AlarmClock size={17}/>{t.label}</button>)}</div>
+  <div className="inline-reminders" data-help="task.line">{tasks.filter(t=>t.date===date).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><AlarmClock size={17}/>{t.label}</button>)}</div>
  </>
 }
 
@@ -93,22 +93,22 @@ export function YearReport({year}:{year:string}){
  const average=taken.length?Math.round(taken.reduce((n,p)=>n+p.amount,0)/taken.length):0;
  const exportYear=()=>download('Burodepoche-'+current+'.csv',movements(rows,current),'text/csv;charset=utf-8');
  return <Sheet title="Bilan annuel" wide>
-  <div className="month-jump year-switch">
+  <div className="month-jump year-switch" data-help="year.switch">
    <button aria-label="Année précédente" disabled={Number(current)<=2000} className="iconbtn outline" onClick={()=>select(String(Number(current)-1))}><ChevronLeft/></button>
    <strong>{current}</strong>
    <button aria-label="Année suivante" disabled={Number(current)>=2099} className="iconbtn outline" onClick={()=>select(String(Number(current)+1))}><ChevronRight/></button>
   </div>
-  <div className="totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([summary.income,summary.spend,summary.net][i])}</b></div>)}</div>
+  <div className="totals" data-help="finance.totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([summary.income,summary.spend,summary.net][i])}</b></div>)}</div>
   <div className="report-facts"><span>{summary.count} {summary.count>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</span><span>{euros(average)} par règlement en moyenne</span></div>
   <p className="hint">Mouvements enregistrés avant cotisations et impôts. Touche un mois pour voir le détail.</p>
   <div className="calendar-key year-key"><span><i/> Recettes</span><span><i className="for-task"/> Dépenses</span></div>
-  <div className="month-bars">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}
+  <div className="month-bars" data-help="year.month">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}
    aria-label={m.label+' '+current+' · recettes '+euros(m.income)+' · dépenses '+euros(m.spend)+' · solde '+euros(m.net)}>
     <span>{m.label}</span><div className="bars"><span style={{width:100*Math.max(0,m.income)/top+'%'}}/><span style={{width:100*m.spend/top+'%'}}/></div>
     <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b>
    </button>)}</div>
   {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)}&nbsp;%</small><b>{euros(c.amount)}</b></div>)}</>}
-  <button className="btn primary full" onClick={exportYear}><Download/>Exporter les mouvements de {current}</button>
+  <button className="btn primary full" data-help="finance.csv" onClick={exportYear}><Download/>Exporter les mouvements de {current}</button>
  </Sheet>
 }
 

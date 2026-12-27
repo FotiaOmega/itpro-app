@@ -36,8 +36,8 @@ export type Topic={
  now?:(scene:Scene)=>string;
  module?:ModuleId;
  // « Montre-moi » : quel élément entourer s'il ne porte pas le même nom (aucun s'il est vide), et la phrase à côté.
- // Ailleurs, « at » ouvre la page et « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
- target?:string;point?:string;at?:Move;trail?:string[];
+ // Ailleurs, « at » ouvre la page, ou la première de la liste que l'entreprise n'a pas masquée. « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
+ target?:string;point?:string;at?:Move|Move[];trail?:string[];
  guide?:string;
  // Les sujets voisins, ou les réponses d'une question à préciser.
  see?:string[];choices?:{label:string;topic:string}[];
@@ -53,7 +53,7 @@ export const told=(text:Said,scene:Scene)=>typeof text==='string'?text:text(scen
 export function wordsOf(trade:Trade):Record<string,string>{
  const job=jobFor(trade),{follow,services}=trades[trade],kept=follow??device,thing=kept.name.toLocaleLowerCase('fr-FR'),vowel=/^[aeéiouh]/i;
  return {...job,this:(job.e?'cette ':'ce ')+job.name,your:(job.e&&!vowel.test(job.name)?'ta ':'ton ')+job.name,
-  thing,things:kept.module,athing:'un '+thing,thething:(vowel.test(thing)?'l’':'le ')+thing,follow:kept.care,service:services[0].label};
+  thing,things:kept.module,athing:'un '+thing,thething:(vowel.test(thing)?'l’':'le ')+thing,follow:kept.care,due:kept.due,mark:kept.label,serial:kept.serial,history:kept.history,service:services[0].label};
 }
 export const holes=/\{(\w+)\}/g;
 export function fill(text:string,trade:Trade){
@@ -146,7 +146,7 @@ export type Step={
  missing?:string;topic?:string;
 };
 export type Next={label:string;guide?:string;topic?:string;move?:Move;run?:'again'|'own'|'quit'};
-export type Guide={title:string;module?:ModuleId;start:Move;steps:Step[];end:{say:Said;next?:Next[]}};
+export type Guide={title:string;module?:ModuleId;start:Move|Move[];steps:Step[];end:{say:Said;next?:Next[]}};
 export type Running={id:string;at:number;kept:number[];held?:boolean;lost?:boolean;over?:boolean};
 export const targetsOf=({target}:Step)=>Array.isArray(target)?target:[target];
 export function settle({steps}:Pick<Guide,'steps'>,run:Running,scene:Scene,sight:Sight):Running{

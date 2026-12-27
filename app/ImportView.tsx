@@ -46,10 +46,10 @@ function ImportFile({open}:{open:(file:Opened)=>void}){
  }
  return <Sheet title="Importer des clients"><div className="form">
   <div className="info"><ShieldCheck/><span>Le fichier se lit sur ton appareil. Rien ne s’enregistre avant ta validation.</span></div>
-  <label>Fichier de contacts (.vcf) ou tableau (.csv)<input type="file" accept={accept} disabled={running} onChange={e=>{const chosen=e.currentTarget.files?.[0];e.currentTarget.value='';void read(chosen)}}/></label>
+  <label data-help="import.file">Fichier de contacts (.vcf) ou tableau (.csv)<input type="file" accept={accept} disabled={running} onChange={e=>{const chosen=e.currentTarget.files?.[0];e.currentTarget.value='';void read(chosen)}}/></label>
   <Notice message={error?{text:error,error:true}:running?{text:'Lecture du fichier…'}:null}/>
   <div className="subsection"><h3>Où trouver ce fichier&nbsp;?</h3></div>
-  <div className="choices" role="group" aria-label="Où sont tes clients">{(Object.keys(guides) as Source[]).map(id=>
+  <div className="choices" data-help="import.where" role="group" aria-label="Où sont tes clients">{(Object.keys(guides) as Source[]).map(id=>
    <button key={id} className={id===source?'selected':''} aria-pressed={id===source} onClick={()=>pick(id)}>{guides[id].name}</button>)}</div>
   <ol className="installation">{guides[source].steps.map(step=><li key={step}>{step}</li>)}</ol>
  </div></Sheet>
@@ -97,8 +97,8 @@ export function ImportPreview({file,back}:{file:Opened;back:()=>void}){
    <progress aria-label="Clients ajoutés" max={picked.length} value={added}/><small>{clients(added)} sur {picked.length.toLocaleString('fr-FR')}</small></div>
   {step==='stopped'&&<>
    <Notice message={issue?null:{text:'Connexion indisponible. Réessaie.',error:true}}/>
-   <button className="btn primary full" disabled={busy} onClick={add}><UsersRound/>Continuer</button>
-   <button className="btn outline full" onClick={()=>show(null)}>Fermer</button></>}
+   <button className="btn primary full" data-help="import.again" disabled={busy} onClick={add}><UsersRound/>Continuer</button>
+   <button className="btn outline full" data-help="sheet.close" onClick={()=>show(null)}>Fermer</button></>}
   </div></Sheet>;
  }
  const lists=[0,1].map(twin=>found.flatMap((f,i)=>Number(!!f.twin)===twin?[i]:[]));
@@ -109,19 +109,19 @@ export function ImportPreview({file,back}:{file:Opened;back:()=>void}){
   {found.some(f=>f.person.notes)&&<p className="info">Relis les notes. N’ajoute pas un contact qui porte une donnée de santé ou un mot de passe.</p>}
   {erased>0?<p className="info">{excludedText(erased)}</p>:marks?.erased.length?<p className="info">Tu as déjà supprimé un client. S’il est dans ce fichier, ne le reprends pas.</p>:null}
   {unsure>0&&<><span>Sans indication, un client est&nbsp;:</span>
-   <div className="choices" role="group" aria-label="Type de client">{plans.map((plan,i)=><button key={plan} className={business===!!i?'selected':''} aria-pressed={business===!!i}
+   <div className="choices" data-help="import.plan" role="group" aria-label="Type de client">{plans.map((plan,i)=><button key={plan} className={business===!!i?'selected':''} aria-pressed={business===!!i}
     onClick={()=>sort(!!i)}>{plan}</button>)}</div></>}
   <div className="contact-list" data-draft>
-   {twins&&<div className="tabs">{['Nouveaux','Doublons'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>{setTab(i);setLimit(50)}}>{name+' · '+lists[i].length.toLocaleString('fr-FR')}</button>)}</div>}
+   {twins&&<div className="tabs" data-help="import.tabs">{['Nouveaux','Doublons'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>{setTab(i);setLimit(50)}}>{name+' · '+lists[i].length.toLocaleString('fr-FR')}</button>)}</div>}
    <div className="filters"><SearchBox value={query} set={setQuery} placeholder="Nom, ville, téléphone…"/>
-    <button className="btn outline" disabled={!shown.length} onClick={()=>tick(shown,!full)}>{full?'Tout décocher':'Tout cocher'}</button></div>
-   <div className="options" role="group" aria-label="Contacts du fichier">{shown.slice(0,limit).map(i=>{
+    <button className="btn outline" data-help="import.all" disabled={!shown.length} onClick={()=>tick(shown,!full)}>{full?'Tout décocher':'Tout cocher'}</button></div>
+   <div className="options" data-help="import.pick" role="group" aria-label="Contacts du fichier">{shown.slice(0,limit).map(i=>{
     const {person:p,twin}=found[i],lines=[[p.plan===plans[1]?p.plan:'',p.phone,p.email].filter(Boolean).join(' · '),[p.street,p.city].filter(Boolean).join(', '),p.notes].filter(Boolean);
     return <label key={i}><input type="checkbox" checked={chosen.has(i)} onChange={e=>tick([i],e.target.checked)}/><span><b>{p.name}</b>{lines.map((line,n)=><small key={n}>{line}</small>)}{twin&&<em>{twin}</em>}</span></label>
    })}</div>
    {!shown.length&&<Empty title={query?'Aucun contact trouvé':'Aucun nouveau contact'}/>}
-   {shown.length>limit&&<button className="link full" onClick={()=>setLimit(limit+50)}>Voir la suite</button>}
+   {shown.length>limit&&<button className="link full" data-help="list.more" onClick={()=>setLimit(limit+50)}>Voir la suite</button>}
   </div>
-  <div className="advance"><button className="btn primary full" disabled={!picked.length||busy} onClick={add}><Check/>{picked.length?'Ajouter '+clients(picked.length):'Coche les clients à ajouter'}</button></div>
+  <div className="advance"><button className="btn primary full" data-help="import.add" disabled={!picked.length||busy} onClick={add}><Check/>{picked.length?'Ajouter '+clients(picked.length):'Coche les clients à ajouter'}</button></div>
  </div></Sheet>
 }

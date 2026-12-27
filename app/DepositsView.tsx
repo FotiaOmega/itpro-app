@@ -46,14 +46,14 @@ export function DepositForm({id}:{id:string}){
   <div className="billtotal"><span>{p.name}</span><b>{euros(quoteTotal(q))}</b></div>
   {got>0&&<div className="info">{'Déjà reçu\u00a0: '+euros(got)+' sur '+euros(quoteTotal(q))+'.'}</div>}
   {day<from&&<p className="warning">{'Ton client a encore le droit de changer d’avis. N’encaisse rien avant le '+pretty(from)+', sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
-  <div className="pair"><label>Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={due?centsText(due):''}/></label>
-  <label>Reçu le<input name="day" type="date" required min={q.accepted} max={day} defaultValue={day}/></label></div>
+  <div className="pair"><label data-help="deposit.amount">Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={due?centsText(due):''}/></label>
+  <label data-help="deposit.day">Reçu le<input name="day" type="date" required min={q.accepted} max={day} defaultValue={day}/></label></div>
   <ModeField/>
   {issuer&&<><h3>Facture d’acompte</h3><BuyerFields d={buyer} strict/></>}
   <div className="info"><Info/><span>{issuer?'Burodepoche enregistre l’acompte et crée la facture '+reference(issuer,nextSeq(book))+' en même temps. Vérifie bien\u00a0: ni l’un ni l’autre ne se modifie ensuite.'
    :'Vérifie bien\u00a0: un acompte enregistré ne se modifie plus. Il demande une facture d’acompte\u00a0: fais-la avec ton outil de facturation.'}</span></div>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary" disabled={busy}><Check/>Enregistrer l’acompte</button>
+  <button className="btn primary" data-help="deposit.save" disabled={busy}><Check/>Enregistrer l’acompte</button>
  </form></Sheet>
 }
 // Un acompte s'annule ou se rend en entier. Sa facture part avec, par un avoir.
@@ -64,7 +64,7 @@ export function UndoForm({seq}:{seq:number}){
  const number=paymentNumber(p),job=jobOf(rows,q),final=job&&currentBills(book).get(job.id),bill=depositBill(book.docs,p),credit=bill&&nextSeq(book);
  const back=()=>show({type:'entry',seq});
  if(final)return <Sheet title={'Corriger '+number} back={back}><p className="warning">{'Cet acompte est déduit de la facture '+final.number+'. Annule d’abord cette facture par un avoir intégral, puis reviens ici.'}</p>
-  <button className="btn outline full" onClick={()=>show({type:'document',bill:final})}><ReceiptText/>{'Voir la facture '+final.number}</button></Sheet>;
+  <button className="btn outline full" data-help="bill.line" onClick={()=>show({type:'document',bill:final})}><ReceiptText/>{'Voir la facture '+final.number}</button></Sheet>;
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const f=new FormData(e.currentTarget),facts={seq:nextEntry(rows),quote:q!.id,original:seq,reason:String(f.get('reason')).trim(),...(credit&&{credit})};
@@ -76,13 +76,13 @@ export function UndoForm({seq}:{seq:number}){
  }
  const pick=(next:boolean)=>{choose(next);warn('')};
  return <Sheet title={'Corriger '+number} back={back}><form className="form" onSubmit={submit}>
-  <strong>Que s’est-il passé&nbsp;?</strong><div className="choices">{['Erreur de saisie','J’ai rendu l’acompte'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div>
+  <strong>Que s’est-il passé&nbsp;?</strong><div className="choices" data-help="undo.kind">{['Erreur de saisie','J’ai rendu l’acompte'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div>
   <p className="hint">{refund?'À noter une fois l’argent vraiment rendu, et rendu en entier. Burodepoche ne rembourse pas le client à ta place. Pour n’en rendre qu’une partie, vois avec ton comptable.'
    :'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
   {bill&&<div className="info"><Info/><span>{'En même temps, l’avoir '+reference(book.issuer??bill.issuer,credit!)+' annule la facture '+bill.number+'.'}</span></div>}
-  {refund&&<><div className="billtotal"><span>Montant rendu</span><b>{euros(p.amount)}</b></div><div className="pair"><label>Rendu le<input name="day" type="date" required min={p.day} max={day} defaultValue={day}/></label><ModeField/></div></>}
-  <label>Motif<input name="reason" required maxLength={300} placeholder={refund?'Ex. commande annulée':'Ex. mauvais montant'}/>{bill&&<small>Ton client le lira sur l’avoir.</small>}</label>
+  {refund&&<><div className="billtotal"><span>Montant rendu</span><b>{euros(p.amount)}</b></div><div className="pair"><label data-help="correct.day">Rendu le<input name="day" type="date" required min={p.day} max={day} defaultValue={day}/></label><ModeField/></div></>}
+  <label data-help="correct.reason">Motif<input name="reason" required maxLength={300} placeholder={refund?'Ex. commande annulée':'Ex. mauvais montant'}/>{bill&&<small>Ton client le lira sur l’avoir.</small>}</label>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary" disabled={busy}><Check/>{refund?'Enregistrer le remboursement':'Annuler '+number}</button>
+  <button className="btn primary" data-help="undo.save" disabled={busy}><Check/>{refund?'Enregistrer le remboursement':'Annuler '+number}</button>
  </form></Sheet>
 }

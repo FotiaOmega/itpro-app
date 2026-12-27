@@ -33,14 +33,12 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
      <div className="grow"><h1>{onHome?'Bonjour '+firstName(company):current.name}</h1>
      <div className="date">{new Date(day+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</div></div>
      <div className="desktop-actions">
-
       <button className="iconbtn outline" data-help="nav.search" aria-label="Rechercher" title="Rechercher (Ctrl + K)" onClick={()=>show({type:'search'})}><Search/></button>
       <button className="btn primary" data-help="nav.add" onClick={()=>show({type:'new'})}><Plus/>Ajouter</button>
      </div>
     </div>
     <div role="alert">{!online&&<button className="errorblock" data-help="nav.offline" onClick={reload}>Connexion interrompue. Appuie ici pour actualiser.</button>}</div>
     <Screens key={current.id}/>
-
   </div></main>
   <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button data-help={'page.'+id} className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}
   <button className="float" data-help="nav.add" aria-label="Ajouter" onClick={()=>show({type:'new'})}><Plus size={27}/></button>

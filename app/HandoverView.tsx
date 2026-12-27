@@ -39,11 +39,11 @@ export function HandoverSheet({closing}:{closing?:boolean}){
     {file?<div className="file-ready">
       <FileCheck2 size={30}/><h3>Dossier prêt à enregistrer</h3>
       <p>{file.name}</p>
-      <a className="btn primary full" href={file.url} download={file.name}><Download/>Télécharger le dossier</a>
+      <a className="btn primary full" data-help="handover.download" href={file.url} download={file.name}><Download/>Télécharger le dossier</a>
       {file.notes.map(note=><p className="warning" role="alert" key={note}>{note}</p>)}
       <small>Commence par LISEZ-MOI.txt&nbsp;: il explique chaque fichier.</small>
       <small>Range ce dossier en lieu sûr. Il n’est pas protégé par un mot de passe.</small>
-      <button className="btn outline full" onClick={closing?back:()=>show(null)}>{closing?'Revenir à la fermeture du compte':'Fermer'}</button>
+      <button className="btn outline full" data-help="sheet.close" onClick={closing?back:()=>show(null)}>{closing?'Revenir à la fermeture du compte':'Fermer'}</button>
     </div>:<>
       <div className="form handover">
         <p>Un seul dossier, qui s’ouvre sans Burodepoche. Tu y trouves&nbsp;:</p>
@@ -59,7 +59,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
       <Notice message={error?{text:error,error:true}:null}/>
       {progress&&<div className="making"><p role="status">Préparation du dossier…</p>
         {progress.total>0&&<><progress aria-label="Documents préparés" max={progress.total} value={progress.done}/><small>{progress.done+' sur '+progress.total+' documents'}</small></>}</div>}
-      <button className="btn primary full" disabled={!!progress} onClick={prepare}><FolderDown/>{progress?'Préparation…':'Préparer le dossier'}</button>
+      <button className="btn primary full" data-help="handover.make" disabled={!!progress} onClick={prepare}><FolderDown/>{progress?'Préparation…':'Préparer le dossier'}</button>
     </>}
   </Sheet>
 }

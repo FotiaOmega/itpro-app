@@ -20,12 +20,12 @@ export function Welcome({submit}:{submit:(next:Company,agreed:boolean)=>Promise<
   if(trade)go(step+1);
   else warn('Choisis ton métier pour continuer.');
  };
- const proceed=<>{error&&<p className="errorblock" role="alert">{error}</p>}<button className="btn primary full">Continuer</button></>;
+ const proceed=<>{error&&<p className="errorblock" role="alert">{error}</p>}<button className="btn primary full" data-help="welcome.next">Continuer</button></>;
  return <>
   <h1 ref={title} tabIndex={-1}>{titles[step]}</h1>
   <p>{texts[step]}</p>
   {/* Hors du formulaire : la touche Entrée ne passe pas à l'étape suivante. */}
-  {step===0&&<SearchBox value={query} set={search} placeholder="Chercher un métier…"/>}
+  {step===0&&<SearchBox value={query} set={search} placeholder="Chercher un métier…" help="trade.search"/>}
   {step<2?<form className="form" onSubmit={next}>
    {step===0||!trade?<TradeChoice trade={trade} query={query} choose={id=>{setTrade(id);warn('')}}>{proceed}</TradeChoice>
    :<><ModuleChoice trade={trade} active={active} choose={setActive}/>{proceed}</>}
@@ -34,7 +34,7 @@ export function Welcome({submit}:{submit:(next:Company,agreed:boolean)=>Promise<
    const next={...company,trade:trade||company.trade,modules:active};
    return submit({...next,services:suggestions(next)},agreed);
   }}><AgreementBox agreed={agreed} accept={accept}/></CompanyForm></div>
-  {step>0&&<button className="link full" onClick={()=>go(step-1)}>Revenir à l’étape précédente</button>}
+  {step>0&&<button className="link full" data-help="welcome.back" onClick={()=>go(step-1)}>Revenir à l’étape précédente</button>}
   <small className="steps">Étape {step+1} sur 3</small>
  </>
 }

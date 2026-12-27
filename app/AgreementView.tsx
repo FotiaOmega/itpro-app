@@ -11,7 +11,7 @@ import {Brand,Explorable,Notice,useWork} from './ui';
 export const AgreementBox=({agreed,accept}:{agreed:boolean;accept:(agreed:boolean)=>void})=><div className="subsection">
   <p>Burodepoche est en essai&nbsp;: c’est gratuit, et il peut y avoir des erreurs. Les règles sont dans deux textes, qui s’ouvrent à part.</p>
   <AgreedLinks/>
-  <label className="check"><input type="checkbox" required checked={agreed} onChange={e=>accept(e.target.checked)}/><span>J’accepte les conditions de la bêta et le contrat de sous-traitance</span></label>
+  <label className="check" data-help="agreement.box"><input type="checkbox" required checked={agreed} onChange={e=>accept(e.target.checked)}/><span>J’accepte les conditions de la bêta et le contrat de sous-traitance</span></label>
 </div>;
 
 // Quand les textes changent. Avant leur date, l'artisan peut répondre plus tard. Dans tous les cas, il peut partir avec ses fiches.
@@ -29,13 +29,13 @@ export function AgreementAsked({asked,wait}:{asked:Asked;wait:()=>void}){
     {asked.later&&<p>D’ici là, rien ne change pour toi.</p>}
     <AgreedLinks/>
     <Notice message={error?{text:error,error:true}:null}/>
-    <button className="btn primary full" disabled={busy} onClick={async()=>{warn('');warn(await agree())}}><FileCheck/>J’accepte les deux textes</button>
-    {asked.later&&<button className="btn outline full" onClick={wait}>Plus tard</button>}
+    <button className="btn primary full" data-help="agreement.accept" disabled={busy} onClick={async()=>{warn('');warn(await agree())}}><FileCheck/>J’accepte les deux textes</button>
+    {asked.later&&<button className="btn outline full" data-help="agreement.later" onClick={wait}>Plus tard</button>}
     <div className="subsection">
       <p>Si ça ne te convient pas, emporte tes fiches, puis ferme ton compte.</p>
-      <button className="link full" onClick={()=>show({type:'handover'})}><FolderDown size={17}/>Emporter mes fiches</button>
-      <button className="link full" onClick={()=>show({type:'closing'})}><UserX size={17}/>Fermer mon compte</button>
-      <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={17}/>Se déconnecter</button>
+      <button className="link full" data-help="handover.open" onClick={()=>show({type:'handover'})}><FolderDown size={17}/>Emporter mes fiches</button>
+      <button className="link full" data-help="closing.open" onClick={()=>show({type:'closing'})}><UserX size={17}/>Fermer mon compte</button>
+      <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={17}/>Se déconnecter</button>
     </div>
   </section></Explorable>
 }

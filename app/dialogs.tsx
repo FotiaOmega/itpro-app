@@ -81,9 +81,9 @@ export function Dialogs({panel}:{panel:Panel}){
     {has('finance')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
-   {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} onClick={()=>go(id)}><Icon/>{name}</button>)}
-   {!installed&&<button onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
-   <button onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
+   {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} data-help={'page.'+id} onClick={()=>go(id)}><Icon/>{name}</button>)}
+   {!installed&&<button data-help="install.open" onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
+   <button data-help="nav.sync" onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
   </div></Sheet>;
   case 'install':return <Sheet title="Installer Burodepoche"><InstallGuide/></Sheet>
  }
@@ -122,15 +122,15 @@ function Contact({id}:{id:string}){
  // Un acompte compte dès qu'il est reçu, même sans travail planifié.
  const paid=[...visits,...rows.quotes.filter(q=>q.clientId===id)].reduce((s,r)=>s+kept(rows,r.id),0),waiting=visits.reduce((s,v)=>s+money(v).owed,0);
  return <Sheet title="Fiche client">
- <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
+ <div className="customer"><Avatar name={p.name}/><div className="grow"><h2>{p.name}</h2><small>{p.plan}</small></div><button className="iconbtn outline" data-help="contact.edit" aria-label="Modifier le client" onClick={()=>show({type:'person',row:p})}><SquarePen/></button></div>
  <div className="address">{home}{p.phone&&<div>{p.phone}</div>}{p.email&&<div>{p.email}</div>}</div><Contacts p={p} to={home}/>
- {p.notes&&<p className="notes">{p.notes}</p>}
- <div className="totals"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
- <div className="tools split"><button className="btn primary" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>{has('estimates')&&<button className="btn outline" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
+ {p.notes&&<p className="notes" data-help="client.notes">{p.notes}</p>}
+ <div className="totals" data-help="contact.money"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>
+ <div className="tools split"><button className="btn primary" data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>{has('estimates')&&<button className="btn outline" data-help="new.quote" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
  {quotes.length>0&&<h3>{'Devis · '+quotes.length}</h3>}{quotes.map(q=><QuoteLine key={q.id} q={q}/>)}
- {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3><button className="link" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button></div>}
+ {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3><button className="link" data-help="new.device" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button></div>}
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
- {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
+ {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
  <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
@@ -154,25 +154,25 @@ function VisitDetail({id}:{id:string}){
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
- <button className="customer clickable" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
+ <button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
  <MoneyState v={v} e={job.e}/>
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
- {v.state==='devis'&&<button className="btn primary" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
- {v.state==='plan'&&<button className="btn primary" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
- {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
- {left>0&&<button className="btn primary" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
+ {v.state==='devis'&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
+ {v.state==='plan'&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
+ {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
+ {left>0&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  <div className="tools split">
- {editable&&<button className="btn outline" onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
- {(finished||v.state==='devis')&&<button className="btn outline" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
- {quote&&<button className="btn outline" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
+ {editable&&<button className="btn outline" data-help="job.edit" onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
+ {(finished||v.state==='devis')&&<button className="btn outline" data-help="job.print" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
+ {quote&&<button className="btn outline" data-help="job.quote" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
  <BillLink v={v}/>
  <VisitTools v={v}/>
- {!left&&payable>0&&<button className="link minor" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
- {editable&&!entries.length&&<button className="link minor" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
+ {!left&&payable>0&&<button className="link minor" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
+ {editable&&!entries.length&&<button className="link minor" data-help="entry.remove" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
  </div>
  </Sheet>
 }
@@ -192,12 +192,12 @@ function Document({row:v}:{row:Visit}){
  <Bill v={v}/><Signature v={v}/>
  <p className="muted">Document de suivi sans valeur de facture.</p>
  </div>
- <button className="btn primary full" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer en PDF</button>
+ <button className="btn primary full" data-help="pdf.print" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer en PDF</button>
  </Sheet>
 }
 function Remove({row}:{row:Entry}){
  const {save,show,busy}=useWork();
  return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement «&nbsp;{row.kind==='person'?row.name:row.label}&nbsp;» de {row.kind==='expense'?'tes dépenses':'ton espace'}&nbsp;?</p>
  {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents&nbsp;: ils contiennent encore ses données.</p>}
- <div className="tools split"><button className="btn outline" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>
+ <div className="tools split"><button className="btn outline" data-help="remove.cancel" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" data-help="remove.confirm" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>
 }

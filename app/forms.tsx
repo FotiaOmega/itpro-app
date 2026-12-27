@@ -39,12 +39,12 @@ export function PersonForm({row}:{row:Person}){
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={row.rev?()=>show({type:'contact',id:row.id}):undefined}>
  <form onSubmit={submit} className="form">
  <label data-help="client.full">Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
- <label>Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
- <div className="pair contactfields"><label>Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label>E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
- {existing&&<div className="warning" role="status">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
- <label>Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
- <label>Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
- <label>Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
+ <label data-help="client.plan">Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
+ <div className="pair contactfields"><label data-help="client.phone">Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label data-help="client.mail">E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
+ {existing&&<div className="warning" role="status" data-help="client.same">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
+ <label data-help="client.street">Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
+ <label data-help="client.city">Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
+ <label data-help="client.notes">Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
  <Submit row={row} help="client.save" canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)}/>
  </form></Sheet>
 }
@@ -68,7 +68,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   reprice(s?{service:id,label:s.label,price:s.price??0,minutes:s.minutes,place:s.place,travel:travelFor(s.place)}:{service:'custom'})
  }
  function money(key:'price'|'travel'|'parts',label:string){
-  return <label>{label}<input required inputMode="decimal" maxLength={9} value={edit[key]??centsText(v[key])} onChange={e=>{setEdit({...edit,[key]:e.target.value});update({[key]:parseMoney(e.target.value)})}}/></label>
+  return <label data-help={'job.'+key}>{label}<input required inputMode="decimal" maxLength={9} value={edit[key]??centsText(v[key])} onChange={e=>{setEdit({...edit,[key]:e.target.value});update({[key]:parseMoney(e.target.value)})}}/></label>
  }
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
@@ -83,20 +83,20 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <ClientField client={client} locked={!!v.quote}/>
-  {services.length>0&&!v.quote&&<label>Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
+  {services.length>0&&!v.quote&&<label data-help="job.service">Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
-  <label>Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
-  <div className="pair"><label>Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-  <label>Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
-  <div className="pair dates"><label>{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label>Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
-  <label>Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
-  {external&&<p className="warning">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
-  {overlap&&<p className="warning">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
+  <label data-help="job.label">Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
+  <div className="pair"><label data-help="job.state">Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+  <label data-help="job.place">Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
+  <div className="pair dates"><label data-help="job.date">{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label data-help="job.time">Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
+  <label data-help="job.minutes">Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
+  {external&&<p className="warning" data-help="job.overlap">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
+  {overlap&&<p className="warning" data-help="job.overlap">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
   <section className="pricebox">
     <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts',job.parts+' (€)')}</div>
-    <div className="billtotal"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
+    <div className="billtotal" data-help="job.total"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>
-  <label>{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
+  <label data-help="job.work">{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="visit.save" label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
  </form></Sheet>
 }
@@ -109,16 +109,16 @@ export function ExpenseForm({row}:{row:Expense}){
   if(await save({...row,label:stringValue(f,'label'),category:stringValue(f,'category') as Expense['category'],notes:stringValue(f,'notes'),amount,date:stringValue(f,'date')}))show(null)
  }
  return <Sheet title={row.rev?'Modifier la dépense':'Nouvelle dépense'}><form onSubmit={submit} className="form">
- <label>Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Achat de fournitures"/></label>
- <div className="pair"><label>Montant (€)<input name="amount" required inputMode="decimal" placeholder="0,00" defaultValue={row.amount?centsText(row.amount):''}/></label>
- <label>Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
- <label>Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
- <label>Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
+ <label data-help="expense.label">Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Achat de fournitures"/></label>
+ <div className="pair"><label data-help="expense.amount">Montant (€)<input name="amount" required inputMode="decimal" placeholder="0,00" defaultValue={row.amount?centsText(row.amount):''}/></label>
+ <label data-help="expense.date">Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
+ <label data-help="expense.category">Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+ <label data-help="expense.notes">Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
  <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }
 // Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
 export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';
-export function SignaturePad({label,ink,draw}:{label:string;ink:string;draw:Dispatch<SetStateAction<string>>}){
+export function SignaturePad({label,ink,draw,help='agree.sign'}:{label:string;ink:string;draw:Dispatch<SetStateAction<string>>;help?:string}){
  const writing=useRef<number|null>(null);
  const point=(e:PointerEvent<SVGSVGElement>)=>{
   const rect=e.currentTarget.getBoundingClientRect();
@@ -128,7 +128,7 @@ export function SignaturePad({label,ink,draw}:{label:string;ink:string;draw:Disp
  };
  const stop=(e:PointerEvent<SVGSVGElement>)=>{if(e.pointerId===writing.current)writing.current=null};
  return <><div className="siglabel">{label}<button className="link" type="button" data-help="agree.clear" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
- <div className="pad-sign" data-help="agree.sign">{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
+ <div className="pad-sign" data-help={help}>{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
  <svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-label="Zone de signature"
  onPointerDown={e=>{
   if(writing.current!==null||ink.length>=21900)return;
@@ -154,9 +154,9 @@ export function Report({row}:{row:Visit}){
  }
  return <Sheet title="Compte rendu" back={back}><form onSubmit={submit} className="form">
  <div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>
- <label>Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={row.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
- <label>Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={getPerson(row.clientId)?.name}/></label>
- <SignaturePad label="Signature du client · facultative" ink={ink} draw={next=>{draw(next);setError('')}}/>
+ <label data-help="report.work">Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={row.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
+ <label data-help="report.signer">Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={getPerson(row.clientId)?.name}/></label>
+ <SignaturePad label="Signature du client · facultative" help="report.sign" ink={ink} draw={next=>{draw(next);setError('')}}/>
  <small>Une signature fige le rapport dans cette fiche.</small>
  {error&&<p className="errorblock" role="alert">{error}</p>}
  <Submit row={row} help="report.save" label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/></form></Sheet>

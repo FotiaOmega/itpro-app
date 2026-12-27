@@ -20,10 +20,10 @@ export function Shortcuts(){
  const quotes=rows.quotes.filter(q=>!q.accepted&&!q.refused).length+rows.visits.filter(v=>v.state==='devis').length;
  if(!(['tasks','devices','estimates','finance'] as const).some(has))return null;
  return <div className="card shortcuts">
-  {has('tasks')&&<button onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>}
-  {has('devices')&&<button onClick={()=>go('devices')}><span className="tile mint"><FollowIcon/>{servicing>0&&<b>{servicing}</b>}</span>{words.module}</button>}
-  {has('estimates')&&<button onClick={()=>go('estimates')}><span className="tile purple"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>}
-  {has('finance')&&<button onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile peach"><Wallet/></span>Bilan</button>}
+  {has('tasks')&&<button data-help="page.tasks" onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>}
+  {has('devices')&&<button data-help="page.devices" onClick={()=>go('devices')}><span className="tile mint"><FollowIcon/>{servicing>0&&<b>{servicing}</b>}</span>{words.module}</button>}
+  {has('estimates')&&<button data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>}
+  {has('finance')&&<button data-help="finance.year" onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile peach"><Wallet/></span>Bilan</button>}
  </div>
 }
 export function Focus(){
@@ -37,18 +37,18 @@ export function Focus(){
  const years=archiveMissing(rows.payments,day);
  const count=pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
- return <section className="card pad today-panel">
+ return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
-  {has('tasks')&&<button className="link" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
-  {chase.slice(0,3).map(q=><button className="clientline" key={q.id} onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
-  {chase.length>3&&<button className="clientline" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
-  {missed.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
-  {agreed.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
-  {unpaid.length>0&&<button className="clientline" onClick={()=>go('estimates',{tab:1})}><span className="tile mint"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
-  {alerts.length>0&&<button className="clientline" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
-  {backup&&<button className="clientline" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
-  {years.length>0&&<button className="clientline" onClick={()=>show({type:'journal'})}><span className="tile lightblue"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
+  {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
+  {chase.length>3&&<button className="clientline" data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
+  {missed.length>0&&<button className="clientline" data-help="focus.missed" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
+  {agreed.length>0&&<button className="clientline" data-help="focus.plan" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
+  {unpaid.length>0&&<button className="clientline" data-help="focus.deposit" onClick={()=>go('estimates',{tab:1})}><span className="tile mint"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
+  {alerts.length>0&&<button className="clientline" data-help="focus.care" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
+  {backup&&<button className="clientline" data-help="focus.backup" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
+  {years.length>0&&<button className="clientline" data-help="focus.archive" onClick={()=>show({type:'journal'})}><span className="tile lightblue"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
  </section>
 }
 
@@ -56,9 +56,9 @@ export function TaskLine({item:t}:{item:Task}){
  const {getPerson,day,show,save,busy}=useWork();
  const name=t.clientId?getPerson(t.clientId)?.name:'';
  return <div className={'task-line'+(t.completed?' complete':'')}>
-  <button disabled={busy} className="check-button" aria-label={(t.completed?'Rouvrir ':'Terminer ')+t.label}
+  <button disabled={busy} className="check-button" data-help="task.check" aria-label={(t.completed?'Rouvrir ':'Terminer ')+t.label}
    onClick={()=>save({...t,completed:t.completed?'':day})}>{t.completed?<Check/>:<Circle/>}</button>
-  <button className="task-open" onClick={()=>show({type:'task',row:t})}>
+  <button className="task-open" data-help="task.line" onClick={()=>show({type:'task',row:t})}>
    <span className="grow"><b>{t.important&&!t.completed&&<Flag size={14} className="urgent-flag"/>}{t.label}</b>
     <small>{name&&<>{name} · </>}<span className={!t.completed&&t.date<day?'alert-text':''}>{t.completed?'Fait le '+shortDate(t.completed):relative(t.date,day)}</span></small></span>
    <ChevronRight size={17}/>
@@ -77,18 +77,18 @@ export function TaskList(){
  const maintenance=rows.devices.filter(d=>needsService(d,day)).sort((a,b)=>a.maintenance.localeCompare(b.maintenance));
  return <div className="board">
  <section className="card pad">
-  <div className="section-title"><h2>Mes rappels <span className="count">{active.length}</span></h2><button className="btn primary compact" onClick={()=>show({type:'task',row:newTask(day)})}><Plus/>Rappel</button></div>
+  <div className="section-title"><h2>Mes rappels <span className="count">{active.length}</span></h2><button className="btn primary compact" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}><Plus/>Rappel</button></div>
   <SearchBox value={q} set={setQ} placeholder="Tâche, client, note…"/>
-  <div className="tabs tracker-tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
+  <div className="tabs tracker-tabs" data-help="task.tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
   {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3>{g.list.map(t=><TaskLine item={t} key={t.id}/>)}</div>)}
-  {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
+  {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
   <p className="hint">Les rappels apparaissent ici et sur l’accueil à l’échéance. Le site n’envoie pas de notification.</p>
  </section>
  <div className="stack followup">
-  <section className="card pad"><div className="section-title"><h2>{cap(job.many)} à clôturer</h2><span className="count">{missed.length}</span></div>
+  <section className="card pad" data-help="focus.missed"><div className="section-title"><h2>{cap(job.many)} à clôturer</h2><span className="count">{missed.length}</span></div>
    {missed.map(v=><button key={v.id} className="clientline" onClick={()=>show({type:'detail',id:v.id})}><span className="tile peach"><Clock3/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.date)} · {v.label}</small></span><ChevronRight size={17}/></button>)}
    {!missed.length&&<p className="muted">Aucun rendez-vous passé encore ouvert.</p>}</section>
-  {has('devices')&&<section className="card pad"><div className="section-title"><h2>{words.due}</h2><span className="count">{maintenance.length}</span></div>
+  {has('devices')&&<section className="card pad" data-help="focus.care"><div className="section-title"><h2>{words.due}</h2><span className="count">{maintenance.length}</span></div>
    <p className="muted">Échéances passées et des 30 prochains jours.</p>
    {maintenance.map(d=><DeviceLine key={d.id} device={d} maintenance/>)}
    {!maintenance.length&&<p className="muted">{words.none}.</p>}
@@ -108,16 +108,16 @@ export function TaskEditor({row:t}:{row:Task}){
  }
  return <Sheet title={t.rev?'Modifier le rappel':'Nouveau rappel'}>
   <form className="form" onSubmit={submit}>
-   <label>À faire<input name="label" required maxLength={120} defaultValue={t.label} placeholder="Rappeler le client, passer une commande…"/></label>
-   <label>Client<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Sans client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-   <label>Échéance<input type="date" required min="2000-01-01" max="2099-12-31" value={date} onChange={e=>setDate(e.target.value)}/></label>
-   <div className="choices">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
-   <label className="check"><input type="checkbox" name="important" defaultChecked={t.important}/>Prioritaire</label>
-   <label>Notes internes<textarea name="notes" maxLength={1500} defaultValue={t.notes}/></label>
+   <label data-help="task.label">À faire<input name="label" required maxLength={120} defaultValue={t.label} placeholder="Rappeler le client, passer une commande…"/></label>
+   <label data-help="task.client">Client<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Sans client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+   <label data-help="task.date">Échéance<input type="date" required min="2000-01-01" max="2099-12-31" value={date} onChange={e=>setDate(e.target.value)}/></label>
+   <div className="choices" data-help="task.soon">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
+   <label className="check" data-help="task.important"><input type="checkbox" name="important" defaultChecked={t.important}/>Prioritaire</label>
+   <label data-help="task.notes">Notes internes<textarea name="notes" maxLength={1500} defaultValue={t.notes}/></label>
    <Submit row={t} help="task.save" canRemove/>
-   {t.rev>0&&<button className="btn outline" name="toggle" type="submit" disabled={busy}>{t.completed?<RotateCcw/>:<Check/>}{t.completed?'Rouvrir ce rappel':'Marquer comme terminé'}</button>}
+   {t.rev>0&&<button className="btn outline" data-help="task.done" name="toggle" type="submit" disabled={busy}>{t.completed?<RotateCcw/>:<Check/>}{t.completed?'Rouvrir ce rappel':'Marquer comme terminé'}</button>}
   </form>
-  {t.clientId&&<button className="link full" onClick={()=>show({type:'contact',id:t.clientId})}><UserRound size={17}/>Fiche client</button>}
+  {t.clientId&&<button className="link full" data-help="client.line" onClick={()=>show({type:'contact',id:t.clientId})}><UserRound size={17}/>Fiche client</button>}
  </Sheet>
 }
 
@@ -125,7 +125,7 @@ export function TaskEditor({row:t}:{row:Task}){
 const custodyName=(status:Device['status'],trade:Trade)=>status==='À l’atelier'?jobFor(trade).workshop:status;
 export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenance?:boolean}){
  const {day,getPerson,show,company}=useWork(),words=useWords();
- return <button className="clientline device-line" onClick={()=>show({type:'device',row:d})}>
+ return <button className="clientline device-line" data-help="device.line" onClick={()=>show({type:'device',row:d})}>
   <span className="tile lightblue"><FollowIcon/></span>
   <span className="grow"><b>{d.label}</b><small>{getPerson(d.clientId)?.name} · {d.family}</small>
    {!maintenance&&d.serial&&<small>{words.mark+d.serial}</small>}
@@ -151,13 +151,13 @@ export function Devices(){
   download('Burodepoche-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
  }
  return <section className="card pad">
-  <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2><button className="btn primary compact" onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button></div>
+  <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2><button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button></div>
   <SearchBox value={q} set={setQ} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>
-  <div className="choices filter-chips">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
+  <div className="choices filter-chips" data-help="device.filter">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
   {hint&&<p className="muted">{hint}</p>}
   {list.map(d=><DeviceLine key={d.id} device={d}/>)}
-  {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&<button className="link" onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
-  {list.length>0&&<button className="link full" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
+  {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&<button className="link" data-help={rows.people.length?'new.device':'new.person'} onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
+  {list.length>0&&<button className="link full" data-help="device.csv" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
  </section>
 }
 export function DeviceEditor({row:d}:{row:Device}){
@@ -176,17 +176,17 @@ export function DeviceEditor({row:d}:{row:Device}){
  }
  const visit=()=>show({type:'visit',row:{...visitFor(company,d.maintenance>day?d.maintenance:day,d.clientId),label:((words.object?words.care+' · ':'')+d.label).slice(0,120)}});
  return <Sheet title={d.rev?'Fiche '+words.name.toLowerCase():words.fresh} back={d.clientId?()=>show({type:'contact',id:d.clientId}):undefined}>
-  {d.rev>0&&!edited&&<div className="tools split device-actions"><button className="btn outline" onClick={visit}><CalendarPlus/>{cap(job.name)}</button>
-   {has('tasks')&&<button className="btn outline" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button>}</div>}
-  {!rows.people.length?<Empty title="Crée d’abord une fiche client"><button className="btn primary" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button></Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
-   <label>Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-   <label>{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>
-   <label>Type<select name="family" defaultValue={d.family}>{types.map(l=><option key={l}>{l}</option>)}</select></label>
-   <label>{words.serial}<input value={serial} onChange={e=>setSerial(e.target.value)} maxLength={100} autoComplete="off" autoCapitalize="none"/></label>
+  {d.rev>0&&!edited&&<div className="tools split device-actions"><button className="btn outline" data-help="device.visit" onClick={visit}><CalendarPlus/>{cap(job.name)}</button>
+   {has('tasks')&&<button className="btn outline" data-help="device.task" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button>}</div>}
+  {!rows.people.length?<Empty title="Crée d’abord une fiche client"><button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button></Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
+   <label data-help="device.client">Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+   <label data-help="device.label">{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>
+   <label data-help="device.family">Type<select name="family" defaultValue={d.family}>{types.map(l=><option key={l}>{l}</option>)}</select></label>
+   <label data-help="device.serial">{words.serial}<input value={serial} onChange={e=>setSerial(e.target.value)} maxLength={100} autoComplete="off" autoCapitalize="none"/></label>
    {same&&<div className="warning">Ce numéro figure déjà sur la fiche «&nbsp;{same.label}&nbsp;».</div>}
-   {words.object&&<label>Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
-   <div className={words.object?'pair':undefined}>{words.object&&<label>Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label>{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
-   <label>{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>
+   {words.object&&<label data-help="device.status">Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
+   <div className={words.object?'pair':undefined}>{words.object&&<label data-help="device.warranty">Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label data-help="device.care">{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
+   <label data-help="device.notes">{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>
    <Submit row={d} help="device.save" canRemove/>
   </form>}
  </Sheet>

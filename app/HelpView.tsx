@@ -2,14 +2,14 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode,type RefObject} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
-import {begin,fill,moduleState,previous,progress,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Next,type Scene,type Sight,type Topic} from './help';
+import {begin,fill,moduleState,previous,progress,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {guides} from './guides';
 import {bring,fieldIn,frame,locate,markOf,obstacles,reveal,writing,written,zones} from './pointing';
 import {reader,type Reading} from './speech';
 import {newCompany} from './company';
-import {SearchBox} from './ui';
+import {SearchBox,menuFor} from './ui';
 export {Training} from './TrainingView';
 
 const usual=newCompany().trade,list:Record<string,Topic>=topics,known=(id:string)=>id in topics;
@@ -23,6 +23,8 @@ const sight=(touched=false):Sight=>({touched,
 export const start=(id:string,scene:Scene)=>begin(id,guides[id],scene,sight());
 // Les éléments qui répondent à un sujet, du plus précis au premier geste à faire pour y arriver.
 const wayTo=(id:string)=>[list[id]?.target??id,...(list[id]?.trail??[])];
+// Où cela se passe : la première page que l'entreprise n'a pas masquée. Rien tant que l'artisan n'est pas dans son espace.
+const placeOf=(at:Move|Move[]|undefined,{work,asked}:Scene)=>!work||work.closed||asked?undefined:[at??[]].flat().find(({page})=>!page||menuFor(work.company).some(m=>m.id===page));
 function useAid(){
  const help=useHelp()!,{scene,aid,set,unsaved}=help,{work}=scene,trade=tradeOf(scene);
  const say=(text:string)=>fill(text,trade),push=(look:Look)=>set(old=>({looks:[...old.looks,look]})),close=()=>set({looks:[]});
@@ -40,7 +42,7 @@ function useAid(){
   if(aim.show&&locate(wayTo(aim.show)))move=undefined;
   if(aim.guide){
    const guide=guides[aim.guide];
-   move=settle(guide,start(aim.guide,scene),scene,sight()).lost?guide.start:undefined;
+   move=settle(guide,start(aim.guide,scene),scene,sight()).lost?placeOf(guide.start,scene):undefined;
   }
   const next={...aim,move};
   if(move&&unsaved.current())push({view:'leave',then:next});else go(next);
@@ -88,7 +90,7 @@ function Explanation({id,after}:{id:string;after?:boolean}){
  }
  // Une commande éteinte dit d'abord ce qu'elle attend.
  const asleep=!!locate([id])?.matches(':disabled')&&!scene.work?.busy;
- const now=topic.now?.(scene),guide=topic.guide&&guides[topic.guide],way=topic.target===''?[]:wayTo(id),near=way.length>0&&(!!locate(way)||!!topic.at&&!!scene.work&&!scene.work.closed&&!scene.asked);
+ const now=topic.now?.(scene),guide=topic.guide&&guides[topic.guide],way=topic.target===''?[]:wayTo(id),place=placeOf(topic.at,scene),near=way.length>0&&(!!locate(way)||!!place);
  // Seuls les textes de l'aide sont lus, jamais une fiche ni un montant du dossier.
  const aloud=()=>[topic.short,...(open?rest.map(([key])=>topic[key]!):[])].map(say).join(' ');
  return <>
@@ -98,7 +100,7 @@ function Explanation({id,after}:{id:string;after?:boolean}){
   {rest.length>0&&(open?<div className="help-more" tabIndex={-1} ref={more=>{if(!after)more?.focus({preventScroll:true})}}>{rest.map(([key,name])=><section key={key}><h3>{name}</h3><p>{say(topic[key]!)}</p></section>)}</div>
    :<button type="button" className="link" aria-expanded={false} onClick={()=>unfold(true)}>En savoir plus<ChevronDown size={17}/></button>)}
   <div className="stack">
-   {near&&!aid.exploring&&<button type="button" className="btn primary" onClick={()=>follow({show:id,move:topic.at})}><Eye/>Montre-moi</button>}
+   {near&&!aid.exploring&&<button type="button" className="btn primary" onClick={()=>follow({show:id,move:place})}><Eye/>Montre-moi</button>}
    {guide&&!aid.running&&allowed(scene,guide)&&<button type="button" className={'btn '+(near&&!aid.exploring?'outline':'primary')} onClick={()=>follow({guide:topic.guide})}><Footprints/>Fais-le avec moi</button>}
    {state==='reading'||state==='paused'?<div className="tools split">
      <button type="button" className="btn outline" onClick={state==='reading'?voice.pause:voice.resume}>{state==='reading'?<><Pause/>Pause</>:<><Play/>Reprendre</>}</button>
@@ -332,7 +334,7 @@ function Guided(){
  const stop=()=>set(old=>({running:null,paused:old.running?.over?null:old.running}));
  if(run.over)return <Ended/>;
  if(run.lost)return <><Told>{'Ton guide «\u00a0'+say(guide.title)+'\u00a0» t’attend sur un autre écran.'}</Told>
-  <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const there=step.open?.(scene);if(there)scene.work?.show(there);else go({guide:run.id,move:guide.start})}}>Reprendre</button></div></>;
+  <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const there=step.open?.(scene);if(there)scene.work?.show(there);else go({guide:run.id,move:placeOf(guide.start,scene)})}}>Reprendre</button></div></>;
  const {step:n,total,part}=progress(guide,run),before=previous(guide,run,scene,sight()),text=say(told(step.say,scene)),topic=step.topic??ids[0];
  const button=!step.done||step.optional||step.write||step.wait||run.held;
  function on(){

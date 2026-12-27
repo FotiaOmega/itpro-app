@@ -46,21 +46,21 @@ export function BackupExport(){
     {file?<div className="file-ready">
       <FileCheck2 size={30}/><h3>Fichier prêt à enregistrer</h3>
       <p>{file.name}</p>
-      <a className="btn primary full" href={file.url} download={file.name} onClick={async()=>setUndated(!await recordBackup())}><Download/>Télécharger le fichier</a>
+      <a className="btn primary full" data-help="backup.download" href={file.url} download={file.name} onClick={async()=>setUndated(!await recordBackup())}><Download/>Télécharger le fichier</a>
       <Notice message={undated?{text:'La date de cette sauvegarde n’a pas été enregistrée. Le rappel restera affiché.',error:true}:null}/>
       <small>{file.purge?'Détruis ensuite tous les fichiers précédents\u00a0: ils contiennent encore les données d’un client supprimé le '+markDay(file.purge)+'.':'Garde tes deux derniers fichiers et détruis les plus anciens.'}</small>
       <small>Garde la phrase secrète séparément. Tu peux vérifier le fichier dans «&nbsp;Vérifier ou restaurer&nbsp;».</small>
-      <button className="btn outline full" onClick={()=>show(null)}>Fermer</button>
+      <button className="btn outline full" data-help="sheet.close" onClick={()=>show(null)}>Fermer</button>
     </div>:<>
       <div className="form">
         <div className="info"><LockKeyhole/><span>Le fichier est chiffré sur cet appareil. La phrase secrète reste sur cet appareil. Sans elle, la récupération est impossible.</span></div>
-        <label>Phrase secrète<input {...field} ref={first} autoComplete="new-password" disabled={running} aria-describedby="pass-help"/></label>
+        <label data-help="backup.pass">Phrase secrète<input {...field} ref={first} autoComplete="new-password" disabled={running} aria-describedby="pass-help"/></label>
         <small id="pass-help">14 caractères minimum. Choisis plusieurs mots uniques et conserve-les dans ton gestionnaire de mots de passe.</small>
-        <label>Confirme la phrase secrète<input {...field} ref={second} autoComplete="new-password" disabled={running}/></label>
+        <label data-help="backup.again">Confirme la phrase secrète<input {...field} ref={second} autoComplete="new-password" disabled={running}/></label>
         <small>Fichier .burodepoche de 32 Mo maximum, à restaurer dans ce même espace.</small>
       </div>
       {error&&<p role="alert" className="errorblock">{error}</p>}
-      <button className="btn primary full" disabled={running} onClick={prepare}>
+      <button className="btn primary full" data-help="backup.make" disabled={running} onClick={prepare}>
         <LockKeyhole/>{running?'Préparation…':'Chiffrer la sauvegarde'}
       </button>
     </>}
@@ -73,13 +73,13 @@ function Details({rows,label}:{rows:(Entry|Payment)[];label:string}){
   const kinds=kindNames(useWork().company.trade);
   const [limit,more]=useState(40);
   if(!rows.length)return null;
-  return <details className="restore-list">
+  return <details className="restore-list" data-help="restore.list">
     <summary>{label} ({rows.length})</summary>
     <div className="import-preview">{rows.slice(0,limit).map(r=>{
       const [name,day]=r.kind==='payment'?[paymentNumber(r)+(r.action==='archive'?'':' · '+signed(r.amount)),r.day]:[r.kind==='person'?r.name:r.label,'date' in r?r.date:''];
       return <div key={r.kind==='payment'?r.seq:r.id}><b>{name}</b><small>{r.kind==='payment'?actions[r.action]:kinds[r.kind]}{day&&' · '+pretty(day)}</small></div>
     })}</div>
-    {limit<rows.length&&<button className="link full" onClick={()=>more(limit+40)}>Voir la suite</button>}
+    {limit<rows.length&&<button className="link full" data-help="list.more" onClick={()=>more(limit+40)}>Voir la suite</button>}
   </details>
 }
 
@@ -130,15 +130,15 @@ export function BackupRestore(){
   return <Sheet title="Vérifier ou restaurer" blocked={running}>
     {!plan?<div className="form">
       <div className="info"><ShieldCheck/><span>Le fichier est déchiffré sur ton appareil. La vérification ne modifie aucune fiche.</span></div>
-      <label>Sauvegarde .burodepoche<input type="file" ref={input} disabled={running}/></label>
-      <label>Phrase secrète du fichier<input {...field} ref={pass} autoComplete="off" disabled={running}/></label>
-      <button className="btn primary" disabled={running} onClick={inspect}><FileCheck2/>{running?'Vérification…':'Vérifier le fichier'}</button>
+      <label data-help="restore.file">Sauvegarde .burodepoche<input type="file" ref={input} disabled={running}/></label>
+      <label data-help="restore.pass">Phrase secrète du fichier<input {...field} ref={pass} autoComplete="off" disabled={running}/></label>
+      <button className="btn primary" data-help="restore.check" disabled={running} onClick={inspect}><FileCheck2/>{running?'Vérification…':'Vérifier le fichier'}</button>
     </div>:<>
       <div className="info"><FileCheck2/><span>Sauvegarde du {pretty(plan.day)} vérifiée<br/>{plan.total} fiches · {plan.identical} identiques</span></div>
       {plan.profile&&<div className="subsection"><h3>Profil et catalogue</h3>
        <p className="hint">Ceux de la sauvegarde sont différents&nbsp;: {plan.profile.name}, {plan.profile.services.length} {plan.profile.services.length>1?'prestations':'prestation'}. Les reprendre remplace ton profil, ton métier, tes modules et tes prix actuels.</p>
-       <button className="btn outline full" disabled={running||busy} onClick={restoreProfile}><Building2/>Reprendre le profil et le catalogue</button></div>}
-      {!!plan.archive?.docs.length&&<details className="restore-list">
+       <button className="btn outline full" data-help="restore.profile" disabled={running||busy} onClick={restoreProfile}><Building2/>Reprendre le profil et le catalogue</button></div>}
+      {!!plan.archive?.docs.length&&<details className="restore-list" data-help="restore.archive">
        <summary>Archives de facturation ({plan.archive.docs.length})</summary>
        <p className="hint">Les factures et avoirs sont accessibles en lecture seule. La restauration ne modifie ni le registre, ni la série, ni les brouillons. Ouvrir une copie ferme cet aperçu.</p>
        {plan.archive.docs.map(b=><button key={b.id} className="bill-row" disabled={running} onClick={()=>show({type:'document',bill:b,archive:true,logo:plan.logos[b.issuer.logo??'']})}>{b.number} · {b.draft.buyer}</button>)}
@@ -151,10 +151,10 @@ export function BackupRestore(){
       {!plan.pending.length?<p>Aucune fiche à ajouter.</p>:<>
         {!finished&&!running&&<p>Les fiches manquantes peuvent inclure des suppressions volontaires. Les fiches présentes restent inchangées.</p>}
         {(running||finished)&&<p role="status">{saved} / {plan.pending.length} ajouts confirmés</p>}
-        {!finished&&<button className="btn primary full" disabled={running||busy} onClick={restore}><Upload/>{running?'Restauration…':'Restaurer ('+plan.pending.length+')'}</button>}
+        {!finished&&<button className="btn primary full" data-help="restore.add" disabled={running||busy} onClick={restore}><Upload/>{running?'Restauration…':'Restaurer ('+plan.pending.length+')'}</button>}
       </>}
     </>}
     <Notice message={message}/>
-    <button className="btn outline full" disabled={running} onClick={()=>show(null)}>{finished||!plan?.pending.length?'Fermer':'Annuler'}</button>
+    <button className="btn outline full" data-help="sheet.close" disabled={running} onClick={()=>show(null)}>{finished||!plan?.pending.length?'Fermer':'Annuler'}</button>
   </Sheet>
 }

@@ -12,7 +12,7 @@ const Keep=({className}:{className?:string})=><p className={className}>Garde tes
 // Ferme le compte. Rien n'est effacé ici : l'artisan a encore trente jours pour changer d'avis.
 export function ClosingSheet(){
   const {rows,day,busy,show,closeAccount}=useWork(),[error,warn]=useState(''),{payments}=rows;
-  const folder=(style:string)=><button type="button" className={'btn full '+style} onClick={()=>show({type:'handover',closing:true})}><FolderDown/>Préparer mon dossier</button>;
+  const folder=(style:string)=><button type="button" className={'btn full '+style} data-help="handover.open" onClick={()=>show({type:'handover',closing:true})}><FolderDown/>Préparer mon dossier</button>;
   async function submit(e:FormEvent){
     e.preventDefault();
     warn('');warn(await closeAccount(true));
@@ -33,9 +33,9 @@ export function ClosingSheet(){
       <p>La nuit suivante, tout est effacé&nbsp;: tes clients, tes devis, tes factures, tes règlements et tes réglages. Tu reçois un e-mail à chaque étape.</p>
       {filled(rows)&&<><Keep className="warning"/>
         {folder('outline')}
-        <label className="check"><input type="checkbox" required/><span>J’ai mon dossier, ou je n’en ai pas besoin</span></label></>}
+        <label className="check" data-help="closing.check"><input type="checkbox" required/><span>J’ai mon dossier, ou je n’en ai pas besoin</span></label></>}
       <Notice message={error?{text:error,error:true}:null}/>
-      <button className="btn delete full" disabled={busy}><UserX/>Fermer mon compte</button>
+      <button className="btn delete full" data-help="closing.save" disabled={busy}><UserX/>Fermer mon compte</button>
     </form>
   </Sheet>
 }
@@ -52,8 +52,8 @@ export function ClosedAccount(){
     <p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tout est effacé.</p>
     {filled(rows)&&<Keep/>}
     <Notice message={error?{text:error,error:true}:null}/>
-    <button className="btn primary full" disabled={busy} onClick={()=>show({type:'handover'})}><FolderDown/>Emporter mes fiches</button>
-    <button className="btn outline full" disabled={busy} onClick={async()=>{warn('');warn(await closeAccount(false))}}><UserCheck/>Rouvrir mon compte</button>
-    <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
+    <button className="btn primary full" data-help="handover.open" disabled={busy} onClick={()=>show({type:'handover'})}><FolderDown/>Emporter mes fiches</button>
+    <button className="btn outline full" data-help="closing.reopen" disabled={busy} onClick={async()=>{warn('');warn(await closeAccount(false))}}><UserCheck/>Rouvrir mon compte</button>
+    <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
   </section></Explorable>
 }

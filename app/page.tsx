@@ -250,12 +250,12 @@ export default function App(){
      {access==='unavailable'?<>
       <h1>Connexion indisponible</h1>
       <p>Impossible de charger tes données. Vérifie ta connexion internet et réessaie.</p>
-      <button className="btn outline full" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
+      <button className="btn outline full" data-help="offline.retry" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
       {notice&&<p role="alert">{notice}</p>}
      </>:access==='company'?<>
       <Welcome submit={(next,agreed)=>saveCompany(next,undefined,agreed?terms.version:undefined)}/>
       {issue&&<p className="errorblock" role="alert">{issue}</p>}
-      <button className="link full" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
+      <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
      </>:<Login step={access} go={setAccess} enter={()=>load()}/>}
    </section>
  </Explorable></Assist>;

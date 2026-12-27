@@ -30,10 +30,10 @@ const tidy=(text:string)=>text.replace(/« | »| :/g,part=>part.replace(' ','\u0
 export function InstallSteps({device,installed,ready,install}:Install&{install:()=>void}){
  const [chosen,choose]=useState<Device|null>(null),shown=chosen??device,{steps,other}=guides[shown],here=shown===device;
  return <div className="install">
-  <div className="choices" role="group" aria-label="Appareil à équiper">{devices.map(id=><button type="button" key={id} className={id===shown?'selected':''} aria-pressed={id===shown} onClick={()=>choose(id)}>{guides[id].name}</button>)}</div>
+  <div className="choices" data-help="install.device" role="group" aria-label="Appareil à équiper">{devices.map(id=><button type="button" key={id} className={id===shown?'selected':''} aria-pressed={id===shown} onClick={()=>choose(id)}>{guides[id].name}</button>)}</div>
   {here&&installed?<p className="info ok"><Check/>Burodepoche est installé sur cet appareil.</p>:<>
-   {here&&ready?<button type="button" className="btn primary full" onClick={install}><Download/>Installer Burodepoche sur cet appareil</button>:<>
-    <ol className="installation">{steps.map(step=><li key={step}>{tidy(step)}</li>)}</ol>
+   {here&&ready?<button type="button" className="btn primary full" data-help="install.button" onClick={install}><Download/>Installer Burodepoche sur cet appareil</button>:<>
+    <ol className="installation" data-help="install.steps">{steps.map(step=><li key={step}>{tidy(step)}</li>)}</ol>
     {other&&<p className="hint">{tidy(other)}</p>}
    </>}
    <p className="hint">Ouvre ensuite Burodepoche avec son icône. Il peut te demander un nouveau code par e-mail.</p>
@@ -44,5 +44,5 @@ export function InstallGuide(){return <InstallSteps {...useInstall()}/>}
 // À la connexion, pour s'installer avant de demander un code : l'iPhone en redemande un dans l'application installée.
 export function InstallFold(){
  if(useInstall().installed)return null;
- return <details className="family install-fold"><summary>Installer Burodepoche sur cet appareil<ChevronDown size={18}/></summary><InstallGuide/></details>
+ return <details className="family install-fold" data-help="install.open"><summary>Installer Burodepoche sur cet appareil<ChevronDown size={18}/></summary><InstallGuide/></details>
 }

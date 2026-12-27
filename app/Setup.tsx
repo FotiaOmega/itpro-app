@@ -12,13 +12,13 @@ type Choice={trade:Trade|'';choose:(trade:Trade)=>void};
 // Un groupe de cases par liste : au clavier, chaque famille ouverte se parcourt à part.
 function TradeList({title,ids,trade,choose}:Choice&{title:string;ids:Trade[]}){
  const group=useId();
- return <fieldset className="options"><legend>{title}</legend>
+ return <fieldset className="options" data-help="trade.pick"><legend>{title}</legend>
   {ids.map(id=><label key={id}><input type="radio" name={group} value={id} checked={id===trade} onChange={()=>choose(id)}/><b>{trades[id].name}</b></label>)}
  </fieldset>
 }
 function Family({title,trade,choose}:Choice&{title:string}){
  const ids=inFamily(title),[open]=useState(ids.some(id=>id===trade));
- return <details className="family" open={open}><summary>{title} <small>{ids.length} métiers</small><ChevronDown size={18}/></summary>
+ return <details className="family" data-help="trade.family" open={open}><summary>{title} <small>{ids.length} métiers</small><ChevronDown size={18}/></summary>
   <TradeList title={title} ids={ids} trade={trade} choose={choose}/>
  </details>
 }
@@ -33,7 +33,7 @@ export function TradeChoice({trade,query,choose,children}:Choice&{query:string;c
  </>
 }
 export function ModuleChoice({trade,active,choose}:{trade:Trade;active:ModuleId[];choose:(active:ModuleId[])=>void}){
- return <fieldset className="options"><legend>Modules</legend>
+ return <fieldset className="options" data-help="modules.pick"><legend>Modules</legend>
   {modulesFor(trade).map(({id,name,text})=><label key={id}><input type="checkbox" checked={active.includes(id)} onChange={e=>choose(modules.map(m=>m.id).filter(m=>m===id?e.target.checked:active.includes(m)))}/><span><b>{name}</b><small>{text}</small></span></label>)}
   <small>Le planning, les clients et les {jobFor(trade).many} sont toujours actifs. {planned}</small>
  </fieldset>
@@ -50,13 +50,13 @@ export function SetupEditor(){
   if(!problem)show(null);
  }
  return <Sheet title="Métier et modules"><form className="form" onSubmit={submit}>
-  <label>Métier<select value={trade} onChange={e=>setTrade(e.target.value as Trade)}>{families.map(family=><optgroup key={family} label={family}>
+  <label data-help="trade.change">Métier<select value={trade} onChange={e=>setTrade(e.target.value as Trade)}>{families.map(family=><optgroup key={family} label={family}>
    {inFamily(family).map(id=><option key={id} value={id}>{trades[id].name}</option>)}
   </optgroup>)}</select></label>
   <small>Changer de métier ne modifie ni tes fiches, ni ton catalogue.</small>
   <ModuleChoice trade={trade} active={active} choose={setActive}/>
   <small>Désactiver un module masque ses fiches sans les effacer.</small>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary full" disabled={busy}><Check/>Enregistrer</button>
+  <button className="btn primary full" data-help="modules.save" disabled={busy}><Check/>Enregistrer</button>
  </form></Sheet>
 }

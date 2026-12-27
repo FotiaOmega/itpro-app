@@ -16,14 +16,14 @@ export function CompanyForm({company,label,submit,children}:{company:Company;lab
   try{warn(await submit(next.data))}finally{wait(false)}
  }
  return <form className="form" onSubmit={check}>
-  <label>Nom de l’entreprise<input name="name" required maxLength={120} autoComplete="organization" defaultValue={company.name}/><small>Écrit en haut de tes devis, factures et rapports.</small></label>
-  <label>Ton prénom et ton nom<input name="contact" required maxLength={120} autoComplete="name" defaultValue={company.contact}/></label>
-  <div className="pair contactfields"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" autoComplete="tel" defaultValue={company.phone}/></label>
-  <label>E-mail<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={company.email}/></label></div>
-  <label>Adresse<textarea name="address" rows={2} maxLength={320} autoComplete="street-address" defaultValue={company.address}/></label>
+  <label data-help="company.name">Nom de l’entreprise<input name="name" required maxLength={120} autoComplete="organization" defaultValue={company.name}/><small>Écrit en haut de tes devis, factures et rapports.</small></label>
+  <label data-help="company.contact">Ton prénom et ton nom<input name="contact" required maxLength={120} autoComplete="name" defaultValue={company.contact}/></label>
+  <div className="pair contactfields"><label data-help="company.phone">Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" autoComplete="tel" defaultValue={company.phone}/></label>
+  <label data-help="company.mail">E-mail<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={company.email}/></label></div>
+  <label data-help="company.address">Adresse<textarea name="address" rows={2} maxLength={320} autoComplete="street-address" defaultValue={company.address}/></label>
   <small>Le téléphone, l’e-mail et l’adresse sont facultatifs. Tes clients les verront sur tes devis et tes rapports.</small>
   {children}
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <button className="btn primary full" disabled={busy}><Check/>{label}</button>
+  <button className="btn primary full" data-help={company.rev?'company.save':'welcome.open'} disabled={busy}><Check/>{label}</button>
  </form>
 }

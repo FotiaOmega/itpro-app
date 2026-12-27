@@ -123,14 +123,14 @@ export function Avatar({name}:{name:string}){
 export function Contacts({p,to,mail=true,children}:{p?:Person;to:string;mail?:boolean;children?:ReactNode}){
  const {device}=useInstall(),look='btn outline compact';
  return <div className="contacts">
- {p?.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className={look}><Phone/>Appeler</a>}
- {mail&&p?.email&&<a href={'mailto:'+p.email} className={look}><Mail/>E-mail</a>}
- {to&&<a href={routeTo(to,device)} target="_blank" rel="noopener noreferrer" className={look}><MapPin/>Itinéraire</a>}
+ {p?.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className={look} data-help="contact.call"><Phone/>Appeler</a>}
+ {mail&&p?.email&&<a href={'mailto:'+p.email} className={look} data-help="contact.mail"><Mail/>E-mail</a>}
+ {to&&<a href={routeTo(to,device)} target="_blank" rel="noopener noreferrer" className={look} data-help="contact.route"><MapPin/>Itinéraire</a>}
  {children}
  </div>
 }
-export function SearchBox({value,set,placeholder='Rechercher…'}:{value:string;set:(s:string)=>void;placeholder?:string}){
- return <label className="searchbox" data-help="list.search"><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>
+export function SearchBox({value,set,placeholder='Rechercher…',help='list.search'}:{value:string;set:(s:string)=>void;placeholder?:string;help?:string}){
+ return <label className="searchbox" data-help={help}><Search size={19}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>set(e.target.value)}/></label>
 }
 export function Badge({v}:{v:Visit}){
  const {company}=useWork();

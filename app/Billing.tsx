@@ -40,14 +40,14 @@ export function Billing(){
  const cleared=new Set(book.docs.filter(b=>b.kind==='invoice').map(b=>b.draft.visitId+':'+b.draft.rev));
  return <div className="billing-board">
   <section className="card bill-stats">
-    <button onClick={()=>document.getElementById('waiting-bills')?.scrollIntoView({block:'start'})}><span>À facturer</span><strong>{open.length}</strong><small>{open.length>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</small></button>
-    <button onClick={()=>{choose('');search('');select('Impayées');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>À encaisser</span><strong>{euros(sum(unpaid))}</strong><small>{unpaid.length} {unpaid.length>1?'factures':'facture'}</small></button>
-    <button onClick={()=>{choose('');search('');select('En retard');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>En retard</span><strong className={due.length?'alert-text':''}>{euros(sum(due))}</strong><small>{due.length} à relancer</small></button>
+    <button data-help="bill.waiting" onClick={()=>document.getElementById('waiting-bills')?.scrollIntoView({block:'start'})}><span>À facturer</span><strong>{open.length}</strong><small>{open.length>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</small></button>
+    <button data-help="bill.unpaid" onClick={()=>{choose('');search('');select('Impayées');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>À encaisser</span><strong>{euros(sum(unpaid))}</strong><small>{unpaid.length} {unpaid.length>1?'factures':'facture'}</small></button>
+    <button data-help="bill.late" onClick={()=>{choose('');search('');select('En retard');document.getElementById('ledger')?.scrollIntoView({block:'start'})}}><span>En retard</span><strong className={due.length?'alert-text':''}>{euros(sum(due))}</strong><small>{due.length} à relancer</small></button>
   </section>
   <div className="board">
    <div className="bill-stack">
    <section className="card pad">
-    <div className="section-title"><h2>Mon entreprise</h2><button className="link" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
+    <div className="section-title"><h2>Mon entreprise</h2><button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
     {book.issuer?<><p>{legalName(book.issuer)}<small>SIREN {book.issuer.siren}</small></p><div className="info"><ReceiptText/>Prochain numéro · {reference(book.issuer,nextSeq(book))}</div></>:<p className="hint">Configure ton identité, ta TVA et ta numérotation avant de préparer une facture.</p>}
     <p className="hint">Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
    </section>
@@ -56,19 +56,19 @@ export function Billing(){
     {!open.length&&<Empty title={job.none+' à facturer'}>Les {job.many} terminé{job.e}s avec un montant positif apparaissent ici.</Empty>}
     {open.map(v=>{
      const draft=book.drafts.find(d=>d.visitId===v.id);
-     return <button className="bill-row" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
+     return <button className="bill-row" data-help="bill.prepare" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
       <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
       <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':money(v).settled?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
     })}
    </section></div>
-   <section id="ledger" className="card pad">
-    <div className="section-title"><h2>Registre</h2><button className="link" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+   <section id="ledger" className="card pad" data-help="billing.ledger">
+    <div className="section-title"><h2>Registre</h2><button className="link" data-help="bill.csv" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
-    <div className="bill-filters"><select aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
-    <select aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
+    <div className="bill-filters"><select data-help="bill.filter" aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
+    <select data-help="bill.period" aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
     {!found.length&&<Empty title="Aucun document">Seules les factures émises et les avoirs apparaissent ici.</Empty>}
-    {found.map(b=><button className="bill-row" key={b.id} onClick={()=>show({type:'document',bill:b})}>
+    {found.map(b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
      <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
      <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
     </button>)}
@@ -124,12 +124,12 @@ type Buyer=Pick<Draft,'buyer'|'address'|'business'|'buyerSiren'|'buyerVat'|'purc
 export function BuyerFields({d,strict=false}:{d:Buyer;strict?:boolean}){
  const [business,setBusiness]=useState(d.business);
  return <>
-  <label>Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
-  <label>Adresse de facturation<textarea name="address" rows={2} required={strict} maxLength={320} defaultValue={d.address}/></label>
-  <label className="check"><input type="checkbox" name="business" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
-  {business&&<div className="bill-filters"><label>SIREN du client<input name="buyerSiren" inputMode="numeric" required={strict} defaultValue={d.buyerSiren}/></label><label>TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
-  {strict&&business&&<label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label>}
-  <label>Nature de l’opération<select name="operation" required defaultValue={d.operation}>{operations.map(o=><option key={o}>{o}</option>)}</select></label></>
+  <label data-help="buyer.name">Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
+  <label data-help="buyer.address">Adresse de facturation<textarea name="address" rows={2} required={strict} maxLength={320} defaultValue={d.address}/></label>
+  <label className="check" data-help="buyer.pro"><input type="checkbox" name="business" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
+  {business&&<div className="bill-filters"><label data-help="buyer.siren">SIREN du client<input name="buyerSiren" inputMode="numeric" required={strict} defaultValue={d.buyerSiren}/></label><label data-help="buyer.vat">TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
+  {strict&&business&&<label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label>}
+  <label data-help="buyer.kind">Nature de l’opération<select name="operation" required defaultValue={d.operation}>{operations.map(o=><option key={o}>{o}</option>)}</select></label></>
 }
 export const readBuyer=(f:FormData)=>({buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:compact(take(f,'buyerSiren')),buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')});
 export function DraftForm({id}:{id:string}){
@@ -153,21 +153,21 @@ export function DraftForm({id}:{id:string}){
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit} onKeyDown={nextField}>
   <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{money(v).settled?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
   <BuyerFields d={d}/>
-  <div className="bill-filters"><label>Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label>Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
-  <label>Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
+  <div className="bill-filters"><label data-help="draft.due">Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
+  <label data-help="draft.delivery">Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
   <h3>Prestations et matériel</h3>
   <LineEditor lines={lines} edit={edit} taxed={taxed}/>
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
-  <label>Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
+  <label data-help="draft.note">Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
   {error&&<p role="alert" className="errorblock">{error}</p>}
-  <button disabled={busy} className="btn primary">Enregistrer et vérifier</button>
+  <button disabled={busy} className="btn primary" data-help="draft.save">Enregistrer et vérifier</button>
  </form></Sheet>
 }
 
 // « logo » : l'image d'une copie d'archive, lue dans la sauvegarde.
 function Paper({bill:b,draft=false,logo}:{bill:Bill;draft?:boolean;logo?:string}){
  const known=useLogo(b.issuer.logo),d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
- return <article className="bill-paper">
+ return <article className="bill-paper" data-help="bill.paper">
   <PaperHead issuer={s} image={logo??known} title={draft?'BROUILLON':billName(b)+' '+b.number}/>
   <div className="bill-parties">
    <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>
@@ -202,10 +202,10 @@ export function Issue({id}:{id:string}){
   <Paper bill={b} draft/>
   <div className="not-paper form">
    {error?<div className="warning" role="alert">{error}</div>:<>
-   <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>J’ai vérifié la série, les mentions et l’absence de double facturation. L’émission de {b.number} fige le document.</label>
-   <button className="btn primary" disabled={!checked||busy} onClick={send}>Émettre {b.number}</button></>}
-   <button className="btn outline" disabled={busy} onClick={()=>show({type:'draft',id})}>Modifier</button>
-   <button className="link" disabled={busy} onClick={()=>show(null)}>Conserver le brouillon</button>
+   <label className="check" data-help="issue.check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>J’ai vérifié la série, les mentions et l’absence de double facturation. L’émission de {b.number} fige le document.</label>
+   <button className="btn primary" data-help="issue.send" disabled={!checked||busy} onClick={send}>Émettre {b.number}</button></>}
+   <button className="btn outline" data-help="issue.edit" disabled={busy} onClick={()=>show({type:'draft',id})}>Modifier</button>
+   <button className="link" data-help="issue.keep" disabled={busy} onClick={()=>show(null)}>Conserver le brouillon</button>
   </div>
  </Sheet>
 }
@@ -239,20 +239,20 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   {!archive&&<div className="not-paper">
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
   {live&&v&&<>{left>0&&<>
-    <button className="btn outline full" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
-    <a className="btn outline full" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
-    <button className="btn outline full" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
+    <button className="btn outline full" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
+    <a className="btn outline full" data-help="bill.chase" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
+    <button className="btn outline full" data-help="bill.copy" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
     <Notice message={feedback}/></>}
-    {rest(b,book.docs).length>0&&<button className="link minor full" onClick={()=>show({type:'rebate',id:v.id})}>Baisser le montant par un avoir</button>}
-    <button className="link minor full" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>
-    {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label>Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
-     <label className="check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
-     <button className="btn delete" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
+    {rest(b,book.docs).length>0&&<button className="link minor full" data-help="bill.rebate" onClick={()=>show({type:'rebate',id:v.id})}>Baisser le montant par un avoir</button>}
+    <button className="link minor full" data-help="bill.credit" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>
+    {credit&&(given?<p className="warning">Un règlement est enregistré pour cette facture. Ouvre {job.the}, puis annule sa saisie ou note l’argent rendu. L’avoir sera ensuite possible.</p>:<div className="form"><label data-help="bill.reason">Motif de l’avoir<textarea value={reason} maxLength={300} onChange={e=>explain(e.target.value)}/></label>
+     <label className="check" data-help="bill.check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>Émettre l’avoir {reference(b.issuer,seq)} et rouvrir la facturation. Aucun remboursement automatique.</label>
+     <button className="btn delete" data-help="bill.reverse" disabled={!checked||!reason.trim()||busy} onClick={reverse}>Confirmer l’avoir</button></div>)}</>}
   {cancelled&&<p className="warning">Facture annulée par avoir.</p>}
-  {linked.map(x=><button className="btn outline full" key={x.id} onClick={()=>show({type:'document',bill:x})}><FileText/>{(x.kind==='credit'?'Voir l’avoir ':'Voir la facture ')+x.number}</button>)}
-  {quote&&<button className="btn outline full" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>Voir le devis</button>}
-  {entry&&!cancelled&&<button className="link minor full" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
-  {v&&<button className="btn outline full" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
+  {linked.map(x=><button className="btn outline full" data-help="bill.linked" key={x.id} onClick={()=>show({type:'document',bill:x})}><FileText/>{(x.kind==='credit'?'Voir l’avoir ':'Voir la facture ')+x.number}</button>)}
+  {quote&&<button className="btn outline full" data-help="job.quote" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>Voir le devis</button>}
+  {entry&&!cancelled&&<button className="link minor full" data-help="deposit.correct" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
+  {v&&<button className="btn outline full" data-help="job.line" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
   </div>}
  </Sheet>
 }
@@ -261,5 +261,5 @@ export function BillLink({v}:{v:Visit}){
  const b=active(book,v);
  // Une facture déjà émise reste accessible même si le module est désactivé.
  if(v.state!=='fini'||total(v)===0||!b&&!has('billing'))return null;
- return <button className="btn outline" onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
+ return <button className="btn outline" data-help={b?'bill.line':'bill.prepare'} onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
 }
