@@ -6,7 +6,7 @@ Trois questions guident chaque texte : où est-ce que j'en suis, qu'est-ce que j
 
 ## Ce que voit l'artisan
 
-Le bouton « Aide » est en bas à droite, sur chaque page et dans chaque fenêtre. Il ouvre la tâche en cours et ses deux ou trois questions les plus utiles, puis ces gestes :
+Le bouton « Aide » est en bas à droite, sur chaque page et dans chaque fenêtre. Dans une fenêtre, il a sa propre bande, à côté du bouton qui la termine. Il ouvre la tâche en cours et ses deux ou trois questions les plus utiles, puis ces gestes :
 
 | Geste | Ce qu'il fait |
 | --- | --- |
@@ -106,11 +106,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 **57 écrans**, **394 explications** (377 attachées à une commande ou à une zone, 17 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **56 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **57 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 456 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 439 boutons, liens et cases dans 31 fichiers, tous reliés.
-- **Vu dans le navigateur** : 546 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 377 explications attachées, et il entoure la bonne commande.
-- **Joué jusqu’au bout** : 22 guides, l’entraînement et 14 scènes.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 457 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 440 boutons, liens et cases dans 31 fichiers, tous reliés.
+- **Vu dans le navigateur** : 548 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 377 explications attachées, et il entoure la bonne commande.
+- **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
@@ -121,9 +121,9 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
-| Tes devis | 5 | 4 | `send`, `agree`, `collect`, `again` |  | partiel |
+| Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
-| Tes réglages | 12 | 12 | `backup`, `install` | `masque` | vérifié |
+| Tes réglages | 13 | 13 | `backup`, `install` | `masque` | vérifié |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
@@ -133,7 +133,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
-| La fiche de l’intervention | 21 | 22 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `double` | vérifié |
+| La fiche de l’intervention | 21 | 22 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Le document à imprimer | 3 | 3 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
@@ -145,10 +145,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | L’accord de ton client | 10 | 12 | `agree` |  | vérifié |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
-| Tes informations légales | 15 | 18 | `bill`, `quote`, `issuer` |  | vérifié |
+| Tes informations légales | 15 | 18 | `bill`, `quote`, `issuer` | `corrections` | vérifié |
 | Un brouillon de facture | 15 | 16 | `bill` | `argent` | vérifié |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
-| Une facture émise | 13 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent` | vérifié |
+| Une facture émise | 13 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | vérifié |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
 | Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
 | Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
@@ -231,7 +231,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes rappels** | Comment noter une chose à ne pas oublier ?<br>Pourquoi un travail passé est encore là ?<br>Comment ne pas oublier la prochaine visite ? | Coche ce qui est fait, ou touche « Rappel » pour en ajouter un. |
 | **La page « Matériel »** | Comment ajouter un appareil ?<br>Comment ne pas oublier la prochaine visite ?<br>Pourquoi ma liste est vide ? | Touche une fiche pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes devis** | Comment faire un devis ?<br>Comment refaire le même devis ?<br>Je ne trouve plus un devis | Touche « Devis » pour en faire un, ou ouvre un devis de la liste. |
-| **Ton catalogue** | Comment changer mes prix ?<br>Comment ajouter un travail à mon catalogue ?<br>Comment faire payer le trajet ? | Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous. |
+| **Ton catalogue** | Comment changer mes prix ?<br>Comment ajouter un travail à mon catalogue ?<br>Comment faire payer le trajet ? | Touche « Prestation » pour ajouter un travail que tu fais souvent.<br>Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous. |
 | **Tes réglages** | Comment changer mon nom ou mon logo ?<br>Comment afficher ou cacher une page ?<br>Comment sauvegarder mes fiches ? | Touche le réglage à ouvrir. |
 | **Ajouter une fiche** | Comment faire un devis ?<br>Comment noter une intervention ?<br>Comment ajouter un client ? | Touche le nom de la fiche à créer. |
 | **Chercher dans tes fiches** | Comment retrouver une fiche ?<br>Pourquoi ma liste est vide ? | Écris quelques lettres, puis touche une fiche. |
@@ -242,26 +242,26 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
 | **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Que choisir dans « Situation » ?<br>À quoi sert « Numéro de série » ? | Choisis le client, écris le nom, puis enregistre. |
 | **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
-| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable. |
-| **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis enregistre. |
+| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable. |
+| **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
 | **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
 | **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
 | **Ton agenda** | Comment mettre mes interventions dans mon agenda ?<br>Comment éviter deux rendez-vous à la même heure ?<br>Comment ouvrir ce fichier dans mon agenda ? | Télécharge le fichier de ton planning, ou choisis l’agenda à lire. |
 | **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
 | **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
 | **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
-| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu. |
+| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre. |
 | **L’accord de ton client** | Comment signer sur l’écran ?<br>Mon client a déjà signé un papier. Que faire ?<br>Puis-je commencer tout de suite ? | Fais signer ton client dans le cadre, puis enregistre l’accord. |
 | **Encaisser un acompte** | Quelle somme écrire pour l’acompte ?<br>C’est quoi un acompte ?<br>Je dois rendre un acompte. Que faire ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
-| **Corriger un acompte** | Acompte faux ou acompte rendu : que choisir ?<br>Qu’est-ce que j’écris comme motif ?<br>C’est quoi un avoir ? | Choisis ce qui s’est passé, écris le motif, puis enregistre. |
+| **Corriger un acompte** | Acompte faux ou acompte rendu : que choisir ?<br>Qu’est-ce que j’écris comme motif ?<br>C’est quoi un avoir ? | Dis ce qui s’est passé, écris le motif, puis touche le bouton du bas. |
 | **Tes informations légales** | C’est quoi le SIREN ? Où le trouver ?<br>Est-ce que je facture la TVA ?<br>Quel numéro donner à ma première facture ? | Remplis les cases du haut vers le bas, puis enregistre. |
 | **Un brouillon de facture** | Jusqu’à quand mon client peut-il payer ?<br>Où trouver le SIREN de mon client ?<br>C’est quoi la nature de l’opération ? | Vérifie chaque case, puis touche « Enregistrer et vérifier ». |
 | **La facture à relire** | Que se passe-t-il quand j’émets ?<br>Pourquoi cocher cette case ?<br>Comment corriger avant d’émettre ? | Relis tout, coche la case, puis touche « Émettre ». |
-| **Une facture émise** | Comment avoir le PDF ?<br>Mon client m’a payé. Que faire ?<br>Comment réclamer une facture impayée ? | Donne le PDF à ton client. Note ensuite son règlement. |
+| **Une facture émise** | Comment avoir le PDF ?<br>Mon client m’a payé. Que faire ?<br>Comment réclamer une facture impayée ? | Donne le PDF à ton client.<br>Donne le PDF à ton client. Note ensuite son règlement.<br>Rien ne presse ici : cette facture est annulée. |
 | **Baisser une facture** | C’est quoi un avoir ?<br>La somme à enlever, ou le nouveau prix ?<br>Mon client verra-t-il le motif ? | Écris la somme à enlever et le motif, coche la case, puis émets l’avoir. |
 | **Noter un règlement** | Quelle somme écrire si je n’ai pas tout reçu ?<br>Quel moyen de paiement choisir ?<br>Facturé ou encaissé : quelle différence ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
-| **Une ligne du journal** | Je me suis trompé dans un règlement<br>Mon client a trop payé. Que faire ?<br>À quoi sert l’archive des règlements ? | Relis la ligne. Touche « Corriger » si elle est fausse. |
-| **Corriger un règlement** | Erreur de saisie ou argent rendu : que choisir ?<br>Mon client a trop payé. Que faire ?<br>Qu’est-ce que j’écris comme motif ? | Écris le motif, puis enregistre. |
+| **Une ligne du journal** | Je me suis trompé dans un règlement<br>Mon client a trop payé. Que faire ?<br>À quoi sert l’archive des règlements ? | Relis la ligne, puis ferme cette fenêtre.<br>Relis la ligne. Touche « Corriger » si elle est fausse. |
+| **Corriger un règlement** | Erreur de saisie ou argent rendu : que choisir ?<br>Mon client a trop payé. Que faire ?<br>Qu’est-ce que j’écris comme motif ? | Écris le motif, puis touche le bouton du bas. |
 | **Le journal des règlements** | Je me suis trompé dans un règlement<br>À quoi sert l’archive des règlements ?<br>Mon client a trop payé. Que faire ? | Touche une ligne pour voir le détail. |
 | **Noter une dépense** | Quelle catégorie choisir ?<br>Ma dépense : avec ou sans la taxe ?<br>Le jour de l’achat, ou le jour du paiement ? | Écris ce que tu as payé et le montant, puis enregistre. |
 | **Ton bilan de l’année** | Que veulent dire ces trois chiffres ?<br>Que donner à mon comptable ?<br>Facturé ou encaissé : quelle différence ? | Regarde les totaux. « Exporter » te donne un fichier pour ton comptable. |
@@ -294,9 +294,9 @@ Jouées dans Chromium le 27 décembre 2026 avec des fiches inventées. La colonn
 | 03 | « on me doi de largent » | `argent` | La première réponse mène aux sommes à encaisser | | |
 | 04 | Explorer « Supprimer » et « Enregistrer le règlement » | `saisie` | Seule l'explication s'ouvre. Aucune demande n'est partie, la base est la même | | |
 | 05 | 30 % sur 1 000 € | `exercice`, `argent` | L'aide parle des 300 € et dit que personne n'a encore payé. Aucun règlement n'est enregistré | | |
-| 06 | Modifier une facture émise | `argent` | L'aide dit qu'elle ne change plus, et propose de la baisser ou de l'annuler par un avoir | | |
-| 07 | Coupure pendant un règlement | `argent` | L'aide envoie d'abord au journal. Le règlement y est, une seule fois | | |
-| 08 | Guide lancé, module masqué ailleurs | `masque` | L'aide le dit et montre où l'activer. Rien ne s'active tout seul | Un bouton absent restait entouré | |
+| 06 | Modifier une facture émise | `argent`, `corrections` | L'aide dit qu'elle ne change plus, et propose de la baisser ou de l'annuler par un avoir. Déjà annulée, elle n'a plus rien à y corriger, et l'aide le dit | Sur une facture déjà annulée, l'aide proposait encore un avoir | |
+| 07 | Coupure pendant un règlement | `argent`, `corrections` | L'aide envoie d'abord au journal. Le règlement y est, une seule fois, tout en haut | Elle faisait chercher le montant à la date du jour, alors qu'un virement peut dater d'hier. Pour les informations légales, elle parlait du registre | |
+| 08 | Guide lancé, module masqué ailleurs | `masque`, `corrections` | L'aide le dit et montre où l'activer. Rien ne s'active tout seul | Un bouton absent restait entouré. Une facture encore visible était dite désactivée | |
 | 09 | Aucune voix française sur l'appareil | `voix` | L'aide le dit et reste écrite. Aucune voix à distance n'est appelée | | Voix imitées |
 | 10 | Quitter l'entraînement | `exercice` | Plus aucune trace de Mme Muller. Le premier vrai devis porte le numéro 1 | | |
 | 11 | Petit écran, clavier, zoom, lecteur d'écran | `petit`, `clavier` | 320 pixels, clavier seul et zoom à 200 % : la cible se voit et le guide va au bout | « Retour » faisait 42 pixels. La consigne cachait « Continuer » au premier démarrage | Clavier du téléphone imité. Aucun lecteur d'écran essayé |
@@ -304,15 +304,30 @@ Jouées dans Chromium le 27 décembre 2026 avec des fiches inventées. La colonn
 | 13 | Quelqu'un qui connaît déjà | `habitue` | Rien ne s'ouvre tout seul. Un devis simple prend 4 touches, aucune pour l'aide | | |
 | 14 | Une cible inexistante, une commande sans aide | dans `npm test` | `tests/coverage.mjs` refuse les deux et nomme le fichier | | |
 
-Six scènes de plus jouent le reste :
+D'autres scènes jouent le reste :
 
 | Scène | Ce qui a été observé |
 | --- | --- |
 | `double` | « J'ai appuyé deux fois » : un double appui passait une consigne, et fermer l'aide d'un double appui touchait « Démarrer » dessous. Les deux sont corrigés |
 | `panne` | Connexion coupée, l'aide déjà chargée répond encore. Si elle ne se charge pas ou si elle plante, elle le dit, et la fiche reste intacte |
+| `corrections` | Sans la page Facturation, les informations légales restaient hors d'atteinte. Elles s'ouvrent maintenant depuis « Réglages » |
 | `entree` | À la connexion et au premier démarrage, « Aide » ne couvre aucun bouton, même en 320 pixels |
 | `quotidien`, `reglages` | Sur dix-neuf écrans sans guide, le geste conseillé est fait, et ce que l'aide promettait arrive |
 | `connexion` | L'écran du code a son aide. Il se joue avec `npm run essai:connexion` |
+
+## La relecture des textes
+
+Tous les textes de l'aide ont été comparés au code le 27 décembre 2026. Trente passages étaient faux, incomplets ou flous. Tous sont corrigés, sauf « Explique-moi ce champ », gardé parce qu'il a été demandé ainsi. Les plus graves :
+
+- Après une coupure, l'aide faisait chercher le règlement à la date du jour. Un virement daté d'hier paraissait absent, et l'artisan l'aurait noté deux fois. Pour une facture, elle faisait chercher le client dans le registre, où une facture plus ancienne trompe. Elle montre maintenant la première ligne : la dernière notée est toujours en haut.
+- « Le prix peut attendre la fin » menait à un travail signé à 0 €, que plus rien ne corrige. L'aide dit maintenant de mettre le prix avant de faire signer.
+- Le téléphone et l'adresse de « Modifier mon entreprise » étaient annoncés sur les devis. Ils ne sont que sur les rapports : ceux des devis viennent des informations légales.
+- « Garde le choix proposé » pour la rétractation était faux dès qu'on fournit du matériel.
+- L'aide nommait des boutons absents dans certains états : ligne déjà corrigée, devis déjà planifié, catalogue vide. `tests/coverage.mjs` les cherche maintenant dans chaque état dessiné, et compare le nom de chaque bouton à son explication.
+
+Le bouton « Aide » mordait aussi sur le bouton principal de treize fenêtres. `tour.mjs` mesure maintenant chaque fenêtre en 320, 390 et 1 280 pixels.
+
+Cette relecture a comparé l'aide au code, pas à la loi. Les règles de droit que l'aide cite (rétractation, durées de conservation, médiateur, déchets) restent à faire relire.
 
 ## Essai avec trois personnes
 

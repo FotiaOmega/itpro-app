@@ -47,7 +47,7 @@ export function Billing(){
   <div className="board">
    <div className="bill-stack">
    <section className="card pad">
-    <div className="section-title"><h2>Mon entreprise</h2><button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
+    <div className="section-title"><h2>Mes informations légales</h2><button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
     {book.issuer?<><p>{legalName(book.issuer)}<small>SIREN {book.issuer.siren}</small></p><div className="info"><ReceiptText/>Prochain numéro · {reference(book.issuer,nextSeq(book))}</div></>:<p className="hint">Configure ton identité, ta TVA et ta numérotation avant de préparer une facture.</p>}
     <p className="hint">Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
    </section>
