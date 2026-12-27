@@ -1,3 +1,4 @@
+import {openVisit} from './activity';
 import {activeModules} from './company';
 import type {Guide,Scene,Sight,Step} from './help';
 import {currentBills} from './invoicing';
@@ -34,6 +35,9 @@ const jobOpen=({panel,work}:Scene)=>panel?.type==='detail'?work?.rows.visits.fin
 const left=(scene:Scene)=>{const v=jobOpen(scene),{work}=scene;return v&&work?balance(work.rows,v,work.book.docs).owed:0};
 const owed=({work}:Scene)=>!!work&&work.rows.visits.some(v=>balance(work.rows,v,work.book.docs).owed>0);
 const billed=(scene:Scene)=>{const v=jobOpen(scene);return !!v&&currentBills(scene.work!.book).has(v.id)};
+// Seul ce qui reste à faire part dans l'agenda : le mois affiché peut n'avoir rien à copier.
+const coming=({work}:Scene)=>!!work?.rows.visits.some(v=>openVisit(v)&&v.date.slice(0,7)===work.date.slice(0,7));
+const copies=(scene:Scene)=>{const v=jobOpen(scene);return v?openVisit(v):page('calendar')(scene)&&coming(scene)};
 const quoteOpen=({panel,work}:Scene)=>panel?.type==='quote'?work?.rows.quotes.find(q=>q.id===panel.id):undefined;
 
 // Le client d'un devis ou d'un travail : déjà là, ou créé sur place.
@@ -60,7 +64,8 @@ const issuer=(alone=false):Step[]=>{
   box('issuer.vat','Écris ton numéro de TVA. Il commence par FR et finit par ton SIREN.',{skip:only('issuer.vat')}),
   box('issuer.insurance','Écris ton assureur, son adresse et la zone couverte, si ton métier doit être assuré. Sinon, passe.',{optional:true}),
   box('issuer.mediator','Écris le nom et l’adresse de ton médiateur, si tu travailles pour des particuliers. Tu peux aussi le faire plus tard.',{optional:true}),
-  box('issuer.initial','Écris 1 si tu n’as jamais fait de facture. Sinon, continue tes anciens numéros.'),
+  // Verrouillé dès la première facture.
+  box('issuer.initial','Écris 1 si tu n’as jamais fait de facture. Sinon, continue tes anciens numéros.',{skip:scene=>known(scene)||!!scene.work?.book.docs.length}),
   box('issuer.instructions','Dis à ton client comment te payer : espèces, chèque ou virement.'),
   {part:legal,at:on('issuer'),skip:known,target:'issuer.save',say:'Relis, puis enregistre. Tu n’auras plus à le refaire.',...(alone?{saves:'issuer'}:{done:told})}
  ];
@@ -124,6 +129,9 @@ export const guides:Record<string,Guide>={
   {part:'Le bon devis',at:on('quote'),target:'quote.collect',say:'Touche « Encaisser l’acompte ».',done:on('deposit')},
   {part:'L’argent reçu',at:on('deposit'),target:'deposit.amount',say:'Vérifie la somme : c’est celle que ton client t’a vraiment versée.'},
   {part:'L’argent reçu',at:on('deposit'),target:'pay.method',say:'Choisis comment il a payé.',done:filled('pay.method'),missing:'Choisis le moyen de paiement.'},
+  // L'acompte crée sa facture : elle demande l'adresse du client, et le SIREN d'une entreprise.
+  write(on('deposit'),keep,'buyer.address','Écris l’adresse de ton client : elle est obligatoire sur la facture de l’acompte.',{skip:hidden('buyer.address')}),
+  write(on('deposit'),keep,'buyer.siren','Écris le SIREN de ton client : 9 chiffres. La facture de l’acompte en a besoin.',{skip:hidden('buyer.siren')}),
   {part:keep,at:on('deposit'),target:'deposit.save',say:'Relis la somme et le jour, puis enregistre. Ensuite, l’acompte ne se modifie plus.',saves:'payment'}
  ],end:{say:'L’acompte est noté dans ton journal. Il sera retiré du prix à payer à la fin.'}},
 
@@ -241,7 +249,10 @@ export const guides:Record<string,Guide>={
  ],end:{say:'Tes prix sont enregistrés. Tes devis déjà faits ne changent pas.',next:[{label:'Faire un devis',guide:'quote'}]}},
 
  diary:{title:'Copier mon planning dans mon agenda',start:{page:'calendar'},steps:[
-  {part:'Ouvrir l’export',at:scene=>page('calendar')(scene)||on('detail')(scene),target:'diary.open',say:'Touche « Apple et Google Agenda ».',done:on('diary')},
+  {part:'Le mois',at:page('calendar'),skip:scene=>!!scene.panel||coming(scene),target:'calendar.move',done:coming,
+   say:({work})=>work?.rows.visits.some(openVisit)?'Rien à copier ce mois-ci : seul{e}s les {many} à venir partent dans ton agenda. Change de mois avec les flèches.':'{none} à venir, donc rien à copier. Ajoute d’abord {a}, puis reviens ici.'},
+  {part:'Le mois',at:on('diary'),skip:(scene,s)=>coming(scene)||s.shown('diary.file'),target:'sheet.close',say:'Rien à copier ce mois-ci. Ferme cette fenêtre, puis choisis un autre mois.',done:free},
+  {part:'Ouvrir l’export',at:copies,skip:on('diary'),target:'diary.open',say:'Touche « Apple et Google Agenda ».',done:on('diary')},
   {part:'Le fichier',at:on('diary'),skip:hidden('diary.lead'),target:'diary.lead',say:'Choisis combien de temps avant ton agenda doit te prévenir.'},
   {part:'Le fichier',at:on('diary'),skip:hidden('diary.details'),target:'diary.details',say:'Coche si tu veux lire le nom du client et l’adresse dans ton agenda.'},
   {part:'Le fichier',at:on('diary'),target:'diary.file',say:'Touche ce bouton, puis ouvre le fichier avec ton agenda.'}

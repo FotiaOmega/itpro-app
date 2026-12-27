@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
-import {begin,fill,kindOf,moduleState,previous,progress,resume,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
+import {begin,fill,kindOf,moduleState,onward,previous,progress,resume,screenOf,searcher,settle,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {library,moments,topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {guides} from './guides';
@@ -42,7 +42,10 @@ function useAid(){
  function follow(aim:Aim){
   let {move}=aim;
   if(aim.show&&locate(wayTo(aim.show)))move=undefined;
-  if(aim.guide)move=launch(aim.guide,scene).lost?placeOf(guides[aim.guide].start,scene):undefined;
+  if(aim.guide){
+   const {guide}=aim,own=screens[screenOf(scene)].guide===guide;
+   move=startsHere(guides[guide],launch(guide,scene),sight(),own)?undefined:placeOf(guides[guide].start,scene);
+  }
   const next={...aim,move};
   if((move||aim.open)&&unsaved.current())push({view:'leave',then:next});else go(next);
  }
@@ -349,6 +352,9 @@ function Guided(){
  });
  const stop=()=>set(old=>({running:null,paused:old.running?.over?null:old.running}));
  if(run.over)return <Ended/>;
+ // Le module a été masqué pendant le guide, peut-être depuis un autre appareil.
+ if(guide.module&&!allowed(scene,guide))return <><Told>{say(moduleOff[guide.module])}</Told>
+  <div className="help-tools"><button type="button" className="btn outline" onClick={()=>set({running:null,paused:null})}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{set({running:null,paused:null});follow({show:'settings.modules',move:{page:'settings'}})}}>Voir mes réglages</button></div></>;
  if(run.lost)return <><Told>{'Ton guide «\u00a0'+say(guide.title)+'\u00a0» t’attend sur un autre écran.'}</Told>
   <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const open=step.open?.(scene);follow(open?{open}:{guide:run.id})}}>Reprendre</button></div></>;
  const {step:n,total,part}=progress(guide,run),before=previous(guide,run,scene,sight()),text=say(told(step.say,scene)),topic=step.topic??ids[0];
@@ -357,7 +363,7 @@ function Guided(){
   // Une étape à regarder, ou facultative, se passe. Une case obligatoire doit d'abord être remplie.
   press();
   if(step.done&&!step.optional&&!step.done(scene,sight(touched.current))){const field=fieldIn(locate(ids)),{fix='',lack}=list[ids[0]]??{};warn(say(step.missing??(field?.value.trim()&&fix?fix:lack??'Il manque encore la réponse à cette étape.')));repeat(b=>b+1);return}
-  set(old=>old.running?.at===run.at?{running:{...run,at:run.at+1,held:false}}:{});
+  set(old=>old.running?.at===run.at?{running:onward(guide,run,scene,sight())}:{});
  }
  const passing=step.optional&&!sight().filled(ids[0]);
  return <>

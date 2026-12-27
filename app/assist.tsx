@@ -1,5 +1,5 @@
 'use client';
-import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {Component,createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {LifeBuoy} from 'lucide-react';
 import {activeModules} from './company';
 import type {Facts,Look,Mark,Running,Scene} from './help';
@@ -13,7 +13,9 @@ const calm:Aid={looks:[],exploring:false,running:null,paused:null,mark:null,quie
 type Change=Partial<Aid>|((old:Aid)=>Partial<Aid>);
 export type Assistance={
  scene:Scene;aid:Aid;set:(next:Change)=>void;kit:Kit|null;
- open:(first?:Look)=>void;lost:boolean;
+ open:(first?:Look)=>void;
+ // Pourquoi l'aide ne s'affiche pas, et comment la fermer si elle tombe en panne.
+ lost:string;fail:()=>void;
  // La dernière case touchée, et si la fenêtre ouverte contient une saisie qui n'est pas enregistrée.
  field:RefObject<HTMLElement|null>;unsaved:RefObject<()=>boolean>;watch:(changed:()=>boolean)=>()=>void;note:(facts:Facts)=>void;
  // Ouvre l'entraînement. Absent là où il n'a pas de sens.
@@ -27,6 +29,13 @@ export const useHelp=()=>useContext(Help);
 let loaded:Kit|null=null,coming:Promise<Kit>|null=null;
 const load=()=>coming??=import('./HelpView').then(kit=>loaded=kit,problem=>{coming=null;throw problem});
 const nothing:Facts={},safe=()=>false;
+// Une panne de l'aide reste dans l'aide : l'écran et ce que l'artisan y a écrit ne bougent pas.
+class Apart extends Component<{fail:()=>void;children:ReactNode},{broken:boolean}>{
+ state={broken:false};
+ static getDerivedStateFromError(){return {broken:true}}
+ componentDidCatch(){this.props.fail()}
+ render(){return this.state.broken?null:this.props.children}
+}
 
 type Props={scene:Omit<Scene,'facts'|'work'>;guide?:string;training?:boolean;train?:(on:boolean)=>void;own?:()=>void;again?:()=>void;children:ReactNode};
 // Un autre espace repart d'une aide vide : rien d'un dossier ne passe à un autre.
@@ -36,7 +45,7 @@ export function Assist(props:Props){
 }
 function Assisted({scene,work,guide='',training=false,train:practise,own,again,children}:Props&{work:Work|null}){
  const shown={...scene,work};
- const [aid,setAid]=useState<Aid>(()=>guide&&loaded?{...calm,running:loaded.start(guide,{...shown,facts:nothing})}:calm),[kit,setKit]=useState(loaded),[lost,lose]=useState(false),[facts,note]=useState(nothing);
+ const [aid,setAid]=useState<Aid>(()=>guide&&loaded?{...calm,running:loaded.start(guide,{...shown,facts:nothing})}:calm),[kit,setKit]=useState(loaded),[trouble,tell]=useState({text:'',at:''}),[facts,note]=useState(nothing);
  const field=useRef<HTMLElement|null>(null),unsaved=useRef(safe),watch=useCallback((changed:()=>boolean)=>{unsaved.current=changed;return ()=>{unsaved.current=safe}},[]);
  useEffect(()=>{
   const remember=({target}:FocusEvent)=>{if(target instanceof HTMLElement&&target.matches('input,select,textarea')&&!target.closest('.help-panel'))field.current=target};
@@ -46,17 +55,20 @@ function Assisted({scene,work,guide='',training=false,train:practise,own,again,c
  },[]);
  // Attend que l'aide soit chargée. Sans connexion, la première demande échoue et le dit.
  function ready(then:()=>void){
-  const go=(next:Kit)=>{setKit(next);lose(false);then()};
-  if(kit)go(kit);else load().then(go,()=>lose(true));
+  const go=(next:Kit)=>{setKit(next);lose('');then()};
+  if(kit)go(kit);else load().then(go,()=>lose('L’aide n’a pas pu se charger. Vérifie ta connexion et réessaie.'));
  }
- const {panel,asked}=scene,free=practise&&work&&!work.closed&&!asked&&!panel&&activeModules(work.company).includes('estimates');
+ const {panel,asked}=scene,here=(panel?.type??'')+' '+(work?.page??''),lose=(text:string)=>tell({text,at:here});
+ const fail=()=>{setAid(old=>({...calm,quiet:old.quiet}));lose('L’aide a eu un problème et s’est fermée. Ton écran n’a pas changé.')};
+ const free=practise&&work&&!work.closed&&!asked&&!panel&&activeModules(work.company).includes('estimates');
  const value:Assistance={
-  scene:{...shown,facts},aid,kit,lost,field,unsaved,watch,note,own,again,
+  // Le message ne suit pas l'artisan sur l'écran d'après.
+  scene:{...shown,facts},aid,kit,lost:trouble.at===here?trouble.text:'',fail,field,unsaved,watch,note,own,again,
   set:next=>setAid(old=>({...old,...(typeof next==='function'?next(old):next)})),
   open:(first={view:'main'})=>ready(()=>setAid(old=>({...old,looks:[...old.looks,first]}))),
   train:free?()=>ready(()=>{setAid(old=>({...calm,quiet:old.quiet,paused:old.running??old.paused}));practise(true)}):undefined
  };
- return <Help.Provider value={value}>{training&&kit?<kit.Training quit={()=>practise!(false)}/>:children}{kit&&aid.looks.length>0&&<kit.HelpPanel/>}</Help.Provider>
+ return <Help.Provider value={value}>{training&&kit?<kit.Training quit={()=>practise!(false)}/>:children}{kit&&aid.looks.length>0&&<Apart fail={fail}><kit.HelpPanel/></Apart>}</Help.Provider>
 }
 // Ce qu'un formulaire dit de lui-même, pour que le guide sache où il en est.
 export function useNote(facts:Facts){
@@ -76,15 +88,15 @@ export function What({topic,children}:{topic:string;children:ReactNode}){
 // La vitre de l'exploration, sur l'écran du dessus seulement.
 export function HelpGlass({at}:{at:'page'|'sheet'|'access'}){
  const help=useHelp();
- return help?.kit&&help.aid.exploring&&(at==='sheet'||!help.scene.panel)&&<help.kit.Glass/>
+ return help?.kit&&help.aid.exploring&&(at==='sheet'||!help.scene.panel)&&<Apart fail={help.fail}><help.kit.Glass/></Apart>
 }
 // En bas à droite, sous le pouce, toujours au même endroit. Pendant un guide ou une exploration, la consigne prend cette place.
 export function HelpDock({at}:{at:'page'|'sheet'|'access'}){
  const help=useHelp();
  if(!help)return null;
  const {kit,aid,scene,lost}=help;
- if(kit&&(at==='sheet'||!scene.panel)&&(aid.exploring||aid.mark||aid.running))return <kit.HelpBar at={at}/>;
+ if(kit&&(at==='sheet'||!scene.panel)&&(aid.exploring||aid.mark||aid.running))return <Apart fail={help.fail}><kit.HelpBar at={at}/></Apart>;
  return <div className={'help-dock '+at}>
-  {lost&&(at==='sheet'||!scene.panel)&&<p className="errorblock" role="alert">L’aide n’a pas pu se charger. Vérifie ta connexion et réessaie.</p>}
+  {lost&&(at==='sheet'||!scene.panel)&&<p className="errorblock" role="alert">{lost}</p>}
   <HelpButton className="btn outline"/></div>
 }

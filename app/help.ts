@@ -77,7 +77,7 @@ export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'o
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
 const root=(word:string)=>{const one=word.length>3?word.replace(/[sx]$/,''):word;return one.length>3?one.replace(/(ement|ee|er|ez|e)$/,''):one};
 // Trop courants pour choisir une réponse.
-const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
+const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et ou mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
 export function rootsOf(text:string){
  const all=plain(text).split(' ').filter(Boolean);
  const kept=all.filter(word=>!common.has(word)&&!(/^(j|l|d|c|m|t|s|n|qu)[aeiouyh]/.test(word)&&common.has(word.replace(/^(qu|.)/,''))));
@@ -110,24 +110,25 @@ function near(typed:string,known:string){
 // Ce qui se cherche : les explications, et les moments de doute.
 export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'>>;
 export function searcher(topics:Library,trade:Trade){
- const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].filter(Boolean).map(line=>rootsOf(fill(line,trade)))}));
+ const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].filter(Boolean).map(line=>{const text=fill(line,trade);return {roots:rootsOf(text),words:new Set(plain(text).split(' '))}})}));
  const seen=new Map<string,number>();
- for(const {lines} of list)for(const word of new Set(lines.flat()))seen.set(word,(seen.get(word)??0)+1);
+ for(const {lines} of list)for(const word of new Set(lines.flatMap(line=>line.roots)))seen.set(word,(seen.get(word)??0)+1);
  const weight=(word:string)=>Math.log(1+list.length/(seen.get(word)??list.length));
  // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
  return (query:string,company?:Company,most=4)=>{
-  const typed=[...new Set(rootsOf(query))];
+  const typed=[...new Set(rootsOf(query))],whole=plain(query).split(' ');
   if(typed.join('').length<2)return [];
   const known=[...seen.keys()],best=typed.map(word=>{
+   // Un mot connu garde son poids : une variante plus rare ne passe pas devant lui.
    const matches=new Map(known.map(k=>[k,near(word,k)] as const).filter(([,n])=>n>0));
-   return {matches,worth:matches.size?Math.max(...[...matches].map(([k,n])=>weight(k)*n)):1};
+   return {matches,worth:seen.has(word)?weight(word):matches.size?Math.max(...[...matches].map(([k,n])=>weight(k)*n)):1};
   });
   const asked=best.reduce((n,b)=>n+b.worth,0);
   return list.map(({id,lines})=>{
-   // À égalité, le titre passe avant les autres formulations.
-   const score=Math.max(...lines.map((line,i)=>{
-    const met=best.reduce((n,{matches})=>n+Math.max(0,...line.map(word=>(matches.get(word)??0)*weight(word))),0);
-    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+(i?0:.01);
+   const score=Math.max(...lines.map(({roots:line,words},i)=>{
+    const met=best.reduce((n,{matches,worth})=>n+Math.max(0,...line.map(word=>matches.get(word)??0))*worth,0);
+    // À égalité, la phrase la plus proche mot pour mot, puis le titre : « faire une facture » n'est pas « mes factures ».
+    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+whole.filter(word=>words.has(word)).length/whole.length*.03+(i?0:.005);
    }));
    return {id,score};
   }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')
@@ -190,8 +191,12 @@ export function settle({steps}:Pick<Guide,'steps'>,run:Running,scene:Scene,sight
  }
  return rest({at:steps.length,over:true});
 }
+// Un guide commence ici si son premier geste s'y voit, ou si cet écran est le sien : il dit alors ce qui manque. Sinon, sa page s'ouvre d'abord.
+export const startsHere=({steps}:Pick<Guide,'steps'>,run:Running,sight:Sight,own=false)=>!run.lost&&(!!run.over||own||targetsOf(steps[run.at]).some(sight.shown));
 // « kept » : les étapes utiles au départ. Leur nombre reste le même jusqu'à la fin.
 export const begin=(id:string,{steps}:Pick<Guide,'steps'>,scene:Scene,sight:Sight):Running=>({id,at:0,kept:steps.flatMap((step,i)=>step.skip?.(scene,sight)?[]:[i])});
+// « Suite » : la prochaine étape qui reste à faire. Après la dernière, le guide est fini.
+export const onward=(guide:Pick<Guide,'steps'>,run:Running,scene:Scene,sight:Sight)=>settle(guide,{...run,at:run.at+1,held:false},scene,sight);
 // Un guide repris après une pause ne compte pas ce qui s'est enregistré sans lui.
 export const resume=(run:Running):Running=>({...run,held:false,panel:undefined});
 export function progress({steps}:Pick<Guide,'steps'>,{at,kept}:Running){

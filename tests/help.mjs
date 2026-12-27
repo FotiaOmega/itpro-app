@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {begin,mistakes,moduleState,previous,progress,screenOf,searcher,settle} from '../app/help.ts';
+import {begin,fill,mistakes,moduleState,onward,previous,progress,screenOf,searcher,settle} from '../app/help.ts';
 import {library,topics} from '../app/helpTexts.ts';
 import {guides} from '../app/guides.ts';
 import {localVoice,reader,sentences} from '../app/speech.ts';
@@ -106,6 +106,34 @@ test('Un guide suit celui qui va plus vite, et finit quand il ferme la dernière
   const back=settle(send,running('send','pdf.share',sheet),scene({rows}),eye());
   assert.deepEqual([!!back.over,back.at],[false,0],'une fenêtre fermée trop tôt ramène au bon geste');
 });
+test('« Suite » mène toujours à une étape ou à la fin, jamais dans le vide',()=>{
+  for(const [id,guide] of Object.entries(guides))guide.steps.forEach((_,at)=>{
+    const run=onward(guide,running(id,at),scene(),eye());
+    assert.ok(run.over||guide.steps[run.at],id+', après l’étape '+(at+1));
+    if(at===guide.steps.length-1)assert.equal(run.over,true,id+' : la dernière étape termine le guide');
+  });
+  // Une case déjà juste ne se redemande pas, et le premier numéro ne se demande plus quand une facture existe : il est verrouillé.
+  const {issuer}=guides,open=(docs=[])=>{const s=scene({issuer:{legal:'Léa Martin'},panel:{type:'issuer'}});return {...s,work:{...s.work,book:{...s.work.book,docs}}}},pass=(from,filled,shown=open())=>onward(issuer,running('issuer',from,shown),shown,eye({filled})).at;
+  assert.equal(pass('issuer.contact',['issuer.tax']),stepOf(issuer,'issuer.insurance'));
+  assert.equal(pass('issuer.mediator',[]),stepOf(issuer,'issuer.initial'));
+  assert.equal(pass('issuer.mediator',[],open([{number:'F-000001'}])),stepOf(issuer,'issuer.instructions'));
+});
+test('Le guide de l’agenda mène à un mois où il reste quelque chose à copier',()=>{
+  const {diary}=guides,later={id:'v1',state:'plan',date:'2027-01-04'},month=(date,{panel=null,visits=[later]}={})=>{const s=scene({page:'calendar',panel,rows:{visits}});return {...s,work:{...s.work,date}}};
+  const go=(run,shown,...sight)=>settle(diary,run,shown,eye(...sight)),begun=(shown,...sight)=>go(begin('diary',diary,shown,eye(...sight)),shown,...sight),says=({at},shown)=>{const {say}=diary.steps[at];return fill(typeof say==='string'?say:say(shown),'plombier')};
+  const empty=month('2026-12-24'),lost=begun(empty);
+  assert.equal(lost.at,stepOf(diary,'calendar.move'));
+  assert.match(says(lost,empty),/seules les interventions à venir/);
+  assert.equal(go(lost,month('2027-01-11')).at,stepOf(diary,'diary.open'),'le mois suivant a une intervention');
+  // Un travail fini ne part pas dans l'agenda.
+  const over=month('2027-01-04',{visits:[{...later,state:'fini'}]});
+  assert.match(says(begun(over),over),/^Aucune intervention à venir/);
+  // La fenêtre déjà ouverte sur un mois vide n'a pas le bouton : le guide la fait fermer, puis reprend au mois.
+  const open=begun(month('2026-12-24',{panel:{type:'diary'}}));
+  assert.equal(open.at,stepOf(diary,'sheet.close'));
+  assert.equal(go(open,empty).at,stepOf(diary,'calendar.move'));
+  assert.equal(begun(month('2027-01-04',{panel:{type:'diary'}}),{shown:['diary.file','diary.lead','diary.details']}).at,stepOf(diary,'diary.lead'));
+});
 test('Clavier ouvert, la première phrase d’une consigne à écrire dit déjà le geste',()=>{
   for(const [id,g] of Object.entries(guides))for(const s of g.steps)if(s.write&&typeof s.say==='string')
     assert.match(s.say,/^(Écris|Choisis|Ajoute|Remplace|Remets|Vérifie|Dis|Change|Colle|Note)(?!\p{L})/u,id+' : '+s.say);
@@ -156,7 +184,7 @@ const asked={
   'Je veux la même chose que la dernière fois':'quote.copy','meme chose que la derniere foi':'quote.copy',
   'Je veux enlever 50 euros':'ask.less','faire une remise':'ask.less','Je trouve plus mes devis':'quote.tabs','ou sont mes devi':'quote.tabs',
   'J’ai appuyé deux fois':'ask.twice','jai apuyer 2 fois':'ask.twice','J’ai changé de téléphone':'ask.phone','jai changer de telephone':'ask.phone',
-  'comment je fait un devi':'new.quote','accompte':'quote.deposit','facture acompte':'quote.collect','facture fausse':'ask.credit','ma facture est fausse':'ask.credit','annuler une facture':'bill.credit',
+  'comment je fait un devi':'new.quote','accompte':'quote.deposit','facture acompte':'quote.collect','facture fausse':'ask.credit','ma facture est fausse':'ask.credit','annuler une facture':'bill.credit','faire une facture':'bill.prepare','où sont mes factures':'page.billing','ajouter un client':'new.person','faire un devis':'new.quote','noter une dépense':'new.expense','envoyer mon devis':'quote.send','baisser une facture':'bill.rebate','changer mes prix':'rate.prices','mettre dans mon agenda':'diary.open','faire une sauvegarde':'backup.open','jai fini le travail':'job.finish','erreur dans un reglement':'entry.correct','ne pas oublier':'new.task',
   'le client a dit oui':'quote.agree','le client a refusé':'quote.refused','faire signer':'quote.agree','facture sans devis':'bill.prepare','prix horaire':'line.unit','main doeuvre':'line.unit',
   'rdv':'new.visit','deplacer un rdv':'job.edit','annuler un rdv':'job.state','client absent':'job.state','durée du chantier':'job.minutes','bon dintervention':'job.print',
   'rappel':'new.task','notification':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',

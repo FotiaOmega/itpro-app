@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
-import {begin,fill,holes,settle,targetsOf,wordsOf} from '../app/help.ts';
+import {begin,fill,holes,screenOf,settle,startsHere,targetsOf,wordsOf} from '../app/help.ts';
 import {topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';
 import {guides} from '../app/guides.ts';
@@ -63,12 +63,12 @@ test('« Montre-moi » mène à la commande, un geste après l’autre',()=>{
 });
 // Lance un guide depuis un écran déjà affiché, comme le bouton « Fais-le avec moi ».
 const from=({html,scene})=>{
-  const {marks}=readScreen(html),sight={touched:false,busy:()=>false,shown:id=>marks.has(id),filled:()=>false};
-  return {marks,launch:id=>{const run=settle(guides[id],begin(id,guides[id],scene,sight),scene,sight),step=guides[id].steps[run.at];return {...run,on:step&&targetsOf(step).some(t=>marks.has(t)),target:step&&targetsOf(step)[0]}}};
+  const marks=new Set([...readScreen(html).marks,...(scene.panel?[]:['nav.add'])]),sight={touched:false,busy:()=>false,shown:id=>marks.has(id),filled:()=>false};
+  return {marks,launch:id=>{const run=settle(guides[id],begin(id,guides[id],scene,sight),scene,sight),step=guides[id].steps[run.at];return {...run,here:startsHere(guides[id],run,sight,screens[screenOf(scene)].guide===id),on:step&&targetsOf(step).some(t=>marks.has(t)),target:step&&targetsOf(step)[0]}}};
 };
 test('« Fais-le avec moi » part du bon geste, depuis chaque écran qui le propose',()=>{
-  // Une liste encore vide, ou le bouton « Ajouter » d'un écran affiché sans son cadre. Une fenêtre sans case dit elle-même quoi faire.
-  const empty=['quote.line','bill.line','prices.line','nav.add'],wrong=new Set();
+  // Une liste encore vide. Une fenêtre sans case dit elle-même quoi faire.
+  const empty=['quote.line','bill.line','prices.line'],wrong=new Set();
   for(const [name,list] of shown){
     const [trade,,screen]=name.split(' ');
     if(trade!=='plombier')continue;
@@ -88,6 +88,16 @@ test('Un guide lancé d’ailleurs ouvre un écran où il peut commencer',()=>{
     const runs=(shown.get('plombier '+(panel?'fenêtre '+panel:'page '+page))??[]).map(one=>from(one).launch(id));
     assert.ok(runs.some(run=>run.on&&!run.lost&&!run.over),id+' depuis '+(panel??page));
   }
+  // La recherche lance un guide de n'importe où. Il montre son premier geste, ou il ouvre d'abord sa page. Il n'annonce jamais une fin sans geste.
+  const wrong=new Set();
+  for(const [name,list] of shown)if(name.startsWith('plombier '))for(const one of list){
+    const {launch}=from(one);
+    for(const id of Object.keys(guides)){
+      const run=launch(id);
+      if(run.over?id!=='due':run.here&&!run.on&&screens[screenOf(one.scene)].guide!==id)wrong.add(name+' : '+id+(run.over?' est déjà fini':' cherche « '+run.target+' »'));
+    }
+  }
+  assert.deepEqual([...wrong],[]);
 });
 test('Chaque écran a un titre, une phrase, quelques questions et un genre',()=>{
   for(const {id} of menu)assert.ok(screens[id],id);
