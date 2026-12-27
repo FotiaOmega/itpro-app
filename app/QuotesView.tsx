@@ -176,7 +176,7 @@ export function QuoteDetail({id}:{id:string}){
     {own&&pending&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
     {own&&<div className="tools split">
      {(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
-     {pending&&<button className="btn outline" data-help="quote.edit" onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
+     {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
      {(state==='refused'||state==='dropped')&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
      {!pending&&<button className="btn outline" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy/>Dupliquer</button>}
     </div>}
@@ -189,7 +189,7 @@ export function QuoteDetail({id}:{id:string}){
    <button className="link minor" data-help="quote.refused" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Refusé par le client</button></>}
    {more&&<button className="link minor" data-help="quote.collect" onClick={deposit}><CreditCard size={16}/>{got?'Noter un autre acompte':'Noter un acompte'}</button>}
    {state==='agreed'&&!work&&<button className="link minor" data-help="quote.dropped" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Le client renonce</button>}
-   {(pending||state==='refused')&&<button className="link minor" data-help="quote.remove" onClick={()=>show({type:'remove',row:q})}><Trash2 size={16}/>Supprimer</button>}
+   {(pending||state==='refused')&&<button className="link minor" data-help="quote.remove" disabled={busy} onClick={()=>show({type:'remove',row:q})}><Trash2 size={16}/>Supprimer</button>}
   </div>}
  </Sheet>
 }

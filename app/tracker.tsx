@@ -53,12 +53,12 @@ export function Focus(){
 }
 
 export function TaskLine({item:t}:{item:Task}){
- const {getPerson,day,show,save,busy}=useWork();
+ const {getPerson,day,show,save,busy}=useWork(),[sending,wait]=useState(false);
  const name=t.clientId?getPerson(t.clientId)?.name:'';
  return <div className={'task-line'+(t.completed?' complete':'')}>
   <button disabled={busy} className="check-button" data-help="task.check" aria-label={(t.completed?'Rouvrir ':'Terminer ')+t.label}
-   onClick={()=>save({...t,completed:t.completed?'':day})}>{t.completed?<Check/>:<Circle/>}</button>
-  <button className="task-open" data-help="task.line" onClick={()=>show({type:'task',row:t})}>
+   onClick={async()=>{wait(true);await save({...t,completed:t.completed?'':day});wait(false)}}>{t.completed?<Check/>:<Circle/>}</button>
+  <button className="task-open" data-help="task.line" disabled={sending} onClick={()=>show({type:'task',row:t})}>
    <span className="grow"><b>{t.important&&!t.completed&&<Flag size={14} className="urgent-flag"/>}{t.label}</b>
     <small>{name&&<>{name} · </>}<span className={!t.completed&&t.date<day?'alert-text':''}>{t.completed?'Fait le '+shortDate(t.completed):relative(t.date,day)}</span></small></span>
    <ChevronRight size={17}/>

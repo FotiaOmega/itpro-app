@@ -76,5 +76,12 @@ await journey({accounts},async site=>{
     await card.getByText('Demain',{exact:true}).waitFor();
     check(states(email)==='fini plan'&&/Deuxième travail/.test(await card.innerText())&&!await card.getByRole('button',{name:'Démarrer'}).count(),about+'le travail du lendemain prend la place, sans bouton « Démarrer »');
     await capture('apres',{fullPage:true});
+
+    // Connexion lente : un rappel coché ne s'ouvre qu'une fois enregistré, sinon ce qu'on y écrirait serait refusé.
+    const reminder=main.locator('.task-line').filter({hasText:task.label});
+    await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();const answer=await route.fetch();await page.waitForTimeout(800);await route.fulfill({response:answer})});
+    await reminder.getByRole('button',{name:'Terminer '+task.label}).click();
+    check(await reminder.locator('.task-open').isDisabled(),about+'un rappel coché ne s’ouvre pas pendant son enregistrement');
+    await reminder.waitFor({state:'detached'});await page.unroute('**/api/records');
   })));
 });

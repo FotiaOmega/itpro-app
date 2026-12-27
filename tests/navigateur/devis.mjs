@@ -150,8 +150,11 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await sheet('Intervention');
     check(await dialog.getByRole('button',{name:'Devis D-000001'}).count()===1,'l’intervention rappelle son devis');
     await capture('intervention');
+    // Connexion lente : le compte rendu attend que le début soit enregistré, sinon le serveur le refuserait avec la signature.
+    await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();const answer=await route.fetch();await page.waitForTimeout(800);await route.fulfill({response:answer})});
     await press('Démarrer');
-    await press('Terminer et faire signer');
+    check(await dialog.getByRole('button',{name:'Terminer et faire signer'}).isDisabled(),'le compte rendu ne s’ouvre pas pendant l’enregistrement');
+    await press('Terminer et faire signer');await page.unroute('**/api/records');
     await sheet('Compte rendu');
     await dialog.locator('[name=work]').fill('Carrelage posé, étanchéité testée.');
     await dialog.getByRole('button',{name:/^Terminer/}).click();

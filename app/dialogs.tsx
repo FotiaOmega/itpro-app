@@ -151,6 +151,7 @@ function VisitDetail({id}:{id:string}){
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
  const entries=paymentsOf(rows,v.id),{owed:left,payable}=money(v);
  const editable=!approved&&!kept(rows,v.id)&&!invoiced;
+ // Pendant un enregistrement, la fiche a encore son ancienne révision : ouverte trop tôt, la suite serait refusée, avec la signature du client.
  return <Sheet title={v.state==='devis'?'Devis':cap(job.name)}>
  <div className="section-title"><h2>{v.label}</h2><Badge v={v}/></div>
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
@@ -163,16 +164,16 @@ function VisitDetail({id}:{id:string}){
  <div className="stack">
  {v.state==='devis'&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
- {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
+ {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {left>0&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  <div className="tools split">
- {editable&&<button className="btn outline" data-help="job.edit" onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
+ {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
  {(finished||v.state==='devis')&&<button className="btn outline" data-help="job.print" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
  {quote&&<button className="btn outline" data-help="job.quote" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
  <BillLink v={v}/>
  <VisitTools v={v}/>
  {!left&&payable>0&&<button className="link minor" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
- {editable&&!entries.length&&<button className="link minor" data-help="entry.remove" onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
+ {editable&&!entries.length&&<button className="link minor" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}
  </div>
  </Sheet>
 }

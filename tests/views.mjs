@@ -9,14 +9,15 @@ import {Screens} from '../app/screens.tsx';
 import {Dialogs} from '../app/dialogs.tsx';
 import {newCompany} from '../app/company.ts';
 import {newVisit,newTask,newDevice,newExpense} from '../app/model.ts';
+import {newQuote} from '../app/quotes.ts';
 import {eventFile,messageFor} from '../app/activity.ts';
 import {eventLink} from '../app/agenda.ts';
 import {crashPage} from '../lib/crash-page.ts';
 const day='2026-12-19';
 const company={...newCompany(),rev:1,name:'Dupont Électricité',contact:'Paul Dupont',phone:'0389000000',email:'contact@exemple.fr',address:'1 rue du Test, 68000 Colmar'};
-function render(page,entries=[],panel){
+function render(page,entries=[],panel,more){
  const rows=arrange(entries);
- const value={day,date:day,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
+ const value={day,date:day,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id),...more};
  return renderToStaticMarkup(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Screens)));
 }
 test('Les neuf écrans affichent seulement les données du compte',()=>{
@@ -57,4 +58,19 @@ test('Les écrans, les agendas et les pages d’erreur ne parlent pas d’une au
  assert.doesNotMatch(crashPage,others);
  for(const file of ['app/layout.tsx','app/not-found.tsx','app/global-error.tsx','public/manifest.webmanifest'])
   assert.doesNotMatch(readFileSync(file,'utf8').replace(/^import .*$/gm,''),others,file);
+});
+test('Pendant un enregistrement, une fiche ne s’ouvre pas dans sa version d’avant',()=>{
+ // Le serveur refuserait la suite : le compte rendu écrit et la signature du client seraient perdus.
+ const offer={...newQuote(company,day,client.id),label:'Offre'},open=[
+  [{type:'detail',id:visits[1].id},['job.finish','job.edit','entry.remove']],
+  [{type:'quote',id:offer.id},['quote.edit','quote.remove']]
+ ];
+ for(const busy of [false,true])for(const [panel,marks] of open){
+  const html=render('home',[client,...visits,offer],panel,{busy});
+  for(const mark of marks){
+   const button=html.match(new RegExp('<button[^>]*data-help="'+mark+'"[^>]*>'))?.[0];
+   assert.ok(button,mark+' : bouton absent');
+   assert.equal(/ disabled=""/.test(button),busy,mark+(busy?' reste actif pendant l’enregistrement':' est inactif sans raison'));
+  }
+ }
 });
