@@ -14,6 +14,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix, tous sur un seul écran ;
 - accueil : le prochain travail d'abord, avec Appeler, Itinéraire et Démarrer, puis ce qui est à traiter. Le planning, l'argent à encaisser et le graphique viennent ensuite ;
+- aide : un bouton « Aide » sur chaque écran. Il répond aux questions de cet écran, montre le bon bouton, lit l'explication à voix haute ou guide un geste à la fois. Sa recherche accepte les mots de l'artisan et ses fautes. L'exercice « Je fais mon premier devis » s'essaie sans rien enregistrer. Aucun volontaire ne l'a encore essayée (`docs/aide.md`) ;
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
@@ -132,9 +133,11 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, puis installe l'application. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, puis installe l'application. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
+
+Ces deux essais notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 

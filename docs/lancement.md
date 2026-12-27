@@ -22,10 +22,11 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 | A10 | Données personnelles (RGPD) | **Brouillons écrits** : la page « Confidentialité », le contrat de sous-traitance avec le texte de la Commission européenne, la liste des prestataires, le registre et la marche à suivre en cas de fuite (`docs/juridique`). Le journal de Cloudflare ne garde plus l'adresse IP des visiteurs. **Fait** : l'artisan emporte toutes ses fiches dans un dossier lisible sans Burodepoche. Il ferme aussi son compte lui-même, et tout est effacé 30 jours plus tard. Il accepte le contrat en ouvrant son espace, et l'application garde la date, l'heure et la version | **Pour Guillaume** : retirer de la liste des invités l'adresse d'un compte effacé (README, « Fermer un compte »), la durée du journal d'envoi dans Brevo, le lieu des copies de secours, la double authentification, puis la relecture par un avocat |
 | A11 | Mentions légales et conditions de la bêta | **Brouillons écrits**, lisibles sans se connecter, avec Cloudflare comme hébergeur. L'adresse et le téléphone sont ceux déjà publiés sur itpro68.com. **Fait** : l'artisan accepte les conditions en ouvrant son espace, et l'application redemande son accord si elles changent (README, « Changer les conditions ou le contrat ») | **Pour Guillaume** : dire si cette adresse convient, puis faire relire. Les questions sont prêtes dans `docs/juridique/questions.md` |
 
-Deux points s'ajoutent à cette liste :
+Trois points s'ajoutent à cette liste :
 
 - une adresse de contact pour l'aide et pour les demandes sur les données personnelles ;
-- l'installation, l'impression, le PDF, le partage et l'import des contacts essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium.
+- l'installation, l'impression, le PDF, le partage, l'import des contacts et l'aide essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium ;
+- la prise en main essayée par trois volontaires peu à l'aise avec l'informatique. **Pour Guillaume** : les trouver. Le déroulé est prêt dans `docs/aide.md`, « Essai avec trois personnes ».
 
 ## Avant l'ouverture payante
 
@@ -49,7 +50,7 @@ Deux points s'ajoutent à cette liste :
 | Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
 | Usage sans réseau | Aucune | Prévu. L'appareil ne gardera jamais la seule copie d'une facture ou d'une signature |
 | Magasins d'applications | Aucune | Après la mise en ligne (D-026) |
-| Accessibilité | Pas d'obligation d'après le document | En partie : contour au clavier, taille des champs et messages d'erreur sont vérifiés par les tests |
+| Accessibilité | Pas d'obligation d'après le document | En partie : contour au clavier, taille des champs et messages d'erreur sont vérifiés par les tests. L'aide se suit au clavier seul et avec un zoom de 200 %. Aucun essai avec un vrai lecteur d'écran (VoiceOver, TalkBack) |
 
 ## Mentions des documents
 

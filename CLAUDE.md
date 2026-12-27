@@ -14,6 +14,7 @@ Burodepoche est un outil de gestion pour artisans et indépendants. Chaque entre
 | Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
 | Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
 | Essai de la copie de secours, avec le vrai Wrangler | `npm run essai:copie` |
+| Refaire les tableaux de l'aide, après les deux premiers essais | `node --import tsx tests/support/tableau.mjs` |
 | Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
 | Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
 
@@ -56,6 +57,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 **Accord de l'artisan.** Il accepte les conditions et le contrat ensemble, et `agreements` garde une ligne par version, jamais modifiée. `app/agreement.ts` donne les versions et dit s'il faut redemander l'accord, `lib/agreement-service.ts` l'enregistre à l'heure du serveur. Changer un mot de ces deux textes ajoute une ligne à `versions`, trente jours avant : la marche à suivre est dans le README, « Changer les conditions ou le contrat », et sa commande est relue par un test. La case n'est jamais cochée d'avance, et la page qui redemande l'accord laisse toujours emporter ses fiches et fermer son compte.
 
 **Navigateur.** L'application tient dans une seule page. `app/page.tsx` charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`. L'accueil commence par `nextVisit()`, le travail en cours ou le prochain, puis par « À traiter » (`Focus`). Où se rendre se lit avec `siteOf()` (`app/activity.ts`) : le chantier écrit sur le devis passe avant l'adresse du client.
+
+**Aide.** Une marque `data-help` relie chaque bouton, case ou zone à son explication, et ne change plus. Les textes sont dans `app/helpTexts.ts`, `helpWork.ts`, `helpMoney.ts` et `helpSettings.ts`, ceux de chaque écran dans `helpScreens.ts`, les guides dans `guides.ts`, les règles dans `help.ts`. Une fonction nouvelle vient avec son aide, un exemple et sa vérification : la marche à suivre est dans `docs/aide.md`, et `tests/coverage.mjs` refuse un oubli. Un guide n'avance que si l'application prouve le geste (`settle()`), jamais sur un simple appui. L'aide n'enregistre, n'envoie et ne garde rien, ni sur l'appareil, ni ailleurs. L'entraînement ferme `send()` (`app/session.ts`), la seule porte par où un écran écrit : n'en ouvre pas d'autre. Ce que l'application ne fait pas encore est dit dans `ask.absent` : enlève une fonction de cette réponse le jour où elle arrive.
 
 **Appareils.** Une seule application web, installée depuis le navigateur sur iPhone, iPad, Android, Mac et Windows. `app/device.ts` reconnaît l'appareil et reçoit la proposition d'installation du navigateur, `app/Install.tsx` affiche le bouton ou les étapes. `public/sw.js` ne sert qu'au message « Pas de connexion ». N'y ajoute pas de cache et ne lui donne jamais `/api` : une fiche resterait sur l'appareil. Les icônes sortent de `node scripts/icons.mjs`.
 

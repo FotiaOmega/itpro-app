@@ -1,0 +1,350 @@
+# L'aide intégrée
+
+L'artisan touche « Aide » et trouve une réponse sur l'écran où il est. L'aide est gratuite, en français et sans service extérieur. Elle ne signe, n'envoie, n'encaisse, n'enregistre et n'efface jamais rien à sa place.
+
+Trois questions guident chaque texte : où est-ce que j'en suis, qu'est-ce que je dois faire maintenant, que va-t-il se passer si j'appuie ici ?
+
+## Ce que voit l'artisan
+
+Le bouton « Aide » est en bas à droite, sur chaque page et dans chaque fenêtre. Il ouvre la tâche en cours et ses deux ou trois questions les plus utiles, puis ces gestes :
+
+| Geste | Ce qu'il fait |
+| --- | --- |
+| Une question | Une réponse de quelques lignes. « En savoir plus » donne le geste, un exemple, la suite et la façon de corriger |
+| « Montre-moi » | Entoure la vraie commande. Si elle est plus loin, montre chaque geste qui y mène. Avant de quitter une fiche commencée, l'aide le dit et propose « Rester ici » |
+| « Lis-moi l'explication » | Lit le texte avec une voix française de l'appareil, avec pause, reprise et arrêt. Sans voix, l'aide le dit et reste écrite |
+| « Fais-le avec moi » | Guide un geste à la fois. La consigne suivante n'arrive que si l'application confirme |
+| « Explique-moi ce champ » | Répond sur la case où il écrit |
+| « Explique-moi cet écran » | Chaque zone s'explique d'un appui, et aucune action ne part. « Voir la liste » donne la même chose au clavier et au lecteur d'écran |
+| « Je suis bloqué ou perdu » | « Je suis perdu », « Pourquoi c'est bloqué ? » et « J'ai fait une erreur » regardent l'écran avant de répondre |
+| « Chercher autre chose » | Accepte ses mots, sans accents et avec des fautes. Sans réponse sûre, elle le dit |
+
+Un espace vide propose « Découvrir avec un exemple » ou « Commencer directement ». L'exemple est l'exercice « Je fais mon premier devis » : Mme Muller, 1 000 €, 30 % d'acompte. « Entraînement » et « Quitter » restent affichés, et aucune demande ne part de l'appareil.
+
+## Où sont les choses
+
+| Fichier | Son rôle |
+| --- | --- |
+| `app/help.ts` | Les règles, sans affichage : quel écran, quelle recherche, quand un guide avance |
+| `app/helpTexts.ts`, `helpWork.ts`, `helpMoney.ts`, `helpSettings.ts` | Les explications, rangées par sujet. `helpTexts.ts` les réunit |
+| `app/helpScreens.ts` | Ce que l'aide dit de chaque écran : sa tâche, ses questions, le prochain geste, comment corriger |
+| `app/guides.ts` | Les guides « Fais-le avec moi » et l'exercice |
+| `app/assist.tsx` | Le bouton « Aide », présent partout. Le reste se charge juste après l'ouverture de l'application |
+| `app/HelpView.tsx` | La fenêtre de l'aide, la consigne en bas, l'exploration |
+| `app/pointing.ts` | Trouve une zone à l'écran par sa marque `data-help`, jamais par son texte ou sa place |
+| `app/speech.ts` | La voix de l'appareil |
+| `app/training.ts`, `app/TrainingView.tsx` | L'entreprise inventée et l'entraînement |
+
+## Ajouter l'aide d'une fonction
+
+1. **Marque la commande.** Pose `data-help="famille.nom"` sur le bouton, la case ou la zone. Ce nom ne change plus.
+2. **Écris l'explication** dans le fichier de son sujet. Une case sans objet reste absente.
+
+   ```ts
+   'quote.deposit':{title:'Acompte demandé (%)',ask:'C’est quoi un acompte ?',
+     says:['demander de l’argent avant','demander une avance'],  // les mots de l'artisan
+     short:'C’est la part du prix que tu demandes à l’avance.',  // la première réponse
+     how:'Écris un pourcentage, sans le signe %.',               // ce qu'il fait maintenant
+     example:'Quand ces 300 € auront été versés et enregistrés, il restera 700 € à payer.',
+     then:'Écrire 30 ne le marque pas comme ayant payé.',        // ce qui va se passer
+     later:'Tu peux changer ce chiffre tant que le devis n’est pas accepté.',
+     fix:'Écris un nombre entier entre 0 et 100.',               // si ça bloque
+     trail:['quote.edit','quote.new'],at:{page:'estimates'}}     // le chemin, pour « Montre-moi »
+   ```
+
+3. **Un écran de plus ?** TypeScript refuse un écran absent de `app/helpScreens.ts`.
+4. **Plusieurs gestes ?** Ajoute un guide. Une étape dit sa cible (`target`), sa consigne (`say`) et sa preuve : `done` lit l'application, `saves` attend la réponse du serveur. Un appui ne prouve rien.
+5. **Cherche-la avec ses mots** : une ligne dans `asked`, dans `tests/help.mjs`.
+6. **Fais-la voir au navigateur** : son chemin dans `tests/navigateur/tour.mjs`, et le guide dans `guides.mjs`.
+7. **Mets ce document à jour** : `npm run essai`, `npm run essai:connexion`, puis `node --import tsx tests/support/tableau.mjs`.
+
+Un oubli se voit dans `npm test`. Voici l'exemple, tiré de `tests/coverage.mjs` : un bouton ajouté sans aide, puis une cible qui n'existe pas.
+
+```js
+const neuf='export const Autre=()=><button onClick={()=>show({type:"neuf"})}>Nouvelle commande</button>;';
+assert.deepEqual(unmarked(readCode('Neuf.tsx',neuf).commands),['Neuf.tsx:1 button']);
+
+const wrong={topics:{...topics,neuf:{title:'Neuf',short:'Neuf.',target:'nulle.part'}},guides,screens};
+assert.deepEqual(brokenLinks(wrong,placed),['neuf : la cible « nulle.part » n’est sur aucun écran']);
+```
+
+Les textes ont leurs règles, vérifiées aussi : tutoyer, reprendre le nom exact des boutons, rester court, prendre les mots du métier avec `{a}`, `{the}` ou `{many}`, et ne jamais écrire « simple », « facile » ou « il suffit ».
+
+## Avant une fonction prévue
+
+Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-ce que Burodepoche ne fait pas encore ? » (`ask.absent`). Le jour où une fonction arrive, elle sort de cette réponse et vient avec sa propre aide. Cette aide répond à six questions, avec des chiffres vérifiés ou pas de chiffre du tout :
+
+1. De quoi j'ai besoin avant de commencer ?
+2. Qui est prévenu, et qui voit quoi ?
+3. Combien ça coûte, quand est-ce compté, et où je vois ce qu'il me reste ?
+4. Qu'est-ce qui part tout seul, et comment je l'arrête ?
+5. Qu'est-ce que ça ne fait pas, et que se passe-t-il si ça échoue ?
+6. Comment je corrige ou je reviens en arrière ?
+
+| Fonction | Ce que son aide doit dire en plus |
+| --- | --- |
+| Appels manqués | Quel numéro est suivi. Si un message part à celui qui appelle, son texte exact et comment le couper |
+| Portefeuille de cartes | Quelles cartes, qui peut les voir, comment en retirer une. Montrer une carte n'est pas payer |
+| Crédits | Ce qui en consomme, le solde avant et après, ce qui arrive à zéro. Un exemple ne compte jamais |
+| Assistant vocal | Quand le micro écoute, où va la voix, ce qui est gardé. Il propose, l'artisan confirme |
+| Travail en équipe | Qui voit les clients, les prix et l'argent. Ce que voit encore quelqu'un qui part |
+
+L'exercice et l'exploration restent sans effet : une nouvelle porte vers le réseau passe par `send()` (`app/session.ts`), que l'entraînement ferme. Un test refuse les autres.
+
+## Ce que l'aide couvre
+
+Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. Le navigateur est Chromium aux dimensions d'un téléphone, pas un vrai téléphone.
+
+| État | Ce qu'il veut dire |
+| --- | --- |
+| Vérifié | Chaque commande de l'écran a son explication, chacune a été ouverte dans le navigateur, et un guide ou une scène est passé par là jusqu'au bout |
+| Partiel | L'aide est là, mais une explication n'a jamais été ouverte sur cet écran, ou aucun parcours n'y passe |
+| À tester | L'aide est là, l'écran n'a jamais été ouvert dans le navigateur |
+| Manquant | Pas de bouton « Aide » |
+
+<!-- couverture : écrit par tests/support/tableau.mjs -->
+
+**57 écrans**, **394 explications** (377 attachées à une commande ou à une zone, 17 pour répondre à une question) et **23 guides**.
+
+Écrans avec leur aide : **56 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 456 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 439 boutons, liens et cases dans 31 fichiers, tous reliés.
+- **Vu dans le navigateur** : 546 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 377 explications attachées, et il entoure la bonne commande.
+- **Joué jusqu’au bout** : 22 guides, l’entraînement et 14 scènes.
+
+| Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
+| --- | --- | --- | --- | --- | --- |
+| L’accueil | 27 | 30 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| Ton planning | 13 | 15 | `diary` |  | vérifié |
+| Tes clients | 5 | 5 | `import` |  | vérifié |
+| Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
+| Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
+| Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
+| La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
+| Tes devis | 5 | 4 | `send`, `agree`, `collect`, `again` |  | partiel |
+| Ton catalogue | 6 | 6 | `prices` |  | vérifié |
+| Tes réglages | 12 | 12 | `backup`, `install` | `masque` | vérifié |
+| Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
+| Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
+| Ton menu | 9 | 9 |  | `quotidien` | vérifié |
+| Installer Burodepoche | 3 | 4 |  | `quotidien` | vérifié |
+| La fiche de ton client | 15 | 15 | `person` | `clavier` | vérifié |
+| Ajouter un client | 10 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | vérifié |
+| Importer des clients | 3 | 12 | `import` |  | vérifié |
+| Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
+| Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
+| La fiche de l’intervention | 21 | 22 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `double` | vérifié |
+| Le compte rendu | 7 | 7 | `finish` |  | vérifié |
+| Le document à imprimer | 3 | 3 |  | `quotidien` | vérifié |
+| Le message à ton client | 8 | 10 | `send` |  | vérifié |
+| Ton agenda | 7 | 8 | `diary` |  | vérifié |
+| Noter un rappel | 8 | 11 | `task` |  | vérifié |
+| Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
+| Faire un devis | 28 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | vérifié |
+| Ton devis | 18 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | vérifié |
+| L’accord de ton client | 10 | 12 | `agree` |  | vérifié |
+| Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
+| Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
+| Tes informations légales | 15 | 18 | `bill`, `quote`, `issuer` |  | vérifié |
+| Un brouillon de facture | 15 | 16 | `bill` | `argent` | vérifié |
+| La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
+| Une facture émise | 13 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent` | vérifié |
+| Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
+| Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
+| Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
+| Corriger un règlement | 8 | 8 | `correct` |  | vérifié |
+| Le journal des règlements | 8 | 8 | `correct` |  | vérifié |
+| Noter une dépense | 7 | 7 | `expense` |  | vérifié |
+| Ton bilan de l’année | 5 | 5 |  | `quotidien` | vérifié |
+| Ajouter une prestation | 6 | 8 |  | `reglages` | vérifié |
+| Tes prix | 4 | 4 | `prices` |  | vérifié |
+| Le prix du déplacement | 3 | 3 |  | `reglages` | vérifié |
+| Ton entreprise | 8 | 9 |  | `reglages` | vérifié |
+| Ton métier et tes modules | 4 | 4 |  | `reglages` | vérifié |
+| Faire une sauvegarde | 4 | 5 | `backup` |  | vérifié |
+| Retrouver des fiches | 4 | 8 |  | `reglages` | vérifié |
+| Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
+| Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
+| La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
+| Ton code de connexion | 0 | 3 |  | `connexion` | vérifié |
+| Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
+| Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
+| Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
+| Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
+| Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/global-error.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/not-found.tsx` | 0 | 0 |  |  | manquant, par choix |
+
+<!-- fin : couverture -->
+
+Les cinq pages sans bouton « Aide » remplacent l'application : une erreur, une page introuvable, une session en pause, un texte juridique. Chacune dit elle-même quoi faire, avec un ou deux boutons.
+
+### Les guides joués jusqu'au bout
+
+Un programme lit la consigne affichée et répond à la commande entourée. Il ne connaît rien d'autre de l'application. L'exercice (`training`) se joue pareil, dans la scène `exercice`.
+
+<!-- guides : écrit par tests/support/tableau.mjs -->
+
+| Guide | Nom | Joué avec | Consignes suivies | Écrans traversés |
+| --- | --- | --- | --- | --- |
+| `quote` | Faire un devis | Plombier | 22 | 5 |
+| `issuer` | Remplir tes informations légales | Graphiste | 4 | 2 |
+| `send` | Envoyer un devis | Plombier | 4 | 3 |
+| `agree` | Faire signer un devis | Plombier | 5 | 3 |
+| `again` | Refaire un devis | Plombier | 6 | 3 |
+| `collect` | Encaisser un acompte | Plombier | 6 | 4 |
+| `person` | Ajouter un client | Coiffeur à domicile | 8 | 4 |
+| `visit` | Planifier une intervention | Coiffeur à domicile | 10 | 4 |
+| `move` | Changer la date ou l’heure | Coiffeur à domicile | 5 | 3 |
+| `finish` | Terminer une intervention | Coiffeur à domicile | 5 | 3 |
+| `due` | Voir qui me doit de l’argent | Coiffeur à domicile | 1 | 2 |
+| `pay` | Noter un règlement | Coiffeur à domicile | 7 | 3 |
+| `correct` | Corriger un règlement ou un acompte | Plombier, Coiffeur à domicile | 5 | 6 |
+| `bill` | Faire une facture | Graphiste | 17 | 5 |
+| `rebate` | Baisser une facture | Graphiste | 6 | 3 |
+| `expense` | Noter une dépense | Coiffeur à domicile | 6 | 2 |
+| `task` | Noter un rappel | Coiffeur à domicile | 5 | 3 |
+| `prices` | Régler tes prix | Graphiste | 3 | 2 |
+| `diary` | Copier mon planning dans mon agenda | Graphiste | 5 | 2 |
+| `import` | Importer mes clients | Graphiste | 5 | 2 |
+| `backup` | Faire une sauvegarde | Graphiste | 5 | 2 |
+| `install` | Installer Burodepoche | Graphiste | 2 | 1 |
+
+<!-- fin : guides -->
+
+### Les questions de chaque écran
+
+Quand un écran change avec la fiche, le tableau en montre un exemple.
+
+<!-- inventaire : écrit par tests/support/tableau.mjs -->
+
+| Écran | Ce qu’on s’y demande | Le prochain geste proposé |
+| --- | --- | --- |
+| **L’accueil** | Comment faire un devis ?<br>Où est-ce que je vais maintenant ?<br>Par quoi je commence ? | Touche « Ajouter » pour créer une fiche, ou ouvre celle qui t’attend. |
+| **Ton planning** | Comment noter une intervention ?<br>Comment trouver un créneau libre ?<br>Comment mettre mes interventions dans mon agenda ? | Touche un jour, puis la fiche à ouvrir. Pour en ajouter une, touche « Intervention ». |
+| **Tes clients** | Comment ajouter un client ?<br>Comment voir ce que j’ai fait pour un client ?<br>Comment reprendre mes clients d’ailleurs ? | Touche un nom pour ouvrir sa fiche, ou « Client » pour en ajouter un. |
+| **Tes finances** | Qui me doit encore de l’argent ?<br>Que veulent dire ces trois chiffres ?<br>Comment noter une dépense ? | Touche une ligne pour ouvrir la fiche. |
+| **Tes factures** | Comment faire une facture ?<br>Comment rouvrir une facture ?<br>Comment baisser une facture déjà faite ? | Touche un travail à facturer, ou une facture de la liste. |
+| **Tes rappels** | Comment noter une chose à ne pas oublier ?<br>Pourquoi un travail passé est encore là ?<br>Comment ne pas oublier la prochaine visite ? | Coche ce qui est fait, ou touche « Rappel » pour en ajouter un. |
+| **La page « Matériel »** | Comment ajouter un appareil ?<br>Comment ne pas oublier la prochaine visite ?<br>Pourquoi ma liste est vide ? | Touche une fiche pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
+| **Tes devis** | Comment faire un devis ?<br>Comment refaire le même devis ?<br>Je ne trouve plus un devis | Touche « Devis » pour en faire un, ou ouvre un devis de la liste. |
+| **Ton catalogue** | Comment changer mes prix ?<br>Comment ajouter un travail à mon catalogue ?<br>Comment faire payer le trajet ? | Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous. |
+| **Tes réglages** | Comment changer mon nom ou mon logo ?<br>Comment afficher ou cacher une page ?<br>Comment sauvegarder mes fiches ? | Touche le réglage à ouvrir. |
+| **Ajouter une fiche** | Comment faire un devis ?<br>Comment noter une intervention ?<br>Comment ajouter un client ? | Touche le nom de la fiche à créer. |
+| **Chercher dans tes fiches** | Comment retrouver une fiche ?<br>Pourquoi ma liste est vide ? | Écris quelques lettres, puis touche une fiche. |
+| **Ton menu** | Comment afficher ou cacher une page ?<br>Comment mettre Burodepoche sur mon écran d’accueil ?<br>Comment voir ce que j’ai changé ailleurs ? | Touche la page que tu cherches. |
+| **Installer Burodepoche** | Comment mettre Burodepoche sur mon écran d’accueil ?<br>Quelles étapes suivre pour l’installer ?<br>J’ai changé de téléphone. Que faire ? | Choisis ton appareil, puis suis les étapes affichées. |
+| **La fiche de ton client** | Comment appeler un client ?<br>Comment aller chez mon client ?<br>Comment faire un devis ? | Appelle, prépare un devis, ou ouvre un travail déjà fait. |
+| **Ajouter un client** | Mon client est-il un particulier ou un professionnel ?<br>Mon client voit-il mes notes ?<br>À quoi sert l’adresse du client ? | Écris le nom, puis enregistre. |
+| **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
+| **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Que choisir dans « Situation » ?<br>À quoi sert « Numéro de série » ? | Choisis le client, écris le nom, puis enregistre. |
+| **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
+| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable. |
+| **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis enregistre. |
+| **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
+| **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
+| **Ton agenda** | Comment mettre mes interventions dans mon agenda ?<br>Comment éviter deux rendez-vous à la même heure ?<br>Comment ouvrir ce fichier dans mon agenda ? | Télécharge le fichier de ton planning, ou choisis l’agenda à lire. |
+| **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
+| **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
+| **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
+| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu. |
+| **L’accord de ton client** | Comment signer sur l’écran ?<br>Mon client a déjà signé un papier. Que faire ?<br>Puis-je commencer tout de suite ? | Fais signer ton client dans le cadre, puis enregistre l’accord. |
+| **Encaisser un acompte** | Quelle somme écrire pour l’acompte ?<br>C’est quoi un acompte ?<br>Je dois rendre un acompte. Que faire ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
+| **Corriger un acompte** | Acompte faux ou acompte rendu : que choisir ?<br>Qu’est-ce que j’écris comme motif ?<br>C’est quoi un avoir ? | Choisis ce qui s’est passé, écris le motif, puis enregistre. |
+| **Tes informations légales** | C’est quoi le SIREN ? Où le trouver ?<br>Est-ce que je facture la TVA ?<br>Quel numéro donner à ma première facture ? | Remplis les cases du haut vers le bas, puis enregistre. |
+| **Un brouillon de facture** | Jusqu’à quand mon client peut-il payer ?<br>Où trouver le SIREN de mon client ?<br>C’est quoi la nature de l’opération ? | Vérifie chaque case, puis touche « Enregistrer et vérifier ». |
+| **La facture à relire** | Que se passe-t-il quand j’émets ?<br>Pourquoi cocher cette case ?<br>Comment corriger avant d’émettre ? | Relis tout, coche la case, puis touche « Émettre ». |
+| **Une facture émise** | Comment avoir le PDF ?<br>Mon client m’a payé. Que faire ?<br>Comment réclamer une facture impayée ? | Donne le PDF à ton client. Note ensuite son règlement. |
+| **Baisser une facture** | C’est quoi un avoir ?<br>La somme à enlever, ou le nouveau prix ?<br>Mon client verra-t-il le motif ? | Écris la somme à enlever et le motif, coche la case, puis émets l’avoir. |
+| **Noter un règlement** | Quelle somme écrire si je n’ai pas tout reçu ?<br>Quel moyen de paiement choisir ?<br>Facturé ou encaissé : quelle différence ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
+| **Une ligne du journal** | Je me suis trompé dans un règlement<br>Mon client a trop payé. Que faire ?<br>À quoi sert l’archive des règlements ? | Relis la ligne. Touche « Corriger » si elle est fausse. |
+| **Corriger un règlement** | Erreur de saisie ou argent rendu : que choisir ?<br>Mon client a trop payé. Que faire ?<br>Qu’est-ce que j’écris comme motif ? | Écris le motif, puis enregistre. |
+| **Le journal des règlements** | Je me suis trompé dans un règlement<br>À quoi sert l’archive des règlements ?<br>Mon client a trop payé. Que faire ? | Touche une ligne pour voir le détail. |
+| **Noter une dépense** | Quelle catégorie choisir ?<br>Ma dépense : avec ou sans la taxe ?<br>Le jour de l’achat, ou le jour du paiement ? | Écris ce que tu as payé et le montant, puis enregistre. |
+| **Ton bilan de l’année** | Que veulent dire ces trois chiffres ?<br>Que donner à mon comptable ?<br>Facturé ou encaissé : quelle différence ? | Regarde les totaux. « Exporter » te donne un fichier pour ton comptable. |
+| **Ajouter une prestation** | Quel prix écrire, avec ou sans la taxe ?<br>À quoi sert la durée ?<br>Quel lieu choisir ? | Écris le nom et le prix, puis enregistre. |
+| **Tes prix** | Et si mon prix change à chaque fois ?<br>Comment faire payer le trajet ? | Remplis les prix que tu connais, puis enregistre. |
+| **Le prix du déplacement** | Comment faire payer le trajet ?<br>Comment faire payer mon déplacement ? | Écris le prix, ou 0 si tu ne le comptes pas, puis enregistre. |
+| **Ton entreprise** | Comment mettre mon logo ?<br>Quel nom écrire pour mon entreprise ?<br>Quelle adresse mes clients vont-ils voir ? | Corrige ce qu’il faut, puis enregistre. |
+| **Ton métier et tes modules** | C’est quoi un module ?<br>Comment changer de métier ?<br>Comment afficher ou cacher une page ? | Coche ce que tu utilises, puis enregistre. |
+| **Faire une sauvegarde** | Quelle phrase secrète choisir ?<br>Comment sauvegarder mes fiches ?<br>Comment retrouver mes fiches avec une sauvegarde ? | Écris deux fois ta phrase secrète, puis touche « Chiffrer la sauvegarde ». |
+| **Retrouver des fiches** | Comment retrouver mes fiches avec une sauvegarde ?<br>Quelle phrase secrète écrire ?<br>Qu’y a-t-il dans ce fichier ? | Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ». |
+| **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
+| **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
+| **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
+| **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>J’ai changé de téléphone. Que faire ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
+| **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
+| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
+| **Ton compte fermé** | Comment rouvrir mon compte ?<br>Comment emporter toutes mes fiches ? | Emporte tes fiches, ou rouvre ton compte. |
+| **Deux textes à accepter** | Qu’est-ce que j’accepte ?<br>Puis-je répondre plus tard ?<br>Comment emporter toutes mes fiches ? | Lis les deux textes, puis choisis. |
+
+<!-- fin : inventaire -->
+
+## Les quatorze situations
+
+Jouées dans Chromium le 27 décembre 2026 avec des fiches inventées. La colonne « Scène » donne le nom à écrire après `node --no-warnings tests/navigateur/aide.mjs`.
+
+| N° | Situation | Scène | Ce qui a été observé | Ce qui a échoué, puis a été corrigé | Reste à tester |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Premier devis avec les seules consignes | `exercice` | L'exercice va au bout en 18 gestes. Le total passe à 1 250 €, puis revient à 1 000 € | Une consigne arrivait sous un message de l'application | Avec de vraies personnes |
+| 02 | Aide ouverte sur une fiche à moitié remplie | `saisie` | Saisie intacte après l'aide, le guide et « Rester ici » | « Montre-moi » quittait la fiche alors que le bon bouton était déjà à l'écran | |
+| 03 | « on me doi de largent » | `argent` | La première réponse mène aux sommes à encaisser | | |
+| 04 | Explorer « Supprimer » et « Enregistrer le règlement » | `saisie` | Seule l'explication s'ouvre. Aucune demande n'est partie, la base est la même | | |
+| 05 | 30 % sur 1 000 € | `exercice`, `argent` | L'aide parle des 300 € et dit que personne n'a encore payé. Aucun règlement n'est enregistré | | |
+| 06 | Modifier une facture émise | `argent` | L'aide dit qu'elle ne change plus, et propose de la baisser ou de l'annuler par un avoir | | |
+| 07 | Coupure pendant un règlement | `argent` | L'aide envoie d'abord au journal. Le règlement y est, une seule fois | | |
+| 08 | Guide lancé, module masqué ailleurs | `masque` | L'aide le dit et montre où l'activer. Rien ne s'active tout seul | Un bouton absent restait entouré | |
+| 09 | Aucune voix française sur l'appareil | `voix` | L'aide le dit et reste écrite. Aucune voix à distance n'est appelée | | Voix imitées |
+| 10 | Quitter l'entraînement | `exercice` | Plus aucune trace de Mme Muller. Le premier vrai devis porte le numéro 1 | | |
+| 11 | Petit écran, clavier, zoom, lecteur d'écran | `petit`, `clavier` | 320 pixels, clavier seul et zoom à 200 % : la cible se voit et le guide va au bout | « Retour » faisait 42 pixels. La consigne cachait « Continuer » au premier démarrage | Clavier du téléphone imité. Aucun lecteur d'écran essayé |
+| 12 | Se déconnecter pendant un guide | `masque` | Le guide disparaît. La personne suivante ne voit rien du dossier d'avant | | |
+| 13 | Quelqu'un qui connaît déjà | `habitue` | Rien ne s'ouvre tout seul. Un devis simple prend 4 touches, aucune pour l'aide | | |
+| 14 | Une cible inexistante, une commande sans aide | dans `npm test` | `tests/coverage.mjs` refuse les deux et nomme le fichier | | |
+
+Six scènes de plus jouent le reste :
+
+| Scène | Ce qui a été observé |
+| --- | --- |
+| `double` | « J'ai appuyé deux fois » : un double appui passait une consigne, et fermer l'aide d'un double appui touchait « Démarrer » dessous. Les deux sont corrigés |
+| `panne` | Connexion coupée, l'aide déjà chargée répond encore. Si elle ne se charge pas ou si elle plante, elle le dit, et la fiche reste intacte |
+| `entree` | À la connexion et au premier démarrage, « Aide » ne couvre aucun bouton, même en 320 pixels |
+| `quotidien`, `reglages` | Sur dix-neuf écrans sans guide, le geste conseillé est fait, et ce que l'aide promettait arrive |
+| `connexion` | L'écran du code a son aide. Il se joue avec `npm run essai:connexion` |
+
+## Essai avec trois personnes
+
+**À réaliser.** Personne n'a encore essayé l'aide. Un programme sait suivre une consigne, il ne dit pas si elle se comprend.
+
+**Qui.** Trois volontaires qui utilisent leur téléphone pour appeler et envoyer des messages, pas des logiciels de gestion. Pas de client de Guillaume, et aucun vrai nom dans les fiches.
+
+**Avant.** Un téléphone, un espace neuf avec un métier choisi, deux clients inventés et un travail terminé de 200 € encore à payer. L'application n'est pas encore en ligne : d'ici là, une fenêtre étroite sur un ordinateur montre les mots qui bloquent, mais rien du pouce ni du clavier.
+
+**Ce qu'on leur dit.** « On essaie l'application, pas toi. Dis à voix haute ce que tu cherches. Je ne t'aiderai pas tout de suite. » Puis ces trois objectifs, un par un, sans nommer un seul bouton :
+
+1. Mme Muller veut que tu répares une fuite. Prépare-lui un devis de 1 000 €, avec 30 % à l'avance.
+2. Tu t'es trompé : il y avait deux réparations. Corrige le devis.
+3. Un client ne t'a pas tout payé. Trouve qui, et combien.
+
+**Ce qu'on note**, sans intervenir pendant deux minutes de silence :
+
+| Objectif | Réussi seul, avec l'aide ou pas du tout | Où la personne s'arrête, et le mot qu'elle lit | A-t-elle touché « Aide » ? Qu'a-t-elle écrit ? | Ce qu'elle croit qu'il s'est passé |
+| --- | --- | --- | --- | --- |
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
+
+**À la fin**, trois questions : le client a-t-il reçu le devis ? A-t-il payé ? Que ferais-tu si tu t'étais trompé ? Les bonnes réponses : non, non, et « je le corrige » ou « je demande à l'aide ».
+
+**Ensuite.** Deux personnes bloquées au même endroit : l'écran change avant l'explication. Une seule : le mot change. Un mot cherché sans bonne réponse rejoint `says`.
+
+## Ce que l'aide ne fait pas
+
+- **Rien n'est gardé sur l'appareil.** Une page rechargée ou une déconnexion arrête le guide et vide l'aide. Les fiches enregistrées restent, une saisie en cours non. Relancé, le guide passe ce qui est déjà fait.
+- **Sans réseau**, l'aide déjà chargée répond encore. Elle ne permet pas d'enregistrer.
+- **Elle ne devine pas.** Elle lit l'écran, les fiches et les messages de l'application. Elle ne connaît pas la cause d'une panne.
+- **Ses recherches ne partent nulle part.** Personne ne sait donc ce que les artisans ne trouvent pas : il faut le leur demander.
+
+**À tester sur de vrais appareils** : un iPhone et un téléphone Android, avec le clavier ouvert, la voix, VoiceOver, TalkBack et le texte agrandi dans les réglages du téléphone.

@@ -24,17 +24,17 @@ const everywhere={
   short:'Écris un nom, une ville ou un mot. Burodepoche cherche dans toutes tes fiches à la fois.',
   example:'« Muller » montre la fiche de Mme Muller, ses devis et ses {many}.',
   at:{page:'home'},point:'Touche la loupe, puis écris un nom.'},
- 'nav.more':{title:'Menu',says:['où sont les autres pages','plus d’options','les trois traits'],
+ 'nav.more':{title:'Menu',says:['où sont les autres pages','plus d’options','les trois traits','raccourcis'],
   short:'Les pages qui ne tiennent pas en bas de l’écran sont ici, avec tes réglages. Un point rouge signale un rappel à faire.',
   at:{page:'home'},point:'Touche ici pour voir les autres pages.'},
- 'nav.private':{title:'Privé ou hors ligne',says:['que veut dire privé','qui voit mes fiches','mes clients sont-ils visibles','sécurité de mes données','rgpd'],
+ 'nav.private':{title:'Privé ou hors ligne',says:['que veut dire privé','qui voit mes fiches','qui peut voir mes données','mes clients sont-ils visibles','sécurité de mes données','rgpd'],
   short:'« Privé » : tes fiches ne s’ouvrent qu’après une connexion avec ton adresse e-mail. « Hors ligne » : ton appareil n’arrive plus à joindre Burodepoche.',
   how:'Hors ligne, tu peux lire ce qui est déjà affiché. Rien ne s’enregistre. Retrouve du réseau, puis actualise.'},
  'nav.sync':{title:'Actualiser les données',ask:'Comment voir ce que j’ai changé ailleurs ?',says:['mettre à jour mes fiches','mes fiches ne sont pas à jour','synchroniser','recharger'],
   short:'Ce bouton relit toutes tes fiches. Il sert quand tu viens de les changer sur un autre appareil.',
   how:'Tu n’as pas besoin d’y penser : Burodepoche relit tes fiches tout seul, environ chaque minute.'},
  'nav.profile':{title:'Ton nom et ton entreprise',short:'Ce bouton ouvre tes réglages : ton entreprise, tes modules, tes sauvegardes et la déconnexion.'},
- 'nav.offline':{title:'Connexion interrompue',ask:'Je n’ai plus de réseau. Que faire ?',says:['pas de réseau','plus de connexion','hors ligne','la page ne charge pas','internet coupé','ça ne capte pas'],
+ 'nav.offline':{title:'Connexion interrompue',ask:'Je n’ai plus de réseau. Que faire ?',says:['pas de réseau','plus de connexion','hors ligne','la page ne charge pas','ça charge pas','internet coupé','ça ne capte pas'],
   short:'Ton appareil n’arrive plus à joindre Burodepoche. Ce qui est affiché reste lisible, mais rien ne s’enregistre.',
   how:'Retrouve du réseau, puis touche ce message. Quand il disparaît, tes fiches sont à jour.',
   later:'Si tu enregistrais au moment de la coupure, vérifie d’abord si c’est passé avant de recommencer.',target:'nav.sync',see:['ask.twice']},
@@ -82,7 +82,7 @@ const adding={
   fix:'Burodepoche n’envoie pas de notification : ouvre l’accueil pour voir tes rappels du jour.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour écrire le rappel.'},
  'new.device':{title:'{Thing}',ask:'Comment ajouter {athing} ?',says:['ajouter du matériel','suivre un appareil','noter un véhicule'],module:'devices',
   short:'Crée la fiche de {athing} que tu suis pour un client, avec son historique et la prochaine date à retenir.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour remplir la fiche.'},
- 'new.expense':{title:'Dépense',ask:'Comment noter une dépense ?',says:['noter un achat','j’ai payé des fournitures','ticket de caisse','frais','mes charges'],module:'finance',guide:'expense',
+ 'new.expense':{title:'Dépense',ask:'Comment noter une dépense ?',says:['noter un achat','j’ai payé des fournitures','ticket de caisse','frais','mes charges','justificatif','garder les tickets'],module:'finance',guide:'expense',
   short:'Note ce que tu as payé pour ton travail : le montant, le jour et la catégorie.',
   fix:'Burodepoche ne range pas la photo du ticket ni la facture du fournisseur. Garde-les de ton côté.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour noter la dépense.'}
 } satisfies Record<string,Topic>;
@@ -127,7 +127,7 @@ const lines={
  'line.qty':{title:'Quantité',says:['combien','nombre d’heures','corriger une quantité','changer la quantité'],
   short:'Combien tu en comptes. Burodepoche multiplie la quantité par le prix.',example:'4 à 250 € donne 1 000 €.',
   lack:'Il manque une quantité.',fix:'Écris un nombre plus grand que zéro, avec deux chiffres au plus après la virgule : 2 ou 1,5.',trail:['line.row','line.label','quote.edit','quote.new'],at:{page:'estimates'},point:'Écris ici le nombre.'},
- 'line.unit':{title:'Unité',says:['prix à l’heure','prix horaire','main d’œuvre','prix au mètre','forfait'],short:'Ce que compte la quantité : des heures, des jours, des mètres, un forfait. Ton client voit alors comment ton prix est fait.',
+ 'line.unit':{title:'Unité',says:['prix à l’heure','prix horaire','main d’œuvre','prix au mètre','mètre carré','forfait'],short:'Ce que compte la quantité : des heures, des jours, des mètres, un forfait. Ton client voit alors comment ton prix est fait.',
   example:'3 heures à 50 € donne 150 €.',later:'Laisse « unité » si tu comptes à la pièce.',trail:['line.row','line.label','quote.edit','quote.new'],at:{page:'estimates'}},
  'line.price':{title:'Prix',ask:'Quel prix je dois écrire ?',says:['mettre un prix','prix unitaire','hors taxe ou ttc','changer le prix'],
   short:'Le prix d’une seule unité, en euros. Le total se calcule tout seul.',
@@ -317,7 +317,7 @@ export type TopicId=keyof typeof topics;
 // Les moments de doute se cherchent aussi : ils ouvrent leur page, qui regarde l'écran avant de répondre.
 export const moments={
  lost:{title:'Je suis perdu',says:['où j’en suis','je ne comprends rien','je ne sais plus quoi faire','je comprends rien à cet écran']},
- stuck:{title:'Pourquoi c’est bloqué ?',says:['ça ne marche pas','ça bloque','le bouton est gris','le bouton ne répond pas','rien ne se passe','message d’erreur','un message en rouge']},
- mistake:{title:'J’ai fait une erreur',says:['je me suis trompé','corriger une erreur','annuler ce que j’ai fait']}
+ stuck:{title:'Pourquoi c’est bloqué ?',says:['ça ne marche pas','ça bloque','le bouton est gris','le bouton ne répond pas','rien ne se passe','message d’erreur','un message en rouge','le champ est rouge','impossible d’enregistrer','ça n’enregistre pas']},
+ mistake:{title:'J’ai fait une erreur',says:['je me suis trompé','corriger une erreur','annuler ce que j’ai fait','je me suis trompé de montant','mauvais montant','mauvais prix']}
 } satisfies Record<'lost'|'stuck'|'mistake',Pick<Topic,'title'|'says'>>;
 export const library={...moments,...topics};

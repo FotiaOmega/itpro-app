@@ -218,10 +218,19 @@ const asked={
   'rappel':'new.task','notification':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
   'code expirer':'login.again','mot de passe oublié':'login.send','installer':'install.open','iphone':'install.open','pas de reseau':'nav.offline','supprimer mes données':'closing.open','qui voit mes fiches':'nav.private',
   'siret':'issuer.siren','kbis':'issuer.siren','rib':'issuer.instructions','retractation':'quote.withdrawal','mes charges':'new.expense','logo':'logo.pick','écrit trop petit':'ask.small',
+  // Les cas rares, avec les mots de quelqu'un qui n'a pas l'habitude.
+  'code reçu par e-mail':'login.code','je ne reçois pas le code':'login.code','message introuvable':'login.code','session expirée':'ask.session','je suis deconnecter':'ask.session','accès refusé':'ask.session','mon téléphone est en panne':'ask.phone',
+  'raccourcis':'nav.more','graphique':'chart.value','montant du mois':'home.month','total du mois':'home.month','la liste est vide':'ask.empty','a traiter':'focus.all','qui peut voir mes données':'nav.private',
+  'aperçu avant import':'clients.import','notes sur un client':'client.notes','historique du client':'client.line','où se passe le travail':'job.place','lieu du travail':'job.place','mètre carré':'line.unit','au metre carre':'line.unit',
+  'facture émise':'bill.line','il m’a payé une partie':'pay.new','payer en partie':'pay.new','rembourser un client':'pay.refund','chèque refusé':'entry.correct','cheque sans provision':'entry.correct','justificatif':'new.expense','je garde les tickets':'new.expense','argent vraiment reçu':'ask.billed','différence entre facturé et reçu':'ask.billed',
+  'masquer un module':'settings.modules','cacher un module':'settings.modules','emporter mes fiches':'handover.open','rouvrir mon compte':'closing.reopen','retrouver une fiche supprimée':'restore.open','jai supprimer par erreur':'restore.open',
+  'ça charge pas':'nav.offline','mauvais fichier':'ask.file','fiche modifiée ailleurs':'ask.changed','quelqu’un d’autre a modifié':'ask.changed',
   // Un moment de doute ouvre sa page.
+  'impossible d’enregistrer':'stuck','ca enregistre pas':'stuck','le champ est rouge':'stuck','je me suis trompé de montant':'mistake','mauvais prix':'mistake',
   'je suis perdu':'lost','je comprend rien':'lost','ca marche pas':'stuck','ça bloque':'stuck','le bouton est gris':'stuck','message derreur':'stuck','je me suis tromper':'mistake','jai fait une erreur':'mistake',
   // Ce qui n'existe pas encore se dit, au lieu d'une réponse à côté.
-  'photo du chantier':'ask.absent','urssaf':'ask.absent','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'ask.absent','ajouter un salarié':'ask.absent'
+  'photo du chantier':'ask.absent','urssaf':'ask.absent','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'ask.absent','ajouter un salarié':'ask.absent',
+  'photos avant après':'ask.absent','signer à distance':'ask.absent','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'ask.absent','cotisations':'ask.absent'
 };
 test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   const find=searcher(library,'plombier'),wrong=Object.entries(asked).filter(([query,id])=>find(query)[0]!==id);

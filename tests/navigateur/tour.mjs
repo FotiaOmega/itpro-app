@@ -9,7 +9,7 @@ import {screens} from '../../app/helpScreens.ts';
 import {topics} from '../../app/helpTexts.ts';
 import {newDraft,operations} from '../../app/invoicing.ts';
 import {newDevice,newExpense,newPerson,newTask,newVisit,shift,today} from '../../app/model.ts';
-import {accept,newQuote} from '../../app/quotes.ts';
+import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
 import {trades} from '../../app/trades.ts';
 import {readFileSync} from 'node:fs';
 import {png} from '../support/image.mjs';
@@ -21,7 +21,7 @@ const job=label=>[...page('calendar'),'job.line|'+label],offer=(label,tab='En at
 const bill=label=>[...page('billing'),'bill.line|'+label],line=label=>[...page('finance'),'journal.open','entry.line|'+label];
 const ways={
   ...Object.fromEntries(pages.map(id=>[id,[page(id)]])),
-  finance:[page('finance'),[...page('finance'),'finance.tabs|En attente'],[...page('finance'),'finance.tabs|Dépenses']],
+  finance:[page('finance'),[...page('finance'),'finance.tabs|Recettes'],[...page('finance'),'finance.tabs|Dépenses']],
   estimates:[page('estimates'),[...page('estimates'),'quote.tabs|Acceptés']],
   new:[['nav.add']],search:[['nav.search',dialog=>dialog.getByRole('searchbox').fill('Essai')]],more:[['nav.more']],install:[['nav.more','install.open']],
   contact:[[...page('clients'),'client.line|Mme Essai']],person:[['nav.add','new.person'],[...page('clients'),'client.line|Mme Essai','contact.edit']],
@@ -55,7 +55,7 @@ const cases=[
   ['estimate',[...quote,who('Mme')]],['estimate',[...quote,who('Mme Neuve'),write('Téléphone','06 00 00 00 01')]],
   ['estimate',[...quote,who('Mme Neuve'),write('Adresse','3 rue du Test'),write('Code postal et ville','68000 Colmar'),choose('Taux de TVA','1000'),write('Désignation 1','Pose')]],
   ['estimate',[...quote,who('Mme'),choose('Taux de TVA','')]],
-  ['agreement',[...offer('Offre ouverte'),'quote.agree']],['agreement',[...offer('Offre avec TVA'),'quote.agree',tick('agree.written')]],['quote',[...offer('Offre signée','Acceptés'),'quote.plan','visit.save','job.quote']],
+  ['agreement',[...offer('Offre ouverte'),'quote.agree']],['agreement',[...offer('Offre avec TVA'),'quote.agree',tick('agree.written')]],['detail',[...offer('Offre signée','Acceptés'),'quote.plan','visit.save']],['quote',[...offer('Offre signée','Acceptés')]],['estimates',[...page('estimates'),'quote.tabs|En attente']],['detail',job('Essai à moitié rendu')],['undo',[...line('Offre facturée'),'entry.correct']],
   ['issuer',[...page('billing'),'issuer.open',choose('Statut','Société')]],['draft',[...page('billing'),'bill.prepare',tick('buyer.pro')]],
   ['diary',[...page('calendar'),'diary.open',give('agenda.ics',agenda(today()),'text/calendar'),wait('diary.forget')]],['calendar',page('calendar')],
   ['detail',[...page('clients'),'client.line|Mme Essai','job.line|Estimation d’essai']],['detail',job('Essai trop payé')],['correct',[...job('Essai trop payé'),'pay.refund']],['entry',line('Essai corrigé')],['payment',[...job('Essai fini'),'pay.new']],
@@ -193,8 +193,14 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const extra=await work('Essai trop payé','fini',{time:'16:00'}),{item:second}=await save('/api/records',{billing:{action:'draft',value:newDraft(extra,client,issuer,day),visitRev:extra.rev,issuerRev:issuer.rev}});
       const {item:made}=await save('/api/records',{billing:{action:'issue',visitId:extra.id,visitRev:extra.rev,draftRev:second.rev,issuerRev:issuer.rev,day,seq:3,confirmed:true}}),take=(seq,row,more={})=>save('/api/records',{payment:{action:'take',seq,target:row.id,rev:row.rev,day,method:'Chèque',amount:20000,rate:0,...more}});
       await take(3,extra);await save('/api/records',{billing:{action:'rebate',visitId:extra.id,visitRev:extra.rev,invoiceId:made.id,day,seq:4,reason:'Remise d’essai',confirmed:true,amounts:[{rate:0,amount:5000}]}});
-      const wrong=await work('Essai corrigé','fini',{time:'17:00'});await take(4,wrong);await save('/api/records',{payment:{action:'cancel',seq:5,target:wrong.id,original:4,reason:'Mauvais montant'}});
-      const last=(+day.slice(0,4)-1)+'-06-15';await take(6,await work('Essai de l’an passé','fini',{date:last}),{day:last});
+      // De l'argent rendu sans avoir, puis un acompte déjà déduit d'une facture finale.
+      const half=await work('Essai à moitié rendu','fini',{time:'18:00'}),{item:third}=await save('/api/records',{billing:{action:'draft',value:newDraft(half,client,issuer,day),visitRev:half.rev,issuerRev:issuer.rev}});
+      await save('/api/records',{billing:{action:'issue',visitId:half.id,visitRev:half.rev,draftRev:third.rev,issuerRev:issuer.rev,day,seq:5,confirmed:true}});await take(4,half);await save('/api/records',{payment:{action:'refund',seq:5,target:half.id,rev:half.rev,day,method:'Chèque',amount:5000,reason:'Geste d’essai'}});
+      const sold=await agree('Offre facturée'),{item:advance}=await save('/api/records',{deposit:{action:'take',seq:6,quote:sold.id,day,method:'Virement',amount:9000,bill:{seq:6,buyer:client.name,address:'2 rue du Test\n68000 Colmar',business:false,buyerSiren:'',buyerVat:'',purchase:'',operation:operations[0]}}});
+      const built=await keep({...jobFrom(sold,day),state:'fini',work:'Fait'}),{item:fourth}=await save('/api/records',{billing:{action:'draft',value:newDraft(built,client,issuer,day,sold,advance),visitRev:built.rev,issuerRev:issuer.rev}});
+      await save('/api/records',{billing:{action:'issue',visitId:built.id,visitRev:built.rev,draftRev:fourth.rev,issuerRev:issuer.rev,day,seq:7,confirmed:true,prepaid:9000}});
+      const wrong=await work('Essai corrigé','fini',{time:'17:00'});await take(7,wrong);await save('/api/records',{payment:{action:'cancel',seq:8,target:wrong.id,original:7,reason:'Mauvais montant'}});
+      const last=(+day.slice(0,4)-1)+'-06-15';await take(9,await work('Essai de l’an passé','fini',{date:last}),{day:last});
       await save('/api/records',{billing:{action:'seller',value:{...issuer,tax:'tva',vatId:'FR00123456782'}}});await quote('Offre avec TVA',{lines:[{label:'Offre avec TVA',qty:1,unit:30000,rate:1000}]});
     }
     await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
@@ -227,7 +233,7 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
   }),(async()=>{
     if(!plays('rare'))return;
     const {page,context,capture}=await visit('rare@exemple.fr',{name:'tour-rare',expected:/ERR_FAILED/,userAgent:'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'}),trade='plombier',settled=watch(page);let at='',states=0;
-    const reach=async(id,wait,sizes)=>{at=id;await wait.waitFor();await settled();await read(page,id,trade,sizes);states++},press=name=>page.getByRole('button',{name,exact:true}).click(),zone=mark=>page.locator('[data-help="'+mark+'"]').first();
+    const reach=async(id,wait,sizes)=>{at=id;await wait.waitFor();await settled();await read(page,id,trade,sizes);states++},press=name=>page.getByRole('button',{name,exact:true}).click(),zone=mark=>page.locator('[data-help="'+mark+'"]').filter({visible:true}).first();
     try{
       // Le code n'est demandé qu'après un vrai envoi : ici, le serveur dit seulement qu'il en attend un.
       const session=await context.cookies();await context.clearCookies();
@@ -239,11 +245,14 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       await press('Continuer');await reach('welcome',zone('agreement.box'));
       await startCompany(site,page,{trade:'Plombier'});await reach('home',zone('home.try'));
       await page.setViewportSize({width:1280,height:800});await reach('home',zone('nav.profile'),[[1280,800]]);await page.setViewportSize({width:390,height:844});
-      await zone('home.try').click();await page.getByRole('button',{name:'Arrêter le guide'}).click();await reach('home',zone('training.quit'));await zone('training.quit').click();
+      await zone('home.try').click();await page.getByRole('button',{name:'Arrêter le guide'}).click();await reach('home',zone('training.quit'));
+      await zone('nav.add').click();await page.locator('dialog[open] [data-help="new.quote"]').click();await reach('estimate',page.locator('dialog[open] [data-help="training.quit"]'));await page.locator('dialog[open] [data-help="training.quit"]').click();
+      await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.devices"]').click();await reach('devices',zone('new.person'));await zone('nav.add').click();await page.locator('dialog[open] [data-help="new.device"]').click();await reach('device',page.locator('dialog[open] [data-help="new.person"]'));await page.locator('dialog[open] [data-help="sheet.close"]').first().click();
       await page.evaluate(()=>dispatchEvent(Object.assign(new Event('beforeinstallprompt',{cancelable:true}),{prompt:async()=>{}})));await zone('nav.more').click();await zone('install.open').click();await reach('install',zone('install.button'));
       // Un devis avant les informations légales.
       const firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company),client={...newPerson(),name:'Mme Essai'};await post(page,'/api/records',{row:client,remove:false});await post(page,'/api/records',{row:{...newQuote(firm,today(),client.id,null),label:'Offre sans identité',lines:[{label:'Pose',qty:1,unit:30000,rate:0}]},remove:false});
       await page.reload();await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.estimates"]').click();await zone('quote.line').click();await reach('quote',zone('quote.issuer'));
+      await post(page,'/api/records',{row:{...newVisit(today(),client.id),label:'Premier rendez-vous',price:20000},remove:false});await page.reload();await reach('home',zone('job.start'));
       await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');
       const mine="company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='rare@exemple.fr')";
       site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE "+mine).run();

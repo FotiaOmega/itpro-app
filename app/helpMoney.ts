@@ -16,7 +16,7 @@ const income={
   short:'Les {many} terminé{e}s qui ne sont pas encore payé{e}s en entier. Chaque ligne dit qui, depuis combien de jours et combien.',
   how:'Touche une ligne pour ouvrir la fiche. Tu peux alors noter un règlement ou préparer un message.',
   fix:'Il manque quelqu’un ? Son travail n’est peut-être pas encore terminé, ou il n’a pas de prix. L’acompte d’un devis se trouve dans « Devis ».',at:{page:'finance',tab:0},point:'Touche une ligne pour ouvrir la fiche.'},
- 'ask.billed':{title:'Facturé ou encaissé',ask:'Facturé ou encaissé : quelle différence ?',says:['différence entre facturé et reçu','ma facture ne compte pas dans mes recettes','pourquoi mon total est plus petit que mes factures'],module:'finance',
+ 'ask.billed':{title:'Facturé ou encaissé',ask:'Facturé ou encaissé : quelle différence ?',says:['différence entre facturé et reçu','argent vraiment reçu','ma facture ne compte pas dans mes recettes','pourquoi mon total est plus petit que mes factures'],module:'finance',
   short:'« Facturé », c’est ce que tu as demandé. « Encaissé », c’est l’argent que tu as vraiment reçu. Une facture compte dans « Encaissé » seulement quand tu notes son règlement.',
   example:'Tu fais une facture de 500 € en mars, et ton client te paie en avril. Les 500 € comptent en avril.',target:'finance.totals',at:{page:'finance'},see:['money.due']},
  'finance.month':{title:'Choisir le mois',short:'Les flèches changent de mois, et les chiffres suivent. « Ce mois » te ramène au mois d’aujourd’hui.',how:'« En attente » montre toujours tout ce qu’on te doit, quel que soit le mois.',...finance},
@@ -44,7 +44,7 @@ const spending={
 } satisfies Record<string,Topic>;
 
 const payments={
- 'pay.new':{title:'Enregistrer le règlement',ask:'Mon client m’a payé. Que faire ?',says:['il m’a payé la moitié','noter un paiement','j’ai reçu l’argent','règlement partiel','payer en plusieurs fois','paiement en espèces','chèque reçu','virement reçu','le client a payé'],guide:'pay',
+ 'pay.new':{title:'Enregistrer le règlement',ask:'Mon client m’a payé. Que faire ?',says:['il m’a payé la moitié','il m’a payé une partie','payer en partie','noter un paiement','j’ai reçu l’argent','règlement partiel','payer en plusieurs fois','paiement en espèces','chèque reçu','virement reçu','le client a payé'],guide:'pay',
   short:'Quand l’argent est vraiment arrivé, note ici le montant, le jour et le moyen de paiement.',
   how:'Il n’a payé qu’une partie ? Écris la somme reçue. Burodepoche garde le reste à payer.',example:'Il te devait 500 € et te donne 250 €. Écris 250 : il restera 250 € à payer.',
   then:'La somme s’ajoute à ton journal des règlements. Aucune carte n’est débitée, et ton client ne reçoit rien.',
@@ -116,7 +116,7 @@ const invoices={
  'bill.csv':{title:'CSV',short:'Crée un tableau des factures et des avoirs affichés. Il s’ouvre avec Excel, Numbers ou LibreOffice.',fix:'Il faut au moins un document dans la liste.',...billing},
  'bill.filter':{title:'État',ask:'Je ne trouve plus une facture',says:['ma facture a disparu','retrouver une vieille facture'],short:'Ne garde que certaines factures : réglées, en retard, annulées… « Toutes » les montre toutes.',how:'Choisis « Toutes » et « Tous les mois », puis vide la case de recherche : tout revient.',...billing,point:'Choisis « Toutes ».'},
  'bill.period':{title:'Mois',short:'Ne garde que les documents faits ce mois-là. « Tous les mois » les montre tous.',...billing},
- 'bill.line':{title:'Une ligne du registre',ask:'Comment rouvrir une facture ?',says:['ouvrir une facture','renvoyer une facture','retrouver le pdf d’une facture'],short:'Touche la ligne pour ouvrir le document, le partager en PDF, noter un règlement ou le corriger.',...billing,point:'Touche la facture pour l’ouvrir.'},
+ 'bill.line':{title:'Une ligne du registre',ask:'Comment rouvrir une facture ?',says:['ouvrir une facture','facture émise','renvoyer une facture','retrouver le pdf d’une facture'],short:'Touche la ligne pour ouvrir le document, le partager en PDF, noter un règlement ou le corriger.',...billing,point:'Touche la facture pour l’ouvrir.'},
  'bill.paper':{title:'Le document de ton client',short:'La facture exactement comme ton client la lira. Relis le nom, l’adresse, les lignes et le total.',...inBill},
  'bill.chase':{title:'Préparer une relance',ask:'Comment réclamer une facture impayée ?',says:['relancer une facture','le client ne paie pas sa facture','réclamer un paiement'],short:'Ouvre un e-mail déjà écrit, qui rappelle la facture et la somme qui reste à payer.',
   how:'Relis le texte, ajoute la facture en PDF, puis envoie.',then:'Rien ne part tant que tu n’as pas touché « Envoyer » dans ton e-mail.',when:'Le bouton apparaît tant qu’il reste une somme à payer.',...inBill},

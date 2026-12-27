@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {begin,fill,holes,screenOf,settle,startsHere,targetsOf,wordsOf} from '../app/help.ts';
 import {moments,topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';
@@ -8,6 +8,7 @@ import {guides} from '../app/guides.ts';
 import {menu} from '../app/ui.tsx';
 import {apart,brokenLinks,readCode,readScreen,textsIn,unexplained,unmarked,writtenCode} from './support/coverage.mjs';
 import {everything,shown} from './support/everything.mjs';
+import {screenName,summary} from './support/tableau.mjs';
 
 // Une fonction nouvelle vient avec son aide : ces contrôles échouent sinon. La marche à suivre est dans « docs/aide.md ».
 const kinds=['plombier','peintre','coiffeur','graphiste','toiletteur','mecanicien'];
@@ -176,4 +177,13 @@ test('Un bouton cité entre guillemets existe, avec le même nom qu’à l’éc
     }
   }
   assert.deepEqual([...absent],[]);
+});
+
+// Le tableau se refait après les essais du navigateur : la commande est au début de « tests/support/tableau.mjs ».
+const stale=(text,all,guided)=>[!text.includes(summary())&&'les nombres du tableau',...all.filter(id=>!text.includes('\n| '+screenName(id)+' | ')).map(id=>'l’écran '+id),...guided.filter(id=>!text.includes('\n| `'+id+'` | ')).map(id=>'le guide '+id),
+  ...[...text.matchAll(/`((?:app|tests|docs|lib|scripts)\/[^`\s*]+\.\w+)`/g)].map(m=>m[1]).filter(file=>!existsSync(file)).map(file=>'le fichier '+file)].filter(Boolean);
+test('« docs/aide.md » décrit l’aide d’aujourd’hui',()=>{
+  // L'exercice n'est pas dans le tableau des guides : il a sa propre scène.
+  assert.deepEqual(stale(readFileSync('docs/aide.md','utf8'),Object.keys(screens),Object.keys(guides).filter(id=>id!=='training')),[]);
+  assert.deepEqual(stale('Voir `app/absent.ts`.',['home'],['quote']),['les nombres du tableau','l’écran home','le guide quote','le fichier app/absent.ts']);
 });
