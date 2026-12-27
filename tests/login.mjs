@@ -39,6 +39,31 @@ function bench({allowed=paul+', '+lea}={}){
 }
 const wrong=code=>String((Number(code)+1)%100_000_000).padStart(8,'0');
 
+test('Les événements relient demande, échecs, session et sortie sans révéler de données personnelles',async t=>{
+  const lines=[];
+  t.mock.method(console,'info',line=>lines.push(JSON.parse(line)));
+  const {browser,mails}=bench(),b=browser();
+  await b.ask(paul);
+  const challenge=b.jar.get('__Host-code'),{code}=mails[0];
+  await b.check(wrong(code));
+  await b.check(code);
+  const token=b.jar.get('__Host-session');
+  await b.leave();
+  await b.ask('invalide');
+  assert.deepEqual(lines.map(x=>[x.event,x.result]),[
+    ['login_request','accepted'],['login_verify','denied'],['login_verify','success'],['logout','success'],['login_request','denied']
+  ]);
+  const [a,bad,good,out,denied]=lines;
+  assert.match(a.challenge,/^[a-f0-9]{32}$/);
+  assert.equal(a.challenge,bad.challenge);
+  assert.equal(a.challenge,good.challenge);
+  assert.match(out.session,/^[a-f0-9]{32}$/);
+  assert.equal(good.session,out.session);
+  assert.notEqual(a.challenge,out.session);
+  assert.match(denied.request,/^[a-f0-9-]{36}$/);
+  for(const secret of [challenge,token,paul,'203.0.113.1',code,wrong(code),'invalide'])assert.ok(!JSON.stringify(lines).includes(secret));
+});
+
 test('La demande et la validation ne renvoient ni adresse ni code dans le JSON',async()=>{
  const {browser,mails}=bench(),b=browser();
  const ask=await b.ask(paul);

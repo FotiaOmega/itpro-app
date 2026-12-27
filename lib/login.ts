@@ -1,5 +1,6 @@
 import {digest} from '../app/seal';
 import {error,fromApp,readBody,reply} from './requests';
+import {securityLog,outcome,type References} from './security-log';
 import type {Guard} from './turnstile';
 
 // Connexion par code envoyé par e-mail. Même méthode que l'espace client d'itpro68.com :
@@ -59,9 +60,21 @@ const tooLong='Demande trop longue.';
 // L'écran de connexion y lit la clé publique de Turnstile, vide quand il n'y a rien à vérifier.
 export const loginScreen=(guard:Guard|null)=>reply({site:guard?.site??''});
 
-export async function askCode(request:Request,{db,allowed,now=Date.now(),pace,guard,send,background}:Access&Pace&{
+// Une demande et ses essais partagent une empreinte, une connexion et sa sortie une autre.
+function logged<T>(event:'login_request'|'login_verify'|'logout',action:(r:Request,settings:T,refs:References)=>Promise<Response>){
+  return async(request:Request,settings:T)=>{
+    const refs:References={};
+    if(event==='login_verify')refs.challenge=readCookie(request,codeCookie);
+    if(event==='logout')refs.session=readCookie(request,sessionCookie);
+    const response=await action(request,settings,refs).catch(unavailable);
+    await securityLog(event,outcome(response.status),refs);
+    return response;
+  };
+}
+
+export const askCode=logged('login_request',async(request,{db,allowed,now=Date.now(),pace,guard,send,background}:Access&Pace&{
   guard:Guard|null;send:Send|null;background:(work:Promise<unknown>)=>void
-}){
+},refs)=>{
   if(!fromApp(request))return error('Requête refusée.',403);
   if(!send||!guard)return unavailable();
   const place=await placeOf(request);
@@ -96,14 +109,18 @@ export async function askCode(request:Request,{db,allowed,now=Date.now(),pace,gu
     if(used.results[0].count>maxPerPlace)return error('Trop de demandes. Réessaie dans 15 minutes.',429);
     // Double clic : le code déjà envoyé et le cookie déjà reçu restent valables.
     if(!saved.meta.changes)return reply({},202);
-    if(welcome)background(send(email,code).catch(()=>false).then(sent=>{
-      if(!sent)console.error(JSON.stringify({event:'login_mail_failed'}));
+    refs.challenge=secret;
+    if(welcome)background(send(email,code).catch(()=>false).then(async sent=>{
+      if(!sent){
+        console.error(JSON.stringify({event:'login_mail_failed'}));
+        await securityLog('login_delivery','failed',refs);
+      }
     }));
     return reply({},202,[cookie(codeCookie,secret,codeLife)]);
   }catch{return unavailable()}
-}
+});
 
-export async function checkCode(request:Request,{db,allowed,now=Date.now(),pace}:Access&Pace){
+export const checkCode=logged('login_verify',async(request,{db,allowed,now=Date.now(),pace}:Access&Pace,refs)=>{
   if(!fromApp(request))return error('Requête refusée.',403);
   if(await tooFast(pace,await placeOf(request)))return slowDown();
   const data=await readBody(request,2_000,tooLong);
@@ -127,11 +144,12 @@ export async function checkCode(request:Request,{db,allowed,now=Date.now(),pace}
       db.prepare('DELETE FROM login_codes WHERE id=?').bind(id)
     ]);
     if(!opened.meta.changes)return refused();
+    refs.session=token;
     return reply({},200,[cookie(sessionCookie,token,sessionLife),cookie(codeCookie,'',0)]);
   }catch{return unavailable()}
-}
+});
 
-export async function signOut(request:Request,{db}:Pick<Access,'db'>){
+export const signOut=logged('logout',async(request,{db}:Pick<Access,'db'>)=>{
   if(!fromApp(request))return error('Requête refusée.',403);
   const data=await readBody(request,2_000,tooLong);
   if(data instanceof Response)return data;
@@ -142,7 +160,7 @@ export async function signOut(request:Request,{db}:Pick<Access,'db'>){
       :'DELETE FROM sessions WHERE id=?').bind(await digest(token)).run();
     return reply({},200,[cookie(sessionCookie,'',0),cookie(codeCookie,'',0)]);
   }catch{return unavailable()}
-}
+});
 
 export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
 

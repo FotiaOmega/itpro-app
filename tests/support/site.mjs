@@ -3,6 +3,7 @@ import {askCode,checkCode,currentAccount,signOut} from '../../lib/login.ts';
 import {agreementRequest} from '../../lib/agreement-service.ts';
 import {companyRequest} from '../../lib/company-service.ts';
 import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
+import {exportRequest} from '../../lib/export-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
 import {current} from '../../app/agreement.ts';
 
@@ -19,6 +20,7 @@ export function openSite(allowed){
     '/api/login/code':request=>askCode(request,{db,allowed,guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
     '/api/login/verify':request=>checkCode(request,{db,allowed}),
     '/api/logout':request=>signOut(request,{db}),
+    '/api/export':request=>exportRequest(request,identity(request),db),
     '/api/company':request=>companyRequest(request,identity(request),db),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),

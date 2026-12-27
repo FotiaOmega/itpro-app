@@ -29,7 +29,7 @@
   "secrets": {
     "required": ["COMPTES_AUTORISES", "BREVO_API_KEY", "EMAIL_EXPEDITEUR", "TURNSTILE_CLE_SITE", "TURNSTILE_CLE_SECRETE"]
   },
-  // Seules les pannes sont notées, sept jours au plus. Une ligne par demande garderait l'adresse IP des visiteurs.
+  // Pannes et événements de sécurité à références opaques. Aucune ligne automatique par requête avec l'adresse IP.
   // Les traces sont fermées à la main : Cloudflare prévoit de les ouvrir avec « observability ». À rouvrir le temps d'étudier une lenteur.
   "observability": {
     "enabled": true,
