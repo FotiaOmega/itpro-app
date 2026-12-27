@@ -229,6 +229,16 @@ test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   assert.equal(mistakes('acompte','accompte',2),1);
   assert.equal(mistakes('devis','xylophone',2)>2,true);
 });
+test('Ce qui est écrit à l’écran se trouve du premier coup, mot pour mot',()=>{
+  for(const trade of ['plombier','coiffeur','graphiste']){
+    const find=searcher(library,trade),lost=[];
+    for(const {title,ask} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
+      const text=fill(line,trade),[first]=find(text),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
+      if(!names.includes(text))lost.push(text+' → '+(names[0]??'rien'));
+    }
+    assert.deepEqual(lost,[],trade);
+  }
+});
 test('La recherche connaît les mots de chaque métier et le vocabulaire du compte',()=>{
   const answers=(trade,query)=>searcher(library,trade)(query,company(trade));
   assert.equal(answers('coiffeur','deplacer un rendez vous')[0],'job.edit');

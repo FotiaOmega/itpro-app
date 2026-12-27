@@ -52,7 +52,7 @@ const payments={
   when:'Le bouton apparaît quand le travail est terminé et qu’il reste quelque chose à payer.',...dues,trail:['money.due','job.line','client.line'],point:'Touche ici quand l’argent est arrivé.',see:['entry.correct']},
  'pay.amount':{title:'Montant reçu (€)',ask:'Quelle somme écrire si je n’ai pas tout reçu ?',short:'La somme que tu as vraiment reçue. La case propose tout ce qui reste à payer : change-la si ton client n’a payé qu’une partie.',
   example:'Il te devait 500 € et te donne 250 €. Écris 250 : il restera 250 € à payer.',lack:'Il manque le montant reçu.',fix:'Écris un montant plus grand que zéro, et pas plus que ce qui reste à payer.',...inPay,point:'Écris ici la somme que tu as reçue.'},
- 'pay.day':{title:'Reçu le',short:'Le jour où l’argent est arrivé. Pour un virement, c’est le jour où tu le vois sur ton compte.',lack:'Il manque le jour où l’argent est arrivé.',fix:'Ce jour ne peut pas être dans le futur.',...inPay},
+ 'pay.day':{title:'Reçu le',ask:'Quelle date écrire pour un règlement ?',short:'Le jour où l’argent est arrivé. Pour un virement, c’est le jour où tu le vois sur ton compte.',lack:'Il manque le jour où l’argent est arrivé.',fix:'Ce jour ne peut pas être dans le futur.',...inPay},
  'pay.method':{title:'Mode de règlement',ask:'Quel moyen de paiement choisir ?',says:['paiement par carte','carte bancaire','moyen de paiement'],short:'Comment ton client t’a payé. C’est une note pour tes comptes : Burodepoche ne débite aucune carte.',how:'« Stripe » est un service de paiement sur internet. Ne le choisis que si tu t’en sers.',lack:'Il manque la façon dont ton client a payé.',...inPay},
  'pay.rate':{title:'TVA de ce travail',short:'La taxe comprise dans ce prix. Burodepoche la demande quand aucun devis et aucune facture ne la donne.',how:'Tu ne factures pas la TVA ? Choisis « Pas de TVA, franchise en base ». En cas de doute, demande à ton comptable.',lack:'Il manque le taux de TVA.',target:'pay.new',...inPay,see:['issuer.tax']},
  'pay.save':{title:'Enregistrer le règlement',short:'Ajoute ce règlement à ton journal. Relis d’abord le montant, le jour et le moyen de paiement.',
@@ -71,14 +71,14 @@ const payments={
  'correct.amount':{title:'Montant rendu (€)',short:'La somme que tu as vraiment rendue à ton client.',when:'Cette case apparaît quand tu choisis « J’ai rendu de l’argent ».',lack:'Il manque le montant rendu.',fix:'Écris un montant plus grand que zéro, et pas plus que ce que ton client t’a versé.',target:'correct.kind',...inCorrect},
  'correct.day':{title:'Rendu le',short:'Le jour où tu as rendu l’argent.',when:'Cette case apparaît quand tu choisis « J’ai rendu de l’argent ».',lack:'Il manque le jour où tu as rendu l’argent.',fix:'Ce jour ne peut être ni avant le règlement, ni dans le futur.',target:'correct.kind',...inCorrect},
  'correct.reason':{title:'Motif',ask:'Qu’est-ce que j’écris comme motif ?',short:'Pourquoi tu corriges, en quelques mots. Il reste écrit dans le journal.',example:'« Mauvais montant »',lack:'Il manque le motif.',...inCorrect},
- 'correct.save':{title:'Enregistrer la correction',short:'Ajoute une ligne de correction. La première ligne ne s’efface pas.',
+ 'correct.save':{title:'Enregistrer la correction',ask:'Que change la correction d’un règlement ?',short:'Ajoute une ligne de correction. La première ligne ne s’efface pas.',
   then:'Après une erreur de saisie, le travail redevient à payer : note alors le bon règlement. Après un remboursement, ton client ne te doit pas cette somme une deuxième fois.',
   later:'Non, la ligne reste. Si tu as annulé par erreur, note de nouveau le règlement.',...inCorrect}
 } satisfies Record<string,Topic>;
 
 const deposits={
  'deposit.amount':{title:'Montant reçu (€)',ask:'Quelle somme écrire pour l’acompte ?',short:'La somme que ton client t’a vraiment versée. La case propose l’acompte demandé sur le devis.',lack:'Il manque le montant reçu.',fix:'Écris un montant plus grand que zéro, et pas plus que ce qui reste du devis.',...inDeposit},
- 'deposit.day':{title:'Reçu le',short:'Le jour où l’argent est arrivé.',lack:'Il manque le jour où l’argent est arrivé.',fix:'Ce jour ne peut être ni avant l’accord de ton client, ni dans le futur.',...inDeposit},
+ 'deposit.day':{title:'Reçu le',ask:'Quelle date écrire pour un acompte ?',short:'Le jour où l’argent est arrivé.',lack:'Il manque le jour où l’argent est arrivé.',fix:'Ce jour ne peut être ni avant l’accord de ton client, ni dans le futur.',...inDeposit},
  'deposit.save':{title:'Enregistrer l’acompte',short:'Note que l’argent est arrivé. Il sera retiré du prix à payer à la fin.',
   then:'La somme entre dans ton journal. Avec le module Facturation, la facture d’acompte est créée en même temps, avec son numéro. Ton client ne reçoit rien tout seul.',
   later:'Ni l’acompte ni sa facture ne se modifient ensuite. Une erreur se corrige depuis la ligne de l’acompte.',...inDeposit},
@@ -87,7 +87,7 @@ const deposits={
   fix:'La facture finale déduit déjà cet acompte ? Annule d’abord cette facture par un avoir intégral.',when:'Le lien n’est plus là quand l’acompte est déjà annulé ou rendu.',target:'entry.correct',...inEntry},
  'undo.kind':{title:'Que s’est-il passé ?',ask:'Acompte faux ou acompte rendu : que choisir ?',short:'« Erreur de saisie » : l’acompte n’est pas arrivé, ou son montant est faux. « J’ai rendu l’acompte » : tu l’avais reçu, et tu l’as rendu en entier.',
   fix:'Tu n’en as rendu qu’une partie ? Burodepoche ne sait pas le noter. Vois avec ton comptable.',target:'entry.correct',...inEntry},
- 'undo.save':{title:'Enregistrer la correction',short:'Ajoute une ligne qui corrige l’acompte. La première ligne ne s’efface pas.',then:'Si l’acompte avait une facture, un avoir l’annule en même temps. Burodepoche ne rembourse personne à ta place.',
+ 'undo.save':{title:'Enregistrer la correction',ask:'Que change la correction d’un acompte ?',short:'Ajoute une ligne qui corrige l’acompte. La première ligne ne s’efface pas.',then:'Si l’acompte avait une facture, un avoir l’annule en même temps. Burodepoche ne rembourse personne à ta place.',
   later:'Non, la ligne reste. Si tu as annulé par erreur, note de nouveau l’acompte.',target:'entry.correct',...inEntry}
 } satisfies Record<string,Topic>;
 
@@ -132,7 +132,7 @@ const invoices={
   then:'L’avoir a son propre numéro. Les deux documents restent dans ton registre. Aucun argent n’est rendu tout seul.',
   fix:'Un règlement est déjà noté ? Ouvre la fiche du travail, annule sa saisie ou note l’argent rendu, puis reviens ici.',when:'Le lien est en bas de la facture. Une facture annulée ou une facture d’acompte ne l’a pas.',...inBill,point:'Touche ce lien : le motif s’écrit juste dessous.',see:['ask.credit']},
  'bill.reason':{title:'Motif de l’avoir',short:'Pourquoi tu annules cette facture. Ton client le lit sur l’avoir.',example:'« Erreur sur le nom du client »',lack:'Il manque le motif.',...inCredit},
- 'bill.check':{title:'Case à cocher avant l’avoir',short:'Coche quand tu as relu : cet avoir ne pourra plus changer. La case allume le bouton « Confirmer l’avoir ».',target:'bill.reason',...inCredit},
+ 'bill.check':{title:'Case à cocher avant l’avoir',ask:'Pourquoi cocher avant d’annuler une facture ?',short:'Coche quand tu as relu : cet avoir ne pourra plus changer. La case allume le bouton « Confirmer l’avoir ».',target:'bill.reason',...inCredit},
  'bill.reverse':{title:'Confirmer l’avoir',short:'Crée l’avoir qui annule cette facture en entier.',then:'La facture passe en « Annulée », et le travail revient dans « À facturer ». Aucun argent n’est rendu tout seul.',
   later:'Non, un avoir ne s’efface pas. Tu peux seulement refaire une facture.',fix:'Écris le motif et coche la case.',target:'bill.reason',...inCredit},
  'bill.linked':{title:'Le document lié',short:'Ouvre l’avoir de cette facture, ou la facture que cet avoir corrige.',when:'Le bouton apparaît quand la facture a un avoir.',target:'bill.line',...billing}
@@ -158,7 +158,7 @@ const drafts={
  'issue.keep':{title:'Conserver le brouillon',short:'Ferme sans émettre. Ton brouillon t’attend dans « À facturer ».',...inIssue},
  'rebate.amount':{title:'Somme à enlever (€)',ask:'La somme à enlever, ou le nouveau prix ?',short:'Ce que tu retires de la facture, taxe comprise. Ce n’est pas le nouveau prix.',example:'Pour passer de 500 € à 450 €, écris 50.',lack:'Il manque la somme à enlever.',fix:'Écris une somme plus grande que zéro. Pour enlever toute la facture, reviens et choisis « Annuler par avoir intégral ».',...inRebate,point:'Écris ici ce que tu enlèves, pas le nouveau prix.'},
  'rebate.reason':{title:'Motif, écrit sur l’avoir',ask:'Mon client verra-t-il le motif ?',short:'Pourquoi tu baisses le prix. Ton client le lit.',example:'« Geste commercial »',lack:'Il manque le motif.',...inRebate},
- 'rebate.check':{title:'Case à cocher avant l’avoir',short:'Coche quand tu as relu la somme et le motif : cet avoir ne pourra plus changer. La case allume le bouton « Émettre l’avoir ».',...inRebate},
+ 'rebate.check':{title:'Case à cocher avant l’avoir',ask:'Pourquoi cocher avant de baisser une facture ?',short:'Coche quand tu as relu la somme et le motif : cet avoir ne pourra plus changer. La case allume le bouton « Émettre l’avoir ».',...inRebate},
  'rebate.save':{title:'Émettre l’avoir',short:'Crée l’avoir. La facture baisse de cette somme.',then:'L’avoir a son numéro et ne change plus. Ton client ne reçoit rien tout seul : partage-lui le PDF. S’il a déjà payé, rends-lui la différence, puis note-la.',
   later:'Non. Si tu t’es trompé, annule la facture par un avoir intégral, puis refais-la.',fix:'Coche la case juste au-dessus.',...inRebate}
 } satisfies Record<string,Topic>;

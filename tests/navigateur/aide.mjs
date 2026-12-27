@@ -2,7 +2,7 @@
 // Chaque personne a son navigateur et avance en même temps que les autres. Toutes les fiches sont inventées.
 // Un Chromium aux dimensions d'un téléphone n'est pas un vrai téléphone : le clavier qui s'ouvre et la voix y sont imités.
 import {randomUUID} from 'node:crypto';
-import {followGuide,journey,legal,post,startCompany,until} from './outils.mjs';
+import {followGuide,journey,legal,observe,post,startCompany,until} from './outils.mjs';
 
 const person=(name='Mme Test',more={})=>({id:randomUUID(),rev:0,kind:'person',name,phone:'06 00 00 00 01',email:'test@exemple.fr',plan:'Particulier',street:'2 rue du Test',city:'68000 Colmar',notes:'',...more});
 const visit=(clientId,date,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId,service:'custom',label:'Pose d’essai',date,time:'09:00',minutes:60,state:'fini',place:'onsite',price:50000,travel:0,parts:0,work:'',signature:'',signer:'',...more});
@@ -19,12 +19,12 @@ const keyboard=`(()=>{const v=window.visualViewport;let covered=0;Object.defineP
 const scenes={
   // 01, 05, 10 : le premier devis d'essai, avec les seules indications affichées, sans rien écrire ni envoyer.
   async exercice(site,{seat,check}){
-    const {page,press,dialog,owned,home,seed,all,calls,capture}=await seat('Plombier');
+    const {page,press,dialog,owned,home,seed,all,calls,capture,follow}=await seat('Plombier');
     check(await page.getByRole('button',{name:'Découvrir avec un exemple'}).isVisible()&&await page.getByRole('button',{name:'Commencer directement'}).isVisible(),'le choix entre l’exemple et « Commencer directement » est sur l’accueil');
     const before=owned();calls.length=0;
     await press('Découvrir avec un exemple');
     const number=text=>text.match(/(?:Écris|par|Remets) (\d+)/)[1],pick=async()=>{await dialog.getByPlaceholder('Nom, ou début du nom').fill('Mul');await dialog.getByRole('button',{name:/Mme Muller/}).click()};
-    const run=await followGuide(page,now=>/client\./.test(now.mark)?pick:now.mark==='line.label'?'Réparer une fuite':/^(line\.(price|qty)|quote\.deposit)$/.test(now.mark)&&/Écris|Remplace|Remets/.test(now.words)?number(now.words):undefined);
+    const run=await follow(now=>/client\./.test(now.mark)?pick:now.mark==='line.label'?'Réparer une fuite':/^(line\.(price|qty)|quote\.deposit)$/.test(now.mark)&&/Écris|Remplace|Remets/.test(now.words)?number(now.words):undefined);
     check(run.end==='Tu as préparé ton premier devis d’essai. Aucun client n’a été contacté.'&&!run.hidden.length,'l’exercice va au bout en '+run.read.length+' gestes, avec les seules consignes affichées'+(run.why?' : '+run.why:'')+run.hidden.join(', '));
     check(run.read.some(t=>/Soit 300 €.*Personne n’a encore payé/.test(t))&&run.read.some(t=>/passe à 1 250 €/.test(t)),'il montre les 300 € demandés, sans paiement, puis 1 250 € après la correction');
     const paper=(await dialog.innerText()).replace(/\s+/g,' ');
@@ -77,16 +77,16 @@ const scenes={
       await capture('explorer-'+mark.replace('.','-'));
       await press('Fermer l’aide',panel.locator('.sheet-head'));await panel.waitFor({state:'detached'});
     }
-    // Au clavier : la fiche dessous ne se laisse plus atteindre.
-    let reached=false;for(let i=0;i<12;i++){await page.keyboard.press('Tab');reached||=await page.evaluate(()=>!!document.activeElement?.closest('[inert]'))}
+    // Au clavier : ni la fiche dessous, ni son titre ne se laissent plus atteindre, dans les deux sens.
+    let reached='';for(const key of ['Tab','Shift+Tab'])for(let i=0;i<12;i++){await page.keyboard.press(key);reached||=await page.evaluate(()=>{const on=document.activeElement;return on?.closest('dialog[open]:not(.help-panel) :is(.sheet-body,.sheet-sticky)')?on.textContent||on.tagName:''})}
     await press('Voir la liste',bar);const listed=await says();
-    check(!reached&&/Supprimer/.test(listed)&&/règlement/.test(listed),'au clavier, seule la liste des zones est atteignable, et elle dit la même chose');
+    check(!reached&&/Supprimer/.test(listed)&&/règlement/.test(listed),'au clavier, seule la liste des zones est atteignable, et elle dit la même chose'+(reached&&' : « '+reached+' » reçoit encore le clavier'));
     await page.keyboard.press('Escape');await panel.waitFor({state:'detached'});await page.keyboard.press('Escape');await bar.waitFor({state:'detached'});
     check(await dialog.count()===1&&all('visit').length===1,'Échap ferme l’aide, puis l’exploration, jamais la fiche');
   },
   // 03, 05, 06, 07 : l'argent. Les mots de l'artisan, les 30 %, une facture émise, une coupure pendant un règlement.
   async argent(site,{seat,check}){
-    const {page,press,panel,dialog,bar,all,seed,help,ask,says,capture}=await seat('Plombier'),client=person();
+    const {page,press,panel,dialog,bar,all,seed,help,ask,says,capture,follow}=await seat('Plombier'),client=person();
     await seed([legal,client,visit(client.id,today())]);
     await ask('on me doi de largent');
     check(/Qui me doit encore de l’argent/.test(await panel.locator('.actionrows button').first().innerText()),'« on me doi de largent » mène aux sommes à encaisser');
@@ -117,7 +117,7 @@ const scenes={
     await press('Fermer',dialog.locator('.sheet-head'));
     // Une facture émise ne se corrige que par un avoir.
     await ask('faire une facture');await panel.locator('.actionrows button').first().click();await press('Fais-le avec moi',panel);
-    const run=await followGuide(page,{'issue.check':true});
+    const run=await follow({'issue.check':true});
     check(all('invoice').length===1,'une facture est émise'+(run.why?' : '+run.why:''));
     await bar.getByRole('button',{name:'Terminer'}).click();
     await help();await panel.getByRole('button',{name:/bloqué ou perdu/}).click();await panel.getByRole('button',{name:'J’ai fait une erreur'}).click();
@@ -180,7 +180,7 @@ const scenes={
   },
   // 11 : le clavier seul sur un ordinateur, puis l'écran grossi deux fois.
   async clavier(site,{seat,check}){
-    const {page,panel,dialog,bar,all,home,capture}=await seat('Plombier',{size:'ordinateur'}),key=name=>page.keyboard.press(name);
+    const {page,panel,dialog,bar,all,home,capture,follow}=await seat('Plombier',{size:'ordinateur'}),key=name=>page.keyboard.press(name);
     await page.waitForTimeout(1400);
     const focus=()=>page.evaluate(()=>{const el=document.activeElement;return el?.closest('label')?.innerText.split('\n')[0]||el?.innerText||el?.getAttribute('aria-label')||''});
     // Avance avec la touche Tab jusqu'à la commande voulue, comme quelqu'un sans souris.
@@ -200,7 +200,7 @@ const scenes={
     await until(async()=>/Nom ou raison sociale/.test(await focus()),'le clavier dans la case du nom');await page.keyboard.type('Mme Clavier');
     const onward=async()=>{check(await reach(/^(Suite|Passer)$/,40),'« Suite » s’atteint au clavier');await key('Enter');await page.waitForTimeout(250)};
     await onward();
-    check(/entreprise/.test(await bar.innerText()),'le guide avance : il parle maintenant du type de client');
+    await until(async()=>/entreprise/.test(await bar.innerText()),'le guide, qui avance jusqu’au type de client');
     await dialog.getByRole('button',{name:'Enregistrer',exact:true}).focus();await key('Enter');
     await until(()=>all('person').length===1,'la fiche enregistrée');
     check(all('person')[0].name==='Mme Clavier','la fiche est enregistrée au clavier');
@@ -211,13 +211,13 @@ const scenes={
     const fits=()=>page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open],.help-bar')].every(el=>el.scrollWidth<=el.clientWidth+1));
     check(await fits(),'à 200 %, l’aide tient dans la largeur');
     await panel.getByRole('button',{name:'Chercher autre chose'}).click();await panel.getByRole('searchbox').fill('ajouter un client');await panel.locator('.actionrows button').first().click();await panel.getByRole('button',{name:'Fais-le avec moi'}).click();
-    const run=await followGuide(page,{'client.full':'Mme Zoom'});
+    const run=await follow({'client.full':'Mme Zoom'});
     check(!!run.end&&!run.hidden.length&&await fits()&&all('person').length===2,'à 200 %, le guide va au bout et ne cache jamais la commande'+(run.why?' : '+run.why:'')+(run.hidden.length?' : '+run.hidden.join(', '):''));
     await capture('zoom');
   },
   // Un petit téléphone, avec le clavier ouvert pendant toute la saisie.
   async petit(site,{seat,check}){
-    const {page,press,panel,dialog,all,seed,help,capture}=await seat('Peintre',{viewport:{width:320,height:568},open:false});
+    const {page,press,panel,dialog,all,seed,help,capture,follow}=await seat('Peintre',{viewport:{width:320,height:568},open:false});
     await page.addInitScript(keyboard);await startCompany(site,page,{trade:'Peintre'});await seed([legal,person()]);
     await help();check(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'l’aide tient dans 320 pixels');await capture('petit-aide');
     await panel.getByRole('button',{name:/Comment faire un devis/}).click();await press('Fais-le avec moi',panel);
@@ -230,7 +230,7 @@ const scenes={
       await page.evaluate(()=>window.clavier(0));
     };
     const pick=async()=>{await dialog.getByPlaceholder('Nom, ou début du nom').fill('Mme');await dialog.getByRole('button',{name:/Mme Test/}).click()};
-    const run=await followGuide(page,{'client.list':pick,'client.name':pick,'line.label':type('Peinture'),'line.price':type('250'),'quote.deposit':type('30')});
+    const run=await follow({'client.list':pick,'client.name':pick,'line.label':type('Peinture'),'line.price':type('250'),'quote.deposit':type('30')});
     check(!!run.end&&all('quote').length===1&&all('quote')[0].deposit===30,'le devis se fait en entier avec le guide'+(run.why?' : '+run.why:''));
     check(!run.hidden.length&&!small.length,'la case et la consigne se voient ensemble, clavier ouvert compris'+[...run.hidden,...small].map(id=>' ; cachée : '+id).join(''));
   },
@@ -284,6 +284,43 @@ const scenes={
     await capture('panne');await press('Enregistrer',dialog);await until(()=>all('person').length===1,'la fiche enregistrée');
     check(all('person')[0].name==='Mme Panne','et la fiche s’enregistre comme d’habitude');
   },
+  // « J'ai appuyé deux fois » : le second appui ne saute pas une consigne et ne touche jamais la fiche dessous.
+  async double(site,{seat,check}){
+    const {page,press,panel,dialog,bar,all,seed,help,ask,says}=await seat('Plombier'),client=person();
+    await seed([client,visit(client.id,today(),{state:'plan'})]);
+    await ask('ajouter un client');await panel.locator('.actionrows button').first().click();await press('Fais-le avec moi',panel);
+    await page.locator('[data-pointed]').waitFor();await press('Ajouter');await press('Client',dialog);
+    const name=dialog.getByLabel('Nom ou raison sociale');await name.waitFor();await until(async()=>/Écris le nom/.test(await says(bar)),'la consigne du nom');
+    await name.fill('Mme Double');
+    // La case quittée, la consigne change toute seule. L'appui sur « Suite » était déjà parti.
+    await page.evaluate(()=>new Promise(done=>{
+      const bar=document.querySelector('.help-bar'),before=bar.querySelector('[role=status]').textContent;
+      new MutationObserver((_,watch)=>{if(bar.querySelector('[role=status]').textContent===before)return;watch.disconnect();[...bar.querySelectorAll('button')].find(b=>/^(Suite|Passer)$/.test(b.textContent)).click();done()}).observe(bar,{subtree:true,childList:true,characterData:true});
+      document.activeElement.blur();
+    }));
+    await page.waitForTimeout(500);
+    check(/entreprise/.test(await says(bar)),'un appui parti avant que la consigne change ne saute pas la suivante : '+(await says(bar)).slice(0,60));
+    await bar.getByRole('button',{name:'Suite',exact:true}).dblclick();await page.waitForTimeout(500);
+    check(/téléphone/.test(await says(bar)),'deux appuis sur « Suite » ne passent qu’une consigne : '+(await says(bar)).slice(0,60));
+    await press('Arrêter le guide',bar);await press('Fermer',dialog.locator('.sheet-head'));await dialog.getByRole('button',{name:'Abandonner'}).click();
+    // Le pire cas : « Démarrer », puis « Supprimer la fiche » juste sous le bouton qui ferme l'aide.
+    await page.getByRole('button',{name:'Planning',exact:true}).last().click();await page.locator('[data-help="job.line"]').filter({hasText:'Pose d’essai'}).first().click();await dialog.waitFor();
+    for(const [mark,title] of [['job.start','Démarrer'],['entry.remove','Supprimer la fiche']]){
+      await help();
+      const box=await panel.locator('.sheet-head').getByRole('button',{name:'Fermer l’aide'}).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+      const under=await page.evaluate(([mark,x,y])=>{
+        const el=document.querySelector('dialog[open]:not(.help-panel) [data-help="'+mark+'"]'),command=el.matches('button')?el:el.querySelector('button');
+        Object.assign(command.style,{position:'fixed',left:x-60+'px',top:y-30+'px',width:'120px',height:'60px',zIndex:9});return command.innerText.trim();
+      },[mark,x,y]);
+      await page.mouse.dblclick(x,y,{delay:20});await page.waitForTimeout(500);
+      check(!await panel.count()&&all('visit')[0].state==='plan'&&!await page.getByRole('button',{name:'Oui, supprimer'}).count()&&!!await dialog.locator('[data-help="'+mark+'"]').count(),'deux appuis pour fermer l’aide ne touchent pas « '+under+' » dessous');
+      await page.evaluate(()=>{for(const el of document.querySelectorAll('[style*="fixed"]'))el.removeAttribute('style')});
+      if(!await dialog.locator('[data-help="'+mark+'"]').count())throw Error('« '+title+' » a été touché');
+    }
+    // Un seul appui, un instant après, répond comme d'habitude.
+    await help();await press('Fermer l’aide',panel.locator('.sheet-head'));await panel.waitFor({state:'detached'});await dialog.locator('[data-help="job.edit"]').first().click();
+    await until(async()=>await dialog.locator('[data-help="visit.save"]').count(),'la fiche à modifier, dès le premier appui',3000);
+  },
   // 13 : celui qui connaît déjà l'application n'a aucun geste de plus, et rien ne s'ouvre tout seul.
   async habitue(site,{seat,check}){
     const {page,press,panel,bar,dialog,all,seed,calls}=await seat('Plombier');
@@ -301,8 +338,9 @@ const scenes={
 };
 const chosen=process.argv.slice(2),names=Object.keys(scenes).filter(name=>!chosen.length||chosen.includes(name));
 await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.fr'])},async site=>{
+  const helped={};
   await Promise.all(names.map(async name=>{
-    const email=name+'@exemple.fr',check=(condition,text)=>site.check(condition,name+' : '+text),tiny=new Set();let last;
+    const email=name+'@exemple.fr',check=(condition,text)=>site.check(condition,name+' : '+text),tiny=new Set(),used=helped[name]=[];let last;
     // Une personne devant son écran, dans un espace neuf.
     async function seat(trade='Plombier',{size='telephone',open=true,...more}={}){
       const {page,context,capture:shoot}=await site.visitor(email,{size,name:'aide-'+name,expected:/ERR_(FAILED|INTERNET_DISCONNECTED)/,...more});last=shoot;
@@ -321,14 +359,17 @@ await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.
       const press=(label,place=page)=>place.getByRole('button',{name:label,exact:true}).click();
       const home=()=>page.getByRole('heading',{name:/^Bonjour/}).waitFor();
       const seed=async rows=>{for(const row of rows){const {status,message}=await post(page,'/api/records',row.kind==='issuer'?{billing:{action:'seller',value:row}}:{row,remove:false});if(status!==200)throw Error('Fiche d’essai refusée : '+status+' '+message)}await page.reload();await home()};
-      const help=async()=>{await measure();await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();await measure()};
+      const help=async()=>{await measure();await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();const screen=await panel.getAttribute('data-screen');if(!used.includes(screen))used.push(screen);await measure()};
       const ask=async words=>{await help();await press('Chercher autre chose',panel);await panel.getByRole('searchbox').fill(words)};
       const says=async(place=panel)=>(await place.innerText()).replace(/\s+/g,' ');
+      // Un guide joué par le robot, qui note aussi les écrans traversés.
+      const follow=async answers=>{const run=await followGuide(page,answers);used.push(...run.screens.filter(id=>!used.includes(id)));return run};
       if(open)await startCompany(site,page,{trade});
-      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,seed,help,ask,says};
+      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,seed,help,ask,says,follow};
     }
     // Une personne arrêtée n'arrête pas les autres.
     try{await scenes[name](site,{seat,check,email});check(!tiny.size,'chaque commande de l’aide fait au moins 44 pixels'+[...tiny].map(t=>' ; '+t).join(''))}
     catch(error){await last?.('arret').catch(()=>{});check(false,String(error.message).split('\n').slice(0,4).join(' '))}
   }));
+  if(!chosen.length)observe('situations',helped);
 });

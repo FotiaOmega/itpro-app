@@ -9,6 +9,17 @@ import {Workspace,type Work} from './ui';
 // Les textes, les guides et l'entraînement sont dans « HelpView », chargé une fois la page au repos : il sert encore si la connexion tombe.
 type Kit=typeof import('./HelpView');
 export type Aid={looks:Look[];exploring:boolean;running:Running|null;paused:Running|null;mark:Mark|null;quiet:boolean};
+// Un second appui au même endroit, parti avant que l'aide change ou se ferme, ne touche rien d'autre : ni une autre réponse, ni la fiche dessous.
+function onePress(){
+ let last={at:0,x:0,y:0,on:null as Element|null};
+ const hear=(e:MouseEvent)=>{
+  const at=e.target instanceof Element?e.target:null,on=at?.closest('button,a,input,summary')??at;
+  if(e.detail&&on!==last.on&&e.timeStamp-last.at<400&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<30){e.preventDefault();e.stopPropagation()}
+  else last=at?.closest('.help-panel,.help-bar,.help-dock,.help-glass')?{at:e.timeStamp,x:e.clientX,y:e.clientY,on}:{at:0,x:0,y:0,on:null};
+ };
+ document.addEventListener('click',hear,true);
+ return ()=>document.removeEventListener('click',hear,true);
+}
 const calm:Aid={looks:[],exploring:false,running:null,paused:null,mark:null,quiet:false};
 type Change=Partial<Aid>|((old:Aid)=>Partial<Aid>);
 export type Assistance={
@@ -53,6 +64,7 @@ function Assisted({scene,work,guide='',training=false,train:practise,own,again,c
   const timer=loaded?0:window.setTimeout(()=>load().then(setKit,()=>{}),1200);
   return ()=>{document.removeEventListener('focusin',remember);window.clearTimeout(timer)};
  },[]);
+ useEffect(onePress,[]);
  // Attend que l'aide soit chargée. Sans connexion, la première demande échoue et le dit.
  function ready(then:()=>void){
   const go=(next:Kit)=>{setKit(next);lose('');then()};

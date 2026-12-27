@@ -2,7 +2,7 @@
 // il lit la consigne, touche la commande entourée ou « Suite », et remplit les cases avec de fausses réponses.
 // Un métier du bâtiment, un métier à rendez-vous et un indépendant avancent en même temps. Toutes les personnes sont inventées.
 import {randomUUID} from 'node:crypto';
-import {followGuide,journey,startCompany} from './outils.mjs';
+import {followGuide,journey,observe,startCompany} from './outils.mjs';
 
 const phrase='quatre mots pour ce contrôle',accounts=['plombier@exemple.fr','coiffeur@exemple.fr','graphiste@exemple.fr'];
 // Une réponse par case entourée. Une case absente de cette liste se passe avec « Suite » ou « Passer », un bouton se touche.
@@ -16,7 +16,7 @@ const usual={
   'expense.label':'Fournitures','expense.amount':'42,90','task.label':'Rappeler le fournisseur','backup.pass':phrase,'backup.again':phrase
 };
 await journey({accounts},async site=>{
-  const {check,sqlite}=site;
+  const {check,sqlite}=site,played={};
   async function seat(email,trade,done){
     const {page,capture}=await site.visitor(email,{size:'telephone',name:'guides-'+email.split('@')[0]}),bar=page.locator('.help-bar'),panel=page.locator('.help-panel'),dialog=page.locator('dialog[open]:not(.help-panel)');
     const kept=kind=>sqlite.prepare('SELECT r.payload FROM records r JOIN members m ON m.company=r.owner JOIN accounts a ON a.id=m.account WHERE r.kind=? AND a.email=? ORDER BY r.rowid').all(kind,email).map(row=>JSON.parse(row.payload));
@@ -50,6 +50,7 @@ await journey({accounts},async site=>{
         await panel.getByRole('button',{name:'Fais-le avec moi'}).click();
       }
       const run=await followGuide(page,{...usual,'client.list':someone,'client.name':someone,'agree.sign':sign,...more});
+      if(run.end&&!run.hidden.length)played[id]={trade,steps:run.read.length,screens:run.screens};
       if(run.end)await bar.getByRole('button',{name:'Terminer'}).click();else await capture('bloque-'+id);
       check(!!run.end&&!run.hidden.length,trade+', guide « '+id+' » : '+(run.end?run.read.length+' gestes, puis « '+run.end+' »':run.why)+(run.hidden.length?' ; commande cachée : '+run.hidden.join(', '):''));
       return run;
@@ -119,4 +120,5 @@ await journey({accounts},async site=>{
       is(kept('issuer')[0].legal==='Léa Test','les informations légales sont corrigées');
     })
   ]);
+  observe('guides',played);
 });

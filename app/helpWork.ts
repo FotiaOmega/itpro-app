@@ -103,12 +103,12 @@ const people={
  'clients.import':{title:'Importer des clients',ask:'Comment reprendre mes clients d’ailleurs ?',says:['importer mes contacts','reprendre mon carnet d’adresses','fichier excel de mes clients','ne pas tout retaper','mes clients sont dans mon téléphone'],guide:'import',
   short:'Reprend tes clients depuis un tableau ou un fichier de contacts. Tu vois la liste avant, et tu choisis qui ajouter.',then:'Rien n’est ajouté tant que tu n’as pas validé la liste.',at:{page:'clients'},point:'Touche ici, puis choisis ton fichier.'},
  'contact.call':{title:'Appeler',ask:'Comment appeler un client ?',says:['téléphoner au client'],short:'Lance l’appel avec ton téléphone.',when:'Le bouton n’apparaît que si la fiche du client a un numéro.',...inClient},
- 'contact.mail':{title:'E-mail',short:'Ouvre ton application d’e-mail, avec l’adresse de ton client. Rien ne part tant que tu n’as pas envoyé.',when:'Le bouton n’apparaît que si la fiche du client a une adresse e-mail.',...inClient},
+ 'contact.mail':{title:'E-mail',ask:'Comment écrire un e-mail à mon client ?',short:'Ouvre ton application d’e-mail, avec l’adresse de ton client. Rien ne part tant que tu n’as pas envoyé.',when:'Le bouton n’apparaît que si la fiche du client a une adresse e-mail.',...inClient},
  'contact.route':{title:'Itinéraire',ask:'Comment aller chez mon client ?',says:['gps','le chemin pour aller chez le client','ouvrir la carte'],short:'Ouvre la carte de ton appareil, avec l’adresse déjà remplie.',
   how:'Si le devis donne une autre adresse pour le travail, c’est elle qui sert.',when:'Le bouton n’apparaît que s’il y a une adresse, et que le travail se fait sur place.',...inClient},
  'contact.edit':{title:'Modifier le client',ask:'Comment corriger la fiche d’un client ?',says:['changer le numéro d’un client','changer l’adresse d’un client','le client a déménagé'],
   short:'Rouvre la fiche pour changer le nom, le téléphone, l’adresse ou tes notes.',later:'Oui, quand tu veux. Un devis déjà accepté et une facture déjà émise gardent l’adresse de leur jour.',...inClient,point:'Touche le crayon.'},
- 'contact.money':{title:'Encaissé, À encaisser',module:'finance',short:'À gauche, ce que ce client t’a déjà payé depuis le début. À droite, ce qu’il te doit encore pour le travail terminé.',...inClient}
+ 'contact.money':{title:'Encaissé, À encaisser',ask:'Combien ce client m’a-t-il payé ?',module:'finance',short:'À gauche, ce que ce client t’a déjà payé depuis le début. À droite, ce qu’il te doit encore pour le travail terminé.',...inClient}
 } satisfies Record<string,Topic>;
 
 const jobs={
@@ -134,12 +134,12 @@ const jobs={
   then:'Le bouton ouvre le texte. Rien ne part tout seul.',...inJob},
  'job.copy':{title:'Dupliquer',ask:'Comment refaire le même travail ?',says:['même travail que la dernière fois','revenir chaque année','copier une fiche'],
   short:'Prépare une nouvelle fiche avec le même client, le même travail et le même prix. Tu choisis la date.',then:'La signature et le règlement restent sur l’ancienne fiche.',...inJob},
- 'job.task':{title:'Rappel',module:'tasks',short:'Prépare un rappel pour demain, avec le nom de ce client et du travail déjà écrits.',...inJob},
+ 'job.task':{title:'Rappel',ask:'Je veux me rappeler quelque chose pour ce client',module:'tasks',short:'Prépare un rappel pour demain, avec le nom de ce client et du travail déjà écrits.',...inJob},
  'job.service':{title:'Prestation',module:'rates',short:'Choisis un travail de ton catalogue : son nom, sa durée et son prix se remplissent tout seuls.',how:'« Prestation libre » te laisse tout écrire toi-même.',...jobForm},
  'job.label':{title:'Intitulé',short:'Le nom du travail. Tu le liras dans ton planning, et ton client sur le document de fin.',example:'« {service} »',lack:'Il manque le nom du travail.',...jobForm},
  'job.state':{title:'Statut',ask:'Comment annuler {a} ?',says:['annuler un travail','annuler un rendez-vous','annuler un rdv','le client annule','le client ne vient pas','client absent'],short:'Où en est le travail. Pour l’annuler, choisis « Annulé{e} », puis enregistre : la fiche est gardée.',
   how:'« Planifié{e} » : c’est prévu. « En cours » : tu as commencé. « Terminé{e} » : c’est fait, et ton client te doit le prix.',...jobForm},
- 'job.place':{title:'Lieu',short:'Où se fait le travail : chez ton client, dans tes locaux ou à distance. « Sur place » ajoute ton prix de trajet et le bouton « Itinéraire ».',...jobForm},
+ 'job.place':{title:'Lieu',ask:'Où se passe {the} ?',short:'Où se fait le travail : chez ton client, dans tes locaux ou à distance. « Sur place » ajoute ton prix de trajet et le bouton « Itinéraire ».',...jobForm},
  'job.date':{title:'Date',short:'Le jour du travail. Il apparaît à cette date dans ton planning.',lack:'Il manque la date.',...jobForm},
  'job.time':{title:'Heure',short:'L’heure à laquelle tu commences.',lack:'Il manque l’heure.',fix:'Une nuit par an, une heure n’existe pas à cause du changement d’heure. Choisis-en une autre.',...jobForm},
  'job.minutes':{title:'Durée en minutes',says:['durée du chantier','heure de fin','combien de temps ça dure'],short:'Le temps que tu prévois. Il sert à trouver tes créneaux libres.',example:'Écris 90 pour une heure et demie.',lack:'Il manque la durée.',fix:'Écris un nombre entre 5 et 1 440 minutes, soit une journée entière.',...jobForm},
@@ -175,7 +175,7 @@ const followed={
  'device.filter':{title:'Trier la liste',short:'Chaque bouton ne garde qu’une partie des fiches. Le chiffre dit combien il y en a.',fix:'Une fiche manque ? Touche « Tous », puis vide la case de recherche.',...deviceList},
  'device.csv':{title:'Exporter la sélection en CSV',short:'Crée un tableau avec les fiches affichées. Il s’ouvre avec Excel, Numbers ou LibreOffice.',...deviceList},
  'device.visit':{title:'Préparer {a}',short:'Ouvre une nouvelle fiche pour ce client, à la date prévue, avec le nom de {thething} déjà écrit.',target:'device.line',...deviceList},
- 'device.task':{title:'Rappel',short:'Prépare un rappel pour ce client, à la prochaine date de cette fiche.',target:'device.line',...deviceList},
+ 'device.task':{title:'Rappel',ask:'Je veux un rappel à la prochaine date de cette fiche',short:'Prépare un rappel pour ce client, à la prochaine date de cette fiche.',target:'device.line',...deviceList},
  'device.client':{title:'Client',short:'La personne ou l’entreprise à qui est {thething}.',lack:'Il manque le client.',...deviceForm},
  'device.label':{title:'{Mark}',short:'De quoi reconnaître {thething} dans ta liste.',lack:'Il manque le nom de {thething}.',...deviceForm},
  'device.family':{title:'Type',short:'Choisis ce qui s’en rapproche le plus. « Autre » convient si rien ne va.',...deviceForm},

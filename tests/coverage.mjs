@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {begin,fill,holes,screenOf,settle,startsHere,targetsOf,wordsOf} from '../app/help.ts';
-import {topics} from '../app/helpTexts.ts';
+import {moments,topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';
 import {guides} from '../app/guides.ts';
 import {menu} from '../app/ui.tsx';
@@ -111,6 +111,14 @@ test('Chaque écran a un titre, une phrase, quelques questions et un genre',()=>
     if(typeof s.kind==='function'||s.kind==='final')assert.ok(s.fix||s.fixes?.length,id+' : aucune correction');
     // « Que va-t-il se passer ? » a une réponse pour chaque geste important.
     assert.deepEqual((s.acts??[]).filter(act=>!topics[act].then),[],id);
+  }
+});
+
+test('Deux réponses ne portent jamais le même nom, ni dans la recherche, ni sur un même écran',()=>{
+  const twice=list=>{const names=list.map(name=>name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());return names.filter((name,i)=>names.indexOf(name)!==i)};
+  for(const trade of kinds){
+    assert.deepEqual(twice([...Object.values(topics),...Object.values(moments)].map(t=>fill(t.ask??t.title,trade))),[],trade);
+    for(const html of all[trade]){const marks=[...readScreen(html).marks];assert.deepEqual(twice(marks.map(id=>fill(topics[id].title,trade))),[],trade+' : '+marks.join(' '))}
   }
 });
 

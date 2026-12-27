@@ -110,13 +110,13 @@ function near(typed:string,known:string){
 // Ce qui se cherche : les explications, et les moments de doute.
 export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'>>;
 export function searcher(topics:Library,trade:Trade){
- const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].filter(Boolean).map(line=>{const text=fill(line,trade);return {roots:rootsOf(text),words:new Set(plain(text).split(' '))}})}));
+ const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].map((line,i)=>{const text=fill(line,trade),whole=plain(text);return {own:i<2,whole,roots:[...new Set(rootsOf(text))],words:new Set(whole.split(' '))}}).filter(({whole})=>whole)}));
  const seen=new Map<string,number>();
  for(const {lines} of list)for(const word of new Set(lines.flatMap(line=>line.roots)))seen.set(word,(seen.get(word)??0)+1);
  const weight=(word:string)=>Math.log(1+list.length/(seen.get(word)??list.length));
  // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
  return (query:string,company?:Company,most=4)=>{
-  const typed=[...new Set(rootsOf(query))],whole=plain(query).split(' ');
+  const typed=[...new Set(rootsOf(query))],said=plain(query),whole=said.split(' ');
   if(typed.join('').length<2)return [];
   const known=[...seen.keys()],best=typed.map(word=>{
    // Un mot connu garde son poids : une variante plus rare ne passe pas devant lui.
@@ -125,10 +125,10 @@ export function searcher(topics:Library,trade:Trade){
   });
   const asked=best.reduce((n,b)=>n+b.worth,0);
   return list.map(({id,lines})=>{
-   const score=Math.max(...lines.map(({roots:line,words},i)=>{
+   const score=Math.max(...lines.map(({own,whole:name,roots:line,words},i)=>{
     const met=best.reduce((n,{matches,worth})=>n+Math.max(0,...line.map(word=>matches.get(word)??0))*worth,0);
-    // À égalité, la phrase la plus proche mot pour mot, puis le titre : « faire une facture » n'est pas « mes factures ».
-    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+whole.filter(word=>words.has(word)).length/whole.length*.03+(i?0:.005);
+    // À égalité, le nom exact, puis la phrase la plus proche mot pour mot, puis le titre : « faire une facture » n'est pas « mes factures ».
+    return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+whole.filter(word=>words.has(word)).length/whole.length*.03+(name===said?own?.05:.04:i?0:.005);
    }));
    return {id,score};
   }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')

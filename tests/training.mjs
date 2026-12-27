@@ -1,6 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
+import {createElement as el} from 'react';
+import {renderToStaticMarkup as html} from 'react-dom/server';
+import {Assist} from '../app/assist.tsx';
+import {Workspace} from '../app/ui.tsx';
 import {keep,opened,practice} from '../app/training.ts';
 import {holdSending,send} from '../app/session.ts';
 import {tradeIds} from '../app/trades.ts';
@@ -82,4 +86,13 @@ test('Les écrans de l’entraînement n’appellent, n’écrivent et n’impri
     // Le même devis, hors de l'entraînement, a bien ses boutons.
     assert.match(render(company,{...shared,training:undefined,panel:{type:'quote',id:row.id}}),/data-help="pdf\./);
   }
+});
+test('Un autre espace repart d’une aide vide : ni question, ni guide, ni message ne passe d’un dossier à l’autre',()=>{
+  const aidOf=space=>{
+    let made;const Probe=()=>made=Assist({scene:{access:'ready',panel:null,asked:false},children:null});
+    html(el(Workspace.Provider,{value:{space,page:'home',company:practice('plombier').company,rows:{}}},el(Probe)));
+    return made.key;
+  };
+  assert.equal(aidOf('atelier-1'),aidOf('atelier-1'));
+  assert.notEqual(aidOf('atelier-1'),aidOf('atelier-2'));
 });

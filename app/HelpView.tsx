@@ -22,8 +22,10 @@ const sight=(touched=false):Sight=>({touched,
 });
 export const start=(id:string,scene:Scene)=>begin(id,guides[id],scene,sight());
 const launch=(id:string,scene:Scene)=>settle(guides[id],start(id,scene),scene,sight());
-// Les éléments qui répondent à un sujet, du plus précis au premier geste à faire pour y arriver.
-const wayTo=(id:string)=>[list[id]?.target??id,...(list[id]?.trail??[])];
+// Ce qu'un sujet montre : la commande elle-même si elle est à l'écran, sinon ce qui la remplace quand on vient d'ailleurs.
+const goals=(id:string)=>[...new Set([id,list[id]?.target||id])];
+// Puis, du plus proche au plus lointain, les gestes à faire pour y arriver.
+const wayTo=(id:string)=>[...goals(id),...(list[id]?.trail??[])];
 // Où cela se passe : la première page que l'entreprise n'a pas masquée. Rien tant que l'artisan n'est pas dans son espace.
 const placeOf=(at:Move|Move[]|undefined,{work,asked}:Scene)=>!work||work.closed||asked?undefined:[at??[]].flat().find(({page})=>!page||menuFor(work.company).some(m=>m.id===page));
 function useAid(){
@@ -65,7 +67,7 @@ const Rows=({ids}:{ids:readonly string[]})=>{
 function Main(){
  const {scene,aid,say,push,close,follow,set,field,train}=useAid(),{work}=scene,screen=screens[screenOf(scene)],sheet=['record','final'].includes(kindOf(screen,scene));
  const last=field.current,here=last?.isConnected&&frame()?.contains(last)?markOf(last):'',doubt=work?.doubt&&doubts[work.doubt];
- const open=screen.asks.filter(id=>allowed(scene,list[id])&&id!==here),near=open.filter(id=>locate(sheet?wayTo(id).slice(0,1):wayTo(id)));
+ const open=screen.asks.filter(id=>allowed(scene,list[id])&&id!==here),near=open.filter(id=>locate(sheet?goals(id):wayTo(id)));
  const asks=[...new Set([...near,...open])].slice(0,3),guide=screen.guide&&guides[screen.guide];
  return <>
   {doubt?<div className="warning"><p>{say(doubt.text)}</p><button type="button" className="btn outline full" onClick={()=>{work!.reload();follow({move:doubt.move})}}>{say(doubt.label)}</button></div>
@@ -93,7 +95,7 @@ function Explanation({id,after}:{id:string;after?:boolean}){
  }
  // Une commande éteinte dit d'abord ce qu'elle attend.
  const asleep=!!locate([id])?.matches(':disabled')&&!scene.work?.busy;
- const now=topic.now?.(scene),guide=topic.guide&&guides[topic.guide],way=topic.target===''?[]:wayTo(id),place=placeOf(topic.at,scene),near=way.length>0&&(!!locate(way)||!!place);
+ const now=topic.now?.(scene),guide=topic.guide&&guides[topic.guide],place=placeOf(topic.at,scene),near=!!locate(wayTo(id))||topic.target!==''&&!!place;
  // Seuls les textes de l'aide sont lus, jamais une fiche ni un montant du dossier.
  const aloud=()=>[topic.short,...(open?rest.map(([key])=>topic[key]!):[])].map(say).join(' ');
  return <>
@@ -208,7 +210,7 @@ export function HelpPanel(){
  useLayoutEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>dialog.close()},[]);
  // Une nouvelle réponse se lit depuis son titre, pas depuis le bas de la précédente.
  useEffect(()=>{if(first.current)first.current=false;else{ref.current!.scrollTop=0;ref.current!.querySelector<HTMLElement>('h2')?.focus({preventScroll:true})}},[spot]);
- return <dialog className="help-panel" ref={ref} aria-labelledby="help-heading" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
+ return <dialog className="help-panel" data-screen={screenOf(scene)} ref={ref} aria-labelledby="help-heading" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
   <section className="sheet"><div className="sheet-sticky"><div className="sheet-head"><div className="grow"><h2 id="help-heading" tabIndex={-1}>{title}</h2></div>
    {aid.looks.length>1&&<button type="button" className="link" onClick={back}>Retour</button>}<button type="button" className="iconbtn" aria-label="Fermer l’aide" onClick={close}><X/></button></div></div>
   <div className="sheet-body help-body" key={spot}>
@@ -225,9 +227,9 @@ function watchView(run:()=>void){
  return ()=>{v?.removeEventListener('resize',run);v?.removeEventListener('scroll',run)};
 }
 export function HelpBar({at}:{at:'page'|'sheet'|'access'}){
- const {aid}=useHelp()!,lift=useSyncExternalStore(watchView,view);
+ const {aid,scene}=useHelp()!,lift=useSyncExternalStore(watchView,view);
  // Un appui dans la consigne ne ferme pas le clavier avant d'avoir servi.
- return <div className={'help-bar '+at+(lift?' tight':'')} role="region" aria-label="Aide en cours" style={{'--lift':lift+'px'} as CSSProperties} onMouseDown={e=>e.preventDefault()}>
+ return <div className={'help-bar '+at+(lift?' tight':'')} data-screen={screenOf(scene)} role="region" aria-label="Aide en cours" style={{'--lift':lift+'px'} as CSSProperties} onMouseDown={e=>e.preventDefault()}>
   {aid.exploring?<Exploring/>:aid.mark?<Pointed key={aid.mark.id} id={aid.mark.id}/>:<Guided/>}
  </div>
 }
@@ -320,7 +322,7 @@ function Absent({id}:{id:string}){
 // « Montre-moi » : la commande reste entourée jusqu'à ce que le geste soit fait. Si elle est plus loin, chaque geste qui y mène est montré à son tour.
 function Pointed({id}:{id:string}){
  const {say,set,open}=useAid(),way=wayTo(id),[target]=useTarget(way,id,true),late=useLate(),changed=useRef(false),done=()=>set({mark:null});
- const topic=list[id],at=target?.dataset.help??'',there=at===way[0];
+ const topic=list[id],at=target?.dataset.help??'',there=goals(id).includes(at);
  useGestures(e=>{
   const mine=there&&target?.contains(e.target as Node);
   if(e.type==='click'&&mine&&target!.matches('button,a,summary'))done();
@@ -328,7 +330,7 @@ function Pointed({id}:{id:string}){
   if(changed.current&&!target?.contains(document.activeElement))done();
  });
  const name='«\u00a0'+say(topic.title)+'\u00a0»';
- return <><Told>{there?'C’est ici\u00a0: '+name+'. '+say(topic.point??''):target?'Pour trouver '+name+'\u00a0: '+say(list[at]?.point??'touche ici.'):late?say(missing(topic)):''}</Told>
+ return <><Told>{there?'C’est ici\u00a0: '+name+'. '+(at===(topic.target||id)?say(topic.point??''):''):target?'Pour trouver '+name+'\u00a0: '+say(list[at]?.point??'touche ici.'):late?say(missing(topic)):''}</Told>
   <div className="help-tools"><button type="button" className="btn outline" onClick={()=>open({view:'topic',id})}>Revoir l’explication</button><button type="button" className="btn primary" onClick={done}>C’est bon</button></div></>
 }
 function Guided(){
@@ -339,7 +341,9 @@ function Guided(){
  // Une remarque ne vaut que pour son étape.
  const hint=hints.at===run.at?hints.text:'',warn=(text:string)=>hold({at:run.at,text});
  const ids=step&&!waiting?targetsOf(step):[],[target,press]=useTarget(ids,run.at+' '+beat);
- useEffect(()=>{touched.current=false},[run.at]);
+ // Une consigne vient d'arriver : un appui parti juste avant, ou un second appui, visait celle d'avant.
+ const came=useRef(0),early=()=>performance.now()-came.current<400;
+ useLayoutEffect(()=>{touched.current=false;came.current=performance.now()},[run.at]);
  // Relit l'application après chaque affichage : le guide n'avance que si elle confirme.
  useEffect(()=>{
   if(run.over)return;
@@ -361,6 +365,7 @@ function Guided(){
  const {step:n,total,part}=progress(guide,run),before=previous(guide,run,scene,sight()),text=say(told(step.say,scene)),topic=step.topic??ids[0];
  const button=!step.done&&!step.saves||step.optional||step.write||step.wait||run.held;
  function on(){
+  if(early())return;
   // Une étape à regarder, ou facultative, se passe. Une case obligatoire doit d'abord être remplie.
   press();
   if(step.done&&!step.optional&&!step.done(scene,sight(touched.current))){const field=fieldIn(locate(ids)),{fix='',lack}=list[ids[0]]??{};warn(say(step.missing??(field?.value.trim()&&fix?fix:lack??'Il manque encore la réponse à cette étape.')));repeat(b=>b+1);return}
@@ -373,7 +378,7 @@ function Guided(){
   {hint?<p className="help-hint" role="alert">{hint}</p>:!target&&<Absent key={run.at+' '+beat} id={ids[0]}/>}
   {button&&<div className="help-tools"><button type="button" className="btn primary" onClick={on}>{passing?'Passer':'Suite'}</button></div>}
   <div className="help-tools minor">
-   <button type="button" className="link" disabled={before<0} onClick={()=>{press();warn('');set({running:{...run,at:before,held:true}})}}>Retour</button>
+   <button type="button" className="link" disabled={before<0} onClick={()=>{if(early())return;press();warn('');set({running:{...run,at:before,held:true}})}}>Retour</button>
    <button type="button" className="link" onClick={()=>{press();repeat(b=>b+1)}}>Répéter</button>
    {known(topic)&&<button type="button" className="link" onClick={()=>push({view:'topic',id:topic})}>C’est quoi&nbsp;?</button>}
    <button type="button" className="link" onClick={stop}>Arrêter le guide</button></div>

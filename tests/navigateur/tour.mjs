@@ -1,0 +1,205 @@
+// Le tour de l'application : chaque écran s'ouvre dans un vrai navigateur, puis « Explique-moi cet écran » dit à quoi sert chaque commande.
+// Un écran nouveau sans chemin, une commande sans explication ou une explication vide fait échouer le tour.
+// Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
+import {inSight,journey,legal,observe,post,startCompany} from './outils.mjs';
+import {suggestions} from '../../app/company.ts';
+import {fill} from '../../app/help.ts';
+import {screens} from '../../app/helpScreens.ts';
+import {topics} from '../../app/helpTexts.ts';
+import {newDraft,operations} from '../../app/invoicing.ts';
+import {newDevice,newExpense,newPerson,newTask,newVisit,shift,today} from '../../app/model.ts';
+import {accept,newQuote} from '../../app/quotes.ts';
+import {trades} from '../../app/trades.ts';
+
+// Les gestes qui mènent à un écran, nommés par leur marque. « marque|texte » choisit la bonne ligne.
+const page=id=>['home','calendar','clients','finance'].includes(id)?['page.'+id]:['nav.more','page.'+id];
+const pages=['home','calendar','clients','finance','billing','tasks','devices','estimates','rates','settings'];
+const job=label=>[...page('calendar'),'job.line|'+label],offer=(label,tab='En attente')=>[...page('estimates'),'quote.tabs|'+tab,'quote.line|'+label];
+const bill=label=>[...page('billing'),'bill.line|'+label],line=label=>[...page('finance'),'journal.open','entry.line|'+label];
+const ways={
+  ...Object.fromEntries(pages.map(id=>[id,[page(id)]])),
+  finance:[page('finance'),[...page('finance'),'finance.tabs|En attente'],[...page('finance'),'finance.tabs|Dépenses']],
+  estimates:[page('estimates'),[...page('estimates'),'quote.tabs|Acceptés']],
+  new:[['nav.add']],search:[['nav.search',dialog=>dialog.getByRole('searchbox').fill('Essai')]],more:[['nav.more']],install:[['nav.more','install.open']],
+  contact:[[...page('clients'),'client.line|Mme Essai']],person:[['nav.add','new.person'],[...page('clients'),'client.line|Mme Essai','contact.edit']],
+  import:[[...page('clients'),'clients.import']],device:[['nav.add','new.device'],[...page('devices'),'device.line']],
+  visit:[['nav.add','new.visit'],[...job('Essai prévu'),'job.edit']],
+  detail:['Essai prévu','Essai en cours','Essai fini','Essai réglé','Essai facturé'].map(job),
+  report:[[...job('Essai en cours'),'job.finish']],print:[[...job('Essai fini'),'job.print']],
+  message:[[...job('Essai prévu'),'job.message'],[...offer('Offre ouverte'),'quote.send']],
+  diary:[[...page('calendar'),'diary.open'],[...job('Essai prévu'),'diary.open']],task:[['nav.add','new.task']],remove:[[...job('Essai prévu'),'entry.remove']],
+  estimate:[['nav.add','new.quote'],[...offer('Offre ouverte'),'quote.edit']],
+  quote:[offer('Offre ouverte'),offer('Offre signée','Acceptés'),offer('Offre encaissée','Acceptés'),offer('Offre refusée','Refusés')],
+  agreement:[[...offer('Offre ouverte'),'quote.agree']],deposit:[[...offer('Offre signée','Acceptés'),'quote.collect']],
+  entry:[line('Essai réglé'),line('Offre encaissée')],undo:[[...line('Offre encaissée'),'entry.correct']],
+  issuer:[[...page('billing'),'issuer.open']],draft:[[...page('billing'),'bill.prepare']],issue:[[...page('billing'),'bill.prepare','draft.save']],
+  document:[bill('F-000001'),bill('F-000002')],rebate:[[...bill('F-000001'),'bill.rebate']],
+  payment:[[...job('Essai fini'),'pay.new']],correct:[[...line('Essai réglé'),'entry.correct']],journal:[[...page('finance'),'journal.open']],
+  expense:[['nav.add','new.expense']],year:[[...page('finance'),'finance.year']],service:[[...page('rates'),'rate.new']],prices:[[...page('rates'),'rate.prices']],travel:[[...page('rates'),'rate.travel']],
+  company:[[...page('settings'),'settings.company']],modules:[[...page('settings'),'settings.modules']],backup:[[...page('settings'),'backup.open']],
+  restore:[[...page('settings'),'restore.open']],handover:[[...page('settings'),'handover.open']],closing:[[...page('settings'),'closing.open']]
+};
+// Les écrans qui ne se touchent pas : la connexion, l'ouverture, une panne, un texte à accepter, un compte fermé.
+const rare=['login','code','welcome','offline','asked','closed'];
+const seats=[['plombier','Plombier'],['coiffeur','Coiffeur à domicile'],['graphiste','Graphiste']],seen={},shown=new Set();
+const known=Object.keys(topics);
+// Des appuis faits dans la page même, car le tour en fait des milliers. Ceux du doigt et du clavier sont essayés dans « aide.mjs ».
+function robot(){
+  const painted=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done))),drawn=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+  const until=async(find,most=200)=>{for(let i=0;i<most;i++){const found=find();if(found)return found;await painted()}return null};
+  const panel=()=>document.querySelector('.help-panel'),bar=()=>document.querySelector('.help-bar'),named=b=>(b.getAttribute('aria-label')??(b.querySelector('.grow')?.firstChild??b).textContent).trim();
+  // Dans l'aide seulement : la fiche dessous a parfois un bouton du même nom.
+  const press=async(text,most)=>{const button=await until(()=>[...(panel()??bar())?.querySelectorAll('button')??[]].find(b=>drawn(b)&&named(b)===text),most);button?.click();await painted();return !!button};
+  const open=async()=>{(await until(()=>[...document.querySelectorAll('[data-help="help.open"]')].filter(drawn).at(-1))).click();await until(panel)};
+  window.robot={painted,drawn,until,panel,bar,named,press,open,rows:()=>[...panel()?.querySelectorAll('.actionrows button')??[]]};
+}
+
+await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr']},async site=>{
+  const {check}=site,missing=Object.keys(screens).filter(id=>!ways[id]&&!rare.includes(id));
+  check(!missing.length,'chaque écran a un chemin'+(missing.length?' : il manque '+missing.join(', '):''));
+  async function visit(email,options){
+    const seat=await site.visitor(email,{size:'telephone',...options});
+    await seat.context.addInitScript('window.look='+inSight+';('+robot+')()');
+    return seat;
+  }
+  // Un écran se lit quand plus rien ne bouge : aucune fiche demandée ou envoyée, et deux lectures de suite identiques.
+  function watch(page){
+    const waiting=new Set();page.on('request',one=>{if(new URL(one.url()).pathname.startsWith('/api/'))waiting.add(one)});for(const event of ['requestfinished','requestfailed'])page.on(event,one=>waiting.delete(one));
+    return async()=>{
+      let before;
+      for(const end=Date.now()+8000;Date.now()<end;){await page.waitForTimeout(60);const now=await page.locator('body').innerText();if(!waiting.size&&now===before)return;before=now}
+      throw Error('l’écran change sans arrêt'+[...waiting].map(one=>' ; en attente : '+one.method()+' '+one.url()).join(''));
+    };
+  }
+  // Lit l'écran ouvert : les zones que l'aide y voit, les commandes sans explication, et celles que le bouton « Aide » cacherait.
+  async function read(page,id,trade){
+    const {marks,bare}=await page.evaluate(known=>{
+      const root=[...document.querySelectorAll('[data-frame]')].at(-1),shut=el=>{for(let d=el.closest('details');d;d=d.parentElement?.closest('details'))if(!d.open&&!d.querySelector(':scope>summary')?.contains(el))return true;return false};
+      const {drawn}=window.robot,mark=el=>el.closest('[data-help]')?.dataset.help??'';
+      return {marks:[...new Set([...root.querySelectorAll('[data-help]')].filter(el=>shut(el)||drawn(el)).map(el=>el.dataset.help))].filter(id=>!id.startsWith('help.')),
+        bare:[...root.querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>drawn(el)&&!mark(el).startsWith('help.')&&!known.includes(mark(el))).map(el=>el.tagName.toLowerCase()+' « '+(el.getAttribute('aria-label')||el.innerText||el.name||'').slice(0,40)+' »')};
+    },known);
+    // Une fois amenée à l'écran, aucune commande n'est derrière « Aide » : téléphone courant, puis petit téléphone.
+    const hidden=[];
+    for(const [width,height] of [[320,568],[390,844]]){
+      await page.setViewportSize({width,height});
+      hidden.push(...await page.evaluate(width=>[...[...document.querySelectorAll('[data-frame]')].at(-1).querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>{
+        if(!el.getClientRects().length||el.closest('[data-help^="help."]'))return false;
+        el.scrollIntoView({block:'center',behavior:'instant'});
+        const box=el.getBoundingClientRect(),top=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+        return !!top?.closest('.help-dock,[data-help^="help."]')&&!el.contains(top);
+      }).map(el=>width+' px : '+(el.getAttribute('aria-label')||el.innerText||el.name||el.tagName).slice(0,40)),width));
+    }
+    // L'aide parle du bon écran, puis « Voir la liste » ouvre une explication par zone.
+    const {title,at,asks,answers}=await page.evaluate(async()=>{
+      const {painted,until,panel,bar,press,open,rows}=window.robot,answers=[];
+      await open();
+      const title=panel().querySelector('h2').textContent,at=panel().dataset.screen,asks=panel().querySelectorAll('.actionrows:first-of-type button').length;
+      await press('Explique-moi cet écran');await press('Voir la liste');await until(panel);
+      for(let i=0;i<rows().length;i++){
+        const name=rows()[i].querySelector('.grow').firstChild.textContent;
+        rows()[i].click();await painted();
+        answers.push({name,same:panel().querySelector('h2').textContent===name,words:(panel().querySelector('.help-answer,.help-body p')?.textContent??'').trim().length});
+        await press('Retour');
+      }
+      await press('Fermer l’aide');await until(()=>!panel());await press('Quitter l’exploration');await until(()=>!bar());
+      return {title,at,asks,answers};
+    });
+    const wanted=screens[id].title;
+    if(at!==id||typeof wanted==='string'&&title!==fill(wanted,trade).trim())check(false,trade+', '+id+' : l’aide parle de « '+title+' » ('+at+')');
+    // « Montre-moi », une fois par explication : elle se trouve avec les mots de l'écran, la bonne commande est entourée et rien ne la cache.
+    const listed=marks.filter(mark=>known.includes(mark)),fresh=listed.filter(mark=>!shown.has(mark));fresh.forEach(mark=>shown.add(mark));
+    const lost=await page.evaluate(async list=>{
+      const {painted,until,panel,bar,press,open,rows,named}=window.robot,lost=[];
+      for(const {id,title,label} of list){
+        await open();await press('Chercher autre chose');
+        const box=panel().querySelector('input[type=search]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(box,title);box.dispatchEvent(new Event('input',{bubbles:true}));await painted();
+        const row=rows().find(b=>named(b)===label);
+        if(!row){lost.push('« '+title+' » ne se trouve pas avec les mots de l’écran');await press('Fermer l’aide');await until(()=>!panel());continue}
+        row.click();await painted();
+        if(!await press('Montre-moi',2)){lost.push('« '+title+' » est à l’écran, sans « Montre-moi »');await press('Fermer l’aide');await until(()=>!panel());continue}
+        const right=()=>{const now=window.look();return now?.mark===id&&now.seen&&now.words.startsWith('C’est ici')};
+        if(!await until(right,45)){const now=window.look();lost.push('« Montre-moi » rate « '+title+' » : '+(now?.mark?now.mark+(now.seen?', ':' caché, ')+now.words.slice(0,60):'rien d’entouré'))}
+        await press('C’est bon');await until(()=>!bar());
+      }
+      return lost;
+    },fresh.map(id=>({id,title:fill(topics[id].title,trade),label:fill(topics[id].ask??topics[id].title,trade).trim()})));
+    const silent=answers.filter(a=>!a.same||a.words<15).map(a=>a.name),kept=seen[id]??={marks:[],asks:0,opened:0};
+    kept.marks=[...new Set([...kept.marks,...listed])];kept.asks=Math.max(kept.asks,asks);kept.opened+=answers.length;
+    if(bare.length||hidden.length||silent.length||lost.length||answers.length!==listed.length)check(false,trade+', '+id+' : '+[...lost,hidden.length&&'caché par « Aide » : '+hidden.join(', '),bare.length&&'sans explication : '+bare.join(', '),silent.length&&'explication vide : '+silent.join(', '),answers.length!==listed.length&&answers.length+' lignes pour '+listed.length+' zones'].filter(Boolean).join(' ; '));
+    return answers.length;
+  }
+  // Un dossier qui a de tout : un rendez-vous, un devis et une facture dans chaque état.
+  async function fillSpace(page,trade){
+    const save=async(path,body)=>{const {status,message,...rest}=await post(page,path,body);if(status!==200)throw Error('Fiche d’essai refusée : '+status+' '+message);return rest};
+    const keep=async row=>(await save('/api/records',{row,remove:false})).row,firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company);
+    const day=today(),has=id=>firm.modules.includes(id),{company}=await save('/api/company',{company:{...firm,travel:2500,services:[...firm.services,...suggestions(firm)].slice(1)}}),{item:issuer}=await save('/api/records',{billing:{action:'seller',value:legal}});
+    const client=await keep({...newPerson(),name:'Mme Essai',phone:'06 00 00 00 01',email:'essai@exemple.fr',street:'2 rue du Test',city:'68000 Colmar'});
+    const work=(label,state,more={})=>keep({...newVisit(day,client.id),label,state,place:company.place??'onsite',price:20000,work:state==='fini'?'Fait':'',...more});
+    await work('Essai prévu','plan');await work('Essai en cours','actif',{time:'10:00'});await work('Essai oublié','plan',{date:shift(day,-3)});await work('Essai fini','fini',{time:'11:00'});
+    const paid=await work('Essai réglé','fini',{time:'14:00'}),billed=await work('Essai facturé','fini',{time:'15:00'});
+    await save('/api/records',{payment:{action:'take',seq:1,target:paid.id,rev:paid.rev,day,method:'Espèces',amount:20000,rate:0}});
+    const {item:draft}=await save('/api/records',{billing:{action:'draft',value:newDraft(billed,client,issuer,day),visitRev:billed.rev,issuerRev:issuer.rev}});
+    await save('/api/records',{billing:{action:'issue',visitId:billed.id,visitRev:billed.rev,draftRev:draft.rev,issuerRev:issuer.rev,day,seq:1,confirmed:true}});
+    const quote=(label,more={})=>keep({...newQuote(company,day,client.id,issuer),label,lines:[{label,qty:1,unit:30000,rate:0}],deposit:30,withdrawal:'services',...more});
+    const agree=async label=>keep(accept(await quote(label,{date:shift(day,-30)}),{accepted:shift(day,-20),signer:client.name,signature:'M10,10L30,30L50,20'},issuer,client));
+    await quote('Offre ouverte');const refused=await quote('Offre refusée');await keep({...refused,refused:day});await agree('Offre signée');
+    const {id}=await agree('Offre encaissée');
+    await save('/api/records',{deposit:{action:'take',seq:2,quote:id,day,method:'Virement',amount:9000,bill:{seq:2,buyer:client.name,address:'2 rue du Test\n68000 Colmar',business:false,buyerSiren:'',buyerVat:'',purchase:'',operation:operations[0]}}});
+    await keep({...newTask(day,client.id,'Rappel d’essai')});await keep({...newExpense(day),label:'Achat d’essai',amount:4290});
+    if(trades[trade].follow&&has('devices'))await keep({...newDevice(client.id),label:'Objet d’essai',serial:'AB-123',maintenance:day,warranty:day});
+    await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
+  }
+  // « tour.mjs plombier rare » ne joue que ces personnes.
+  const only=process.argv.slice(2),plays=who=>!only.length||only.includes(who);
+  await Promise.all([...seats.filter(([trade])=>plays(trade)).map(async([trade,name])=>{
+    const {page,capture}=await visit(trade+'@exemple.fr',{name:'tour-'+trade}),dialog=page.locator('dialog[open]:not(.help-panel)'),settled=watch(page);
+    async function tap(step){
+      if(typeof step==='function')return step(dialog);
+      const [mark,text]=step.split('|'),all=page.locator('[data-frame]').last().locator('[data-help="'+mark+'"]').filter({visible:true}),spot=(text?all.filter({hasText:text}):all).first();
+      await (await spot.evaluate(el=>el.matches('button,a,summary'))?spot:spot.locator('button',text?{hasText:text}:{}).first()).click();
+    }
+    let at='le départ',screensSeen=0,opened=0;
+    try{
+      await startCompany(site,page,{trade:name});await fillSpace(page,trade);
+      for(const [id,list] of Object.entries(ways)){
+        if(!trades[trade].follow&&['devices','device'].includes(id))continue;
+        for(const way of list){
+          // Un métier sans module Matériel n'a pas ce chemin.
+          at=id+' ('+way.map(step=>typeof step==='string'?step:'…').join(', ')+')';
+          for(let i=0;i<4&&await dialog.count();i++){await dialog.last().locator('.sheet-head [data-help="sheet.close"]').click();await page.waitForTimeout(40)}
+          for(const step of way){await tap(step);await settled()}
+          opened+=await read(page,id,trade);
+        }
+        screensSeen++;
+      }
+      check(true,name+' : '+screensSeen+' écrans ouverts, '+opened+' explications lues');
+    }catch(error){await capture('arret');check(false,name+', '+at+' : '+String(error.message).split('\n').slice(0,3).join(' '))}
+  }),(async()=>{
+    if(!plays('rare'))return;
+    const {page,context,capture}=await visit('rare@exemple.fr',{name:'tour-rare',expected:/ERR_FAILED/}),trade='plombier',settled=watch(page);let at='';
+    const reach=async(id,wait)=>{at=id;await wait.waitFor();await settled();await read(page,id,trade)};
+    try{
+      // Le code n'est demandé qu'après un vrai envoi : ici, le serveur dit seulement qu'il en attend un.
+      const session=await context.cookies();await context.clearCookies();
+      await page.goto(site.base+'/');await reach('login',page.getByLabel(/adresse e-mail/i).first());
+      await page.route('**/api/records',route=>route.fulfill({status:401,json:{message:'Connexion requise.',code:true}}));
+      await page.reload();await reach('code',page.getByLabel(/Code à 8 chiffres/));await page.unroute('**/api/records');
+      await context.addCookies(session);await page.reload();await reach('welcome',page.getByRole('searchbox',{name:/Chercher un métier/}));
+      await startCompany(site,page,{trade:'Plombier'});
+      await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');
+      const mine="company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='rare@exemple.fr')";
+      site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE "+mine).run();
+      await page.reload();await reach('asked',page.locator('[data-help="agreement.accept"],[data-help="agreement.later"]').first());
+      await page.locator('[data-help="agreement.accept"]').click();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
+      await post(page,'/api/closing',{close:true});await page.reload();await reach('closed',page.locator('[data-help="closing.reopen"]'));
+      check(true,'connexion, ouverture, panne, texte à accepter, compte fermé : 6 écrans ouverts');
+    }catch(error){await capture('arret');check(false,'écrans rares, '+at+' : '+String(error.message).split('\n').slice(0,3).join(' '))}
+  })()]);
+  if(only.length)return;
+  const absent=Object.keys(screens).filter(id=>!seen[id]);
+  check(!absent.length,Object.keys(seen).length+' écrans sur '+Object.keys(screens).length+' vus dans le navigateur'+(absent.length?' : il manque '+absent.join(', '):''));
+  check(shown.size>300,shown.size+' « Montre-moi » essayés, un par explication');
+  if(!absent.length)observe('tour',{seen,shown:[...shown]});
+});

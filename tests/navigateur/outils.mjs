@@ -27,6 +27,21 @@ export async function until(read,what,ms=20_000){
     if(Date.now()>end)throw Error('Attente dépassée : '+what);
   }
 }
+// Une personne ne lit pas une réponse en moins d'une demi-seconde : quand l'aide est à l'écran, le robot attend aussi.
+// Sans cela, son appui suivant compterait comme un double appui, que l'application écarte.
+const lastPress=new WeakMap();
+function humanPace(page){
+  const locator=Object.getPrototypeOf(page.locator('body')),click=locator.click;
+  if(click.paced)return;
+  locator.click=async function(...options){
+    const page=this.page(),left=(lastPress.get(page)??0)+450-Date.now();
+    if(left>0)await page.waitForTimeout(left);
+    const helped=await page.locator('.help-panel,.help-bar').count();
+    await click.apply(this,options);
+    if(helped)lastPress.set(page,Date.now());
+  };
+  locator.click.paced=true;
+}
 const freePort=()=>new Promise((found,failed)=>{
   const probe=createServer().once('error',failed).listen(0,'127.0.0.1',()=>{const {port}=probe.address();probe.close(()=>found(port))});
 });
@@ -100,6 +115,7 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
       if(email)await signIn(context,email);
       const page=await context.newPage();
       page.setDefaultTimeout(15_000);
+      humanPace(page);
       page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));
       // Les refus attendus (connexion, conflit, champ invalide) ne sont pas des pannes.
       page.on('console',line=>{if(line.type()==='error'&&!/status of (401|409|412|422|429)/.test(line.text())&&!expected?.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
@@ -176,19 +192,21 @@ export async function rateLines(dialog,rates){
     await dialog.getByRole('combobox',{name:'TVA',exact:true}).selectOption(rate);
   }
 }
+// Ce que montre l'aide en ce moment : la consigne, la commande entourée, et si elle se voit vraiment, sans rien devant.
+export function inSight(){
+  const bar=document.querySelector('.help-bar'),el=document.querySelector('[data-pointed]');
+  if(!bar)return null;
+  const box=el?.getBoundingClientRect(),low=innerHeight,head=el?.closest('.sheet-sticky')?0:el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
+  const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,el.closest('.mobile-nav,.headline')?low:bar.getBoundingClientRect().top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
+  return {screen:bar.dataset.screen,words:bar.querySelector('[role=status]')?.textContent.replace(/\s+/g,' ')??'',step:bar.querySelector('.help-step')?.textContent??'',done:[...bar.querySelectorAll('.ends button')].map(b=>b.textContent.trim()),
+    mark:el?.dataset.help??'',seen:!!hit&&to-from>=Math.min(box.height,40)-1&&(el.contains(hit)||hit.contains(el))};
+}
 // Suit un guide « Fais-le avec moi » sans rien savoir de l'application : il lit la consigne, répond à la commande entourée, touche « Suite ».
 // « answers » : une réponse par marque, un texte, « true » pour une case à cocher, ou un geste. Une case sans réponse se passe, un bouton se touche.
-// Rend les consignes lues, les commandes que la consigne cachait, et la phrase de fin. Sans fin, « why » dit où il s'est arrêté.
+// Rend les consignes lues, les écrans traversés, les commandes que la consigne cachait, et la phrase de fin. Sans fin, « why » dit où il s'est arrêté.
 export async function followGuide(page,answers){
-  const bar=page.locator('.help-bar'),read=[],hidden=[];let last='',since=Date.now();
-  const look=()=>page.evaluate(()=>{
-    const bar=document.querySelector('.help-bar'),el=document.querySelector('[data-pointed]');
-    if(!bar)return null;
-    const box=el?.getBoundingClientRect(),low=innerHeight,head=el?.closest('dialog')?.querySelector('.sheet-sticky')?.getBoundingClientRect().bottom??0;
-    const from=box&&Math.max(box.top,head),to=box&&Math.min(box.bottom,low,el.closest('.mobile-nav,.headline')?low:bar.getBoundingClientRect().top),hit=box&&to>from?document.elementFromPoint(box.left+box.width/2,(from+to)/2):null;
-    return {words:bar.querySelector('[role=status]')?.textContent.replace(/\s+/g,' ')??'',step:bar.querySelector('.help-step')?.textContent??'',done:[...bar.querySelectorAll('.ends button')].map(b=>b.textContent.trim()),
-      mark:el?.dataset.help??'',seen:!!hit&&to-from>=Math.min(box.height,40)-1&&(el.contains(hit)||hit.contains(el))};
-  });
+  const bar=page.locator('.help-bar'),read=[],hidden=[],screens=[];let last='',since=Date.now();
+  const look=()=>page.evaluate(inSight);
   async function answer(target,value){
     if(typeof value==='function')return value(target);
     const field=await target.evaluate(el=>el.matches('input,select,textarea'))?target:target.locator('input,select,textarea').first();
@@ -199,8 +217,9 @@ export async function followGuide(page,answers){
   while(Date.now()-since<6000){
     await page.waitForTimeout(130);
     const now=await look();
-    if(!now)return {read,hidden,end:'',why:'la consigne a disparu'};
-    if(now.done.length&&now.words)return {read,hidden,end:now.words,offers:now.done};
+    if(!now)return {read,screens,hidden,end:'',why:'la consigne a disparu'};
+    if(!screens.includes(now.screen))screens.push(now.screen);
+    if(now.done.length&&now.words)return {read,screens,hidden,end:now.words,offers:now.done};
     const key=now.step+now.words+now.mark,step=bar.getByRole('button',{name:/^(Suite|Passer)$/});
     if(!now.mark||!now.words||key===last)continue;
     // La commande arrive à l'écran juste après la consigne.
@@ -208,11 +227,14 @@ export async function followGuide(page,answers){
     last=key;since=Date.now();read.push(now.words);
     const target=page.locator('[data-pointed]').first(),value=typeof answers==='function'?answers(now):answers[now.mark];
     if(value!==undefined){await answer(target,value);await page.waitForTimeout(200);const after=await look();if(!after||after.step+after.words+after.mark!==key)continue}
-    if(await step.count())await step.click();
+    // Une consigne arrivée toute seule se lit avant « Suite ».
+    if(await step.count()){await page.waitForTimeout(420);await step.click()}
     else if(value===undefined)await target.click();
   }
-  return {read,hidden,end:'',why:'bloqué sur « '+last+' »'};
+  return {read,screens,hidden,end:'',why:'bloqué sur « '+last+' »'};
 }
+// Ce qu'un parcours de l'aide a observé : « tests/support/tableau.mjs » en fait le tableau de « docs/aide.md ».
+export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.json'),JSON.stringify(facts,null,1));
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.
 export async function journey(options,steps){
   const site=await launch(options);
