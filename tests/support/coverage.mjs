@@ -1,3 +1,4 @@
+import ts from 'typescript';
 import {readFileSync,readdirSync} from 'node:fs';
 
 // Ce que l'aide couvre. Ces contrôles lisent les écrans rendus et le code, jamais une liste tenue à la main.
@@ -21,11 +22,50 @@ export function readScreen(html){
 }
 export const unexplained=(screens,topics)=>[...new Set(screens.flatMap(html=>readScreen(html).commands).filter(c=>!Object.hasOwn(topics,c.help)).map(c=>c.name+(c.help?' : « '+c.help+' » n’a pas d’explication':' : aucune aide')))];
 
-// Les marques écrites dans le code. Un écran que la liste ne rend pas compte aussi.
-export function writtenMarks(folder='app'){
-  const code=readdirSync(folder).filter(f=>f.endsWith('.tsx')).map(f=>readFileSync(folder+'/'+f,'utf8')).join('\n');
-  return new Set([...code.matchAll(/(?:data-help|help|topic)="([a-z]+\.[a-zA-Z]+)"/g)].map(m=>m[1]));
+const source=(file,code)=>ts.createSourceFile(file,code,ts.ScriptTarget.Latest,true,file.endsWith('x')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
+const named=/['"]([a-z]+\.[a-zA-Z]+)['"]/g;
+// Les commandes écrites dans un fichier, même celles qu'aucun test n'affiche. « marks » : ce que leurs marques peuvent valoir.
+// « opens » : ce que chaque marque ouvre quand on la touche, une fenêtre ou une page.
+export function readCode(file,code){
+  const src=source(file,code),found=[],marks=new Set(),opens=new Map();
+  const props=node=>(ts.isJsxElement(node)?node.openingElement:node).attributes.properties.filter(ts.isJsxAttribute);
+  (function walk(node,help){
+    if(ts.isJsxElement(node)||ts.isJsxSelfClosingElement(node)){
+      const list=props(node),mark=list.find(a=>/^(data-help|help|topic)$/.test(a.name.getText(src))),tag=(ts.isJsxElement(node)?node.openingElement:node).tagName.getText(src);
+      const ids=[...(mark?.initializer?.getText(src)??'').matchAll(named)].map(m=>m[1]);
+      ids.forEach(id=>marks.add(id));
+      if(mark)help=ids.length?ids:['?'];
+      if(commands.has(tag))found.push({tag,help:help??[],where:file+':'+(src.getLineAndCharacterOfPosition(node.getStart()).line+1)});
+      const act=list.find(a=>a.name.getText(src)==='onClick')?.initializer?.getText(src)??'';
+      const to=[...act.matchAll(/type:(?:[^,}]*?\?)?'(\w+)'(?::'(\w+)')?|\bgo\('(\w+)'/g)].flatMap(([,a,b,page])=>[a&&'fenêtre '+a,b&&'fenêtre '+b,page&&'page '+page]).filter(Boolean);
+      if(to.length)for(const id of help??[])opens.set(id,new Set([...opens.get(id)??[],...to]));
+    }
+    ts.forEachChild(node,child=>walk(child,help));
+  })(src,null);
+  return {commands:found,marks,opens};
 }
+// Les pages qui remplacent l'application : texte juridique, erreur, session en veille. Elles disent leur geste elles-mêmes et n'ont pas de bouton « Aide ».
+export const apart=['LegalPage.tsx','SessionGuard.tsx','error.tsx','global-error.tsx','not-found.tsx'];
+const screens=()=>readdirSync('app').filter(f=>f.endsWith('.tsx')&&f!=='HelpView.tsx');
+export function writtenCode(){
+  const all=screens().map(file=>readCode(file,readFileSync('app/'+file,'utf8'))),opens=new Map();
+  for(const one of all)for(const [id,to] of one.opens)opens.set(id,new Set([...opens.get(id)??[],...to]));
+  return {commands:all.flatMap(one=>one.commands),marks:new Set(all.flatMap(one=>[...one.marks])),opens};
+}
+export const unmarked=list=>list.filter(({help,where})=>!help.length&&!apart.includes(where.split(':')[0])).map(({tag,where})=>where+' '+tag);
+
+// Tous les textes écrits dans un fichier, sans les mots de recherche : ce sont ceux de l'artisan, pas les nôtres.
+export function textsIn(file,skip=['says']){
+  const src=source(file,readFileSync(file,'utf8')),found=[];
+  (function walk(node){
+    if(ts.isPropertyAssignment(node)&&skip.includes(node.name.getText(src))||ts.isImportDeclaration(node))return;
+    if(ts.isJsxText(node)&&node.text.trim())found.push(node.text.replaceAll('&nbsp;','\u00a0').replace(/\s*\n\s*/g,' '));
+    else if((ts.isStringLiteral(node)||ts.isTemplateLiteralToken(node))&&node.text)found.push(node.text);
+    ts.forEachChild(node,walk);
+  })(src);
+  return found;
+}
+
 // Tout ce qui se nomme dans l'aide doit exister : sujets, guides, cibles et écrans.
 export function brokenLinks({topics,guides,screens},placed){
   const lost=[],topic=(from,id)=>{if(id&&!Object.hasOwn(topics,id))lost.push(from+' : le sujet « '+id+' » n’existe pas')};
@@ -33,6 +73,7 @@ export function brokenLinks({topics,guides,screens},placed){
   const target=(from,id)=>{if(id&&!placed.has(id))lost.push(from+' : la cible « '+id+' » n’est sur aucun écran')};
   for(const [id,t] of Object.entries(topics)){
     target(id,t.target??id);guide(id,t.guide);
+    for(const step of t.trail??[]){target(id,step);topic(id,step)}
     for(const other of [...t.see??[],...(t.choices??[]).map(c=>c.topic)])topic(id,other);
   }
   for(const [id,s] of Object.entries(screens)){

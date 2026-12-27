@@ -2,7 +2,7 @@ import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {journal} from './journal.mjs';
 import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift} from '../../app/model.ts';
-import {newCompany,newService,visible,visitFor} from '../../app/company.ts';
+import {newCompany,newService,suggestions,visible,visitFor} from '../../app/company.ts';
 import {modules,tradeIds,trades} from '../../app/trades.ts';
 import {emptySources} from '../../app/agenda.ts';
 import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/invoicing.ts';
@@ -17,6 +17,11 @@ import {AgreementAsked} from '../../app/AgreementView.tsx';
 import {Welcome} from '../../app/Welcome.tsx';
 import {MonthCalendar} from '../../app/operations.tsx';
 import {ModuleChoice} from '../../app/Setup.tsx';
+import {Login} from '../../app/Login.tsx';
+import {Shell} from '../../app/Shell.tsx';
+import {ImportPreview} from '../../app/ImportView.tsx';
+import {readContacts} from '../../app/importing.ts';
+import {practice} from '../../app/training.ts';
 
 // Tous les écrans et toutes les fenêtres, avec des fiches dans chaque état. Les tests des mots, des espaces et de l'aide relisent la même liste.
 // Trois familles ont d'autres mots que l'artisan : elles donnent des rendez-vous, mènent des missions ou reçoivent dans leurs locaux.
@@ -43,10 +48,14 @@ export function offers(firm){
   return [offer(firm,'Offre ouverte',1),offer(firm,'Offre dépassée',2,{date:shift(day,-60),until:shift(day,-30)}),agreed,followed,offer(firm,'Offre refusée',5,{refused:day}),{...agreed,id:'devis-6',seq:6,label:'Offre abandonnée',refused:day}];
 }
 
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,training}={}){
+// Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
+export const shown=new Map();
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
-  return html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&');
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
+  if(!view||view===Shell)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
+  return drawn;
 }
 // Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
 const share=(id,more)=>({at:day+'T08:00:00.000Z',target:id,amount:3000,total:9000,lines:[{label:'Offre',qty:1,unit:9000,rate:0}],...more});
@@ -83,11 +92,29 @@ function rebates(firm){
     render(firm,{payments:given.slice(0,1),book:book([small,bill]),page:'billing'})
   ];
 }
+// Un fichier de contacts déjà lu : un nouveau client, un doublon et un contact sans type.
+const contacts=new TextEncoder().encode('Nom;Téléphone;E-mail\nMme Neuve;0600000001;\n'+client.name+';;'+client.email),opened={name:'clients.csv',bytes:contacts,reading:readContacts(contacts,[client])};
+// Une entreprise qui a de tout : le cadre complet de l'application, comme l'artisan le voit, sur une page ou dans une fenêtre.
+const lastYear=await journal({v:done,at:'2025-11-14T08:00:00.000Z',amount:1000});
+export function space(trade,{page='home',tab,panel,issuer=seller}={}){
+  const plain=company(trade),firm={...plain,services:menuFor(plain).some(m=>m.id==='rates')?suggestions(plain):[]},quotes=offers(firm);
+  // Un accord assez ancien pour encaisser l'acompte, un client avec son téléphone, une année sans archive et aucune sauvegarde.
+  const owed=accept(offer(firm,'Offre à encaisser',7,{date:shift(day,-30),until:day,deposit:30}),{...signing,accepted:shift(day,-20)},seller,client),job={...jobFrom(quotes[3],day),id:'travail-4',rev:1};
+  return render(firm,{page,tab,panel:typeof panel==='function'?panel(firm):panel,view:panel?undefined:Shell,entries:[{...client,phone:'0600000000'},...rows.slice(1),...quotes,owed,job],payments:lastYear,
+    book:{issuer,drafts:[],docs:[bill]},marks:{erased:[],erasedAt:'',backupAt:''}});
+}
+// Un devis à moitié rempli, avec deux taux de TVA : la première ligne attend son prix.
+const half=firm=>({type:'estimate',row:offer(firm,'Offre à finir',0,{rev:0,lines:[{label:'Pose',qty:2,unit:0,rate:1000},{label:'Pièce',qty:1,unit:4000,rate:2000}]})});
+// Le devis de l'entraînement, comme l'exercice le fait remplir.
+function lesson(trade){
+  const {company:firm,client:person,issuer}=practice(trade),row={...newQuote(firm,day,person.id,issuer),label:'Essai',deposit:30,lines:[{label:firm.services[0].label,qty:4,unit:25000,rate:0}]};
+  return render(firm,{entries:[person],payments:[],book:{...emptyBook(),issuer},training:{quit(){},note:''},panel:{type:'estimate',row}});
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 export function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','modules','company','travel','prices','backup','restore','handover','closing','diary'].map(type=>({type})),
+  const panels=[...['new','more','search','install','import','modules','company','travel','prices','backup','restore','handover','closing','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
@@ -104,6 +131,9 @@ export function everything(trade){
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
     ...bills,...deposits(firm),...rebates(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
-    html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}}))
+    html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
+    ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
+    ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),
+    ...[{type:'prices'},{type:'contact',id:client.id},firm=>({type:'visit',row:visitFor(firm,day)})].map(panel=>space(trade,{panel})),space(trade,{panel:half,issuer:{...seller,tax:'tva',vatId:'FR00123456782'}})
   ];
 }

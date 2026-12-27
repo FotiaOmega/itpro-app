@@ -71,8 +71,8 @@ function FirstClient(){
  const {show}=useWork(),has=useModules(),job=useJob(),help=useHelp();
  return <section className="card pad first-client"><h2>Ton premier client</h2>
   <p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
-  <div className="tools"><button className="btn primary" data-help="home.client" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
-  <button className="btn outline" data-help="home.import" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div>
+  <div className="tools"><button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
+  <button className="btn outline" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div>
   {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Burodepoche&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
    <div className="tools"><button className="btn outline" data-help="home.try" onClick={help.train}>Découvrir avec un exemple</button>
    <button className="link" data-help="home.direct" onClick={()=>help.set({quiet:true})}>Commencer directement</button></div></div>}</section>

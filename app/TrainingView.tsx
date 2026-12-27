@@ -33,7 +33,7 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
   say('');setIssue('');setPanel(next);
  }
  const work:Work={
-  space:'',company,logos:{},rows,day,date,selectDate,page,view,busy:false,online:true,issue,doubt:'',
+  space:'',company,logos:{},rows,day,date,selectDate,page,view,busy:false,online:true,issue,doubt:'',confirmed:null,
   training:{quit,note},book:{...emptyBook(),issuer},sources:emptySources(),marks:null,closed:null,agreements:[],
   show,getPerson:id=>rows.people.find(p=>p.id===id),msg:()=>{},reload:refuse,replaceSource:refuse,
   go(next,tab){if(!opened.includes(next))return refuse();show(null);setView(tab);setPage(next);window.scrollTo(0,0)},

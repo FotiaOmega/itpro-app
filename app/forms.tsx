@@ -6,6 +6,7 @@ import {similarClient} from './activity';
 import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
+import {useNote} from './assist';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
@@ -60,6 +61,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  const external=scheduled&&[...sources.apple,...sources.google].some(b=>overlaps(b,range));
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
  const client=useClient(v.clientId,clientId=>update({clientId}));
+ useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),service:services.some(s=>s.id===v.service),priced:total(v)>0});
  // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
  function reprice(next:Partial<Visit>){update(next);setEdit((prev):Record<string,string>=>prev.parts===undefined?{}:{parts:prev.parts})}
  const travelFor=(place:Place)=>place===v.place?v.travel:place==='onsite'?company.travel:0;

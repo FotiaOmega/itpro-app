@@ -37,7 +37,7 @@ export default function App(){
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
  // Un envoi coupé a peut-être réussi. Le doute dure jusqu'à la prochaine lecture des données.
- const [doubt,setDoubt]=useState<Work['doubt']>(''),[training,train]=useState(false);
+ const [doubt,setDoubt]=useState<Work['doubt']>(''),[confirmed,confirm]=useState<Work['confirmed']>(null),[training,train]=useState(false);
  const space=useRef('');
  const activeSpace=space.current;
  const sequence=useRef(0),editing=useRef(false),writing=useRef(false);
@@ -51,7 +51,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -138,6 +138,7 @@ export default function App(){
    if(!item&&!entry)throw Error();
    if(entry)setPayments(old=>[...old,entry]);
    if(item)setBook(old=>updateBook(old,item));
+   confirm(entry??item!);
    // Le logo a changé à l'instant sur un autre appareil : la page va chercher l'image que ce document porte.
    if(item&&'issuer' in item&&item.issuer.logo&&!logos[item.issuer.logo])window.setTimeout(load);
    setOnline(true);return data as T;
@@ -158,7 +159,7 @@ export default function App(){
   try{
    const {ok,status,data:{at}}=await send<{at:string}>('/api/records',{backup:true},expected);
    if(space.current!==expected||refused(status)||!ok||!at)return false;
-   setMarks(old=>old&&{...old,backupAt:at});return true;
+   setMarks(old=>old&&{...old,backupAt:at});confirm({kind:'backup'});return true;
   }catch{return false}
  }
  // Range l'image d'un logo et renvoie son empreinte, ou null si le serveur ne l'a pas confirmée. Le profil la désigne ensuite.
@@ -188,7 +189,7 @@ export default function App(){
    // 409 à la création : un double clic ou un autre onglet l'a déjà créée. Il suffit de l'ouvrir.
    if(!expected&&(ok||status===409)){writing.current=false;await load();return ''}
    if(!ok||!data.company)return data.message||'Le profil n’a pas pu être enregistré.';
-   setCompany(data.company);setOnline(true);msg(done);return '';
+   setCompany(data.company);setOnline(true);confirm({kind:'company'});msg(done);return '';
   }catch{return 'Enregistrement non confirmé. Vérifie ta connexion et réessaie.'}
   finally{writing.current=false;setBusy(false)}
  }
@@ -233,7 +234,7 @@ export default function App(){
     if(!ok){setIssue(data.message||'La modification a échoué.');return null}
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
-    setLive(prev=>update(prev,saved));setOnline(true);
+    setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
     msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return saved;
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');setDoubt('rows');return null}
@@ -261,7 +262,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist key={activeSpace} scene={{access,panel,work,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

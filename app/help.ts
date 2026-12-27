@@ -2,7 +2,7 @@ import {activeModules,type Company} from './company';
 import {cap} from './model';
 import {device,trades,type ModuleId,type Trade} from './trades';
 import {jobFor,spaced} from './words';
-import type {Page,Panel,Plain,Work} from './ui';
+import type {Confirmed,Page,Panel,Plain,Work} from './ui';
 
 // Les règles de l'aide, sans aucun affichage. Les textes sont dans « helpTexts », les guides dans « guides ».
 // L'aide regarde l'application et ne fait rien à sa place : elle n'enregistre, n'envoie et ne supprime rien.
@@ -32,6 +32,8 @@ export type Topic={
  how?:string;example?:string;then?:string;later?:string;
  // Si ça bloque : ce qui manque ou ce que la case accepte. « lack » : la phrase courte quand la case est vide.
  fix?:string;lack?:string;
+ // Quand la commande ne se voit pas toujours : dans quel cas elle est là.
+ when?:string;
  // Ce que l'état du dossier change, dit en premier.
  now?:(scene:Scene)=>string;
  module?:ModuleId;
@@ -48,6 +50,7 @@ export type ScreenHelp={title:Said;about:string;asks:string[];guide?:string;acts
 // Un texte, ou celui que l'état du dossier demande.
 export type Said=string|((scene:Scene)=>string);
 export const told=(text:Said,scene:Scene)=>typeof text==='string'?text:text(scene);
+export const kindOf=({kind}:ScreenHelp,scene:Scene)=>typeof kind==='string'?kind:kind(scene);
 
 // Les textes prennent les mots du métier : « {the} » donne l'intervention, le rendez-vous ou la mission. « {The} » y met une majuscule.
 export function wordsOf(trade:Trade):Record<string,string>{
@@ -139,18 +142,29 @@ export type Step={
  at:(scene:Scene)=>boolean;target:string|string[];say:Said;
  // Le critère de réussite. Sans critère, c'est une étape à regarder : « Suite » la termine.
  done?:(scene:Scene,sight:Sight)=>boolean;
+ // Un enregistrement ne compte que si le serveur l'a confirmé : la sorte de fiche, de facture ou de règlement attendue.
+ // Il se voit quand la fenêtre se referme, sauf si elle reste ouverte : « stays ».
+ saves?:Confirmed['kind']|Confirmed['kind'][];stays?:boolean;
  // Une case à écrire attend que l'artisan en sorte. Une case facultative se passe. « wait » : l'artisan dit lui-même qu'il a fini, comme pour une signature.
  write?:boolean;optional?:boolean;wait?:boolean;skip?:(scene:Scene,sight:Sight)=>boolean;
  // La fenêtre où cette étape se fait, quand le début du guide n'y mène plus.
  open?:(scene:Scene)=>Panel|null;
  missing?:string;topic?:string;
 };
-export type Next={label:string;guide?:string;topic?:string;move?:Move;run?:'again'|'own'|'quit'};
+export type Next={label:string;guide?:string;topic?:string;run?:'again'|'own'|'quit';when?:(scene:Scene)=>boolean};
 export type Guide={title:string;module?:ModuleId;start:Move|Move[];steps:Step[];end:{say:Said;next?:Next[]}};
-export type Running={id:string;at:number;kept:number[];held?:boolean;lost?:boolean;over?:boolean};
+// « panel » et « seen » : la fenêtre ouverte, et la dernière écriture confirmée quand elle s'est ouverte. Une écriture faite ailleurs ne prouve rien.
+// « panel » est absent tant que le guide n'a pas encore regardé l'écran.
+export type Running={id:string;at:number;kept:number[];panel?:Panel|null;seen?:Confirmed|null;held?:boolean;lost?:boolean;over?:boolean};
 export const targetsOf=({target}:Step)=>Array.isArray(target)?target:[target];
 export function settle({steps}:Pick<Guide,'steps'>,run:Running,scene:Scene,sight:Sight):Running{
- const met=(step:Step)=>step.done?.(scene,sight)??false,skipped=(step:Step)=>step.skip?.(scene,sight)??false;
+ const {panel}=scene,now=scene.work?.confirmed??null,watched=run.panel!==undefined&&!run.lost,news=watched&&now!==run.seen?now?.kind:undefined;
+ // La preuve compte une fois la fenêtre refermée : avant, l'application peut encore enregistrer la suite.
+ const proved=(step:Step)=>!!news&&!!step.saves&&[step.saves].flat().includes(news)&&(!!step.stays||!step.at(scene));
+ const met=(step:Step)=>step.saves?proved(step):step.done?.(scene,sight)??false,skipped=(step:Step)=>step.skip?.(scene,sight)??false;
+ // Une étape à regarder, ou facultative, n'arrête pas celui qui va plus vite que le guide.
+ const free=(step:Step)=>!!step.optional||!step.done&&!step.saves||skipped(step)||met(step);
+ const rest=(more:Pick<Running,'at'>&Partial<Running>):Running=>({...run,held:false,lost:false,panel,seen:panel===run.panel&&!more.lost?run.seen:now,...more});
  for(let at=run.at;at<steps.length;at++){
   const step=steps[at],same=at===run.at,ok=met(step);
   if(skipped(step))continue;
@@ -158,17 +172,26 @@ export function settle({steps}:Pick<Guide,'steps'>,run:Running,scene:Scene,sight
    const left=!sight.busy(targetsOf(step));
    // Le geste vient d'être fait, ou l'était déjà avant d'arriver ici. Après « Retour », il faut le refaire ou toucher « Suite ».
    if(ok&&(!same||!step.wait&&(step.optional?sight.touched&&left:(!step.write||left)&&(!run.held||sight.touched))))continue;
-   return {...run,at,held:same&&run.held,lost:false};
+   return rest({at,held:same&&run.held});
   }
   if(ok)continue;
+  // Il a enregistré sans attendre la consigne, ou il est déjà plus loin.
+  const kept=steps.findIndex((s,i)=>i>at&&proved(s));
+  if(kept>0){at=kept;continue}
+  const ahead=steps.findIndex((s,i)=>i>at&&s.at(scene)&&steps.slice(at,i).every(free));
+  if(ahead>0){at=ahead-1;continue}
+  // La dernière fenêtre du guide est refermée : tout y était à lire, rien n'y manque.
+  if(same&&watched&&steps.slice(at).every(free))break;
   // L'écran n'est plus celui du guide : il reprend au dernier geste qui se fait encore ici, sinon il attend.
   const there=step.open?.(scene),back=there&&there.type!==scene.panel?.type?-1:steps.findLastIndex((s,i)=>i<at&&s.at(scene)&&!skipped(s)&&!met(s));
-  return back<0?{...run,at,held:false,lost:true}:{...run,at:back,held:false,lost:false};
+  return back<0?rest({at,lost:true}):rest({at:back});
  }
- return {...run,at:steps.length,held:false,lost:false,over:true};
+ return rest({at:steps.length,over:true});
 }
 // « kept » : les étapes utiles au départ. Leur nombre reste le même jusqu'à la fin.
 export const begin=(id:string,{steps}:Pick<Guide,'steps'>,scene:Scene,sight:Sight):Running=>({id,at:0,kept:steps.flatMap((step,i)=>step.skip?.(scene,sight)?[]:[i])});
+// Un guide repris après une pause ne compte pas ce qui s'est enregistré sans lui.
+export const resume=(run:Running):Running=>({...run,held:false,panel:undefined});
 export function progress({steps}:Pick<Guide,'steps'>,{at,kept}:Running){
  const list=[...new Set([...kept,at])].sort((a,b)=>a-b).filter(i=>i<steps.length),parts=[...new Set(list.map(i=>steps[i].part??i))],mine=steps[at]?.part??at;
  return {step:parts.indexOf(mine)+1,total:parts.length,part:steps[at]?.part??''};
@@ -178,6 +201,6 @@ export const previous=({steps}:Pick<Guide,'steps'>,{at}:Running,scene:Scene,sigh
 
 // Ce que montre la fenêtre d'aide. Chaque vue s'ajoute à la précédente : « Retour » y revient.
 export type Look={view:'main'|'list'|'find'|'doubt'|'lost'|'stuck'|'mistake'|'after'}|{view:'topic',id:string}|{view:'leave',then:Aim};
-// Une chose à montrer, ou un guide à suivre, une fois sur le bon écran.
-export type Aim={show?:string;guide?:string;move?:Move};
+// Une chose à montrer, un guide à suivre ou une fenêtre à rouvrir, une fois sur le bon écran.
+export type Aim={show?:string;guide?:string;move?:Move;open?:Panel};
 export type Mark={id:string};

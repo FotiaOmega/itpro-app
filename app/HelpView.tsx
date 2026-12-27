@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode,type RefObject} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
-import {begin,fill,moduleState,previous,progress,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
+import {begin,fill,kindOf,moduleState,previous,progress,resume,screenOf,searcher,settle,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {guides} from './guides';
@@ -16,11 +16,12 @@ const usual=newCompany().trade,list:Record<string,Topic>=topics,known=(id:string
 const tradeOf=({work}:Scene)=>work?.company.trade??usual;
 // Ce que le navigateur montre en ce moment, pour les critères des guides.
 const sight=(touched=false):Sight=>({touched,
- filled:id=>{const f=fieldIn(locate([id]));return !!f&&!!f.value.trim()&&f.validity.valid},
+ filled:id=>{const f=fieldIn(locate([id]));return !!f&&(f.matches('[type=checkbox]')?(f as HTMLInputElement).checked:!!f.value.trim()&&f.validity.valid)},
  shown:id=>!!locate([id],true),
  busy:ids=>{const at=document.activeElement;return !!at?.matches(written)&&!!locate(ids)?.contains(at)}
 });
 export const start=(id:string,scene:Scene)=>begin(id,guides[id],scene,sight());
+const launch=(id:string,scene:Scene)=>settle(guides[id],start(id,scene),scene,sight());
 // Les éléments qui répondent à un sujet, du plus précis au premier geste à faire pour y arriver.
 const wayTo=(id:string)=>[list[id]?.target??id,...(list[id]?.trail??[])];
 // Où cela se passe : la première page que l'entreprise n'a pas masquée. Rien tant que l'artisan n'est pas dans son espace.
@@ -29,23 +30,21 @@ function useAid(){
  const help=useHelp()!,{scene,aid,set,unsaved}=help,{work}=scene,trade=tradeOf(scene);
  const say=(text:string)=>fill(text,trade),push=(look:Look)=>set(old=>({looks:[...old.looks,look]})),close=()=>set({looks:[]});
  // Va au bon écran, puis montre la commande ou lance le guide. Rien de ce que l'artisan a écrit n'est touché ici.
- function go({show,guide,move}:Aim){
+ function go({show,guide,move,open}:Aim){
+  if(open)work?.show(open);
   if(move&&work){
    if(move.page)work.go(move.page,move.tab===undefined?undefined:{tab:move.tab});
    if(move.panel)work.show({type:move.panel});
   }
-  set(old=>({looks:[],exploring:false,mark:show?{id:show}:null,...(guide?{running:start(guide,scene),paused:null}:{running:old.running})}));
+  set(old=>({looks:[],exploring:false,mark:show?{id:show}:null,...(guide?{running:move?start(guide,scene):launch(guide,scene),paused:null}:{running:old.running})}));
  }
  // Quitter une fiche à moitié remplie se demande d'abord.
  function follow(aim:Aim){
   let {move}=aim;
   if(aim.show&&locate(wayTo(aim.show)))move=undefined;
-  if(aim.guide){
-   const guide=guides[aim.guide];
-   move=settle(guide,start(aim.guide,scene),scene,sight()).lost?placeOf(guide.start,scene):undefined;
-  }
+  if(aim.guide)move=launch(aim.guide,scene).lost?placeOf(guides[aim.guide].start,scene):undefined;
   const next={...aim,move};
-  if(move&&unsaved.current())push({view:'leave',then:next});else go(next);
+  if((move||aim.open)&&unsaved.current())push({view:'leave',then:next});else go(next);
  }
  return {...help,work,trade,say,push,close,go,follow};
 }
@@ -61,9 +60,10 @@ const Rows=({ids}:{ids:readonly string[]})=>{
 };
 // La première réponse : où j'en suis, les questions utiles ici, puis de quoi aller plus loin.
 function Main(){
- const {scene,aid,say,push,close,follow,set,field,train}=useAid(),{work}=scene,screen=screens[screenOf(scene)];
+ const {scene,aid,say,push,close,follow,set,field,train}=useAid(),{work}=scene,screen=screens[screenOf(scene)],sheet=['record','final'].includes(kindOf(screen,scene));
  const last=field.current,here=last?.isConnected&&frame()?.contains(last)?markOf(last):'',doubt=work?.doubt&&doubts[work.doubt];
- const asks=screen.asks.filter(id=>allowed(scene,list[id])&&id!==here).slice(0,3),guide=screen.guide&&guides[screen.guide];
+ const open=screen.asks.filter(id=>allowed(scene,list[id])&&id!==here),near=open.filter(id=>locate(sheet?wayTo(id).slice(0,1):wayTo(id)));
+ const asks=[...new Set([...near,...open])].slice(0,3),guide=screen.guide&&guides[screen.guide];
  return <>
   {doubt?<div className="warning"><p>{say(doubt.text)}</p><button type="button" className="btn outline full" onClick={()=>{work!.reload();follow({move:doubt.move})}}>{say(doubt.label)}</button></div>
    :<p>{say(screen.about)}</p>}
@@ -71,7 +71,7 @@ function Main(){
   <Rows ids={asks}/>
   {guide&&allowed(scene,guide)&&!aid.running&&<button type="button" className="btn primary full" onClick={()=>follow({guide:screen.guide})}><Footprints/>Fais-le avec moi</button>}
   <div className="actionrows">
-   {aid.paused&&<Row icon={<Footprints/>} note={say(guides[aid.paused.id].title)} act={()=>set({looks:[],running:{...aid.paused!,held:false},paused:null})}>Reprendre mon guide</Row>}
+   {aid.paused&&<Row icon={<Footprints/>} note={say(guides[aid.paused.id].title)} act={()=>set({looks:[],running:resume(aid.paused!),paused:null})}>Reprendre mon guide</Row>}
    <Row icon={<Compass/>} act={()=>set({looks:[],exploring:true,mark:null})}>Explique-moi cet écran</Row>
    <Row icon={<LifeBuoy/>} act={()=>push({view:'doubt'})}>Je suis bloqué ou perdu</Row>
    <Row icon={<Search/>} act={()=>push({view:'find'})}>Chercher autre chose</Row>
@@ -80,7 +80,7 @@ function Main(){
   <button type="button" className="btn outline full" onClick={close}>Fermer l’aide</button>
  </>
 }
-const parts=[['how','Qu’est-ce que je fais maintenant\u00a0?'],['example','Un exemple'],['then','Que va-t-il se passer\u00a0?'],['later','Pourrai-je le changer ensuite\u00a0?'],['fix','Si ça bloque']] as const;
+const parts=[['how','Qu’est-ce que je fais maintenant\u00a0?'],['example','Un exemple'],['then','Que va-t-il se passer\u00a0?'],['later','Pourrai-je le changer ensuite\u00a0?'],['fix','Si ça bloque'],['when','Et si je ne le vois pas\u00a0?']] as const;
 function Explanation({id,after}:{id:string;after?:boolean}){
  const {scene,say,push,follow,aid}=useAid(),topic=list[id],[open,unfold]=useState(!!after),[state,voice]=useVoice();
  const off=moduleState(topic,scene.work?.company)!=='on',rest=parts.filter(([key])=>topic[key]);
@@ -145,7 +145,7 @@ function Doubt(){
   <Row icon={<CircleQuestionMark/>} act={()=>push({view:'stuck'})}>Pourquoi c’est bloqué&nbsp;?</Row>
   <Row icon={<CircleQuestionMark/>} act={()=>push({view:'mistake'})}>J’ai fait une erreur</Row>
   {!!screen.acts?.length&&<Row icon={<CircleQuestionMark/>} act={()=>push({view:'after'})}>Que va-t-il se passer&nbsp;?</Row>}
-  {(aid.running||aid.paused)&&<Row icon={<Footprints/>} note={say(guides[(aid.running??aid.paused)!.id].title)} act={()=>set(old=>({looks:[],running:old.running??{...old.paused!,held:false},paused:null}))}>Reprendre mon guide</Row>}
+  {(aid.running||aid.paused)&&<Row icon={<Footprints/>} note={say(guides[(aid.running??aid.paused)!.id].title)} act={()=>set(old=>({looks:[],running:old.running??resume(old.paused!),paused:null}))}>Reprendre mon guide</Row>}
  </div>
 }
 function Lost(){
@@ -174,12 +174,13 @@ function Stuck(){
  </>
 }
 function Mistake(){
- const {scene,say,unsaved}=useAid(),screen=screens[screenOf(scene)],kind=typeof screen.kind==='string'?screen.kind:screen.kind(scene);
+ const {scene,say,unsaved}=useAid(),screen=screens[screenOf(scene)],kind=kindOf(screen,scene);
  const fix=screen.fix&&told(screen.fix,scene);
  return <>
   {kind==='form'&&<p>{unsaved.current()?'Ce que tu viens d’écrire n’est pas encore enregistré. Corrige la case, puis enregistre. Pour tout laisser tomber, touche «\u00a0Fermer\u00a0», puis «\u00a0Abandonner\u00a0».':'Rien n’a encore changé ici. Corrige la case, puis enregistre.'}</p>}
-  {kind==='final'&&<p>Ce document est validé. Il ne se modifie plus, mais une erreur se corrige.</p>}
-  {kind==='list'&&<p>Touche la fiche où est l’erreur. Son bouton «&nbsp;Modifier&nbsp;» apparaît tant qu’elle peut changer.</p>}
+  {kind==='final'&&<p>C’est validé, et cela ne se modifie plus. Une erreur se corrige quand même, d’une autre façon.</p>}
+  {kind==='list'&&!fix&&<p>Touche la fiche où est l’erreur. Son bouton «&nbsp;Modifier&nbsp;» apparaît tant qu’elle peut changer.</p>}
+  {kind==='choice'&&!fix&&<p>Rien n’a changé. Ferme cette fenêtre, ou choisis autre chose.</p>}
   {fix&&<p>{say(fix)}</p>}
   <Rows ids={(screen.fixes??[]).filter(id=>allowed(scene,list[id]))}/>
  </>
@@ -299,11 +300,23 @@ function useGestures(run:(e:Event)=>void){
   return ()=>{kinds.forEach(kind=>document.removeEventListener(kind,hear,true));timers.forEach(t=>window.clearTimeout(t))};
  },[]);
 }
+// La commande cherchée n'est pas là, même après un instant : l'aide dit pourquoi au lieu d'entourer le vide.
+function useLate(){
+ const [late,wait]=useState(false);
+ useEffect(()=>{const timer=window.setTimeout(()=>wait(true),600);return ()=>window.clearTimeout(timer)},[]);
+ return late
+}
+// Une fenêtre sans aucune case porte son propre message, comme « Devis indisponible ».
+const mute=()=>{const root=frame();return !!root?.matches('dialog')&&!fieldIn(root)};
+const missing=({title,when}:Topic)=>'Je ne trouve pas « '+title+' » sur cet écran. '+(when??(mute()?'Lis le message de cette fenêtre : il dit quoi faire.':'Il n’y en a peut-être pas encore.'));
+function Absent({id}:{id:string}){
+ const {say}=useAid(),known=list[id];
+ return useLate()&&known?<p className="help-hint" role="status">{say(missing(known))}</p>:null
+}
 // « Montre-moi » : la commande reste entourée jusqu'à ce que le geste soit fait. Si elle est plus loin, chaque geste qui y mène est montré à son tour.
 function Pointed({id}:{id:string}){
- const {say,set,open}=useAid(),way=wayTo(id),target=useTarget(way,id,useRef(true)),[late,wait]=useState(false),changed=useRef(false),done=()=>set({mark:null});
+ const {say,set,open}=useAid(),way=wayTo(id),target=useTarget(way,id,useRef(true)),late=useLate(),changed=useRef(false),done=()=>set({mark:null});
  const topic=list[id],at=target?.dataset.help??'',there=at===way[0];
- useEffect(()=>{const timer=window.setTimeout(()=>wait(true),600);return ()=>window.clearTimeout(timer)},[]);
  useGestures(e=>{
   const mine=there&&target?.contains(e.target as Node);
   if(e.type==='click'&&mine&&target!.matches('button,a,summary'))done();
@@ -311,11 +324,11 @@ function Pointed({id}:{id:string}){
   if(changed.current&&!target?.contains(document.activeElement))done();
  });
  const name='«\u00a0'+say(topic.title)+'\u00a0»';
- return <><Told>{there?'C’est ici\u00a0: '+name+'. '+say(topic.point??''):target?'Pour trouver '+name+'\u00a0: '+say(list[at]?.point??'touche ici.'):late?'Je ne trouve pas '+name+' sur cet écran. '+say(topic.how??''):''}</Told>
+ return <><Told>{there?'C’est ici\u00a0: '+name+'. '+say(topic.point??''):target?'Pour trouver '+name+'\u00a0: '+say(list[at]?.point??'touche ici.'):late?say(missing(topic)):''}</Told>
   <div className="help-tools"><button type="button" className="btn outline" onClick={()=>open({view:'topic',id})}>Revoir l’explication</button><button type="button" className="btn primary" onClick={done}>C’est bon</button></div></>
 }
 function Guided(){
- const {scene,aid,set,say,push,go}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at],waiting=!!run.over||!!run.lost;
+ const {scene,aid,set,say,push,follow}=useAid(),run=aid.running!,guide=guides[run.id],step=guide.steps[run.at],waiting=!!run.over||!!run.lost;
  const [beat,repeat]=useState(0),[hint,warn]=useState(''),[,look]=useState(0),touched=useRef(false),pressed=useRef(false);
  const ids=step&&!waiting?targetsOf(step):[],target=useTarget(ids,run.at+' '+beat,pressed);
  useEffect(()=>{touched.current=false;warn('')},[run.at]);
@@ -323,7 +336,7 @@ function Guided(){
  useEffect(()=>{
   if(run.over)return;
   const next=settle(guide,run,scene,sight(touched.current));
-  if(next.at!==run.at||!!next.lost!==!!run.lost||!!next.over!==!!run.over)set(old=>old.running===run?{running:next}:{});
+  if(next.at!==run.at||next.panel!==run.panel||next.seen!==run.seen||!!next.lost!==!!run.lost||!!next.over!==!!run.over)set(old=>old.running===run?{running:next}:{});
  });
  useGestures(e=>{
   if((e.type==='input'||e.type==='change'||e.type==='click')&&target?.contains(e.target as Node))touched.current=true;
@@ -334,9 +347,9 @@ function Guided(){
  const stop=()=>set(old=>({running:null,paused:old.running?.over?null:old.running}));
  if(run.over)return <Ended/>;
  if(run.lost)return <><Told>{'Ton guide «\u00a0'+say(guide.title)+'\u00a0» t’attend sur un autre écran.'}</Told>
-  <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const there=step.open?.(scene);if(there)scene.work?.show(there);else go({guide:run.id,move:placeOf(guide.start,scene)})}}>Reprendre</button></div></>;
+  <div className="help-tools"><button type="button" className="btn outline" onClick={stop}>Arrêter le guide</button><button type="button" className="btn primary" onClick={()=>{const open=step.open?.(scene);follow(open?{open}:{guide:run.id})}}>Reprendre</button></div></>;
  const {step:n,total,part}=progress(guide,run),before=previous(guide,run,scene,sight()),text=say(told(step.say,scene)),topic=step.topic??ids[0];
- const button=!step.done||step.optional||step.write||step.wait||run.held;
+ const button=!step.done&&!step.saves||step.optional||step.write||step.wait||run.held;
  function on(){
   // Une étape à regarder, ou facultative, se passe. Une case obligatoire doit d'abord être remplie.
   pressed.current=true;
@@ -347,7 +360,7 @@ function Guided(){
  return <>
   <div className="help-step"><b>{'Étape '+n+' sur '+total}</b>{part&&<span>{say(part)}</span>}</div>
   <Told>{text}</Told>
-  {hint&&<p className="help-hint" role="alert">{hint}</p>}
+  {hint?<p className="help-hint" role="alert">{hint}</p>:!target&&<Absent key={run.at+' '+beat} id={ids[0]}/>}
   {button&&<div className="help-tools"><button type="button" className="btn primary" onClick={on}>{passing?'Passer':'Suite'}</button></div>}
   <div className="help-tools minor">
    <button type="button" className="link" disabled={before<0} onClick={()=>{pressed.current=true;set({running:{...run,at:before,held:true}})}}>Retour</button>
@@ -358,14 +371,14 @@ function Guided(){
 }
 // La fin dit ce qui est vraiment fait, puis propose la suite.
 function Ended(){
- const {scene,aid,set,say,go,push,own,again}=useAid(),{end}=guides[aid.running!.id],over=()=>set({running:null,paused:null});
- function next({guide,topic,move,run}:Next){
+ const {scene,aid,set,say,follow,push,own,again}=useAid(),{end}=guides[aid.running!.id],over=()=>set({running:null,paused:null});
+ function next({guide,topic,run}:Next){
   over();
   if(run==='own')own?.();else if(run==='again')again?.();else if(run==='quit')scene.work?.training?.quit();
   else if(topic)push({view:'topic',id:topic});
-  else go({guide,move});
+  else if(guide)follow({guide});
  }
- const offers=(end.next??[]).filter(n=>(n.run!=='own'||own)&&(!n.guide||allowed(scene,guides[n.guide])));
+ const offers=(end.next??[]).filter(n=>(n.run!=='own'||own)&&(!n.when||n.when(scene))&&(!n.guide||allowed(scene,guides[n.guide]))&&(!n.topic||allowed(scene,list[n.topic])));
  return <><Told>{say(told(end.say,scene))}</Told>
   <div className="help-tools ends">{offers.map((n,i)=><button type="button" key={n.label} className={'btn '+(i?'outline':'primary')} onClick={()=>next(n)}>{say(n.label)}</button>)}
   {!scene.work?.training&&<button type="button" className="link" onClick={over}>Terminer</button>}</div></>

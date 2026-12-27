@@ -49,6 +49,7 @@ export type Panel=
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
+export type Confirmed=Entry|BillingRow|Payment|{kind:'company'|'backup'};
 export type Work={
  space:string;company:Company;
  // Les images du profil et des documents. « keepLogo » en range une et renvoie son empreinte, ou null.
@@ -59,6 +60,8 @@ export type Work={
  busy:boolean; msg:(s:string)=>void;online:boolean;issue:string;
  // Ce qu'un envoi coupé laisse dans le doute, et où le vérifier : le journal, le registre des factures ou les fiches.
  doubt:''|'journal'|'ledger'|'rows';
+ // La dernière écriture que le serveur a confirmée à cette page. C'est la seule preuve qu'un guide accepte.
+ confirmed:Confirmed|null;
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
