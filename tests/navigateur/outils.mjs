@@ -65,8 +65,10 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
   const stop=()=>{try{process.kill(-server.pid)}catch{}rmSync(folder,{recursive:true,force:true})};
-  let browser,full;
+  let browser,full,sqlite;
   try{
+    // Une base absente se voit ici : le serveur s'arrête avec l'erreur, il ne gêne pas l'essai d'après.
+    sqlite=localBase(app.state);
     await until(()=>{
       if(server.exitCode!==null)throw Error('Le serveur s’est arrêté.\n'+journal.slice(-1500));
       return fetch(base+'/').then(answer=>answer.ok,()=>false);
@@ -74,7 +76,6 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
     // En français, les champs de date s'affichent comme chez l'artisan.
     browser=await chromium.launch({args:['--lang=fr-FR'],env:{...process.env,LANGUAGE:'fr_FR'}});
   }catch(error){stop();throw error}
-  const sqlite=localBase(app.state);
   mkdirSync(captures,{recursive:true});
   // Ouvre une session dans un navigateur : le code reçu par e-mail n'est pas rejoué. Elle remplace celle qui y était.
   async function signIn(context,email){
@@ -131,6 +132,13 @@ export async function newPlace(page){
   await page.unroute(ours);
   await page.route(ours,route=>route.continue({headers:{...route.request().headers(),'cf-connecting-ip':address}}));
 }
+// L'identité légale d'une entreprise inventée. Le SIREN est fictif, sa clé est juste.
+export const legal={kind:'issuer',rev:0,legal:'Léa Test',form:'EI',companyType:'',capital:'',siren:'123456782',address:'1 rue de l’Essai\n68000 Colmar',email:'lea@exemple.fr',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
+// Une fiche d'essai envoyée comme l'application le fait, avec la session ouverte dans la page.
+export const post=(page,path,body)=>page.evaluate(async([path,body])=>{
+  const {space}=await (await fetch('/api/records')).json(),answer=await fetch(path,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
+  return {status:answer.status,...await answer.json().catch(()=>({}))};
+},[path,body]);
 // La case de l'accord, à la dernière étape. Ce qu'elle engage est essayé dans « accord.mjs ».
 export const consent=/J’accepte les conditions de la bêta/;
 // Un espace prêt à servir. L'ouverture elle-même est essayée en détail dans « ouverture.mjs ».

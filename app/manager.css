@@ -380,7 +380,7 @@ body:has(.help-bar) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto
 .help-step b{color:var(--blue)}
 .help-hint{margin-top:6px!important;color:var(--red);font-size:.95rem!important}
 .help-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px;margin-top:8px}
-.help-tools .link{min-height:44px;padding-inline:4px}
+.help-tools .link{padding-inline:4px}
 .help-tools.minor{justify-content:space-between;margin-top:2px}
 .help-tools.minor .link{color:var(--muted);font-weight:550}
 .help-tools.ends{align-items:stretch;flex-direction:column}
@@ -402,7 +402,7 @@ dialog.help-panel::backdrop{background:#0b1c3766;backdrop-filter:none}
 .help-body>:first-child{margin-top:0}
 .help-body>.actionrows{margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
 .help-body>.actionrows:first-child{margin-top:0;padding-top:0;border-top:0}
-.help-panel :is(.link,.sheet-head .iconbtn){min-height:44px}
+.help-panel :is(.link,.sheet-head .iconbtn),.help-tools .link{min-width:44px;min-height:44px}
 .help-panel .sheet-head .iconbtn{width:44px}
 .help-panel .actionrows button{min-height:52px;padding-block:9px;color:var(--text)}
 .help-answer{font-size:1.06rem}

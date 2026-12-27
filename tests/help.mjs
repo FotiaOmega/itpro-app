@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {begin,fill,mistakes,moduleState,onward,previous,progress,screenOf,searcher,settle} from '../app/help.ts';
+import {begin,fill,mistakes,moduleState,onward,previous,progress,resume,screenOf,searcher,settle,targetsOf} from '../app/help.ts';
 import {library,topics} from '../app/helpTexts.ts';
 import {guides} from '../app/guides.ts';
 import {localVoice,reader,sentences} from '../app/speech.ts';
@@ -10,10 +10,12 @@ import {endingWarranty,needsService} from '../app/activity.ts';
 import {fileLimit,minPass} from '../app/backup.ts';
 import {keptDays} from '../app/closing.ts';
 import {companySchema} from '../app/company.ts';
-import {issueProblem,reference} from '../app/invoicing.ts';
-import {rates} from '../app/lines.ts';
-import {recordSchema,shift} from '../app/model.ts';
-import {chaseReason,firstPayment,lastWithdrawal,newQuote} from '../app/quotes.ts';
+import {billTotal,buyerProblem,issueProblem,makeInvoice,newDraft,reference} from '../app/invoicing.ts';
+import {amounts,rates} from '../app/lines.ts';
+import {euros,recordSchema,shift} from '../app/model.ts';
+import {balance} from '../app/payments.ts';
+import {chaseReason,depositOf,firstPayment,lastWithdrawal,newQuote,quoteTotal} from '../app/quotes.ts';
+import {lowered,makeRebate} from '../app/rebate.ts';
 import {backupDays} from '../app/retention.ts';
 import {sellerSchema} from '../app/seller.ts';
 import {client,company,day,offers,planned} from './support/everything.mjs';
@@ -95,8 +97,26 @@ test('Un guide ne se dit fini que si l’application confirme l’enregistrement
   assert.notEqual(settle(guides.quote,late,scene({issuer:seller}),eye()).over,true);
   const away=settle(guides.quote,late,scene({issuer:seller,panel:sheet,rows}),eye());
   assert.deepEqual([away.lost,!!away.over],[true,false]);
+  // Au milieu d'une case obligatoire aussi : le devis confirmé suffit, même si la fiche n'est plus là pour le dire.
+  const soon=running('quote','line.price',open);
+  assert.equal(settle(guides.quote,soon,scene({issuer:seller,panel:sheet,rows,confirmed:quote}),eye()).over,true);
+  // Un appui ne prouve rien. L'enregistrement compte une fois la fenêtre refermée : avant, l'application écrit peut-être la suite.
+  const panel={type:'expense'},{expense}=guides,last=running('expense','expense.save',scene({panel})),paid={kind:'expense'};
+  assert.deepEqual([settle(expense,last,scene({panel}),eye({touched:true})),settle(expense,last,scene({panel,confirmed:paid}),eye())].map(run=>[run.at,!!run.over]),[[last.at,false],[last.at,false]]);
+  assert.equal(settle(expense,last,scene({confirmed:paid}),eye()).over,true);
+  // Un guide repris après une pause ne compte pas la dépense notée sans lui.
+  assert.notEqual(settle(expense,resume(last),scene({confirmed:paid}),eye()).over,true);
   // Ce qui s'enregistre pendant que le guide attend ailleurs n'est pas le sien.
   assert.notEqual(settle(guides.quote,away,scene({issuer:seller,panel:{...sheet},rows,confirmed:quote}),eye()).over,true);
+});
+test('Un guide qui enregistre attend la réponse de l’application, jamais le seul appui',()=>{
+  const sends=/\.(save|send)$|^(import\.add|backup\.download)$/,found=[];
+  for(const [id,{steps}] of Object.entries(guides))for(const step of steps)for(const target of targetsOf(step))if(sends.test(target)){
+    found.push(target);
+    // L'entraînement n'enregistre rien, « Envoyer » ouvre un message, et les informations légales se relisent dans le registre.
+    assert.ok(step.saves||id==='training'||target==='quote.send'||target==='issuer.save'&&id!=='issuer',id+' : « '+target+' » n’attend aucune confirmation');
+  }
+  assert.ok(found.length>=18,found.length+' enregistrements suivis');
 });
 test('Un guide suit celui qui va plus vite, et finit quand il ferme la dernière fenêtre',()=>{
   const {send}=guides,rows={quotes:[{id:'q1'}]},sheet=scene({rows,panel:{type:'quote',id:'q1'}}),letter=scene({rows,panel:{type:'message',id:'q1'}});
@@ -176,6 +196,12 @@ test('Un module masqué, ou que le métier n’a pas, se reconnaît',()=>{
   assert.equal(moduleState({module:'estimates'}),'on','hors de l’espace, rien n’est masqué');
   assert.deepEqual(['email','code','company','unavailable'].map(access=>screenOf({access,panel:null,work:null,asked:false})),['login','code','welcome','offline']);
 });
+test('L’aide parle de la fenêtre ouverte, sinon de la page, avec les mots du métier',()=>{
+  const work={page:'clients',closed:null},on=(panel,more={},asked=false)=>screenOf({access:'ready',panel,work:{...work,...more},asked});
+  assert.deepEqual([on({type:'person'}),on(null),on(null,{closed:1}),on(null,{},true)],['person','clients','closed','asked']);
+  assert.equal(fill('{The} est prêt{e}. Ouvre {the}.','plombier'),'L’intervention est prête. Ouvre l’intervention.');
+  assert.equal(fill('{The} est prêt{e}. Ouvre {the}.','coiffeur'),'Le rendez-vous est prêt. Ouvre le rendez-vous.');
+});
 
 // Ce que l'artisan écrit, avec ses fautes, et la première réponse attendue.
 const asked={
@@ -185,6 +211,8 @@ const asked={
   'Je veux enlever 50 euros':'ask.less','faire une remise':'ask.less','Je trouve plus mes devis':'quote.tabs','ou sont mes devi':'quote.tabs',
   'J’ai appuyé deux fois':'ask.twice','jai apuyer 2 fois':'ask.twice','J’ai changé de téléphone':'ask.phone','jai changer de telephone':'ask.phone',
   'comment je fait un devi':'new.quote','accompte':'quote.deposit','facture acompte':'quote.collect','facture fausse':'ask.credit','ma facture est fausse':'ask.credit','annuler une facture':'bill.credit','faire une facture':'bill.prepare','où sont mes factures':'page.billing','ajouter un client':'new.person','faire un devis':'new.quote','noter une dépense':'new.expense','envoyer mon devis':'quote.send','baisser une facture':'bill.rebate','changer mes prix':'rate.prices','mettre dans mon agenda':'diary.open','faire une sauvegarde':'backup.open','jai fini le travail':'job.finish','erreur dans un reglement':'entry.correct','ne pas oublier':'new.task',
+  'devis':'new.quote','dveis':'new.quote','facture':'bill.prepare','client':'new.person','mon cleint':'new.person','rendez vous':'new.visit','cest quoi laccompte':'quote.deposit',
+  'relance':'ask.chase','relancer un client':'ask.chase','il ma pas repondu':'ask.chase','relancer mon devis':'focus.chase',
   'le client a dit oui':'quote.agree','le client a refusé':'quote.refused','faire signer':'quote.agree','facture sans devis':'bill.prepare','prix horaire':'line.unit','main doeuvre':'line.unit',
   'rdv':'new.visit','deplacer un rdv':'job.edit','annuler un rdv':'job.state','client absent':'job.state','durée du chantier':'job.minutes','bon dintervention':'job.print',
   'rappel':'new.task','notification':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
@@ -213,7 +241,9 @@ test('La recherche connaît les mots de chaque métier et le vocabulaire du comp
 test('Sans réponse sûre, la recherche se tait. En cas de doute, elle pose une question',()=>{
   const find=searcher(library,'plombier');
   for(const query of ['xylophone','bonjour','météo','','?','a'])assert.deepEqual(find(query),[],query);
-  for(const id of ['ask.less','ask.twice','ask.credit','ask.file'])assert.ok(topics[id].choices.length>=2&&topics[id].choices.length<=3,id);
+  // Un mot commun aux deux ne fait pas une réponse.
+  for(const query of ['quel temps fera-t-il demain à Colmar','réserver une table au restaurant ce soir','programmer une machine à laver','trouver un nouveau travail'])assert.deepEqual(find(query),[],query);
+  for(const id of ['ask.less','ask.twice','ask.credit','ask.file','ask.chase'])assert.ok(topics[id].choices.length>=2&&topics[id].choices.length<=3,id);
   // Jamais plus de quatre réponses.
   for(const query of Object.keys(asked))assert.ok(find(query).length<=4,query);
 });
@@ -248,7 +278,19 @@ test('Les durées et les limites que dit l’aide sont celles de l’application
   const signed={...fresh,accepted:day,withdrawal:'services'};
   says('quote.withdrawal','short',apart(day,lastWithdrawal(signed))+' jours');says('agree.early','short',apart(day,lastWithdrawal(signed))+' jours');
   says('quote.withdrawal','then',apart(day,firstPayment(signed))-1+' premiers jours');
-  // Le matériel suivi et les créneaux.
+  // Les exemples en euros : ce que l'application calculerait.
+  const sum=cents=>euros(cents).replace(/\s/g,' '),example=(id,field,...all)=>all.forEach(cents=>says(id,field,sum(cents))),worth=(qty,unit)=>amounts({label:'',qty,unit,rate:0}).gross;
+  const thousand={...fresh,lines:[{label:'Essai',qty:4,unit:25000,rate:0}],deposit:30},asked=depositOf(thousand);
+  example('quote.deposit','short',quoteTotal(thousand),asked);example('quote.deposit','example',asked,quoteTotal(thousand)-asked);
+  example('line.qty','example',25000,worth(4,25000));example('line.unit','example',5000,worth(3,5000));
+  const work={...planned,state:'fini',date:day,price:50000,parts:0,travel:0},{owed}=balance({payments:[{target:work.id,action:'take',amount:25000,seq:1}]},work,[]);
+  for(const id of ['pay.new','pay.amount'])example(id,'example',50000,25000,owed);
+  const issuer={tax:'franchise',prefix:'F-',delay:30},bill=makeInvoice(issuer,newDraft(work,client,issuer,day),day,day,1),less=makeRebate(bill,[],[{rate:0,amount:5000}],{day,seq:2,after:0,reason:'Essai'});
+  for(const id of ['ask.credit','bill.rebate'])example(id,'example',billTotal(bill),5000,billTotal(lowered(bill,[less])));
+  example('rebate.amount','example',billTotal(bill),billTotal(lowered(bill,[less])));
+  // Le numéro de TVA du client, demandé au-delà de 150 € hors taxe.
+  const taxed=net=>buyerProblem({tax:'tva'},{address:'Colmar',business:true,buyerSiren:'123456782',buyerVat:'',lines:[{label:'Essai',qty:1,unit:net*1.2,rate:2000}]});
+  assert.deepEqual([taxed(15000),!!taxed(15010)],['',true]);says('buyer.vat','how','plus de 150 €');
   assert.deepEqual([30,31].map(n=>needsService({maintenance:shift(day,n)},day)),[true,false]);says('device.care','short','30 jours avant');says('device.save','then','30 jours avant');
   assert.deepEqual([30,31].map(n=>endingWarranty({warranty:shift(day,n)},day)),[true,false]);says('device.warranty','short','30 jours');
   const free=slots('2027-03-02',60,0,[],{apple:[],google:[]},0);

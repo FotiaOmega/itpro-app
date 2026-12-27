@@ -37,6 +37,7 @@ test('Un devis d’essai reste en mémoire et ne prend aucun numéro',()=>{
 test('L’entraînement ne signe, n’efface et ne planifie rien',()=>{
   const {company,client,quote}=exercise('plombier'),{row,entries}=keep([client],quote);
   assert.equal(keep(entries,row,true),null,'une suppression');
+  assert.equal('row' in (keep(entries,{...row,accepted:day,signer:'Mme Muller',signature:'M10,10L30,30'})??{}),false,'une signature');
   assert.equal(keep(entries,{...row,refused:day}),null,'un refus');
   assert.equal(keep(entries,{...row,seq:4}),null,'un numéro');
   assert.equal(keep(entries,newTask(day,client.id,'Rappel')),null,'une autre fiche');
@@ -60,7 +61,10 @@ test('L’espace d’essai est écrit de zéro : rien du vrai espace n’y entre
   const code=readFileSync('app/TrainingView.tsx','utf8');
   // Du vrai espace, l'exercice ne reçoit que le métier et la date.
   assert.deepEqual(code.match(/.*=useWork\(\).*/g).map(line=>/const (\{.*?\})=useWork\(\)/.exec(line)[1]),['{company:{trade},day}']);
+  assert.equal(code.match(/useWork\(/g).length,1,'le vrai espace n’est lu qu’à un seul endroit');
   assert.doesNotMatch(code,/fetch\(|send\(|readSpace|\.\.\.work/);
+  // La porte du réseau se ferme avec l'exercice, et se rouvre quand il disparaît.
+  assert.match(code,/useEffect\(\(\)=>holdSending\(\),\[\]\)/);
 });
 test('Le navigateur ne parle au réseau que par trois portes connues',()=>{
   // « send » se ferme pendant l'exercice, « readSpace » ne fait que lire, et la vérification anti-robot vient avant la connexion.

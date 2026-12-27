@@ -2,9 +2,8 @@
 // Chaque personne a son navigateur et avance en même temps que les autres. Toutes les fiches sont inventées.
 // Un Chromium aux dimensions d'un téléphone n'est pas un vrai téléphone : le clavier qui s'ouvre et la voix y sont imités.
 import {randomUUID} from 'node:crypto';
-import {followGuide,journey,startCompany,until} from './outils.mjs';
+import {followGuide,journey,legal,post,startCompany,until} from './outils.mjs';
 
-const legal={kind:'issuer',rev:0,legal:'Léa Test',form:'EI',companyType:'',capital:'',siren:'123456782',address:'1 rue de l’Essai\n68000 Colmar',email:'lea@exemple.fr',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
 const person=(name='Mme Test',more={})=>({id:randomUUID(),rev:0,kind:'person',name,phone:'06 00 00 00 01',email:'test@exemple.fr',plan:'Particulier',street:'2 rue du Test',city:'68000 Colmar',notes:'',...more});
 const visit=(clientId,date,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId,service:'custom',label:'Pose d’essai',date,time:'09:00',minutes:60,state:'fini',place:'onsite',price:50000,travel:0,parts:0,work:'',signature:'',signer:'',...more});
 // Un devis tel que l'écran l'envoie. Le numéro est donné par le serveur.
@@ -12,7 +11,7 @@ const quote=(clientId,day,more={})=>({id:randomUUID(),rev:0,kind:'quote',clientI
 const today=()=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date());
 // Les voix de l'appareil, imitées : l'essai choisit lesquelles existent, et garde ce qui a été dit.
 const voices=list=>`window.dites=[];window.coupures=0;
-  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>${JSON.stringify(list)},addEventListener(){},removeEventListener(){},cancel(){window.coupures++;clearTimeout(this.fin)},speak(phrase){window.dites.push(phrase.text);this.fin=setTimeout(()=>phrase.onend?.(),250)}}});
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>${JSON.stringify(list)},addEventListener(){},removeEventListener(){},cancel(){window.coupures++;clearTimeout(this.fin)},speak(phrase){window.dites.push(phrase.text);this.fin=setTimeout(()=>phrase.onend?.(),1500)}}});
   window.SpeechSynthesisUtterance=function(text){this.text=text};`;
 // Le clavier d'un téléphone réduit seulement la zone visible : la page garde sa taille.
 const keyboard=`(()=>{const v=window.visualViewport;let covered=0;Object.defineProperty(v,'height',{get:()=>innerHeight-covered});window.clavier=px=>{covered=px;v.dispatchEvent(new Event('resize'))}})()`;
@@ -174,9 +173,9 @@ const scenes={
     await press('Pause',panel);const paused=(await page.evaluate(()=>window.dites)).length;await page.waitForTimeout(400);
     check((await page.evaluate(()=>window.dites)).length===paused,'« Pause » arrête la voix');
     await press('Reprendre',panel);await until(async()=>(await page.evaluate(()=>window.dites)).length>paused,'la lecture reprend');
-    await press('Fermer l’aide',panel.locator('.sheet-head'));const closed=(await page.evaluate(()=>window.dites)).length;await page.waitForTimeout(500);
+    const cuts=await page.evaluate(()=>window.coupures);await press('Fermer l’aide',panel.locator('.sheet-head'));await panel.waitFor({state:'detached'});
     const said=await page.evaluate(()=>window.dites);
-    check(said.length===closed,'l’aide fermée, la voix se tait');
+    check(await page.evaluate(()=>window.coupures)>cuts,'l’aide fermée, la voix se tait');
     check(!/Privée|Secrète|4 200/.test(said.join(' ')),'aucun nom, aucune note et aucun montant de la fiche n’est lu');
   },
   // 11 : le clavier seul sur un ordinateur, puis l'écran grossi deux fois.
@@ -240,17 +239,18 @@ const scenes={
     const {page,context,panel,help,says,press,capture}=await seat('',{open:false});await context.clearCookies();await page.goto(site.base+'/');
     await page.getByLabel(/adresse e-mail/i).first().waitFor();await page.waitForTimeout(1300);await help();
     check(/code/i.test(await says()),'à la connexion, l’aide parle du code reçu par e-mail');await capture('connexion');
+    const free=name=>page.getByRole('button',{name,exact:true}).evaluate(el=>{el.scrollIntoView({block:'end'});const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))});
     await panel.getByRole('button',{name:'Chercher autre chose'}).click();
     for(const [words,answer] of [['je recois pas le code',/indésirables|spam/i],['le code marche pas',/10 minutes|dernier code/i],['jai changer de telephone',/même adresse/i]]){
       await panel.getByRole('searchbox').fill(words);await panel.locator('.actionrows button').first().click();await panel.getByRole('button',{name:'En savoir plus'}).click().catch(()=>{});
       check(answer.test(await says()),'« '+words+' » a sa réponse avant même la connexion');await press('Retour',panel);
     }
     await press('Fermer l’aide',panel.locator('.sheet-head'));
+    for(const viewport of [{width:320,height:568},{width:390,height:844}]){await page.setViewportSize(viewport);check(await free('Recevoir mon code'),'à la connexion, en '+viewport.width+' pixels, « Aide » ne couvre pas « Recevoir mon code »')}
     await site.signIn(context,'entree@exemple.fr');await page.goto(site.base+'/');
     for(const viewport of [{width:390,height:844},{width:320,height:568}]){
       await page.setViewportSize(viewport);await page.getByRole('searchbox',{name:/Chercher un métier/}).fill('Plombier');await page.getByRole('radio',{name:'Plombier',exact:true}).check();
-      const free=await page.getByRole('button',{name:'Continuer',exact:true}).evaluate(el=>{el.scrollIntoView({block:'end'});const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))});
-      check(free&&await page.getByRole('button',{name:'Aide',exact:true}).last().isVisible(),'au choix du métier, en '+viewport.width+' pixels, « Aide » ne couvre pas « Continuer »');
+      check(await free('Continuer')&&await page.getByRole('button',{name:'Aide',exact:true}).last().isVisible(),'au choix du métier, en '+viewport.width+' pixels, « Aide » ne couvre pas « Continuer »');
     }
     await help();check(/métier/i.test(await says()),'l’aide explique le choix du métier');await capture('metier');
   },
@@ -302,10 +302,16 @@ const scenes={
 const chosen=process.argv.slice(2),names=Object.keys(scenes).filter(name=>!chosen.length||chosen.includes(name));
 await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.fr'])},async site=>{
   await Promise.all(names.map(async name=>{
-    const email=name+'@exemple.fr',check=(condition,text)=>site.check(condition,name+' : '+text);let last;
+    const email=name+'@exemple.fr',check=(condition,text)=>site.check(condition,name+' : '+text),tiny=new Set();let last;
     // Une personne devant son écran, dans un espace neuf.
     async function seat(trade='Plombier',{size='telephone',open=true,...more}={}){
-      const {page,context,capture}=await site.visitor(email,{size,name:'aide-'+name,expected:/ERR_(FAILED|INTERNET_DISCONNECTED)/,...more});last=capture;
+      const {page,context,capture:shoot}=await site.visitor(email,{size,name:'aide-'+name,expected:/ERR_(FAILED|INTERNET_DISCONNECTED)/,...more});last=shoot;
+      // Ce qui se touche du pouce fait au moins 44 pixels, et le texte de l'aide se lit sans plisser les yeux.
+      const measure=async()=>{if(size==='telephone')for(const found of await page.evaluate(()=>[...document.querySelectorAll('.help-panel,.help-bar,.help-dock,.practice,.first-try')].flatMap(zone=>{
+        const seen=el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden',name=el=>(el.getAttribute('aria-label')||el.innerText).replace(/\s+/g,' ').slice(0,40),box=el=>el.getBoundingClientRect();
+        return [...[...zone.querySelectorAll('button,a,input')].filter(el=>seen(el)&&(box(el).height<43.5||box(el).width<43.5)).map(el=>name(el)+' : '+Math.round(box(el).width)+' × '+Math.round(box(el).height)),
+          ...[...zone.querySelectorAll('p')].filter(el=>seen(el)&&parseFloat(getComputedStyle(el).fontSize)<14).map(el=>name(el)+' : '+getComputedStyle(el).fontSize)]})))tiny.add(found)};
+      const capture=async title=>{await measure();await shoot(title)};
       const bar=page.locator('.help-bar'),panel=page.locator('.help-panel'),dialog=page.locator('dialog[open]:not(.help-panel)'),calls=[];
       page.on('request',request=>{const url=new URL(request.url());if(request.method()!=='GET'||url.pathname.startsWith('/api/')||!['localhost','127.0.0.1'].includes(url.hostname))calls.push(request.method()+' '+url.pathname)});
       const owner=()=>site.sqlite.prepare('SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email=?').get(email)?.company;
@@ -314,19 +320,15 @@ await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.
       const owned=()=>JSON.stringify([site.sqlite.prepare('SELECT * FROM records WHERE owner=? ORDER BY id').all(owner()),site.sqlite.prepare('SELECT * FROM companies WHERE id=?').all(owner())]);
       const press=(label,place=page)=>place.getByRole('button',{name:label,exact:true}).click();
       const home=()=>page.getByRole('heading',{name:/^Bonjour/}).waitFor();
-      const post=(path,body)=>page.evaluate(async([path,body])=>{
-        const {space}=await (await fetch('/api/records')).json(),answer=await fetch(path,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
-        return {status:answer.status,...await answer.json().catch(()=>({}))};
-      },[path,body]);
-      const seed=async rows=>{for(const row of rows){const {status,message}=await post('/api/records',row.kind==='issuer'?{billing:{action:'seller',value:row}}:{row,remove:false});if(status!==200)throw Error('Fiche d’essai refusée : '+status+' '+message)}await page.reload();await home()};
-      const help=async()=>{await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor()};
+      const seed=async rows=>{for(const row of rows){const {status,message}=await post(page,'/api/records',row.kind==='issuer'?{billing:{action:'seller',value:row}}:{row,remove:false});if(status!==200)throw Error('Fiche d’essai refusée : '+status+' '+message)}await page.reload();await home()};
+      const help=async()=>{await measure();await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();await measure()};
       const ask=async words=>{await help();await press('Chercher autre chose',panel);await panel.getByRole('searchbox').fill(words)};
       const says=async(place=panel)=>(await place.innerText()).replace(/\s+/g,' ');
       if(open)await startCompany(site,page,{trade});
-      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,post,seed,help,ask,says};
+      return {page,context,capture,bar,panel,dialog,calls,all,owned,press,home,seed,help,ask,says};
     }
     // Une personne arrêtée n'arrête pas les autres.
-    try{await scenes[name](site,{seat,check,email})}
+    try{await scenes[name](site,{seat,check,email});check(!tiny.size,'chaque commande de l’aide fait au moins 44 pixels'+[...tiny].map(t=>' ; '+t).join(''))}
     catch(error){await last?.('arret').catch(()=>{});check(false,String(error.message).split('\n').slice(0,4).join(' '))}
   }));
 });

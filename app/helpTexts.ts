@@ -67,7 +67,7 @@ const home={
 } satisfies Record<string,Topic>;
 
 const adding={
- 'new.visit':{title:'{Name}',ask:'Comment noter {a} ?',says:['planifier un travail','prendre un rendez-vous','un rdv','noter une visite'],guide:'visit',
+ 'new.visit':{title:'{Name}',ask:'Comment noter {a} ?',says:['planifier un travail','prendre un rendez-vous','rendez-vous','un rdv','noter une visite'],guide:'visit',
   short:'Note {a} dans ton planning : le client, la date, l’heure, la durée et le prix.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour remplir la fiche.'},
  'new.person':{title:'Client',ask:'Comment ajouter un client ?',says:['nouveau client','créer un client','enregistrer un client','ajouter un contact'],guide:'person',
   short:'Crée la fiche d’un client : son nom, son téléphone, son adresse et tes notes.',
@@ -211,7 +211,7 @@ const quotes={
   short:'Quand ton client dit oui, garde sa réponse ici. Il signe au doigt sur ton écran, ou tu notes un devis déjà signé sur papier.',
   then:'Le devis ne change plus. Burodepoche garde l’heure, l’appareil, l’adresse internet et une empreinte du devis comme preuve.',
   later:'Un devis accepté ne se modifie pas. Si ton client renonce, tu peux l’abandonner et en faire un nouveau.',when:'Le bouton apparaît tant que le devis attend une réponse.',trail:['quote.line'],at:{page:'estimates'},point:'Touche ici quand ton client est d’accord.'},
- 'quote.send':{title:'Envoyer le devis',ask:'Comment envoyer un devis ?',says:['envoyer le devis au client','envoyer par mail','envoyer par sms','whatsapp','relancer un client','le client n’a pas répondu'],module:'estimates',guide:'send',
+ 'quote.send':{title:'Envoyer le devis',ask:'Comment envoyer un devis ?',says:['envoyer le devis au client','envoyer par mail','envoyer par sms','whatsapp'],module:'estimates',guide:'send',
   short:'Burodepoche écrit le message et prépare le PDF. C’est toi qui l’envoies, avec ton e-mail ou ta messagerie.',
   how:'Télécharge ou partage d’abord le PDF, plus bas sur cette fiche. Le message ne le joint pas tout seul.',
   then:'Le bouton ouvre le message prêt à partir. Rien n’est envoyé tant que tu ne l’as pas fait toi-même.',when:'Un devis refusé ou abandonné n’a pas ce bouton.',trail:['quote.line'],at:{page:'estimates'},point:'Touche ici pour voir le message.'},
