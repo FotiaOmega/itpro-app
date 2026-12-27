@@ -6,6 +6,7 @@ import {emptyBook} from '../app/invoicing.ts';
 import {handover} from '../app/handover.ts';
 import {openBackup,sealBackup} from '../app/backup.ts';
 import {shop} from './support/shop.mjs';
+import {render} from './support/screen.mjs';
 import {fieldsFrom,defineRule,applies,review,ideas,emptyKit,kitSchema,asText,countChoice,frequent} from '../app/toolkit.ts';
 import {measure,rank,readMM,pattern} from '../app/spacing.ts';
 
@@ -13,6 +14,14 @@ const visit=(n,more={})=>({...newVisit('2026-02-0'+n),state:'fini',label:'Répar
 const history=[visit(1),visit(2),visit(3)];
 const sample={title:'Accueil',fields:[{kind:'text',label:'État'},{kind:'check',label:'Bon reçu'}]};
 const kit={...emptyKit(),tools:[sample],rules:[{topic:'PC',place:'any',message:'Vérifier la prise'}],parts:[{name:'Poignée test',spacing:96}]};
+
+test('La fiche et son résumé imprimable affichent les libellés comme du texte',()=>{
+ const tool={title:'Bureau <atelier>',fields:[{kind:'text',label:'Nom <matériel>'}]};
+ const html=render({company:{...newCompany(),kit:{...kit,tools:[tool]}},panel:{type:'kit',run:0}});
+ assert.match(html,/only-paper kit-summary">Bureau &lt;atelier&gt;<\/div>/);
+ assert.match(html,/Nom &lt;matériel&gt;/);
+ assert.doesNotMatch(html,/<atelier>|<matériel>/);
+});
 
 test('Un énoncé crée des champs modifiables, jamais des actions ni des réponses',()=>{
  const fields=fieldsFrom('Quand je récupère un ordinateur, noter son état, photographier les dégâts, lister les accessoires et imprimer une étiquette');

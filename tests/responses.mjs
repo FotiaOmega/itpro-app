@@ -5,6 +5,14 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {privacyHeaders,protectPage} from '../lib/private-response.ts';
 
 const response=(type,status=200,more={})=>new Response(status===204||status>=300&&status<400?null:'corps',{status,headers:{...(type?{'content-type':type}:{}),...more}});
+
+test('La protection des pages conserve la politique déjà posée par le moteur de rendu',()=>{
+  const original="base-uri 'none'";
+  const h=protectPage(response('text/html',200,{'Content-Security-Policy':original})).headers;
+  assert.ok(h.get('content-security-policy').includes(original));
+  assert.ok(h.get('content-security-policy').includes("frame-ancestors 'none'"));
+  assert.equal(privacyHeaders(true).get('content-security-policy'),"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+});
 function closed(r,label){
   assert.equal(r.headers.get('cache-control'),'private, no-store, max-age=0',label);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff',label);

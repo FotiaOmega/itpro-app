@@ -38,6 +38,28 @@ function bench({allowed=paul+', '+lea}={}){
   return {state,mails,browser,enter,count,context,dump:()=>['accounts','sessions','login_codes','limits'].map(t=>JSON.stringify(sqlite.prepare('SELECT * FROM '+t).all())).join('\n')};
 }
 const wrong=code=>String((Number(code)+1)%100_000_000).padStart(8,'0');
+
+test('La demande et la validation ne renvoient ni adresse ni code dans le JSON',async()=>{
+ const {browser,mails}=bench(),b=browser();
+ const ask=await b.ask(paul);
+ assert.equal(ask.status,202);
+ assert.deepEqual(await ask.json(),{});
+ const verify=await b.check(mails[0].code);
+ assert.equal(verify.status,200);
+ assert.deepEqual(await verify.json(),{});
+});
+
+test('Configuration incomplète du service de connexion, sans envoi ni ouverture de session',async()=>{
+ const {browser,context,mails,count}=bench(),b=browser();
+ for(const missing of [{send:null},{guard:null},{send:null,guard:null}]){
+  const res=await askCode(b.request('/code',{email:paul}),{...context(),...missing});
+  assert.equal(res.status,503);
+  assert.deepEqual(await res.json(),{message:'Connexion momentanément indisponible. Réessaie dans un instant.'});
+  assert.deepEqual(res.headers.getSetCookie(),[]);
+ }
+ assert.equal(mails.length,0);
+ for(const table of ['login_codes','sessions','limits'])assert.equal(count(table),0);
+});
 // Même contrat que la limite de débit de Cloudflare : un compteur par clé, sur une minute.
 function pacer(max){const keys=new Map();return {keys,async limit({key}){keys.set(key,(keys.get(key)??0)+1);return {success:keys.get(key)<=max}}}}
 
