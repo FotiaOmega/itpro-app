@@ -1,13 +1,13 @@
 import {env,waitUntil} from 'cloudflare:workers';
 import {askCode,loginScreen} from '../../../../lib/login';
-import {codeSender} from '../../../../lib/mail';
+import {codeSender,localDevelopment} from '../../../../lib/mail';
 import {robotGuard} from '../../../../lib/turnstile';
 
 export const dynamic='force-dynamic';
-const development=process.env.NODE_ENV==='development';
 
-export const GET=()=>loginScreen(robotGuard(env,development));
+export const GET=(request:Request)=>loginScreen(robotGuard(env,localDevelopment(request)));
 export function POST(request:Request){
+  const development=localDevelopment(request);
   return askCode(request,{
     db:env.DB,allowed:env.COMPTES_AUTORISES,pace:env.LIMITE_DEMANDES,
     guard:robotGuard(env,development),send:codeSender(env,development),

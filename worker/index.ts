@@ -9,6 +9,6 @@ export default {
   },
   // Chaque nuit, à l'heure écrite dans wrangler.jsonc.
   async scheduled(_controller,env){
-    await eraseClosed({db:env.DB,post:letterSender(env,process.env.NODE_ENV==='development')});
+    await eraseClosed({db:env.DB,post:letterSender(env,false)});
   }
 } satisfies ExportedHandler<Cloudflare.Env>;

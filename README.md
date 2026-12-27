@@ -121,7 +121,7 @@ Il faut Node.js 22.13 ou plus récent.
 
 3. Ouvre http://localhost:5173 dans Chrome ou Firefox. Safari refuse la connexion sans HTTPS.
 
-Sans clé Brevo, aucun e-mail ne part : le code de connexion s'affiche dans le terminal. Sans clé Turnstile, la vérification contre les robots est sautée.
+Seul le serveur de développement sur localhost, 127.0.0.1 ou [::1] peut afficher un code dans le terminal, si les deux réglages Brevo sont absents. Utilise uniquement des adresses fictives pour ces essais. La dispense de vérification Turnstile reste réservée à ce même serveur local. Un build de production exige les services configurés.
 
 ## Contrôler avant d'envoyer
 

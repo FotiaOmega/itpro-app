@@ -1,8 +1,35 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {codeSender,letterSender} from '../lib/mail.ts';
+import {codeSender,letterSender,localDevelopment} from '../lib/mail.ts';
 
 const ready={BREVO_API_KEY:'cle-de-test',EMAIL_EXPEDITEUR:'connexion@exemple.fr'};
+
+function mode(t,value){
+  const saved=process.env.NODE_ENV;
+  t.after(()=>{if(saved===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=saved});
+  if(value===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=value;
+}
+
+for(const nodeEnv of ['production',undefined,'test'])test('Pas de courrier de secours hors développement ('+nodeEnv+')',t=>{
+  mode(t,nodeEnv);
+  const spy=t.mock.method(console,'log',()=>{});
+  for(const env of [{},{BREVO_API_KEY:'test'},{EMAIL_EXPEDITEUR:'test@exemple.fr'}]){
+    assert.equal(letterSender(env,true),null);
+    assert.equal(codeSender(env,true),null);
+  }
+  assert.equal(localDevelopment(new Request('http://localhost:5173/')),false);
+  assert.equal(spy.mock.callCount(),0);
+});
+
+test('Un mode développement seul ne suffit pas pour autoriser les outils locaux',t=>{
+  mode(t,'development');
+  for(const url of ['https://exemple.fr/','https://localhost.exemple.fr/','http://localhost:5173/']){
+    // Dans le lanceur Node des tests, aucun serveur Vite de développement.
+    assert.equal(localDevelopment(new Request(url)),false);
+  }
+  assert.equal(codeSender({BREVO_API_KEY:'test'},true),null);
+  assert.equal(codeSender({EMAIL_EXPEDITEUR:'test@exemple.fr'},true),null);
+});
 
 test('Le code part par Brevo, à la bonne adresse, sans apparaître dans l’objet',async t=>{
   const calls=[];
@@ -28,6 +55,7 @@ test('Refus ou panne de Brevo : l’envoi est signalé comme raté, sans excepti
 });
 
 test('Le code ne s’affiche dans la console qu’en développement et sans clé Brevo',async t=>{
+  mode(t,'development');
   const log=t.mock.method(console,'log',()=>{}),hook=t.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:201}));
   for(const env of [{},{BREVO_API_KEY:'cle-de-test'},{EMAIL_EXPEDITEUR:'connexion@exemple.fr'},{BREVO_API_KEY:'',EMAIL_EXPEDITEUR:''}])
     assert.equal(codeSender(env,false),null);
@@ -41,6 +69,7 @@ test('Le code ne s’affiche dans la console qu’en développement et sans clé
 });
 
 test('Les autres e-mails partent aussi par Brevo, et ne montrent jamais l’adresse dans la console',async t=>{
+  mode(t,'development');
   const calls=[],log=t.mock.method(console,'log',()=>{}),letter={subject:'Objet',text:'Première ligne\n\nSuite'};
   t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push(options.body);return new Response('{}',{status:201})});
   assert.equal(await letterSender(ready,false)('paul@exemple.fr',letter),true);
