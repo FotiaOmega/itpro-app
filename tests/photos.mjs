@@ -65,6 +65,12 @@ test('Une photo effacée disparaît de la fiche et du rangement',async()=>{
   assert.equal((await see(photo.id)).status,404);assert.deepEqual((await me.read()).photos,[]);assert.equal(site.photos.size,0);
 });
 
+test('Une image restée dans le rangement sans sa fiche ne se lit plus',async()=>{
+  const {add,ask,see,site}=await ready(),{photo}=await add(),[[key,image]]=[...site.photos];
+  await ask({remove:photo.id});site.photos.set(key,image);
+  assert.equal((await see(photo.id)).status,404);
+});
+
 test('Un travail garde '+perJob+' photos au plus, même envoyées en même temps',async()=>{
   const {add,me,site}=await ready(),all=await Promise.all(Array.from({length:perJob+3},()=>add()));
   assert.equal(all.filter(a=>a.status===200).length,perJob);assert.match(all.find(a=>a.status!==200).message,/12 photos/);
