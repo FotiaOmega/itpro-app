@@ -169,6 +169,8 @@ Elle sert à essayer Burodepoche sur de vrais téléphones, à l'adresse essai.i
 npx wrangler d1 migrations apply DB --remote --env essai
 ```
 
+**Si une page affiche « Error 1102 »**, Cloudflare a coupé un calcul trop long : l'offre gratuite accorde 10 ms par demande, et le programme en demande plus quand il se réveille. Recharge la page. Si cela revient souvent, l'offre payante lève cette limite, à partir de 5 $ par mois : Guillaume décide, puis on remet l'application en ligne pour que le changement compte.
+
 **Pour l'arrêter**, retire son adresse chez Cloudflare : programme « burodepoche-essai », « Settings », puis « Domains & Routes ». Pour tout effacer, supprime le programme, la base « burodepoche-essai » et la case Turnstile. Une application installée depuis cette adresse y reste attachée : le jour de la vraie version, on l'enlève du téléphone et on installe l'autre.
 
 ## Mise en ligne
