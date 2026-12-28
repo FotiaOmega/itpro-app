@@ -213,7 +213,7 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
    npx wrangler secret put TURNSTILE_CLE_SECRETE
    ```
 
-5. Lance `npm run build`, puis `npx wrangler deploy`.
+5. Lance `npm run build`, puis `npx wrangler deploy`. N'annonce l'adresse à personne avant d'avoir vu la page s'ouvrir : un appareil qui l'a cherchée trop tôt peut la croire absente pendant une demi-heure.
 
 Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
 
