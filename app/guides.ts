@@ -116,9 +116,10 @@ export const guides:Record<string,Guide>={
  ],end:{say:'L’accord est enregistré. Le devis ne change plus.',next:[{label:'Planifier {the}',topic:'quote.plan'}]}},
 
  remote:{title:'Faire signer à distance',module:'estimates',start:{page:'estimates'},steps:[
-  {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis à faire signer.',done:on('quote','invite')},
+  {part:'Le bon devis',at:free,target:'quote.line',say:'Touche un devis en attente, celui à faire signer.',done:on('quote','invite')},
   {part:'Le bon devis',at:on('quote'),target:'quote.remote',say:'Touche « Faire signer à distance ».',done:on('invite','issuer')},
-  {part:'Le lien',at:on('invite'),target:['invite.make','contact.edit'],say:'Vérifie l’adresse e-mail au-dessus, puis crée le lien.',done:shown('message.body')},
+  {part:'Le lien',at:on('invite'),skip:hidden('invite.mail'),target:'invite.mail',say:'Écris l’adresse e-mail de ton client : elle reçoit le code.',write:true,done:filled('invite.mail')},
+  {part:'Le lien',at:on('invite'),target:'invite.make',say:'Vérifie l’adresse e-mail, puis crée le lien.',done:shown('message.body')},
   {part:'Le message',at:on('invite'),target:['message.mail','message.copy'],say:'Relis, puis envoie avec ton e-mail, ou copie le message pour un SMS. Burodepoche n’envoie rien à ta place.'}
  ],end:{say:'Quand ton client répond, tu reçois un e-mail et le devis change d’état.',next:[{label:'Voir où en est un devis',topic:'quote.tabs'}]}},
 

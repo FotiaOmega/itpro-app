@@ -1,6 +1,6 @@
 'use client';
-import {useState,type ReactNode} from 'react';
-import {AlarmClock,Ban,Check,ChevronLeft,ChevronRight,Copy,Download,Info,Link2,Mail,Share2,SquarePen} from 'lucide-react';
+import {useState,type FormEvent,type ReactNode} from 'react';
+import {AlarmClock,Ban,Check,ChevronLeft,ChevronRight,Copy,Download,Info,Link2,Mail,Share2} from 'lucide-react';
 import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
 import {cap,euros,newTask,pretty,shift,today,type Person,type Visit} from './model';
 import {live} from './payments';
@@ -65,21 +65,27 @@ export function DraftMessage({id}:{id:string}){
 }
 // Un lien pour que le client signe de chez lui. Il ne s'affiche qu'une fois : la base n'en garde que l'empreinte.
 export function InviteSheet({id}:{id:string}){
- const {rows,getPerson,show,busy,company,day,book=emptyBook(),invites=[],invite}=useWork(),[link,receive]=useState('');
+ const {rows,getPerson,show,save,busy,company,day,book=emptyBook(),invites=[],invite}=useWork(),[link,receive]=useState('');
  const q=rows.quotes.find(i=>i.id===id),p=getPerson(q?.clientId??''),open=invites.find(i=>i.quote===id),back=()=>show({type:'quote',id});
  if(!q||!p||!book.issuer||quoteState(q,day)!=='waiting')return <Sheet title="Devis indisponible" back={back}>Ce devis a déjà une réponse, ou il n’est plus valable. Ferme cette fenêtre et actualise les données.</Sheet>;
- const create=async()=>{const made=await invite(id);if(made)receive(made)};
- return <Sheet title="Faire signer à distance" back={back}>
+ // L'adresse manquante se range d'abord sur la fiche du client.
+ async function create(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  const email=String(new FormData(e.currentTarget).get('email')??'').trim();
+  if(!p!.email&&!await save({...p!,email}))return;
+  const made=await invite(id);if(made)receive(made);
+ }
+ // Une fois le lien créé, l'adresse tapée est déjà gardée : la fenêtre repart à zéro et ne demande rien en se fermant.
+ return <Sheet key={link?'message':'lien'} title="Faire signer à distance" back={back}>
   <div className="form" data-draft={link?'':undefined}><div><strong>{p.name}</strong><small>{q.label+' · '+euros(quoteTotal(q))}</small></div>
-  {!p.email?<><p className="warning">Il manque l’adresse e-mail de ton client. Elle reçoit le code qui ouvre le devis.</p>
-    <button className="btn primary" data-help="contact.edit" onClick={()=>show({type:'person',row:p})}><SquarePen/>Compléter sa fiche</button></>
-  :link?<><p className="info"><Info/><span>{'Le lien est dans ce message. Envoie-le à ton client. Il marche jusqu’au '+pretty(q.until)+'.'}</span></p>
+  {link?<><p className="info"><Info/><span>{'Le lien est dans ce message. Envoie-le à ton client. Il marche jusqu’au '+pretty(q.until)+'.'}</span></p>
     <Writing p={p} template={inviteMessage(q,company,link)}><small>Ce lien ne se réaffichera pas. Si tu le perds, crée-en un autre&nbsp;: le premier ne marchera plus.</small></Writing></>
-  :<><p>Ton client ouvre un lien sur son téléphone ou son ordinateur. Il tape un code reçu par e-mail, lit le devis, puis signe avec son doigt.</p>
-    <p className="hint">{'Le code part à '+p.email+'. Vérifie cette adresse\u00a0: elle fait partie de la preuve.'}</p>
+  :<form className="form" onSubmit={create}><p>Ton client ouvre un lien sur son téléphone ou son ordinateur. Il tape un code reçu par e-mail, lit le devis, puis signe avec son doigt.</p>
+    {p.email?<p className="hint">{'Le code part à '+p.email+'. Vérifie cette adresse\u00a0: elle fait partie de la preuve.'}</p>
+     :<label data-help="invite.mail">Adresse e-mail de ton client<input name="email" type="email" required maxLength={254} autoComplete="off"/><small>Elle reçoit le code qui ouvre le devis, et fait partie de la preuve. Elle s’ajoute à sa fiche.</small></label>}
     {open&&<p className="warning">{'Un lien est déjà ouvert depuis le '+pretty(today(new Date(open.created)))+'. En créer un autre arrête le premier.'}</p>}
-    <button className="btn primary" data-help="invite.make" disabled={busy} onClick={create}><Link2/>{open?'Créer un nouveau lien':'Créer le lien'}</button>
-    {open&&<button className="btn outline" data-help="invite.cancel" disabled={busy} onClick={async()=>{if(await invite(id,true)!==null)back()}}><Ban/>Annuler le lien</button>}</>}</div>
+    <button className="btn primary" data-help="invite.make" disabled={busy}><Link2/>{open?'Créer un nouveau lien':'Créer le lien'}</button>
+    {open&&<button type="button" className="btn outline" data-help="invite.cancel" disabled={busy} onClick={async()=>{if(await invite(id,true)!==null)back()}}><Ban/>Annuler le lien</button>}</form>}</div>
  </Sheet>
 }
 

@@ -47,7 +47,8 @@ const privacy:LegalText={updated:'2026-12-28',intro:[
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
-  {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte et la quantité de données que tu enregistres, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
+  {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte et la quantité de données que tu enregistres, pendant 24 heures. Les codes envoyés à tes clients, leurs demandes de rendez-vous et les SMS sont comptés de la même façon. Ces compteurs sont effacés la nuit suivante au plus tard.']},
+  {title:'Ta page de rendez-vous',level:3,body:['Son adresse, tes jours, tes heures et ton message après un appel raté. Si tu l’ouvres, tout le monde peut y lire le nom de ton entreprise, son téléphone et tes heures libres. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Les pannes',level:3,body:['Quand une page plante ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
   {title:'Quand tu fermes ton compte',level:3,body:['Dans les réglages, « Fermer mon compte » le ferme tout de suite, sur tous tes appareils. Tu as 30 jours pour emporter tes fiches ou rouvrir ton compte. La nuit suivante, ton compte, ton entreprise et toutes tes fiches sont effacés de la base. Un e-mail te le confirme.']},
@@ -61,10 +62,11 @@ const privacy:LegalText={updated:'2026-12-28',intro:[
   {title:'Qui reçoit ces données',level:2,body:[
     `Elles ne sont ni vendues, ni louées, ni utilisées pour de la publicité. ${publisher.name} est la seule personne à pouvoir ouvrir la base, et seulement pour réparer une panne ou répondre à ta demande écrite. Trois prestataires interviennent :`,
     [
-      'Cloudflare (États-Unis) héberge l’application et la base, vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
-      'Brevo (France) envoie les e-mails de Burodepoche : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
+      'Cloudflare (États-Unis) héberge l’application, la base et les photos, vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
+      'Brevo (France) envoie les e-mails de Burodepoche : ton code de connexion, l’annonce d’une réponse ou d’une demande de rendez-vous, puis la fermeture et l’effacement de ton compte. Si tu fais signer un devis à distance, il envoie aussi son code et son exemplaire à ton client. Il ne reçoit pas tes autres fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
       'Google (Gmail) reçoit les e-mails d’aide que tu envoies.'
-    ]]},
+    ],
+    'Le SMS après un appel raté part de ton propre téléphone. Burodepoche n’en envoie aucun lui-même tant qu’une ligne n’est pas branchée sur ton numéro. [À CONFIRMER AVANT DE BRANCHER UNE LIGNE : le prestataire, prévu chez Twilio (États-Unis), s’ajoute à cette liste.]']},
   {title:'Hors de l’Union européenne',level:2,body:[
     'La base de données est stockée dans l’Union européenne. Mais Cloudflare est une entreprise américaine, et ses serveurs répondent depuis un lieu proche de toi : une donnée peut donc passer hors de l’Union, par exemple si tu te connectes depuis l’étranger. Le journal des pannes peut aussi y être stocké.',
     `Ces passages s’appuient sur les clauses types de la Commission européenne et sur le cadre de protection des données entre l’Union européenne et les États-Unis ([contrat de Cloudflare](${cloudflareTerms}), en anglais). Google s’appuie sur les mêmes règles.`,
@@ -78,7 +80,7 @@ const privacy:LegalText={updated:'2026-12-28',intro:[
     ],
     'Il n’y a aucun cookie de publicité ni de mesure d’audience. C’est pour cela qu’aucun bandeau ne te demande ton accord.']},
   {title:'Le contrôle anti-robot',level:2,body:[
-    'L’écran de connexion utilise Turnstile, de Cloudflare. Il vérifie qu’une vraie personne demande le code. Cloudflare reçoit ton adresse IP, des informations techniques sur ton navigateur et l’adresse du site. Il peut utiliser le stockage de ton navigateur pendant le contrôle. Il ne reçoit pas ton adresse e-mail.',
+    'L’écran de connexion et la page de rendez-vous utilisent Turnstile, de Cloudflare. Il vérifie qu’une vraie personne fait la demande. Cloudflare reçoit ton adresse IP, des informations techniques sur ton navigateur et l’adresse du site. Il peut utiliser le stockage de ton navigateur pendant le contrôle. Il ne reçoit pas ton adresse e-mail.',
     'Cloudflare se sert aussi de ces signaux pour mieux reconnaître les robots. Il en est alors responsable, selon [ses propres règles](https://www.cloudflare.com/turnstile-privacy-policy/) (en anglais).']},
   {title:'Tes droits',level:2,body:[
     'Tu peux demander à voir tes données, à les corriger, à les effacer, à en limiter l’usage ou à en recevoir une copie réutilisable. Tu peux t’opposer à un usage fondé sur l’intérêt légitime, et donner des consignes pour après ton décès. Dans les réglages, tu corriges toi-même ton entreprise, « Emporter mes fiches » t’en donne une copie et « Fermer mon compte » les efface.',
@@ -88,6 +90,9 @@ const privacy:LegalText={updated:'2026-12-28',intro:[
   {title:'Vous êtes client d’une entreprise qui utilise Burodepoche ?',level:2,body:[
     'Cette entreprise tient ses rendez-vous, ses devis et ses factures avec Burodepoche. Elle décide de ce qu’elle note et reste responsable de vos données. Adressez-vous à elle pour les consulter, les corriger ou les faire effacer.',
     'Quand vous signez un devis sur son appareil, Burodepoche garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
+    'Quand vous signez à distance, vous recevez un code par e-mail. La preuve garde aussi l’adresse qui l’a reçu. Votre exemplaire du devis part par e-mail. Si vous renoncez au contrat en ligne, Burodepoche garde votre nom, la date et l’heure, et vous envoie un accusé de réception. Pour vous reconnaître, la page pose un seul cookie nécessaire, __Host-devis, pendant 2 heures au plus.',
+    'Quand vous demandez un rendez-vous en ligne, l’entreprise reçoit votre nom, votre téléphone, votre ville et votre besoin. Sans rendez-vous pris, cette demande s’efface au bout de 30 jours. Si une ligne note vos appels sans réponse, votre numéro est gardé 30 jours au plus.',
+    'L’entreprise peut garder des photos de ses travaux, chez vous par exemple. Le lieu et l’appareil inscrits dans le fichier sont enlevés. Demandez-lui de les effacer si vous ne le souhaitez pas.',
     `Si vous écrivez à ${mail}, votre demande est transmise à l’entreprise concernée.`]},
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
 ]};
@@ -114,7 +119,8 @@ const terms:LegalText={...agreed,intro:[
   {title:'Ce que Burodepoche ne fait pas',level:2,body:[
     [
       'Il n’envoie pas de facture électronique officielle et n’en reçoit pas. Il ne remplace pas ta [plateforme agréée](https://www.impots.gouv.fr/professionnel/je-decouvre-la-facturation-electronique).',
-      'Il n’envoie ni tes devis, ni tes factures, ni tes relances. Il prépare le document ou le message, et c’est toi qui l’envoies.',
+      'Il n’envoie ni tes devis, ni tes factures, ni tes relances. Il prépare le document ou le message, et c’est toi qui l’envoies. Seule exception : un devis signé à distance part par e-mail à ton client, avec son accusé de réception s’il se rétracte.',
+      'Il ne confirme aucun rendez-vous à ta place. Une demande faite sur ta page attend ta réponse.',
       'Il n’encaisse pas d’argent. Il ne déclare rien à ta place, ni TVA ni cotisations.',
       'Il ne donne pas de conseil juridique, fiscal ou comptable.'
     ]]},
@@ -124,13 +130,15 @@ const terms:LegalText={...agreed,intro:[
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
       'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Burodepoche.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
+      'Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.',
+      'Tu ne mets pas de publicité dans le message après un appel raté.',
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
     ]]},
   {title:'Tes données restent à toi',level:2,body:[
     `${publisher.brand} se sert de tes fiches et de tes documents seulement pour faire marcher Burodepoche. Le [contrat de sous-traitance](/sous-traitance) fait partie de ces conditions. La page [Confidentialité](/confidentialite) dit ce qui est gardé sur toi.`,
-    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Burodepoche. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
-    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, que Burodepoche sait relire.']},
+    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Burodepoche. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, tes photos, les signatures et l’archive de tes règlements.',
+    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, que Burodepoche sait relire. Les photos n’y sont pas.']},
   {title:'Arrêter',level:2,body:[
     'Tu peux arrêter quand tu veux, sans donner de raison et sans frais : « Fermer mon compte » est dans les réglages. Si tu as noté des règlements, Burodepoche te demande d’abord de télécharger leur archive.',
     `${publisher.brand} peut arrêter la bêta ou fermer ton accès en te prévenant par e-mail 30 jours avant. En cas de danger pour les données ou d’usage interdit, l’accès peut être coupé tout de suite, et un e-mail te dit pourquoi.`,
@@ -169,14 +177,17 @@ const annexes:readonly Section[]=[
   {title:'Catégories de personnes concernées',level:3,body:[
     [
       'Les clients du responsable du traitement, et leurs contacts quand le client est une entreprise.',
-      'Les personnes qui signent un devis ou un compte rendu.',
+      'Les personnes qui signent un devis ou un compte rendu, sur place ou à distance.',
+      'Les personnes qui demandent un rendez-vous en ligne, et celles qui appellent une ligne branchée par le responsable du traitement.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
   {title:'Catégories de données',level:3,body:[
     [
       'Identité et coordonnées : nom, type de client, e-mail, téléphone, adresse, notes.',
       'Travaux et rendez-vous : date, heure, lieu, prix, compte rendu, signature et nom du signataire.',
-      'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
+      'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP, et adresse e-mail qui a reçu le code pour un accord à distance). Rétractation en ligne : nom, date et heure.',
+      'Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.',
+      'Demandes de rendez-vous : nom, téléphone, ville, besoin, jour et heure voulus. Appels sans réponse : numéro et heure.',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
       'Rappels et dépenses.'
@@ -184,18 +195,21 @@ const annexes:readonly Section[]=[
   {title:'Données sensibles',level:3,body:[
     'Aucune n’est prévue. Les conditions d’utilisation interdisent d’en écrire dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},
   {title:'Nature du traitement',level:3,body:[
-    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Sauvegarder et effacer.']},
+    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Envoyer au client d’un devis signé à distance son code, son exemplaire et son accusé de réception. Sauvegarder et effacer.']},
   {title:'Finalités',level:3,body:[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
-    'Le sous-traitant ultérieur héberge l’application et la base pendant la même durée (annexe IV).']},
+    'Une demande de rendez-vous et un appel sans réponse s’effacent au bout de 30 jours. L’image d’une photo effacée disparaît la nuit suivante au plus tard.',
+    'Cloudflare héberge l’application, la base et les photos pendant la même durée (annexe IV).']},
   {title:'ANNEXE III. Mesures techniques et organisationnelles',level:2,body:[]},
   {title:'Accès aux données',level:3,body:[
     [
       'Chaque entreprise a ses propres données. Le serveur reconnaît l’entreprise à sa connexion, jamais à ce que l’appareil demande. Des tests automatiques le vérifient à chaque changement.',
       'L’accès se fait sur invitation. Elle est revérifiée à chaque demande : la retirer coupe l’accès aussitôt.',
       'La connexion demande un code à 8 chiffres envoyé par e-mail. Il dure 10 minutes, sert une seule fois et accepte 5 essais. Un contrôle anti-robot précède l’envoi.',
+      'Un devis à signer à distance s’ouvre avec un lien impossible à deviner et un code à 8 chiffres envoyé par e-mail. Le lien ne montre que ce devis. Il expire, et l’entreprise peut l’annuler.',
+      'La page de rendez-vous ne montre que des heures libres. Elle ne dit pas pourquoi une heure manque.',
       'Les abus sont freinés : 4 codes par adresse e-mail et 12 demandes par connexion internet, en 15 minutes.',
       'Une connexion dure 30 jours au plus. Elle peut être fermée à distance sur tous les appareils.',
       `${publisher.name} est la seule personne à pouvoir ouvrir la base. Aucun écran d’administration ne montre les fiches d’une entreprise.`,
@@ -205,7 +219,8 @@ const annexes:readonly Section[]=[
     [
       'Les échanges sont chiffrés (HTTPS). Les navigateurs ont la consigne de ne jamais revenir à une connexion ouverte.',
       'Cloudflare chiffre la base sur ses disques (AES-256).',
-      'La base ne contient ni code ni clé de connexion, seulement leur empreinte.',
+      'La base ne contient ni code, ni lien de signature, ni clé de connexion, seulement leur empreinte.',
+      'Cloudflare chiffre aussi les photos rangées (AES-256).',
       'Les copies de secours sont chiffrées avant d’être rangées. La clé qui les ouvre est gardée à part.'
     ]]},
   {title:'Exactitude et traces',level:3,body:[
@@ -239,12 +254,19 @@ const annexes:readonly Section[]=[
     [
       `Adresse : ${host.address}.`,
       'Contact : délégué à la protection des données, [legal@cloudflare.com](mailto:legal@cloudflare.com).',
-      'Traitement : hébergement de l’application et de la base de données, journal des pannes. La base est stockée dans l’Union européenne. L’application peut s’exécuter dans un autre pays, près de la personne qui s’en sert.',
+      'Traitement : hébergement de l’application, de la base de données et des photos, journal des pannes. La base et les photos sont stockées dans l’Union européenne. L’application peut s’exécuter dans un autre pays, près de la personne qui s’en sert.',
       `Transferts hors de l’Union européenne : clauses types de la Commission européenne et cadre de protection des données entre l’Union européenne et les États-Unis, selon [son contrat](${cloudflareTerms}).`,
       'Cloudflare publie [ses propres sous-traitants](https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/).'
     ],
-    'Brevo n’est pas dans cette liste : il envoie les codes de connexion et les messages sur la fermeture du compte. Il ne reçoit aucune donnée des clients du responsable du traitement.',
-    '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']}
+    '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']},
+  {title:'Brevo (Sendinblue SAS)',level:3,body:[
+    [
+      'Adresse : 9-17 rue Salneuve, 75017 Paris [À CONFIRMER AVANT LA BÊTA : l’adresse et le contact du délégué à la protection des données].',
+      'Traitement : envoi des e-mails au client d’un devis signé à distance : son code, son exemplaire du devis et son accusé de réception s’il se rétracte. Il reçoit pour cela l’adresse e-mail et le contenu de ces messages.',
+      'Les données restent dans l’Union européenne. Certains de ses prestataires peuvent y accéder depuis un autre pays, dans les conditions de [son contrat](https://www.brevo.com/fr/legal/termsofuse/).'
+    ]]},
+  {title:'Appels et SMS',level:3,body:[
+    'Aucun prestataire aujourd’hui : aucune ligne n’est branchée. [À CONFIRMER AVANT DE BRANCHER UNE LIGNE : Twilio (États-Unis) s’ajoute ici, avec ses garanties, et l’accord des entreprises est redemandé.]']}
 ];
 
 const contract:LegalText={...agreed,intro:[

@@ -19,6 +19,9 @@ import {current} from '../app/agreement.ts';
 import {pretty} from '../app/model.ts';
 import {keptDays} from '../scripts/offsite/save.ts';
 import * as closing from '../app/closing.ts';
+import {newQuote} from '../app/quotes.ts';
+import {keptAsk} from '../app/booking.ts';
+import {client,day,firm,seller,shop} from './support/shop.mjs';
 import {openSite,post} from './support/site.mjs';
 
 const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
@@ -103,7 +106,13 @@ test('Les cookies et les durées annoncés sont ceux du code',async()=>{
   const answers=[await call('/api/login/code',post({email:'paul@exemple.fr'})),await call('/api/login/verify',post({code:site.mail.get('paul@exemple.fr')}))];
   const cookies=answers.flatMap(answer=>answer.headers.getSetCookie()).map(line=>line.match(/^([^=]+)=.*Max-Age=(\d+)/)).filter(m=>m[2]!=='0');
   assert.equal(cookies.length,2);
-  assert.deepEqual([...new Set(privacy.match(/__Host-\w+/g))].sort(),cookies.map(m=>m[1]).sort());
+  // La page où un client signe à distance pose le sien, et lui seul.
+  const me=await shop(),{row:quote}=await me.write({...newQuote(firm,day,client.id,seller),label:'Pose',lines:[{label:'Pose',qty:1,unit:100,rate:0}]}),{space}=await me.read();
+  const {token}=await (await me.user.call('/api/signing',post({action:'open',quote:quote.id},{'X-App-Space':space}))).json();
+  const [own,ownLife]=(await me.site.browser()('/api/sign',post({token,action:'code'}))).headers.getSetCookie()[0].match(/^([^=]+)=.*Max-Age=(\d+)/).slice(1);
+  assert.ok(privacy.split('\n').some(line=>line.includes(own)&&line.includes(ownLife/3600+' heures')));
+  assert.deepEqual([...new Set(privacy.match(/__Host-\w+/g))].sort(),[...cookies.map(m=>m[1]),own].sort());
+  for(const text of [privacy,contract])assert.ok(text.includes(keptAsk+' jours'));
   for(const [,name,life] of cookies){
     assert.ok(privacy.split('\n').some(line=>line.includes(name)&&line.includes(words(Number(life)))),name);
     assert.ok(contract.includes(words(Number(life))),name);

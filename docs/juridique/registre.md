@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 25 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 28 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -16,9 +16,9 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | --- | --- |
 | But | Ouvrir un accès, reconnaître l'artisan, signer ses documents, garder la preuve de son accord |
 | Personnes | Les artisans invités |
-| Données | Adresse e-mail, date de création, date, heure et version des conditions et du contrat acceptés, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur |
+| Données | Adresse e-mail, date de création, date, heure et version des conditions et du contrat acceptés, profil de l'entreprise, métier, modules, tarifs, identité légale, assureur, médiateur, page de rendez-vous (adresse publique, jours, heures, message) |
 | Base légale | Le contrat (article 6.1.b) |
-| Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail, code de connexion, messages de fermeture et d'effacement du compte) |
+| Qui les reçoit | Cloudflare (hébergement), Brevo (adresse e-mail, code de connexion, annonce d'une réponse ou d'une demande sans nom de client, messages de fermeture et d'effacement du compte) |
 | Hors de l'Union européenne | Possible : l'application s'exécute près de la personne connectée. Clauses types et cadre de protection des données. La base reste dans l'Union |
 | Durée | Tant que le compte est ouvert, puis 30 jours. Une tâche de nuit efface ensuite tout de la base. Un compte sans entreprise s'efface quand sa connexion prend fin. L'adresse reste sur la liste des invités jusqu'à ce que Guillaume l'en retire, dans le mois qui suit (README, « Fermer un compte ») |
 
@@ -27,12 +27,12 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Point | Réponse |
 | --- | --- |
 | But | Écarter les robots et les essais répétés |
-| Personnes | Toute personne qui demande un code |
+| Personnes | Toute personne qui demande un code, ouvre un devis à signer ou demande un rendez-vous |
 | Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session, nombre de fermetures du compte, quantité de données enregistrées dans la journée. Signaux lus par Turnstile, chez Cloudflare |
 | Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes |
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
-| Durée | Compteurs de la connexion : 15 minutes. Compteurs des fermetures et des données enregistrées : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
+| Durée | Compteurs de la connexion : 15 minutes. Compteurs des fermetures, des données enregistrées, des codes envoyés aux clients d'une entreprise, des demandes de rendez-vous et des SMS : 24 heures. Lecture d'un devis à signer : 2 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
 
 ### Journal des pannes
 
@@ -64,9 +64,9 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
 | Ce que fait Burodepoche | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
-| Prestataire | Cloudflare, annexe IV du contrat |
+| Prestataires | Cloudflare (application, base, photos) et Brevo (code, exemplaire et accusé de réception d'un devis signé à distance), annexe IV du contrat. Aucun prestataire de téléphone : aucune ligne n'est branchée |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
-| Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus |
+| Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus. Une demande de rendez-vous et un appel sans réponse s'effacent au bout de 30 jours. L'image d'une photo effacée disparaît la nuit suivante au plus tard |
 | Sécurité | Annexe III du contrat |
 
 ## Quand le mettre à jour

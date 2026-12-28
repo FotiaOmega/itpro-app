@@ -56,7 +56,7 @@ const another=(_,page)=>page.locator('[data-help="calendar.day"] button[aria-pre
 const quote=['nav.add','new.quote'],set=mark=>[...page('settings'),mark],contacts='Nom;Téléphone\nMme Essai;06 00 00 00 01\n'+Array.from({length:60},(_,i)=>'Client '+(i+1)+';06 11 00 00 '+String(i).padStart(2,'0')).join('\n')+'\n';
 const agenda=day=>['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:essai','DTSTART;TZID=Europe/Paris:'+day.replaceAll('-','')+'T080000','DTEND;TZID=Europe/Paris:'+day.replaceAll('-','')+'T180000','END:VEVENT','END:VCALENDAR'].join('\r\n');
 const cases=[
-  ['home',[...page('home'),wait('focus.gone')]],['quote',offer('Offre rétractée','Refusés')],['invite',[...offer('Offre à relancer'),'quote.remote',wait('invite.cancel')]],['ask',[...page('home'),'focus.asks','ask.line','ask.drop']],['message',[...page('home'),'focus.chase']],
+  ['home',[...page('home'),wait('focus.gone')]],['quote',offer('Offre rétractée','Refusés')],['invite',[async(_,page)=>{const {rows}=await page.evaluate(async()=>(await fetch('/api/records')).json());await post(page,'/api/records',{row:{...rows.find(r=>r.name==='Mme Essai'),email:''},remove:false});await page.reload()},wait('nav.more'),...offer('Offre à relancer'),'quote.remote',wait('invite.cancel')]],['ask',[...page('home'),'focus.asks','ask.line','ask.drop']],['message',[...page('home'),'focus.chase']],
   ['estimate',[...quote,who('Mme')]],['estimate',[...quote,who('Mme Neuve'),write('Téléphone','06 00 00 00 01')]],
   ['estimate',[...quote,who('Mme Neuve'),write('Adresse','3 rue du Test'),write('Code postal et ville','68000 Colmar'),choose('Taux de TVA','1000'),write('Désignation 1','Pose')]],
   ['estimate',[...quote,who('Mme'),choose('Taux de TVA','')]],
@@ -248,6 +248,7 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
     await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
   }
   // « tour.mjs plombier rare » ne joue que ces personnes.
+  let turn=Promise.resolve();
   const only=process.argv.slice(2),plays=who=>!only.length||only.includes(who);
   await Promise.all([...seats.filter(([seat])=>plays(seat)).map(async([seat,name])=>{
     const special=seat==='cas',trade=special?'plombier':seat,{page,capture}=await visit(seat+'@exemple.fr',{name:'tour-'+seat,expected:special?/ERR_FAILED|ERR_INTERNET_DISCONNECTED/:undefined}),dialog=page.locator('dialog[open]:not(.help-panel)'),settled=watch(page);
@@ -258,7 +259,8 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
     }
     let at='le départ',screensSeen=0,opened=0;
     try{
-      await startCompany(site,page,{trade:name});await fillSpace(page,trade,special);
+      // L'un après l'autre : l'essai écrit aussi dans la base, et une écriture du serveur au même instant serait refusée.
+      const mine=turn.then(async()=>{await startCompany(site,page,{trade:name});await fillSpace(page,trade,special)});turn=mine.catch(()=>{});await mine;
       for(const [id,list] of special?cases.map(([id,way])=>[id,[way]]):Object.entries(ways)){
         if(!trades[trade].follow&&['devices','device'].includes(id))continue;
         for(const way of list){

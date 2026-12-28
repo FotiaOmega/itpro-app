@@ -18,12 +18,16 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
+- photos avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Le lieu et l'appareil inscrits dans le fichier sont enlevés ;
+- rendez-vous en ligne : une page publique montre les heures libres, un client en demande une, l'artisan accepte ou rappelle. L'agenda Apple ou Google n'est pas lu pour cette page ;
+- appel raté : le SMS avec le lien vers cette page est prêt, et part du téléphone de l'artisan ;
 - trois lieux : sur place, à distance, et à l'atelier (« dans mes locaux » hors de l'artisanat) ;
 - devis : le client se retrouve en quelques lettres, ou sa fiche s'écrit sur place. Des lignes avec quantité, unité et prix, qui se suivent sans bouton, et un taux de TVA pour toutes ou un par ligne ;
 - sur le devis : un numéro, une date de validité, l'acompte demandé et les mentions obligatoires. PDF à envoyer, avec les noms d'Europe de l'Est et les signes comme « ≤ », impression sur deux pages ;
 - en haut des devis, des factures et des rapports : le nom de l'entreprise, et son logo si l'artisan en choisit un. Le nom légal reste écrit dans son bloc. Un devis accepté et une facture émise gardent le nom et le logo de leur jour ;
 - relances : un devis sans réponse revient dans « À traiter » une semaine après sa date, puis dans ses trois derniers jours. Le message est prêt. L'artisan l'envoie ou appelle lui-même, puis touche « Relance faite » ;
 - accord du client : signature sur l'écran, ou accord déjà donné par écrit. Le devis accepté ne change plus. Le serveur garde l'heure, l'empreinte du contenu, l'appareil et l'adresse IP ;
+- signature à distance : l'artisan envoie un lien, son client tape un code reçu par e-mail, lit le devis et signe avec son doigt. Il peut aussi refuser, garder le PDF et se rétracter en ligne pendant son délai. Essayée en local, sans vrai e-mail. Aucun avocat ne l'a relue ;
 - droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - acompte : noté sur le devis signé, avec sa propre facture, puis déduit de la facture finale. Il se corrige ou se rend en entier, et l'avoir part tout seul ;
@@ -33,9 +37,9 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
-- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Burodepoche. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
+- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Burodepoche. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les photos, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
-- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
+- copie de secours chiffrée de toute la base et des photos, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. Sans réseau, un message clair remplace la page d'erreur ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
 - l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
@@ -49,13 +53,13 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 - la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
 - plusieurs personnes dans la même entreprise ;
-- l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
+- le SMS qui part tout seul après un appel raté. Le code est écrit et éteint : il attend une ligne de téléphone (« Brancher une ligne ») ;
 - l'estimation des cotisations ;
 - l'usage sans réseau, puis la synchronisation. Aujourd'hui, il faut internet pour lire et enregistrer ;
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
-Quatre lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : photos de chantier, devis signé à distance, journée sans réseau, cotisations.
+Deux lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : journée sans réseau et cotisations.
 
 > **Pas encore en ligne.** Aucune vraie base n'est créée et aucune adresse publique n'est ouverte.
 
@@ -156,6 +160,12 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
    npx wrangler d1 migrations apply DB --remote
    ```
 
+   Crée aussi le rangement des photos, au même endroit. Sans lui, la mise en ligne est refusée :
+
+   ```sh
+   npx wrangler r2 bucket create burodepoche-photos --jurisdiction eu
+   ```
+
    Vérifie ensuite que les trois verrous de la comptabilité sont là. La réponse doit donner `kept_update`, `kept_delete` et `kept_insert` :
 
    ```sh
@@ -188,6 +198,30 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
 Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
+
+### Brancher une ligne
+
+Facultatif, et seulement avec l'accord de Guillaume : un compte Twilio, un numéro par artisan et chaque SMS sont payants. Rien n'a encore été essayé avec un vrai compte. Avant, ajoute Twilio à l'annexe IV du contrat et suis « Changer les conditions ou le contrat ».
+
+1. Chez Twilio, prends un numéro français pour l'artisan. Dans « A call comes in », écris `https://[ADRESSE]/api/calls`, en « HTTP POST ».
+2. Pose les trois réglages. L'expéditeur est un nom de 11 signes au plus, comme `Burodepoche` :
+
+   ```sh
+   npx wrangler secret put TWILIO_COMPTE
+   npx wrangler secret put TWILIO_JETON
+   npx wrangler secret put TWILIO_EXPEDITEUR
+   ```
+
+3. Relie le numéro à l'entreprise de l'artisan, avec l'adresse e-mail de son compte :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "INSERT INTO lines (number,company) SELECT '+33900000000',m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='[E-MAIL]'"
+   ```
+
+4. Sur son téléphone, l'artisan renvoie vers ce numéro les appels qu'il ne prend pas. Son opérateur donne le code à taper.
+5. Il ouvre sa page dans « Rendez-vous en ligne ». Appelle-le sans qu'il décroche, et vérifie que le SMS arrive.
+
+Pour débrancher : `DELETE FROM lines WHERE number='…'`, puis enlève le renvoi d'appel.
 
 ## Textes juridiques
 
@@ -254,7 +288,7 @@ Elle n'envoie aucun e-mail et ne vérifie pas qu'il a l'archive de ses règlemen
 
 Avec l'offre payante, Cloudflare sait remettre la base comme elle était à n'importe quelle minute des 30 derniers jours ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). Cela ne protège ni d'une erreur plus ancienne, ni de la perte du compte. La copie de secours sert à ces deux cas : un fichier fermé, rangé ailleurs, qui recrée toute la base.
 
-Elle contient les entreprises et toutes leurs fiches. Elle ne contient rien pour se connecter : ni session, ni code.
+Elle contient les entreprises et toutes leurs fiches. Les photos sont dans un dossier à côté, `burodepoche-photos` : chacune a son fichier fermé, copié une seule fois. La première copie peut donc être longue. Elle ne contient rien pour se connecter : ni session, ni code.
 
 La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases locales. Rien n'est encore essayé en ligne. Mets des guillemets autour d'un chemin qui contient une espace.
 

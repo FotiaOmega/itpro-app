@@ -83,7 +83,6 @@ Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-c
 
 | Fonction | Ce que son aide doit dire en plus |
 | --- | --- |
-| Appels manqués | Quel numéro est suivi. Si un message part à celui qui appelle, son texte exact et comment le couper |
 | Portefeuille de cartes | Quelles cartes, qui peut les voir, comment en retirer une. Montrer une carte n'est pas payer |
 | Crédits | Ce qui en consomme, le solde avant et après, ce qui arrive à zéro. Un exemple ne compte jamais |
 | Assistant vocal | Quand le micro écoute, où va la voix, ce qui est gardé. Il propose, l'artisan confirme |
@@ -104,27 +103,27 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**57 écrans**, **394 explications** (377 attachées à une commande ou à une zone, 17 pour répondre à une question) et **23 guides**.
+**63 écrans**, **426 explications** (406 attachées à une commande ou à une zone, 20 pour répondre à une question) et **26 guides**.
 
-Écrans avec leur aide : **57 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **59 vérifiés**, **4 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 7 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 457 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 440 boutons, liens et cases dans 31 fichiers, tous reliés.
-- **Vu dans le navigateur** : 548 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 377 explications attachées, et il entoure la bonne commande.
-- **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 505 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 480 boutons, liens et cases dans 34 fichiers, tous reliés.
+- **Vu dans le navigateur** : 595 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 409 explications attachées, et il entoure la bonne commande.
+- **Joué jusqu’au bout** : 25 guides, l’entraînement et 15 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 27 | 30 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| L’accueil | 28 | 32 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
 | Tes clients | 5 | 5 | `import` |  | vérifié |
 | Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
 | Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
-| Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
+| Tes devis | 5 | 5 | `send`, `remote`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
-| Tes réglages | 13 | 13 | `backup`, `install` | `masque` | vérifié |
-| Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
+| Tes réglages | 14 | 14 | `backup`, `install`, `desk`, `missed` | `masque` | vérifié |
+| Ajouter une fiche | 8 | 8 | `person`, `visit`, `quote`, `task`, `missed` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
 | Installer Burodepoche | 3 | 4 |  | `quotidien` | vérifié |
@@ -133,15 +132,21 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
-| La fiche de l’intervention | 21 | 22 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
+| La fiche de l’intervention | 25 | 26 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
-| Le document à imprimer | 3 | 3 |  | `quotidien` | vérifié |
+| Une photo | 4 | 4 |  |  | partiel |
+| Ta page de rendez-vous | 12 | 12 | `desk` |  | vérifié |
+| Demandes et appels | 7 | 7 |  |  | partiel |
+| Une demande de rendez-vous | 5 | 4 |  |  | partiel |
+| Répondre à un appel raté | 6 | 5 | `missed` |  | partiel |
+| Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 8 | 11 | `task` |  | vérifié |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
 | Faire un devis | 28 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | vérifié |
-| Ton devis | 18 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | vérifié |
+| Ton devis | 19 | 22 | `quote`, `send`, `remote`, `agree`, et 2 autres | `exercice`, `petit` | vérifié |
+| Faire signer à distance | 5 | 5 | `remote` |  | vérifié |
 | L’accord de ton client | 10 | 12 | `agree` |  | vérifié |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
@@ -171,9 +176,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, et 2 autres |  | vérifié |
+| `app/BookView.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/SignView.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/global-error.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/not-found.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -194,6 +201,9 @@ Un programme lit la consigne affichée et répond à la commande entourée. Il n
 | `issuer` | Remplir tes informations légales | Graphiste | 4 | 2 |
 | `send` | Envoyer un devis | Plombier | 4 | 3 |
 | `agree` | Faire signer un devis | Plombier | 5 | 3 |
+| `remote` | Faire signer à distance | Plombier | 5 | 3 |
+| `desk` | Ouvrir ma page de rendez-vous | Plombier | 4 | 2 |
+| `missed` | Répondre à un appel raté | Plombier | 4 | 3 |
 | `again` | Refaire un devis | Plombier | 6 | 3 |
 | `collect` | Encaisser un acompte | Plombier | 6 | 4 |
 | `person` | Ajouter un client | Coiffeur à domicile | 8 | 4 |
@@ -202,7 +212,7 @@ Un programme lit la consigne affichée et répond à la commande entourée. Il n
 | `finish` | Terminer une intervention | Coiffeur à domicile | 5 | 3 |
 | `due` | Voir qui me doit de l’argent | Coiffeur à domicile | 1 | 2 |
 | `pay` | Noter un règlement | Coiffeur à domicile | 7 | 3 |
-| `correct` | Corriger un règlement ou un acompte | Plombier, Coiffeur à domicile | 5 | 6 |
+| `correct` | Corriger un règlement ou un acompte | Coiffeur à domicile, Plombier | 5 | 6 |
 | `bill` | Faire une facture | Graphiste | 17 | 5 |
 | `rebate` | Baisser une facture | Graphiste | 6 | 3 |
 | `expense` | Noter une dépense | Coiffeur à domicile | 6 | 2 |
@@ -244,13 +254,19 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
 | **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable. |
 | **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
+| **Une photo** | Comment effacer une photo ?<br>Comment montrer les photos à mon client ?<br>Comment ajouter une photo ? | Regarde la photo, puis ferme cette fenêtre. |
+| **Ta page de rendez-vous** | Mes clients peuvent-ils demander un rendez-vous en ligne ?<br>Quels jours puis-je proposer ?<br>Que dit le SMS après un appel raté ? | Choisis tes jours et tes heures, puis touche le bouton du bas. |
+| **Demandes et appels** | Que se passe-t-il si j’accepte la demande ?<br>Comment refuser une demande ?<br>Mes clients peuvent-ils demander un rendez-vous en ligne ? | Ouvre une demande, ou rappelle un numéro. |
+| **Une demande de rendez-vous** | Que se passe-t-il si j’accepte la demande ?<br>Comment refuser une demande ?<br>Comment appeler un client ? | Accepte la demande, ou appelle ton client si l’heure ne va pas. |
+| **Répondre à un appel raté** | J’ai raté un appel. Que faire ?<br>Combien coûte ce SMS ?<br>Que dit le SMS après un appel raté ? | Écris le numéro, puis ouvre le SMS. Si ta page est encore fermée, règle-la d’abord. |
 | **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
 | **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
 | **Ton agenda** | Comment mettre mes interventions dans mon agenda ?<br>Comment éviter deux rendez-vous à la même heure ?<br>Comment ouvrir ce fichier dans mon agenda ? | Télécharge le fichier de ton planning, ou choisis l’agenda à lire. |
 | **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
 | **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
 | **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
-| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre. |
+| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment faire signer un client qui est loin ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.<br>Ton client a renoncé à ce contrat, et cela ne s’efface pas. S’il change d’avis, « Dupliquer » prépare un nouveau devis à signer. |
+| **Faire signer à distance** | Que voit mon client avec le lien ?<br>Comment faire signer un client qui est loin ?<br>Je peux changer le message ? | Vérifie l’adresse e-mail de ton client, crée le lien, puis envoie le message. |
 | **L’accord de ton client** | Comment signer sur l’écran ?<br>Mon client a déjà signé un papier. Que faire ?<br>Puis-je commencer tout de suite ? | Fais signer ton client dans le cadre, puis enregistre l’accord. |
 | **Encaisser un acompte** | Quelle somme écrire pour l’acompte ?<br>C’est quoi un acompte ?<br>Je dois rendre un acompte. Que faire ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
 | **Corriger un acompte** | Acompte faux ou acompte rendu : que choisir ?<br>Qu’est-ce que j’écris comme motif ?<br>C’est quoi un avoir ? | Dis ce qui s’est passé, écris le motif, puis touche le bouton du bas. |

@@ -21,6 +21,8 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 | A9 | Preuve de la signature | **Fait** : heure du serveur, empreinte du contenu, nom et contact du client, appareil et adresse IP. Un devis signé ne se modifie plus | **Pour Guillaume** : faire relire par un avocat |
 | A10 | Données personnelles (RGPD) | **Brouillons écrits** : la page « Confidentialité », le contrat de sous-traitance avec le texte de la Commission européenne, la liste des prestataires, le registre et la marche à suivre en cas de fuite (`docs/juridique`). Le journal de Cloudflare ne garde plus l'adresse IP des visiteurs. **Fait** : l'artisan emporte toutes ses fiches dans un dossier lisible sans Burodepoche. Il ferme aussi son compte lui-même, et tout est effacé 30 jours plus tard. Il accepte le contrat en ouvrant son espace, et l'application garde la date, l'heure et la version | **Pour Guillaume** : retirer de la liste des invités l'adresse d'un compte effacé (README, « Fermer un compte »), la durée du journal d'envoi dans Brevo, le lieu des copies de secours, la double authentification, puis la relecture par un avocat |
 | A11 | Mentions légales et conditions de la bêta | **Brouillons écrits**, lisibles sans se connecter, avec Cloudflare comme hébergeur. L'adresse et le téléphone sont ceux déjà publiés sur itpro68.com. **Fait** : l'artisan accepte les conditions en ouvrant son espace, et l'application redemande son accord si elles changent (README, « Changer les conditions ou le contrat ») | **Pour Guillaume** : dire si cette adresse convient, puis faire relire. Les questions sont prêtes dans `docs/juridique/questions.md` |
+| A12 | Devis signé à distance et rétractation en ligne | **Fait** : lien et code par e-mail, exemplaire envoyé au client, bouton « Renoncer au contrat ici » et accusé de réception (D-083 à D-085). Essayé en local, sans vrai e-mail | **Pour Guillaume** : faire relire par un avocat la page du client, ses e-mails et le texte du bouton de signature. Ne pas ouvrir cette fonction avant |
+| A13 | Rangement des photos | **Fait** : photos avant et après, rangées par Cloudflare R2 (D-086). Aucun rangement n'existe en ligne | **Pour Guillaume** : créer le rangement dans l'Union européenne (README, « Mise en ligne »). Lire le prix du jour sur [la page de R2](https://developers.cloudflare.com/r2/pricing/) |
 
 Trois points s'ajoutent à cette liste :
 
@@ -46,7 +48,7 @@ Trois points s'ajoutent à cette liste :
 | --- | --- | --- |
 | Émission des factures électroniques et transmission des données à l'administration | 1er septembre 2027 | Prévu. Les règlements en seront la source : date, montant, taux de TVA et facture liée |
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | Prévu |
-| SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
+| SMS qui part tout seul après un appel raté | Aucune | Le SMS prêt à envoyer depuis le téléphone de l'artisan marche. L'envoi automatique est écrit et éteint (D-088). **Pour Guillaume** : choisir s'il ouvre un compte Twilio, un numéro par artisan et son prix, puis faire relire le message par un avocat. L'annexe IV du contrat change alors, avec un nouvel accord des artisans |
 | Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
 | Usage sans réseau | Aucune | Prévu. L'appareil ne gardera jamais la seule copie d'une facture ou d'une signature |
 | Magasins d'applications | Aucune | Après la mise en ligne (D-026) |

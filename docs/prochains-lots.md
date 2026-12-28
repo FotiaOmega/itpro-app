@@ -1,45 +1,10 @@
-# Lots 6 à 9, préparés le 26 décembre 2026
+# Lots 8 et 9, préparés le 26 décembre 2026
 
-Rien n'est commencé. Chaque lot attend l'accord de Guillaume.
+Rien n'est commencé. Chaque lot attend l'accord de Guillaume. Les lots 6 (photos) et 7 (signature à distance) sont faits depuis le 28 décembre 2026 : voir D-083 à D-086.
 
 Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
 
-Ordre proposé : le lot 8 maintenant, le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
-
-## 6. Photos de chantier, avant et après
-
-**Ce que l'artisan verra.** Dans la fiche d'un travail, deux boutons : « Photo avant » et « Photo après ». L'appareil photo s'ouvre, et la photo se range dans la fiche. Dans le rapport remis au client, l'avant et l'après sont côte à côte, si l'artisan le demande.
-
-**Risques.**
-
-- Données : une photo montre l'intérieur d'un logement, parfois une personne ou un courrier. Elle contient souvent [le lieu et l'heure de la prise de vue](https://www.cnil.fr/fr/applications-de-retouche-photo-les-conseils-de-la-cnil). L'application les enlèverait sur le téléphone et réduirait l'image avant l'envoi, comme pour le logo.
-- Sécurité : la copie de secours ne prend que la base. Il faudrait y ajouter les photos, les effacer à la fermeture d'un compte et les mettre dans « Emporter mes fiches ».
-- Loi : pour publier une photo, l'artisan a besoin de [l'accord du propriétaire](https://www.ffbatiment.fr/gestion-entreprise/devis-publicite-relations-clients/faire-ma-publicite/dossier-ba/photos-videos-prenez-des-precautions). La page « Confidentialité », le contrat et le registre devraient nommer les photos.
-
-**Coût par mois.**
-
-- Cloudflare R2 : [10 Go gratuits, puis 0,0185 $ par Go](https://developers.cloudflare.com/r2/pricing/), pour un abonnement pris à partir du 1er janvier 2027.
-- OVHcloud : [14 € par To, sans frais de sortie](https://corporate.ovhcloud.com/en/newsroom/news/object-storage-3az/), prix annoncé en 2025.
-- Exemple : si 100 artisans gardent chacun 1 Go, c'est 1,67 $ chez Cloudflare ou 1,40 € chez OVHcloud. Ce volume est une supposition, pas une mesure.
-
-**Recommandation.** Oui, dès que l'hébergeur est choisi, car c'est lui qui gardera les photos. La base ne convient pas : [elle s'arrête à 10 Go](https://developers.cloudflare.com/d1/platform/limits/) pour tous les artisans ensemble. Commencer par deux boutons, sans album ni retouche.
-
-## 7. Devis signé à distance
-
-**Ce que l'artisan verra.** Sur le devis, « Faire signer à distance ». Le message est prêt, avec un lien, et l'artisan l'envoie lui-même, comme une relance. Le client ouvre le devis, tape le code reçu par e-mail et signe du doigt. L'accord s'affiche sur l'accueil de l'artisan, et le client garde sa copie.
-
-**Risques.**
-
-- Loi : depuis le 19 juin 2026, un particulier qui s'engage en ligne doit pouvoir [se rétracter en ligne](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069565/LEGISCTA000032221365/2026-07-01/), avec un bouton [« renoncer au contrat ici » ou équivalent](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053303365). Le bouton de signature doit dire [« commande avec obligation de paiement » ou équivalent](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032226854). Aucune source trouvée ne parle précisément d'un devis d'artisan signé par un lien : un avocat doit le confirmer.
-- Preuve : une signature électronique simple compte, mais [seule une signature qualifiée est présumée fiable](https://www.legifrance.gouv.fr/juri/id/JURITEXT000053764915). En cas de litige, l'artisan devrait donc la prouver, avec le code, l'heure et l'empreinte du devis.
-- Sécurité : ce serait la première page qui montre des données de client sans compte. Le lien doit être impossible à deviner, expirer et pouvoir s'annuler. Sans le code, rien ne s'affiche.
-
-**Coût par mois.**
-
-- Avec Brevo, déjà prévu pour les codes de connexion : [0 € jusqu'à 300 e-mails par jour](https://www.brevo.com/products/transactional-email/), connexions comprises, puis [à partir de 7 € pour 5 000 e-mails](https://www.brevo.com/pricing/).
-- Avec un prestataire de signature, par exemple Yousign : [à partir de 104 € HT, payés à l'année, pour 500 signatures par an](https://yousign.com/pricing-api).
-
-**Recommandation.** Oui, sans prestataire, mais après la mise en ligne et l'avis d'un avocat. Rien ne presse : l'application accepte déjà l'accord d'un client qui renvoie son devis signé.
+Ordre proposé : le lot 8 maintenant. Le lot 9 serait remplacé par un rappel, plus petit.
 
 ## 8. Journée lisible sans réseau
 

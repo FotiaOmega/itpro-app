@@ -19,11 +19,9 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     const openQuote=async(tab)=>{await lea.open('Devis');if(tab)await page.getByRole('button',{name:new RegExp('^'+tab)}).click();await page.getByRole('button',{name:/Pose d’un lavabo/}).click();await dialog.waitFor()};
     await openQuote();
     await press('Faire signer à distance',dialog);
-    check(/Il manque l’adresse e-mail/.test(await says(dialog)),'sans adresse, l’écran dit ce qui manque');
-    await press('Compléter sa fiche',dialog);
-    await dialog.getByLabel('E-mail').fill('marie@exemple.fr');await press('Enregistrer',dialog);
-    await dialog.waitFor({state:'detached'}).catch(()=>press('Fermer',dialog));
-    await openQuote();await press('Faire signer à distance',dialog);
+    await press('Créer le lien',dialog);
+    check(await dialog.getByLabel(/^Adresse e-mail de ton client/).evaluate(field=>field===document.activeElement&&!field.validity.valid),'sans adresse, l’écran montre la case qui manque');
+    await dialog.getByLabel(/^Adresse e-mail de ton client/).fill('marie@exemple.fr');
     await lea.capture('avant');
     await press('Créer le lien',dialog);
     const message=dialog.getByLabel('Message');await message.waitFor();

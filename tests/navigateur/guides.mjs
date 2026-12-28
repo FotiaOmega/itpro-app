@@ -8,7 +8,7 @@ const phrase='quatre mots pour ce contrôle',accounts=['plombier@exemple.fr','co
 // Une réponse par case entourée. Une case absente de cette liste se passe avec « Suite » ou « Passer », un bouton se touche.
 const usual={
   'issuer.form':'EI','issuer.legal':'Léa Test','issuer.siren':'123 456 782','issuer.address':'1 rue de l’Essai\n68000 Colmar','issuer.tax':'franchise','issuer.initial':'1','issuer.instructions':'Virement ou chèque',
-  'client.full':'Mme Test','client.phone':'06 00 00 00 01','client.email':'test@exemple.fr','missed.phone':'06 11 22 33 44','client.street':'2 rue du Test','client.city':'68000 Colmar',
+  'client.full':'Mme Test','client.phone':'06 00 00 00 01','invite.mail':'test@exemple.fr','missed.phone':'06 11 22 33 44','client.street':'2 rue du Test','client.city':'68000 Colmar',
   'line.label':'Pose d’essai','line.price':'250','quote.deposit':'30','job.label':'Travail d’essai','job.price':'50',
   'report.work':'Travail terminé et contrôlé.','pay.method':'Espèces','pay.rate':'0','correct.reason':'Montant mal écrit',
   'buyer.name':'Mme Test','buyer.address':'2 rue du Test\n68000 Colmar','buyer.siren':'123 456 782','issue.check':true,
@@ -69,6 +69,9 @@ await journey({accounts,mail:true},async site=>{
       is(quote?.seq===1&&quote.deposit===30&&kept('person').length===1&&kept('issuer').length===1,'un devis numéroté, avec 30 % demandés, une cliente et les informations légales');
       await guide('send','envoyer mon devis');
       is(!kept('quote')[0].accepted,'le message prêt n’a rien changé au devis');
+      // Aucun code n'est demandé ici : aucun e-mail ne part.
+      await guide('remote','signature en ligne');
+      is(sqlite.prepare('SELECT COUNT(*) AS n FROM signings').get().n===1,'un lien de signature est ouvert');
       await guide('agree','faire signer');
       is(!!kept('quote')[0].accepted&&!!kept('quote')[0].signature,'le devis est accepté, avec sa signature');
       await guide('collect','jai recu lacompte');
@@ -77,9 +80,6 @@ await journey({accounts,mail:true},async site=>{
       await guide('correct','jai fait une erreur dans lacompte',{'correct.reason':'Somme mal écrite'});
       is(kept('payment').map(p=>p.amount).join(' ')==='7500 -7500'&&kept('credit').length===1,'l’acompte faux est annulé par une ligne de plus, avec son avoir');
       await guide('again','la meme chose que la derniere fois');
-      // Aucun code n'est demandé ici : aucun e-mail ne part.
-      await guide('remote','signature en ligne');
-      is(sqlite.prepare('SELECT COUNT(*) AS n FROM signings').get().n===1,'un lien de signature est ouvert');
       await guide('desk','agenda en ligne');
       is(sqlite.prepare('SELECT open FROM desks').get()?.open===1,'la page de rendez-vous est ouverte');
       await guide('missed','appel manqué',{'missed.sms':async()=>{}});
