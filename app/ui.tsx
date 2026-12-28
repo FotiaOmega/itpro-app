@@ -10,6 +10,7 @@ import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Given} from './agreement';
 import type {Invite} from './signing';
+import type {Ask,Call,Desk,DeskSettings} from './booking';
 import type {Block,Sources} from './agenda';
 import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
 import type {Logos} from './logo';
@@ -39,25 +40,27 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import'|'desk'|'waiting';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'quote'|'agreement'|'deposit'|'invite'|'photo',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'quote'|'agreement'|'deposit'|'invite'|'photo'|'ask',id:string}|{type:'missed',phone?:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
-export type Confirmed=Entry|BillingRow|Payment|{kind:'company'|'backup'};
+export type Confirmed=Entry|BillingRow|Payment|{kind:'company'|'backup'|'desk'};
 export type Work={
  space:string;company:Company;
  // Les images du profil et des documents. « keepLogo » en range une et renvoie son empreinte, ou null.
  logos:Logos;keepLogo:(image:string)=>Promise<string|null>;
  // Les photos des travaux. « addPhoto » en envoie une, « removePhoto » l'efface. Faux : le serveur ne l'a pas confirmé.
  photos:Photo[];addPhoto:(visit:string,when:Moment,image:string)=>Promise<boolean>;removePhoto:(id:string)=>Promise<boolean>;
+ // La page de rendez-vous, ce qu'elle a reçu et les appels ratés. « drop » classe une demande ou un appel.
+ desk:Desk|null;asks:Ask[];calls:Call[];saveDesk:(open:boolean,value:DeskSettings)=>Promise<boolean>;drop:(id:string)=>Promise<boolean>;
  saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:View)=>void;view?:View;
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;

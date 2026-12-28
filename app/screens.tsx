@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,useEffect} from 'react';
-import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
+import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarClock,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -257,6 +257,7 @@ function Settings(){
  <button className="btn outline full" data-help="settings.company" onClick={()=>show({type:'company'})}><Building2/>Modifier mon entreprise</button>
  <button className="btn outline full" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><IdCard/>Mes informations légales</button>
  <button className="btn outline full" data-help="settings.modules" onClick={()=>show({type:'modules'})}><SlidersHorizontal/>Métier et modules</button>
+ <button className="btn outline full" data-help="desk.open" onClick={()=>show({type:'desk'})}><CalendarClock/>Rendez-vous en ligne</button>
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  <button className="btn outline full" data-help="nav.sync" onClick={reload}><RefreshCw/>Actualiser les données</button>
  <button className="btn outline full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>

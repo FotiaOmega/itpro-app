@@ -20,6 +20,7 @@ import {signingLink,type Invite} from './signing';
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
+import type {Ask,Call,Desk,DeskSettings} from './booking';
 import type {Moment,Photo} from './photos';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage} from './device';
@@ -32,6 +33,7 @@ export default function App(){
  const [live,setLive]=useState<Entry[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
  const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({}),[photos,setPhotos]=useState<Photo[]>([]);
+ const [desk,setDesk]=useState<Desk|null>(null),[asks,setAsks]=useState<Ask[]>([]),[calls,setCalls]=useState<Call[]>([]);
  const [closed,setClosed]=useState<number|null>(null);
  const [invites,setInvites]=useState<Invite[]>([]),[agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
@@ -53,7 +55,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setPhotos([]);setClosed(null);setAgreements([]);setInvites([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setPhotos([]);setDesk(null);setAsks([]);setCalls([]);setClosed(null);setAgreements([]);setInvites([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -61,7 +63,7 @@ export default function App(){
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setPhotos(data.photos);setClosed(data.closed);setAgreements(data.agreements);setInvites(data.invites);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setPhotos(data.photos);setDesk(data.desk);setAsks(data.asks);setCalls(data.calls);setClosed(data.closed);setAgreements(data.agreements);setInvites(data.invites);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
  }
  async function snapshot(){
   const expected=activeSpace;
@@ -185,23 +187,25 @@ export default function App(){
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
- // Une photo de plus, ou de moins. Vrai seulement quand le serveur l'a confirmé.
- async function photoAction(body:object,apply:(data:{photo?:Photo;removed?:string})=>void):Promise<boolean>{
+ // Un petit geste : une photo, un horaire, une demande classée. Vrai seulement quand le serveur l'a confirmé.
+ async function little<T extends object>(path:string,body:object,failure:string,apply:(data:Partial<T>)=>boolean):Promise<boolean>{
   const expected=activeSpace;
   if(writing.current||!expected||space.current!==expected)return false;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-   const {ok,status,data}=await send<{photo:Photo;removed:string}>('/api/photos',body,expected);
+   const {ok,status,data}=await send<T>(path,body,expected);
    if(space.current!==expected||refused(status))return false;
-   if(!ok||!data.photo&&!data.removed){setIssue(data.message||'La photo n’a pas pu être enregistrée.');return false}
-   apply(data);return true;
+   if(!ok||!apply(data as Partial<T>)){setIssue(data.message||failure);return false}
+   return true;
   }catch{
-   if(space.current===expected)setIssue('Photo non confirmée. Vérifie ta connexion et actualise les données avant de recommencer.');
+   if(space.current===expected)setIssue('Résultat non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');
    return false;
   }finally{writing.current=false;setBusy(false)}
  }
- const addPhoto=(visit:string,when:Moment,image:string)=>photoAction({visit,when,image},({photo})=>{if(photo)setPhotos(old=>[...old,photo])});
- const removePhoto=(id:string)=>photoAction({remove:id},()=>{setPhotos(old=>old.filter(p=>p.id!==id));msg('Photo effacée')});
+ const addPhoto=(visit:string,when:Moment,image:string)=>little<{photo:Photo}>('/api/photos',{visit,when,image},'La photo n’a pas pu être enregistrée.',({photo})=>{if(photo)setPhotos(old=>[...old,photo]);return !!photo});
+ const removePhoto=(id:string)=>little<{removed:string}>('/api/photos',{remove:id},'La photo n’a pas pu être effacée.',({removed})=>{if(removed){setPhotos(old=>old.filter(p=>p.id!==id));msg('Photo effacée')}return !!removed});
+ const saveDesk=(open:boolean,value:DeskSettings)=>little<{desk:Desk}>('/api/desk',{action:'save',open,value},'Tes horaires n’ont pas pu être enregistrés.',({desk})=>{if(desk){setDesk(desk);confirm({kind:'desk'});msg(open?'Page de rendez-vous ouverte':'Page de rendez-vous fermée')}return !!desk});
+ const drop=(id:string)=>little<{dropped:string}>('/api/desk',{action:'drop',id},'Cette ligne n’a pas pu être classée.',({dropped})=>{if(dropped){setAsks(old=>old.filter(a=>a.id!==id));setCalls(old=>old.filter(c=>c.id!==id))}return !!dropped});
  // Le lien n'existe que dans cette réponse : la base n'en garde que l'empreinte.
  async function invite(quote:string,cancel=false):Promise<string|null>{
   const expected=activeSpace;
@@ -304,7 +308,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,photos,addPhoto,removePhoto,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,invites,invite,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,photos,addPhoto,removePhoto,desk,asks,calls,saveDesk,drop,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,invites,invite,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

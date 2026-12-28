@@ -8,14 +8,14 @@ const phrase='quatre mots pour ce contrôle',accounts=['plombier@exemple.fr','co
 // Une réponse par case entourée. Une case absente de cette liste se passe avec « Suite » ou « Passer », un bouton se touche.
 const usual={
   'issuer.form':'EI','issuer.legal':'Léa Test','issuer.siren':'123 456 782','issuer.address':'1 rue de l’Essai\n68000 Colmar','issuer.tax':'franchise','issuer.initial':'1','issuer.instructions':'Virement ou chèque',
-  'client.full':'Mme Test','client.phone':'06 00 00 00 01','client.street':'2 rue du Test','client.city':'68000 Colmar',
+  'client.full':'Mme Test','client.phone':'06 00 00 00 01','client.email':'test@exemple.fr','missed.phone':'06 11 22 33 44','client.street':'2 rue du Test','client.city':'68000 Colmar',
   'line.label':'Pose d’essai','line.price':'250','quote.deposit':'30','job.label':'Travail d’essai','job.price':'50',
   'report.work':'Travail terminé et contrôlé.','pay.method':'Espèces','pay.rate':'0','correct.reason':'Montant mal écrit',
   'buyer.name':'Mme Test','buyer.address':'2 rue du Test\n68000 Colmar','buyer.siren':'123 456 782','issue.check':true,
   'rebate.amount':'50','rebate.reason':'Remise accordée','rebate.check':true,
   'expense.label':'Fournitures','expense.amount':'42,90','task.label':'Rappeler le fournisseur','backup.pass':phrase,'backup.again':phrase
 };
-await journey({accounts},async site=>{
+await journey({accounts,mail:true},async site=>{
   const {check,sqlite}=site,played={};
   async function seat(email,trade,done){
     const {page,capture}=await site.visitor(email,{size:'telephone',name:'guides-'+email.split('@')[0]}),bar=page.locator('.help-bar'),panel=page.locator('.help-panel'),dialog=page.locator('dialog[open]:not(.help-panel)');
@@ -77,6 +77,12 @@ await journey({accounts},async site=>{
       await guide('correct','jai fait une erreur dans lacompte',{'correct.reason':'Somme mal écrite'});
       is(kept('payment').map(p=>p.amount).join(' ')==='7500 -7500'&&kept('credit').length===1,'l’acompte faux est annulé par une ligne de plus, avec son avoir');
       await guide('again','la meme chose que la derniere fois');
+      // Aucun code n'est demandé ici : aucun e-mail ne part.
+      await guide('remote','signature en ligne');
+      is(sqlite.prepare('SELECT COUNT(*) AS n FROM signings').get().n===1,'un lien de signature est ouvert');
+      await guide('desk','agenda en ligne');
+      is(sqlite.prepare('SELECT open FROM desks').get()?.open===1,'la page de rendez-vous est ouverte');
+      await guide('missed','appel manqué',{'missed.sms':async()=>{}});
       is(kept('quote').length===2&&!kept('quote')[1].accepted&&kept('quote')[1].seq===2,'le nouveau devis a son propre numéro, l’ancien n’a pas changé');
     }),
     seat(accounts[1],'Coiffeur à domicile',async({page,kept,guide,is})=>{

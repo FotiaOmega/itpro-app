@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Ban,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,Ban,CalendarClock,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
@@ -27,7 +27,7 @@ export function Shortcuts(){
  </div>
 }
 export function Focus(){
- const {day,rows,go,show,marks,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const {day,rows,go,show,marks,getPerson,asks=[],calls=[]}=useWork(),has=useModules(),words=useWords(),job=useJob();
  const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
@@ -36,12 +36,14 @@ export function Focus(){
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  // Un client qui se rétracte passe devant tout le reste, tant qu'il reste un travail à annuler ou de l'argent à rendre.
  const gone=rows.quotes.filter(q=>q.withdrawn&&(jobOf(rows,q)||kept(rows,q.id)>0));
+ const requests=asks.length+calls.length;
  const years=archiveMissing(rows.payments,day);
- const count=gone.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ const count=requests+gone.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {requests>0&&<button className="clientline" data-help="focus.asks" onClick={()=>show(asks.length===1&&!calls.length?{type:'ask',id:asks[0].id}:{type:'waiting'})}><span className="tile lightblue"><CalendarClock/></span><span className="grow"><b>{asks.length?asks.length>1?'Demandes de rendez-vous':'Demande de rendez-vous':calls.length>1?'Appels ratés':'Appel raté'}</b><small>{asks.length?asks[0].name+' · '+shortDate(asks[0].date)+' à '+asks[0].time:'À rappeler'}</small></span><strong>{requests}</strong></button>}
   {gone.map(q=><button className="clientline" key={q.id} data-help="focus.gone" onClick={()=>show({type:'quote',id:q.id})}><span className="tile peach"><Ban/></span><span className="grow"><b>{(getPerson(q.clientId)?.name||'Ton client')+' se rétracte'}</b><small>{q.label+' · '+[jobOf(rows,q)&&job.name+' à annuler',kept(rows,q.id)>0&&'acompte à rendre'].filter(Boolean).join(', ')}</small></span><ChevronRight size={17}/></button>)}
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}

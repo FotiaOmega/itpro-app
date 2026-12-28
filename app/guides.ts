@@ -122,6 +122,20 @@ export const guides:Record<string,Guide>={
   {part:'Le message',at:on('invite'),target:['message.mail','message.copy'],say:'Relis, puis envoie avec ton e-mail, ou copie le message pour un SMS. Burodepoche n’envoie rien à ta place.'}
  ],end:{say:'Quand ton client répond, tu reçois un e-mail et le devis change d’état.',next:[{label:'Voir où en est un devis',topic:'quote.tabs'}]}},
 
+ desk:{title:'Ouvrir ma page de rendez-vous',start:{page:'settings'},steps:[
+  {part:'Tes horaires',at:page('settings'),target:'desk.open',say:'Touche « Rendez-vous en ligne ».',done:on('desk')},
+  {part:'Tes horaires',at:on('desk'),target:'desk.days',say:'Coche les jours où tu acceptes des rendez-vous.'},
+  {part:'Tes horaires',at:on('desk'),target:'desk.hours',say:'Choisis la première et la dernière heure.'},
+  {part:keep,at:on('desk'),target:'desk.save',say:'Touche ce bouton : ta page s’ouvre avec ces horaires.',saves:'desk',stays:true}
+ ],end:{say:'Ta page est ouverte. Copie son adresse pour la donner à tes clients.',next:[{label:'Répondre à un appel raté',topic:'new.missed'}]}},
+
+ missed:{title:'Répondre à un appel raté',start:{page:'home'},steps:[
+  {part:'Le numéro',at:free,target:'nav.add',say:'Touche « Ajouter », le bouton avec un plus.',done:on('new','missed')},
+  {part:'Le numéro',at:on('new'),target:'new.missed',say:'Touche « Appel raté ».',done:on('missed')},
+  {part:'Le numéro',at:on('missed'),target:['missed.phone','desk.open'],say:'Écris le numéro qui t’a appelé. Ta page est encore fermée ? Règle-la d’abord.',done:(scene,s)=>s.filled('missed.phone')||on('desk')(scene)},
+  {part:'Le SMS',at:on('missed'),skip:hidden('missed.sms'),target:'missed.sms',say:'Touche ce bouton. C’est ta messagerie qui envoie le SMS.'}
+ ],end:{say:'Quand un client demande un rendez-vous sur ta page, il apparaît sur l’accueil.',next:[{label:'Où voir les demandes',topic:'focus.asks'}]}},
+
  again:{title:'Refaire un devis',module:'estimates',start:{page:'estimates'},steps:[
   {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis que tu veux refaire. Regarde aussi dans l’onglet « Acceptés ».',done:on('quote','estimate')},
   {part:'Le bon devis',at:on('quote'),target:'quote.copy',say:'Touche « Dupliquer ». L’ancien devis ne change pas.',done:on('estimate')},

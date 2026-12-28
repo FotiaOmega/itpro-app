@@ -360,7 +360,7 @@ test('une copie d’avant l’ajout d’une table se relit encore, et une base e
   // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
   const before=await filled();
   // Les tables arrivées ensuite n'y sont pas non plus.
-  before.exec("DROP TABLE signings;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  before.exec("DROP TABLE desks;DROP TABLE lines;DROP TABLE signings;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
   const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
   assert.deepEqual(problems,[]);
   assert.ok(!here.calls.some(call=>call.includes('agreements')));

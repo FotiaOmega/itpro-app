@@ -61,6 +61,20 @@ export const signings = sqliteTable('signings', {
   open: integer('open').notNull()
 }, table => [uniqueIndex('one_link_per_quote').on(table.owner, table.quote)]);
 
+// La page de rendez-vous d'une entreprise : son adresse publique, ouverte ou non, et ses horaires dans « payload ».
+export const desks = sqliteTable('desks', {
+  company: text('company').primaryKey().references(() => companies.id),
+  id: text('id').notNull().unique(),
+  open: integer('open').notNull(),
+  payload: text('payload').notNull()
+});
+
+// Le numéro qui reçoit les appels ratés d'une entreprise. Guillaume l'écrit à la main : un artisan ne choisit pas un numéro.
+export const lines = sqliteTable('lines', {
+  number: text('number').primaryKey(),
+  company: text('company').notNull().references(() => companies.id)
+});
+
 // Compteurs contre les abus. « id » contient une empreinte, jamais l'adresse.
 export const limits = sqliteTable('limits', {
   id: text('id').primaryKey(),

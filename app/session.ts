@@ -1,4 +1,5 @@
 import type {Given} from './agreement';
+import type {Ask,Call,Desk} from './booking';
 import type {Company} from './company';
 import {emptyBook,type Book} from './invoicing';
 import type {Entry} from './model';
@@ -29,11 +30,11 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
       if(setup) throw new SessionChanged('company');
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],invites?:Invite[],photos?:Photo[],logos?:Logos};
+    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],invites?:Invite[],photos?:Photo[],desk?:Desk|null,asks?:Ask[],calls?:Call[],logos?:Logos};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     if(!sessionOnly && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],invites:data.invites??[],photos:data.photos??[],logos:data.logos??{}};
+    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],invites:data.invites??[],photos:data.photos??[],desk:data.desk??null,asks:data.asks??[],calls:data.calls??[],logos:data.logos??{}};
   } finally {clearTimeout(timer)}
 }
 

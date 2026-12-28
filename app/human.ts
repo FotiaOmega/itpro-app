@@ -1,4 +1,4 @@
-// Vérification contre les robots, sur le seul écran de connexion. Voir lib/turnstile.ts pour le serveur.
+// Vérification contre les robots, sur l'écran de connexion et sur la page de rendez-vous. Voir lib/turnstile.ts pour le serveur.
 // Le script de Cloudflare ne se charge que si le serveur donne une clé. Rien ne s'affiche, sauf s'il faut une action.
 type Widget={render(place:HTMLElement,options:Record<string,unknown>):string;reset(id:string):void;remove(id:string):void};
 declare global{interface Window{turnstile?:Widget}}
@@ -18,7 +18,7 @@ const loadScript=()=>window.turnstile?Promise.resolve(window.turnstile):loading?
 }).finally(()=>{loading=undefined});
 
 // « ask » dit à l'écran quand il faut cocher la case.
-export async function openCheck(place:HTMLElement,ask?:(needed:boolean)=>void):Promise<Check|null>{
+export async function openCheck(place:HTMLElement,ask?:(needed:boolean)=>void,screen:'connexion'|'rendez-vous'='connexion'):Promise<Check|null>{
   const answer=await fetch('/api/login/code',{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error'});
   if(!answer.ok)throw Error();
   const {site}=await answer.json() as {site?:string};
@@ -26,7 +26,7 @@ export async function openCheck(place:HTMLElement,ask?:(needed:boolean)=>void):P
   const widget=await loadScript();
   let token='',settle:(failed:boolean)=>void=()=>{};
   const id=widget.render(place,{
-    sitekey:site,action:'connexion',language:'fr',theme:'light',appearance:'interaction-only',
+    sitekey:site,action:screen,language:'fr',theme:'light',appearance:'interaction-only',
     // Le format large demande au moins 300 pixels.
     size:place.clientWidth<300?'compact':'flexible',
     'before-interactive-callback':()=>ask?.(true),

@@ -12,7 +12,8 @@ import {newDevice,newExpense,newPerson,newTask,newVisit,shift,today} from '../..
 import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
 import {trades} from '../../app/trades.ts';
 import {readFileSync} from 'node:fs';
-import {png} from '../support/image.mjs';
+import {jpeg,picture,png} from '../support/image.mjs';
+import {newDesk} from '../../app/booking.ts';
 
 // Les gestes qui mènent à un écran, nommés par leur marque. « marque|texte » choisit la bonne ligne.
 const page=id=>['home','calendar','clients','finance'].includes(id)?['page.'+id]:['nav.more','page.'+id];
@@ -35,6 +36,8 @@ const ways={
   diary:[[...page('calendar'),'diary.open'],[...job('Essai prévu'),'diary.open']],task:[['nav.add','new.task']],remove:[[...job('Essai prévu'),'entry.remove']],
   estimate:[['nav.add','new.quote'],[...offer('Offre ouverte'),'quote.edit']],
   quote:[offer('Offre ouverte'),offer('Offre signée','Acceptés'),offer('Offre encaissée','Acceptés'),offer('Offre refusée','Refusés')],
+  invite:[[...offer('Offre ouverte'),'quote.remote']],photo:[[...job('Essai fini'),'photo.open'],[...job('Essai fini'),'photo.open','photo.remove']],
+  desk:[[...page('settings'),'desk.open']],waiting:[[...page('home'),'focus.asks']],ask:[[...page('home'),'focus.asks','ask.line']],missed:[['nav.add','new.missed']],
   agreement:[[...offer('Offre ouverte'),'quote.agree']],deposit:[[...offer('Offre signée','Acceptés'),'quote.collect']],
   entry:[line('Essai réglé'),line('Offre encaissée')],undo:[[...line('Offre encaissée'),'entry.correct']],
   issuer:[[...page('settings'),'issuer.open'],[...page('billing'),'issuer.open']],draft:[[...page('billing'),'bill.prepare']],issue:[[...page('billing'),'bill.prepare','draft.save']],
@@ -53,7 +56,7 @@ const another=(_,page)=>page.locator('[data-help="calendar.day"] button[aria-pre
 const quote=['nav.add','new.quote'],set=mark=>[...page('settings'),mark],contacts='Nom;Téléphone\nMme Essai;06 00 00 00 01\n'+Array.from({length:60},(_,i)=>'Client '+(i+1)+';06 11 00 00 '+String(i).padStart(2,'0')).join('\n')+'\n';
 const agenda=day=>['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:essai','DTSTART;TZID=Europe/Paris:'+day.replaceAll('-','')+'T080000','DTEND;TZID=Europe/Paris:'+day.replaceAll('-','')+'T180000','END:VEVENT','END:VCALENDAR'].join('\r\n');
 const cases=[
-  ['home',page('home')],['message',[...page('home'),'focus.chase']],
+  ['home',[...page('home'),wait('focus.gone')]],['quote',offer('Offre rétractée','Refusés')],['invite',[...offer('Offre à relancer'),'quote.remote',wait('invite.cancel')]],['ask',[...page('home'),'focus.asks','ask.line','ask.drop']],['message',[...page('home'),'focus.chase']],
   ['estimate',[...quote,who('Mme')]],['estimate',[...quote,who('Mme Neuve'),write('Téléphone','06 00 00 00 01')]],
   ['estimate',[...quote,who('Mme Neuve'),write('Adresse','3 rue du Test'),write('Code postal et ville','68000 Colmar'),choose('Taux de TVA','1000'),write('Désignation 1','Pose')]],
   ['estimate',[...quote,who('Mme'),choose('Taux de TVA','')]],
@@ -226,6 +229,21 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const wrong=await work('Essai corrigé','fini',{time:'17:00'});await take(7,wrong);await save('/api/records',{payment:{action:'cancel',seq:8,target:wrong.id,original:7,reason:'Mauvais montant'}});
       const last=(+day.slice(0,4)-1)+'-06-15';await take(9,await work('Essai de l’an passé','fini',{date:last}),{day:last});
       await save('/api/records',{billing:{action:'seller',value:{...issuer,tax:'tva',vatId:'FR00123456782'}}});await quote('Offre avec TVA',{lines:[{label:'Offre avec TVA',qty:1,unit:30000,rate:1000}]});
+    }
+    // Des photos sur un travail fini, une page de rendez-vous ouverte, une demande et un appel. Une ligne et ce qu'elle reçoit s'écrivent dans la base : aucun service n'est appelé.
+    for(const when of ['before','after'])await save('/api/photos',{visit:(await page.evaluate(async()=>(await (await fetch('/api/records')).json()).rows)).find(r=>r.label==='Essai fini').id,when,image:picture(jpeg,'jpeg')});
+    await save('/api/desk',{action:'save',open:true,value:newDesk()});
+    const own=site.sqlite.prepare("SELECT owner FROM records WHERE id=?").get(client.id).owner,put=(id,row)=>site.sqlite.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,?,NULL,1,?)").run(own,id,row.kind,JSON.stringify({...row,id})),at=new Date().toISOString();
+    site.sqlite.prepare('INSERT INTO lines (number,company) VALUES (?,?)').run('+339'+String(Math.random()).slice(2,10),own);
+    put('ask:'+crypto.randomUUID(),{kind:'ask',name:'Paul Neuf',phone:'06 11 22 33 44',city:'Colmar',need:'Un besoin d’essai',date:shift(day,2),time:'10:00',minutes:60,at,start:0,end:0});
+    put('call:'+crypto.randomUUID(),{kind:'call',phone:'+33611223355',at,sent:false});
+    if(special){
+      // Une cliente s'est rétractée alors que son travail est au planning, et un lien de signature est déjà ouvert.
+      const gone=await quote('Offre rétractée',{lines:[{label:'Offre rétractée',qty:1,unit:30000,rate:1000}]}).then(q=>keep(accept(q,{accepted:day,signer:client.name,signature:'M10,10L30,30L50,20'},{...issuer,rev:issuer.rev+1,tax:'tva',vatId:'FR00123456782'},client)));
+      await keep(jobFrom(gone,shift(day,20)));
+      site.sqlite.prepare("UPDATE records SET payload=json_set(payload,'$.online',json('true'),'$.withdrawn',json(?)) WHERE owner=? AND id=?").run(JSON.stringify({at,name:client.name,mail:client.email}),own,gone.id);
+      const open=site.sqlite.prepare("SELECT id FROM records WHERE owner=? AND kind='quote' AND json_extract(payload,'$.label')='Offre à relancer'").get(own).id;
+      site.sqlite.prepare("INSERT INTO signings (id,owner,quote,created,expires,browser,proof,tries,until,open) VALUES (?,?,?,?,?,'','',0,0,0)").run('0'.repeat(64),own,open,Date.now(),Date.now()+86_400_000);
     }
     await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
   }

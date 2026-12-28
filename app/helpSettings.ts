@@ -154,8 +154,8 @@ const rare={
   short:'C’est gratuit pendant l’essai, aide comprise. Aucune carte ne t’est demandée. Une version payante est prévue, et tu verras son prix avant.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
  // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.
  'ask.absent':{title:'Pas encore dans Burodepoche',ask:'Qu’est-ce que Burodepoche ne fait pas encore ?',
-  says:['commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','faire payer par carte','stock','mes cotisations','urssaf','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe','lien avec ma banque'],
-  short:'Pas de SMS automatique, de paiement par carte, de commande à la voix, de stock, ni de calcul de cotisations. Burodepoche n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
+  says:['commande vocale','assistant vocal','faire payer par carte','portefeuille de cartes','stock','mes cotisations','urssaf','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe','lien avec ma banque'],
+  short:'Pas de paiement par carte, de commande à la voix, de stock, ni de calcul de cotisations. Burodepoche n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
   how:'Pour un message, Burodepoche écrit le texte, et c’est toi qui l’envoies.',target:''},
  'ask.small':{title:'Agrandir le texte',ask:'C’est écrit trop petit. Que faire ?',says:['écrit trop petit','écrire plus gros','je ne vois pas bien','agrandir','zoomer'],
   short:'Pose deux doigts sur l’écran, puis écarte-les : tout grossit. Rapproche-les pour revenir.',how:'Une explication peut aussi être lue à voix haute : touche « Lis-moi l’explication ».',target:''}

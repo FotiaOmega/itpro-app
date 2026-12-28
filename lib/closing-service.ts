@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {keptAsk} from '../app/booking';
 import {keptDays,lastDay} from '../app/closing';
 import {pretty,shift,today} from '../app/model';
 import {parisStart} from '../app/paris';
@@ -90,6 +91,9 @@ export async function eraseClosed({db,post,now=Date.now()}:{db:Db;post:Post|null
       run('DELETE FROM login_codes WHERE expires<=? OR email IN (SELECT email FROM accounts WHERE id IN '+theirs+')',now,limit),
       run('DELETE FROM sessions WHERE expires<=? OR account IN '+theirs,now,limit),
       run('DELETE FROM limits WHERE expires<=?',now),
+      run("DELETE FROM records WHERE kind IN ('ask','call') AND json_extract(payload,'$.at')<strftime('%Y-%m-%dT%H:%M:%SZ',?/1000,'unixepoch')",now-keptAsk*oneDay),
+      run('DELETE FROM desks WHERE company IN '+gone,limit),
+      run('DELETE FROM lines WHERE company IN '+gone,limit),
       run('DELETE FROM signings WHERE expires<=? OR owner IN '+gone,now,limit),
       run('DELETE FROM records WHERE owner IN '+gone,limit),
       run('DELETE FROM members WHERE company IN '+gone,limit),

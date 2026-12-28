@@ -4,15 +4,17 @@ import {agreementRequest} from '../../lib/agreement-service.ts';
 import {companyRequest} from '../../lib/company-service.ts';
 import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
+import {bookingRequest,deskRequest} from '../../lib/booking-service.ts';
+import {callRequest} from '../../lib/call-service.ts';
 import {photosRequest,sweepPhotos} from '../../lib/photo-service.ts';
 import {linkRequest,signRequest} from '../../lib/signing-service.ts';
 import {current} from '../../app/agreement.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
 export function openSite(allowed){
-  const sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[];
+  const waits=[],sms=[],sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[];
   // Les e-mails qui ne sont pas un code. « site.post » à null : aucun service d'envoi.
-  const site={sqlite,db,browser,mail,letters,enter,post:async(to,letter)=>{letters.push({to,...letter});return true},
+  const site={sqlite,db,browser,mail,letters,enter,sms,sendSms:async(to,text)=>{sms.push({to,text});return true},post:async(to,letter)=>{letters.push({to,...letter});return true},
     count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,
     // La tâche de nuit, telle que Cloudflare la lance.
     night:now=>eraseClosed({db,post:site.post,now})};
@@ -28,6 +30,10 @@ export function openSite(allowed){
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
     '/api/signing':request=>linkRequest(request,identity(request),db,{mail:!!site.post}),
     '/api/sign':request=>signRequest(request,{db,post:site.post,background:()=>{},now:site.now}),
+    '/api/desk':request=>deskRequest(request,identity(request),db,site.now),
+    // « site.human » à faux : la vérification contre les robots échoue.
+    '/api/booking':request=>bookingRequest(request,{db,post:site.post,guard:{site:'cle-publique',human:async()=>site.human!==false},background:()=>{},now:site.now}),
+    '/api/calls':request=>callRequest(request,{db,key:site.twilio===undefined?'jeton-d-essai':site.twilio,sms:site.sendSms,background:work=>waits.push(work),now:site.now}),
     '/api/photos':request=>photosRequest(request,identity(request),db,site.store),
     '/api/records':request=>recordsRequest(request,identity(request),db)
   };
@@ -36,7 +42,7 @@ export function openSite(allowed){
     const cookies=new Map();
     return async(path,{headers,...options}={})=>{
       const url=new URL(path,'https://burodepoche.test');
-      const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
+      const response=await (async request=>{const answer=await routes[url.pathname](request);await Promise.all(waits.splice(0));return answer})(new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
       for(const line of response.headers.getSetCookie()){
         const [,name,value]=line.match(/^([^=]+)=([^;]*)/);

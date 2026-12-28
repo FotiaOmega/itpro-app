@@ -27,14 +27,14 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
  // L'exercice et le retour à l'espace commencent en haut de la page.
  useEffect(()=>{window.scrollTo(0,0);return ()=>window.scrollTo(0,0)},[]);
  const rows=useMemo(()=>visible(arrange(entries),company),[entries,company]);
- const refuse=()=>say(quiet),nothing=async()=>{refuse();return null};
+ const refuse=()=>say(quiet),nothing=async()=>{refuse();return null},no=async()=>{refuse();return false};
  function show(next:Panel|null){
   if(next&&!opened.includes(next.type))return refuse();
   say('');setIssue('');setPanel(next);
  }
  const work:Work={
   space:'',company,logos:{},rows,day,date,selectDate,page,view,busy:false,online:true,issue,doubt:'',confirmed:null,
-  training:{quit,note},book:{...emptyBook(),issuer},sources:emptySources(),marks:null,closed:null,agreements:[],invites:[],photos:[],
+  training:{quit,note},book:{...emptyBook(),issuer},sources:emptySources(),marks:null,closed:null,agreements:[],invites:[],photos:[],desk:null,asks:[],calls:[],
   show,getPerson:id=>rows.people.find(p=>p.id===id),msg:()=>{},reload:refuse,replaceSource:refuse,
   go(next,tab){if(!opened.includes(next))return refuse();show(null);setView(tab);setPage(next);window.scrollTo(0,0)},
   async save(row,remove){
@@ -42,7 +42,7 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
    if(!kept)refuse();else if('issue' in kept)setIssue(kept.issue);else{setIssue('');setEntries(kept.entries);return kept.row}
    return null;
   },
-  keepLogo:nothing,invite:nothing,addPhoto:async()=>{refuse();return false},removePhoto:async()=>{refuse();return false},billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
+  keepLogo:nothing,invite:nothing,addPhoto:no,removePhoto:no,saveDesk:no,drop:no,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
   saveCompany:async()=>quiet,closeAccount:async()=>quiet,agree:async()=>quiet,recordBackup:async()=>false,snapshot:()=>Promise.reject(Error())
  };
  return <Workspace.Provider value={work}><Assist scene={{access:'ready',panel,asked:false}} guide="training" own={own} again={again}>

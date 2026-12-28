@@ -19,11 +19,12 @@ import {depositsOf,kept,paymentsOf} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {PhotoBox,PhotoSheet,PhotoPages} from './PhotosView';
+import {AskSheet,DeskSheet,MissedSheet,WaitingSheet} from './BookingView';
 import {albumOf} from './photos';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {AlarmClock,CalendarPlus,PhoneMissed,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {placeName} from './words';
@@ -41,6 +42,10 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'invite':return <InviteSheet id={panel.id}/>;
+  case 'desk':return <DeskSheet/>;
+  case 'waiting':return <WaitingSheet/>;
+  case 'missed':return <MissedSheet phone={panel.phone}/>;
+  case 'ask':return <AskSheet id={panel.id}/>;
   case 'photo':return <PhotoSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
@@ -82,6 +87,7 @@ export function Dialogs({panel}:{panel:Panel}){
     {has('estimates')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile purple"><FileText/></span>Devis</button>}
     {has('tasks')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
     {has('devices')&&<button data-help="new.device" onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
+    <button data-help="new.missed" onClick={()=>show({type:'missed'})}><span className="tile peach"><PhoneMissed/></span>Appel raté</button>
     {has('finance')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">

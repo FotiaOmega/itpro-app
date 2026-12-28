@@ -45,7 +45,7 @@ export function readCode(file,code){
   return {commands:found,marks,opens};
 }
 // Les pages qui remplacent l'application : texte juridique, page du client, erreur, session en veille. Elles disent leur geste elles-mêmes et n'ont pas de bouton « Aide ».
-export const apart=['LegalPage.tsx','SessionGuard.tsx','SignView.tsx','error.tsx','global-error.tsx','not-found.tsx'];
+export const apart=['BookView.tsx','LegalPage.tsx','SessionGuard.tsx','SignView.tsx','error.tsx','global-error.tsx','not-found.tsx'];
 const screens=()=>readdirSync('app').filter(f=>f.endsWith('.tsx')&&f!=='HelpView.tsx');
 export function writtenCode(){
   const all=screens().map(file=>readCode(file,readFileSync('app/'+file,'utf8'))),opens=new Map();
