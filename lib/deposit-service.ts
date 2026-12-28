@@ -41,7 +41,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
   if(held(own).length>=maxDeposits)return reject('Vingt acomptes au maximum pour un devis.');
   if(cmd.bill){
    if(!issuer||!next(cmd.bill.seq))return stale;
-   item=makeDeposit(branded(issuer,records.find(r=>r.kind==='nameplate')??{}),quote,cmd.bill,cmd,day);
+   item=makeDeposit(branded(issuer,records.find(r=>r.kind==='nameplate')??{}),quote,cmd.bill,cmd,day,own);
    const problem=buyerProblem(issuer,item.draft);
    if(problem)return reject(problem);
   }

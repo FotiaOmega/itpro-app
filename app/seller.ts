@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './validation';
 import {required,text} from './lines';
 import {hashSchema} from './logo';
 

@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {newCompany} from '../app/company';
 import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
-import {change,markBackup} from '../db/queries';
+import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
 import type {Given} from '../app/agreement';
@@ -13,6 +13,7 @@ import {writeDeposit} from './deposit-service';
 import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
+import {countVolume} from './volume';
 import {closedAccount,error,readBody,reply,sameApp,spaceFor} from './requests';
 
 const maxBytes = 48_000;
@@ -54,6 +55,9 @@ export async function recordsRequest(
     if(data instanceof Response) return data;
     // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
     if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
+    // Effacer reste toujours possible : cela fait de la place.
+    const erasing=!!data.value && typeof data.value==='object' && 'remove' in data.value && data.value.remove===true;
+    if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
     if(only(data.value,'billing')){
       const outcome=await writeBill(db,owner,data.value.billing);
       return 'item' in outcome?reply(outcome):error(outcome.message,outcome.status);
@@ -86,8 +90,8 @@ export async function recordsRequest(
     }
     const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
-    const {sql,params}=change(owner,row,remove,at,kept);
-    const result=await db.prepare(sql).bind(...params).run<{payload:string}>();
+    const steps=[change(owner,row,remove,at,kept),...(remove?sweep(owner,row):[])];
+    const [result]=await db.batch<{payload:string}>(steps.map(({sql,params})=>db.prepare(sql).bind(...params)));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];

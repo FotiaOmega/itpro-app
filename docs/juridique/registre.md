@@ -28,11 +28,11 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | --- | --- |
 | But | Écarter les robots et les essais répétés |
 | Personnes | Toute personne qui demande un code |
-| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session, nombre de fermetures du compte. Signaux lus par Turnstile, chez Cloudflare |
+| Données | Empreinte de la connexion internet, empreinte de l'adresse e-mail, empreinte du code et de la session, nombre de fermetures du compte, quantité de données enregistrées dans la journée. Signaux lus par Turnstile, chez Cloudflare |
 | Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes |
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
-| Durée | Compteurs de la connexion : 15 minutes. Compteur des fermetures : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
+| Durée | Compteurs de la connexion : 15 minutes. Compteurs des fermetures et des données enregistrées : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
 
 ### Journal des pannes
 
