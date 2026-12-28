@@ -32,7 +32,7 @@ export function openSite(allowed){
     '/api/sign':request=>signRequest(request,{db,post:site.post,background:()=>{},now:site.now}),
     '/api/desk':request=>deskRequest(request,identity(request),db,site.now),
     // « site.human » à faux : la vérification contre les robots échoue.
-    '/api/booking':request=>bookingRequest(request,{db,post:site.post,guard:{site:'cle-publique',human:async()=>site.human!==false},background:()=>{},now:site.now}),
+    '/api/booking':request=>bookingRequest(request,{db,allowed,post:site.post,guard:{site:'cle-publique',human:async()=>site.human!==false},background:()=>{},now:site.now}),
     '/api/calls':request=>callRequest(request,{db,key:site.twilio===undefined?'jeton-d-essai':site.twilio,sms:site.sendSms,background:work=>waits.push(work),now:site.now}),
     '/api/photos':request=>photosRequest(request,identity(request),db,site.store),
     '/api/records':request=>recordsRequest(request,identity(request),db)

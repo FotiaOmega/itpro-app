@@ -13,6 +13,7 @@ export async function sealQuote(request:Request,q:Quote,at:string):Promise<Quote
   const hash=await digest(signedText(q));
   if(q.rev) return prove(request,q,at,hash);
   // Une fiche neuve déjà signée ne peut venir que d'une sauvegarde. Elle le dit, et son contenu doit être intact.
+  // Le serveur n'a pas vu cet accord : le devis ne parle alors plus du code envoyé au client (agreementText).
   return q.proof?.hash===hash ? {...q,proof:{...q.proof,restored:at}} : null;
 }
 const header=(request:Request,name:string,max:number)=>(request.headers.get(name)??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);

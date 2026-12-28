@@ -36,6 +36,11 @@ test('Le lieu, l’appareil et tout ce qui est caché dans le fichier sont enlev
   assert.deepEqual(Buffer.from(cleanJpeg(located)),Buffer.from(cleanJpeg(jpeg)),'l’image elle-même ne change pas');
 });
 
+test('Un bloc caché après le début du dessin est enlevé aussi',()=>{
+  const end=jpeg.subarray(0,-2),late=Buffer.concat([end,segment(0xe1,'Exif\0\0GPS 47.7508 N'),segment(0xfe,'iPhone de Léa'),jpeg.subarray(-2)]);
+  assert.deepEqual(Buffer.from(cleanJpeg(late)),Buffer.from(cleanJpeg(jpeg)));
+});
+
 test('Seule une vraie photo JPEG entre, et pas trop lourde',async()=>{
   const {add,site}=await ready();
   for(const image of ['',null,picture(png()),'data:image/svg+xml;base64,PHN2Zz4=','data:image/jpeg;base64,'+Buffer.from('<script>').toString('base64'),'data:image/jpeg;base64,'+jpeg.subarray(0,60).toString('base64'),'data:image/jpeg;base64,***'])

@@ -1,10 +1,12 @@
-import {bookingLink,newDesk,smsText} from '../app/booking';
+import {bookingLink,mostCalls,newDesk,smsText} from '../app/booking';
 import {digest} from '../app/seal';
 import {stillOpen} from '../db/queries';
 import {allow} from './limits';
 import {same} from './login';
 import {privacyHeaders} from './private-response';
+import {readText} from './requests';
 import type {Sms} from './sms';
+import {countVolume} from './volume';
 
 // Un appel que l'artisan n'a pas pris arrive sur une ligne Twilio. Elle le dit ici, puis lit la réponse à celui qui appelle.
 // Le numéro appelé désigne l'entreprise. Il ne vaut que signé par Twilio, et Guillaume seul le relie à une entreprise.
@@ -27,8 +29,8 @@ export async function callRequest(request:Request,{db,key,sms,background,now=Dat
   if(!key)return refuse(404);
   try{
     if(!/^application\/x-www-form-urlencoded/i.test(request.headers.get('content-type')??'')||Number(request.headers.get('content-length')??0)>maxBytes)return refuse(415);
-    const raw=await request.text();
-    if(raw.length>maxBytes)return refuse(413);
+    const raw=await readText(request,maxBytes);
+    if(raw===null)return refuse(413);
     const fields=new URLSearchParams(raw);
     if(!same(request.headers.get('x-twilio-signature')??'',await signatureOf(key,request.url,fields)))return refuse(403);
     const from=fields.get('From')??'',sid=fields.get('CallSid')??'';
@@ -39,8 +41,10 @@ export async function callRequest(request:Request,{db,key,sms,background,now=Dat
     if(!/^\+\d{8,15}$/.test(from)||!sid)return later;
     // Twilio peut annoncer deux fois le même appel : son numéro donne toujours le même identifiant.
     const mark=await digest('appel/v1/'+sid),id='call:'+[mark.slice(0,8),mark.slice(8,12),mark.slice(12,16),mark.slice(16,20),mark.slice(20,32)].join('-');
-    const noted=await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'call',NULL,1,? WHERE "+stillOpen+' ON CONFLICT(owner,id) DO NOTHING')
-      .bind(owner,id,JSON.stringify({kind:'call',id,phone:from,at:new Date(now).toISOString(),sent:false}),owner).run();
+    const payload=JSON.stringify({kind:'call',id,phone:from,at:new Date(now).toISOString(),sent:false});
+    if(!await countVolume(db,owner,payload.length,now))return later;
+    const noted=await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'call',NULL,1,? WHERE "+stillOpen+" AND (SELECT COUNT(*) FROM records c WHERE c.owner=? AND c.kind='call')<? ON CONFLICT(owner,id) DO NOTHING")
+      .bind(owner,id,payload,owner,owner,mostCalls).run();
     const settings={...newDesk(),...JSON.parse(found.payload??'{}')};
     // Un mobile français, une page ouverte, un envoi voulu. Un fixe ne lit pas de SMS, et un numéro lointain coûterait cher.
     if(!noted.meta.changes||!sms||!found.open||!settings.auto||!/^\+33[67]\d{8}$/.test(from))return later;

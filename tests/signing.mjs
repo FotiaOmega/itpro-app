@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {client,day,firm,seller,shop,vat,work} from './support/shop.mjs';
 import {post} from './support/site.mjs';
-import {newQuote,quoteState,signedText} from '../app/quotes.ts';
+import {agreementText,newQuote,quoteState,signedText} from '../app/quotes.ts';
 import {digest} from '../app/seal.ts';
 import {newPerson,shift} from '../app/model.ts';
+import {letterSender} from '../lib/mail.ts';
 import {withdrawalNotice} from '../app/withdrawal.ts';
 
 // La signature à distance, sur le vrai code du serveur. L'artisan crée un lien, son client l'ouvre dans un autre navigateur.
@@ -242,4 +243,63 @@ test('Un autre site ne peut rien demander à la place du client',async()=>{
   const {link,site}=await ready(),{token}=await link(),call=site.browser();
   for(const headers of [{'X-App-Request':''},{'Sec-Fetch-Site':'cross-site'}])assert.equal((await call('/api/sign',post({token,action:'code'},headers))).status,403);
   assert.equal(site.letters.length,0);
+});
+
+test('Après la signature, l’artisan ne peut ni se rétracter à la place de son client, ni lui fermer la page',async()=>{
+  const {me,link,site,row,quote}=await ready(),{token}=await link(),her=visitor(site,token);
+  assert.equal((await her.go('sign',signature(await her.enter()))).status,200);
+  // L'artisan connaît le lien. Il met son adresse sur la fiche du client, puis demande un code.
+  assert.equal((await me.write({...client,rev:1,email:'artisan@exemple.fr'})).status,200);
+  assert.equal((await her.go('read')).status,200,'la cliente garde sa lecture');
+  her.at.now+=2*one;site.letters.length=0;
+  const him=visitor(site,token);him.at.now=her.at.now;
+  assert.equal((await him.go('code')).status,202);
+  assert.deepEqual(site.letters.map(l=>l.to),[client.email],'le code part à l’adresse qui a signé');
+  // Une adresse vidée ou un lien annulé ne la privent pas de son droit.
+  const now=(await me.read()).rows.find(r=>r.id===client.id);
+  assert.equal((await me.write({...now,email:''})).status,200);
+  const cancel=await link('cancel',row.id);
+  assert.equal(cancel.status,409);assert.match(cancel.message,/signé/);
+  her.at.now+=2*one;site.letters.length=0;
+  assert.equal((await her.enter()).withdrawable,true);
+  assert.equal((await her.go('withdraw',{name:'Cliente de contrôle'})).status,200);
+  assert.equal((await quote()).withdrawn.mail,client.email);
+  assert.ok(site.letters.some(l=>l.to===client.email&&/rétractation/.test(l.subject)),'l’accusé de réception part chez elle');
+});
+
+test('Un lien annulé pendant la réponse du client ne laisse rien passer',async()=>{
+  for(const action of ['sign','refuse']){
+    const {link,site,quote}=await ready(),{token}=await link(),him=visitor(site,token),seen=await him.enter();
+    // L'annulation arrive entre la lecture du lien et l'écriture de la réponse.
+    const prepare=site.db.prepare.bind(site.db);
+    site.db.prepare=sql=>{if(sql.startsWith('UPDATE records'))site.sqlite.exec('DELETE FROM signings');return prepare(sql)};
+    assert.equal((await him.go(action,action==='sign'?signature(seen):{})).status,409,action);
+    const q=await quote();assert.deepEqual([q.accepted,q.refused],['',''],action);
+  }
+});
+
+test('Un tracé ou un nom que le PDF ne sait pas écrire est refusé avant l’accord',async()=>{
+  const {link,site,quote}=await ready(),{token}=await link(),him=visitor(site,token),seen=await him.enter();
+  for(const more of [{signature:'MLMLMLMLMLMLMLMLMLML'},{signature:'M1L1L1L1L1L1L1L1L1L1'},{signature:'M,L,L,L,L,L,L,L,L,L,L'},{signer:'Paul\u0000 Durand'},{signer:'Paul 🙂'},{signer:'Paul\nDurand'}])
+    assert.equal((await him.go('sign',signature(seen,more))).status,422,JSON.stringify(more));
+  assert.equal((await quote()).accepted,'');
+  assert.equal((await him.go('sign',signature(seen,{signer:'Zoë Łukasz-O’Brien',signature:'M10,10L30,30L50,20M5,5L9,9'}))).status,200);
+  assert.equal((await him.go('withdraw',{name:'Paul\nDurand'})).status,422);
+});
+
+test('Un devis revenu d’une sauvegarde ne dit pas qu’un code a été envoyé : le serveur ne l’a pas vu',()=>{
+  const q=offer({accepted:day,signer:'Client',signature:ink,online:true,proof:{at:new Date().toISOString(),hash:'0'.repeat(64),device:'',ip:'',restored:'',mail:client.email}});
+  assert.match(agreementText(q).join(' '),/avec un code envoyé à/);
+  assert.doesNotMatch(agreementText({...q,proof:{...q.proof,restored:q.proof.at}}).join(' '),/code envoyé/);
+});
+
+test('Le terminal de développement ne montre ni le client, ni le lien, ni le devis',async t=>{
+  const log=t.mock.method(console,'log',()=>{}),{link,site}=await ready();
+  const show=letterSender({},true);site.post=async(to,letter)=>{site.letters.push({to,...letter});return show(to,letter)};
+  const {token}=await link(),him=visitor(site,token);
+  await him.go('sign',signature(await him.enter()));await him.go('withdraw',{name:'Cliente de contrôle'});
+  const shown=log.mock.calls.map(call=>call.arguments.join(' ')).join('\n');
+  assert.ok(shown.includes(him.code()),'le code sert à essayer la page');
+  assert.ok(site.letters.length>=5);
+  for(const secret of [token,client.email,client.name,client.address,'Cliente','Martin','Salle de bain'])assert.ok(!shown.includes(secret),secret);
 });

@@ -38,7 +38,13 @@ export async function readBody(request:Request,maxBytes:number,tooLong:string):P
   if (Number(length)>maxBytes) return tooLarge();
   if (!request.body) return invalid();
 
-  // La taille annoncée est facultative. On borne aussi les octets reçus en flux.
+  const raw=await readText(request,maxBytes);
+  if(raw===null) return tooLarge();
+  try { return {value:JSON.parse(raw)} } catch { return invalid() }
+}
+// Le texte d'une demande, ou null s'il dépasse la limite. La taille annoncée est facultative : on borne aussi les octets reçus en flux.
+export async function readText(request:Request,maxBytes:number):Promise<string|null> {
+  if(!request.body) return '';
   const reader=request.body.getReader();
   const bytes=new Uint8Array(maxBytes);
   let used=0;
@@ -48,13 +54,12 @@ export async function readBody(request:Request,maxBytes:number,tooLong:string):P
       if(done) break;
       if(value.byteLength>maxBytes-used){
         void reader.cancel().catch(()=>{});
-        return tooLarge();
+        return null;
       }
       bytes.set(value,used);
       used+=value.byteLength;
     }
-    const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used));
-    return {value:JSON.parse(raw)};
-  } catch { return invalid() }
+    return new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used));
+  } catch { return '' }
   finally { reader.releaseLock() }
 }

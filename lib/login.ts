@@ -39,7 +39,7 @@ export function same(a:string,b:string){
 const cleanEmail=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():'';
 const validEmail=(email:string)=>email.length<=254&&/^[^\s@,;<>"]+@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email);
 // Accès sur invitation. Liste vide ou absente : personne n'entre.
-const invited=(list:string|null|undefined,email:string)=>email!==''&&(list??'').split(/[\s,;]+/).some(entry=>cleanEmail(entry)===email);
+export const invited=(list:string|null|undefined,email:string)=>email!==''&&(list??'').split(/[\s,;]+/).some(entry=>cleanEmail(entry)===email);
 const field=(value:unknown,name:string)=>value&&typeof value==='object'?(value as Record<string,unknown>)[name]:undefined;
 const unavailable=()=>error('Connexion momentanément indisponible. Réessaie dans un instant.',503);
 // Une connexion internet, sans garder son adresse. En IPv6, un foyer reçoit tout un réseau (/64) :

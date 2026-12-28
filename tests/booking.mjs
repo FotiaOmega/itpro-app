@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {client,seller,shop,work} from './support/shop.mjs';
 import {bench} from './support/shop.mjs';
 import {post} from './support/site.mjs';
+import {bookingRequest} from '../lib/booking-service.ts';
 import {freeTimes,newDesk} from '../app/booking.ts';
 import {shift,today} from '../app/model.ts';
 import {parisStart} from '../app/paris.ts';
@@ -116,4 +117,17 @@ test('Une demande s’efface au bout de trente jours, et tout part avec le compt
 test('Une demande faite aujourd’hui se lit avec la vraie heure',async()=>{
   const {site,save,desk}=await ready();site.now=undefined;await save({days:[1,2,3,4,5,6,7],notice:1});
   const {days}=await visitor(site,desk.id).see();assert.equal(days[0].date,shift(today(),1));
+});
+
+test('Un artisan qui n’est plus invité ne reçoit plus de demande : sa page se ferme',async()=>{
+  const {site,desk}=await ready(),call=body=>bookingRequest(new Request('https://burodepoche.test/api/booking',{...post({desk:desk.id,...body}),headers:{...post({}).headers,'Sec-Fetch-Site':'same-origin'}}),{db:site.db,allowed:'autre@exemple.fr',post:site.post,guard:{site:'',human:async()=>true},background:()=>{},now});
+  assert.equal((await call({action:'see'})).status,404);assert.equal(site.sqlite.prepare("SELECT COUNT(*) AS n FROM records WHERE kind='ask'").get().n,0);
+});
+
+test('La page publique ne relit ni les travaux finis, ni les signatures',async()=>{
+  const {me,site,desk}=await ready(),read=[],prepare=site.db.prepare.bind(site.db);
+  assert.equal((await me.write(work({state:'plan',date:thu,time:'10:00',minutes:60,work:'Longue note '.repeat(50)}))).status,200);
+  site.db.prepare=sql=>{const made=prepare(sql),bind=made.bind.bind(made);made.bind=(...a)=>{const b=bind(...a),all=b.all.bind(b);b.all=async()=>{const r=await all();read.push(...r.results);return r};return b};return made};
+  assert.equal((await visitor(site,desk.id).see()).status,200);
+  assert.ok(read.length);assert.doesNotMatch(JSON.stringify(read),/Longue note/);
 });

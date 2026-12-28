@@ -2,7 +2,8 @@ import type {Send} from './login';
 
 type MailEnv={BREVO_API_KEY?:string;EMAIL_EXPEDITEUR?:string};
 // « reply » : l'adresse qui reçoit une réponse, et le nom à afficher.
-export type Letter={subject:string;text:string;reply?:{email:string;name:string}};
+// « shown » : ce que le terminal de développement montre à la place d'un message qui parle d'un client.
+export type Letter={subject:string;text:string;shown?:string;reply?:{email:string;name:string}};
 export type Post=(to:string,letter:Letter)=>Promise<boolean>;
 
 const text=(code:string)=>[
@@ -14,7 +15,7 @@ const text=(code:string)=>[
 // Tout e-mail part par Brevo. Sans service d'envoi : rien en production, et sur l'ordinateur de développement
 // le message s'affiche dans le terminal, sans l'adresse.
 export function letterSender({BREVO_API_KEY:key,EMAIL_EXPEDITEUR:from}:MailEnv,development:boolean):Post|null{
-  if(!key||!from)return development?async(_,{subject,text})=>{console.log('E-mail : '+subject+'\n\n'+text);return true}:null;
+  if(!key||!from)return development?async(_,{subject,text,shown})=>{console.log('E-mail : '+(shown??subject+'\n\n'+text));return true}:null;
   return async(to,{subject,text,reply})=>{
     try{
       const answer=await fetch('https://api.brevo.com/v3/smtp/email',{

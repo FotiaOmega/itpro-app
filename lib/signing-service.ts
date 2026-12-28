@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {newCompany,type Company} from '../app/company';
 import {inkProblem} from '../app/ink';
+import {required} from '../app/lines';
 import type {LogoRow} from '../app/logo';
 import {pretty,quoteNumber,recordSchema,shift,today,type Person,type Quote,type Visit} from '../app/model';
 import {parisStart,parisTime} from '../app/paris';
@@ -43,6 +44,9 @@ async function openFile(db:Db,owner:string,id:string):Promise<File|null>{
   return {quote,company,issuer:shown,person:all.find(row=>row.kind==='person'),job:all.find(row=>row.kind==='visit'),
     logo:image?(JSON.parse(image.payload) as LogoRow).data:'',closed:own.results[0].closed!==null};
 }
+// L'adresse qui reçoit les codes et l'accusé de réception. Une fois le devis signé en ligne, c'est celle de la preuve :
+// changer la fiche du client ne donne pas la page à un autre, et ne la ferme pas au client.
+const reach=({quote:q,person}:File)=>q.online?q.proof?.mail??'':person?.email??'';
 // Ce qui empêche de proposer ce devis à la signature, dit à l'artisan.
 function notReady({quote:q,person,issuer}:File,now:string){
   if(quoteState(q,now)!=='waiting')return q.accepted||q.refused?'Ce devis a déjà une réponse.':'Ce devis n’est plus valable. Change sa date, puis recommence.';
@@ -67,7 +71,10 @@ export async function linkRequest(request:Request,identity:()=>Promise<Pick<Acco
     if(user.closed)return closedAccount();
     const {action,quote}=parsed.data;
     if(action==='cancel'){
-      await db.prepare('DELETE FROM signings WHERE owner=? AND quote=?').bind(owner,quote).run();
+      // Un devis signé en ligne garde son lien : le client y relit son exemplaire et s'y rétracte. La condition est dans l'effacement.
+      const signed="EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND kind='quote' AND json_extract(payload,'$.online')=1)";
+      const [,kept]=await db.batch<{kept:number}>([db.prepare('DELETE FROM signings WHERE owner=? AND quote=? AND NOT '+signed).bind(owner,quote,owner,quote),db.prepare('SELECT '+signed+' AS kept').bind(owner,quote)]);
+      if(kept.results[0]?.kept)return error('Ton client a déjà signé avec ce lien. Il en a besoin pour relire son devis ou se rétracter. Actualise les données.',409);
       return reply({invites:(await invited(db,owner).all()).results});
     }
     if(!mail)return error('L’envoi des e-mails n’est pas disponible. Réessaie plus tard, ou fais signer sur ton écran.',503);
@@ -87,11 +94,13 @@ export async function linkRequest(request:Request,identity:()=>Promise<Pick<Acco
   }catch{return error('Lien non confirmé. Vérifie ta connexion et réessaie.',503)}
 }
 
+// Un nom et un tracé que le PDF sait écrire : un devis signé ne change plus, et doit toujours pouvoir s'imprimer.
+const fullName=required(120).refine(name=>!/[\t\r\n\p{Extended_Pictographic}]/u.test(name)),drawn=/^(M\d{1,4}[ ,]\d{1,4}(L\d{1,4}[ ,]\d{1,4})*)+$/;
 const answer=z.discriminatedUnion('action',[
   z.object({action:z.literal('code')}).strict(),z.object({action:z.literal('open'),code:z.string().regex(/^\d{8}$/)}).strict(),
   z.object({action:z.literal('read')}).strict(),z.object({action:z.literal('refuse')}).strict(),
-  z.object({action:z.literal('sign'),seen:z.string().regex(/^[0-9a-f]{64}$/),signer:z.string().trim().min(1).max(120),signature:z.string().min(1).max(22000),early:z.boolean()}).strict(),
-  z.object({action:z.literal('withdraw'),name:z.string().trim().min(1).max(120)}).strict()
+  z.object({action:z.literal('sign'),seen:z.string().regex(/^[0-9a-f]{64}$/),signer:fullName,signature:z.string().min(1).max(22000),early:z.boolean()}).strict(),
+  z.object({action:z.literal('withdraw'),name:fullName}).strict()
 ]);
 type Row={id:string;owner:string;quote:string;expires:number;browser:string;open:number};
 
@@ -110,7 +119,7 @@ export async function signRequest(request:Request,{db,post,background,pace,now=D
     const link=await db.prepare('SELECT id,owner,quote,expires,browser,open FROM signings WHERE id=? AND expires>?').bind(await digest(token),now).first<Row>();
     if(!link)return lost();
     const file=await openFile(db,link.owner,link.quote);
-    if(!file||file.closed||!file.issuer||!file.person?.email)return lost();
+    if(!file||file.closed||!file.issuer||!reach(file))return lost();
     const parsed=answer.safeParse(rest);
     if(!parsed.success){
       if(rest.action==='open')return error('Le code contient 8 chiffres.',422);
@@ -132,7 +141,7 @@ export async function signRequest(request:Request,{db,post,background,pace,now=D
 const locked=()=>error('Demandez un code pour ouvrir ce devis.',401);
 const secretOf=(request:Request)=>readCookie(request,browserCookie);
 // Le navigateur et l'adresse qui reçoit le code, tenus ensemble : si l'artisan change l'adresse, il faut un nouveau code.
-const badge=(secret:string,{person}:File)=>digest(secret+':'+person!.email);
+const badge=(secret:string,file:File)=>digest(secret+':'+reach(file));
 // Le navigateur qui a donné le bon code, pendant deux heures.
 async function reader(request:Request,link:Row,file:File,now:number){
   const secret=secretOf(request);
@@ -155,7 +164,7 @@ async function askReadCode(request:Request,{db,post,background,link,file,place,n
   const [saved,used]=results.slice(-2);
   // Un double clic garde le code déjà parti et le cookie déjà reçu.
   if(!saved.meta.changes)return (used.results[0]?.count??0)>1?reply({},202):error('Trop de demandes. Réessayez dans 15 minutes.',429);
-  background(send(post,file.person!.email,codeLetter(file,code)));
+  background(send(post,reach(file),codeLetter(file,code)));
   return reply({},202,[cookie(browserCookie,secret,readLife)]);
 }
 async function openWith(request:Request,db:Db,link:Row,file:File,code:string,now:number){
@@ -174,10 +183,12 @@ async function shownTo({quote,person,issuer,company,job,logo}:File,now:number):P
   return {...sides,issuer:issuer!,quote:q,place:placeText(quote,company.trade),logo,seen:await digest(seenText(q,sides)),state:quoteState(quote,date),withdrawable:withdrawable(quote,date,job)};
 }
 
+// L'artisan peut annuler le lien pendant que son client répond : le lien est revérifié dans l'écriture même.
+const stillLinked=' AND EXISTS (SELECT 1 FROM signings WHERE signings.id=? AND signings.expires>?)';
 type Context=Asking&{request:Request;origin:string;token:string};
 const answered=()=>error('Ce devis a déjà une réponse, ou il n’est plus valable. Rouvrez le lien pour le relire.',409);
 async function sign({request,db,post,background,link,file,now,origin,token}:Context,{seen,signer,signature,early}:{seen:string;signer:string;signature:string;early:boolean}){
-  const {quote,person,issuer}=file,problem=/^M[ML0-9 ,]*$/.test(signature)?inkProblem(signature):'Il manque votre signature.';
+  const {quote,person,issuer}=file,problem=drawn.test(signature)?inkProblem(signature):'Il manque votre signature.';
   if(problem)return error(problem.replace('Trace ','Tracez ').replace('efface ','effacez ').replace('Efface-le et recommence','Effacez-le et recommencez'),422);
   const date=today(new Date(now));
   if(quoteState(quote,date)!=='waiting'||quote.accepted)return answered();
@@ -188,7 +199,7 @@ async function sign({request,db,post,background,link,file,now,origin,token}:Cont
   if(!await countVolume(db,link.owner,JSON.stringify(sealed).length,now))return error('Signature momentanément indisponible. Réessayez demain ou contactez l’entreprise.',429);
   const {sql,params}=change(link.owner,signed,false,at,sealed);
   // Le lien vit plus longtemps, seulement si la signature est entrée.
-  const [written]=await db.batch([db.prepare(sql).bind(...params),
+  const [written]=await db.batch([db.prepare(sql+stillLinked).bind(...params,link.id,now),
     db.prepare("UPDATE signings SET expires=? WHERE id=? AND EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND json_extract(payload,'$.proof.at')=?)").bind(endOf(lastRead(sealed)),link.id,link.owner,quote.id,at)]);
   if(!written.meta.changes)return answered();
   const after={...file,quote:sealed},mine=await ownerMail(db,link.owner);
@@ -199,16 +210,16 @@ async function refuse({db,post,background,link,file,now}:Context){
   const {quote}=file,date=today(new Date(now));
   if(quote.accepted||quote.refused)return answered();
   const said={...quote,refused:date},{sql,params}=change(link.owner,said,false);
-  const written=await db.prepare(sql).bind(...params).run();
+  const written=await db.prepare(sql+stillLinked).bind(...params,link.id,now).run();
   if(!written.meta.changes)return answered();
   background(Promise.all((await ownerMail(db,link.owner)).map(to=>send(post,to,newsLetter(quote,'refusé')))));
   return reply(await shownTo({...file,quote:said},now));
 }
 async function giveUp({db,post,background,link,file,now}:Context,name:string){
-  const {quote,job,person}=file,date=today(new Date(now));
+  const {quote,job}=file,date=today(new Date(now));
   if(!withdrawable(quote,date,job))return error('Ce devis ne peut plus être annulé ici. Écrivez directement à l’entreprise.',409);
-  const said={at:new Date(now).toISOString(),name,mail:person!.email},{sql,params}=withdraw(link.owner,quote.id,said,date);
-  const written=await db.prepare(sql).bind(...params).run();
+  const said={at:new Date(now).toISOString(),name,mail:reach(file)},{sql,params}=withdraw(link.owner,quote.id,said,date);
+  const written=await db.prepare(sql+stillLinked).bind(...params,link.id,now).run();
   if(!written.meta.changes)return answered();
   const after={...file,quote:{...quote,withdrawn:said}};
   background(Promise.all([send(post,said.mail,withdrawnLetter(after,said)),...(await ownerMail(db,link.owner)).map(to=>send(post,to,newsLetter(quote,'annulé')))]));
@@ -221,14 +232,14 @@ const send=(post:Post|null,to:string,letter:Letter)=>(post?post(to,letter):Promi
   if(!sent)console.error(JSON.stringify({event:'signing_mail_failed'}));
 });
 const replies=({issuer,company}:File)=>{const email=issuer?.email||company.email;return email?{reply:{email,name:company.name}}:{}};
-const codeLetter=(file:File,code:string):Letter=>({subject:'Votre code pour lire le devis de '+senderName(file.issuer!),...replies(file),text:[
+const codeLetter=(file:File,code:string):Letter=>({subject:'Votre code pour lire le devis de '+senderName(file.issuer!),...replies(file),shown:'Code de lecture : '+code,text:[
   'Voici votre code pour lire le devis de '+senderName(file.issuer!)+'\u00a0:',code,
   'Il est valable 10 minutes, dans le navigateur où vous l’avez demandé.',
   'Ne le donnez à personne, même par téléphone. Si vous n’avez rien demandé, ignorez cet e-mail.','Message envoyé par Burodepoche, l’outil de gestion de cette entreprise.'
 ].join('\n\n')});
 const signedLetter=(file:File,link:string):Letter=>{
   const {quote:q,person,issuer,company,job}=file,sides={...parties(q,issuer,person),issuer:issuer!};
-  return {subject:'Votre devis signé '+quoteNumber(q)+' · '+senderName(issuer!),...replies(file),text:[
+  return {subject:'Votre devis signé '+quoteNumber(q)+' · '+senderName(issuer!),...replies(file),shown:'Devis signé envoyé au client.',text:[
     'Bonjour,','Vous avez signé ce devis le '+pretty(q.accepted)+' à '+parisTime(q.proof!.at)+'. Gardez ce message\u00a0: c’est votre exemplaire.',
     'Pour le relire ou le télécharger en PDF'+(withdrawable(q,q.accepted,job)?', ou pour renoncer au contrat':'')+', jusqu’au '+pretty(lastRead(q))+'\u00a0:\n'+link,
     contractText(q,sides,placeText(q,company.trade))
@@ -237,7 +248,7 @@ const signedLetter=(file:File,link:string):Letter=>{
 // L'accusé de réception que demande l'article D. 221-5 du code de la consommation : le contenu de la déclaration, sa date et son heure.
 const withdrawnLetter=(file:File,{at,name}:NonNullable<Quote['withdrawn']>):Letter=>{
   const {quote:q,issuer}=file;
-  return {subject:'Accusé de réception de votre rétractation · devis '+quoteNumber(q),...replies(file),text:[
+  return {subject:'Accusé de réception de votre rétractation · devis '+quoteNumber(q),...replies(file),shown:'Accusé de réception envoyé au client.',text:[
     'Bonjour,','Votre rétractation a été envoyée le '+pretty(today(new Date(at)))+' à '+parisTime(at)+'. '+senderName(issuer!)+' en est informé.',
     'Votre déclaration\u00a0:\nJe soussigné(e) '+name+' notifie ma rétractation du contrat portant sur le devis '+quoteNumber(q)+' du '+pretty(q.date)+', «\u00a0'+q.label+'\u00a0», signé le '+pretty(q.accepted)+'.',
     'L’entreprise vous rembourse ce que vous avez déjà payé, au plus tard 14 jours après cette date. Si le travail a commencé à votre demande, elle peut garder la part déjà faite.','Gardez ce message.'

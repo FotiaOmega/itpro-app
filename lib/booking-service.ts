@@ -1,13 +1,10 @@
 import {z} from 'zod';
-import {period} from '../app/agenda';
-import {openVisit} from '../app/activity';
-import {askSchema,deskSchema,freeTimes,newDesk,spot,waitingOf,type Desk} from '../app/booking';
+import {askSchema,deskSchema,freeTimes,newDesk,spot,type Desk} from '../app/booking';
 import type {Company} from '../app/company';
-import type {Visit} from '../app/model';
 import {digest} from '../app/seal';
 import {stillOpen} from '../db/queries';
 import {allow} from './limits';
-import {placeOf,tooFast,type Account,type Pace} from './login';
+import {invited,placeOf,tooFast,type Account,type Pace} from './login';
 import type {Post} from './mail';
 import {closedAccount,error,fromApp,readBody,reply,spaceFor} from './requests';
 import type {Guard} from './turnstile';
@@ -64,7 +61,7 @@ const visit=z.discriminatedUnion('action',[
   z.object({action:z.literal('ask'),human:z.unknown().optional(),...askSchema.shape}).strict()
 ]);
 // Ce que demande la page publique. Ce qui se lit ici est vouvoyé.
-export async function bookingRequest(request:Request,{db,post,guard,background,pace,now=Date.now()}:Pace&{db:Db;post:Post|null;guard:Guard|null;background:(work:Promise<unknown>)=>void;now?:number}){
+export async function bookingRequest(request:Request,{db,post,guard,background,pace,allowed,now=Date.now()}:Pace&{db:Db;allowed:string|null|undefined;post:Post|null;guard:Guard|null;background:(work:Promise<unknown>)=>void;now?:number}){
   if(!fromApp(request))return error('Requête refusée.',403);
   try{
     const place=await placeOf(request);
@@ -76,10 +73,13 @@ export async function bookingRequest(request:Request,{db,post,guard,background,p
     if(typeof id!=='string'||!/^[a-z2-9]{10}$/.test(id))return closed();
     const found=await db.prepare('SELECT d.company AS owner,d.payload AS desk,c.payload AS company FROM desks d JOIN companies c ON c.id=d.company WHERE d.id=? AND d.open=1 AND c.closed IS NULL').bind(id).first<{owner:string;desk:string;company:string}>();
     if(!found)return closed();
+    // Un artisan qui n'est plus invité ne lirait pas ces demandes : sa page ne reçoit plus le nom ni le téléphone de personne.
+    const mine=await db.prepare('SELECT a.email AS email FROM members m JOIN accounts a ON a.id=m.account WHERE m.company=?').bind(found.owner).all<{email:string}>();
+    if(!mine.results.some(row=>invited(allowed,row.email)))return closed();
     const {owner}=found,company=JSON.parse(found.company) as Company,settings={...newDesk(),...JSON.parse(found.desk)};
-    const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND kind IN ('visit','ask')").bind(owner).all<{payload:string}>();
-    const rows=results.map(row=>JSON.parse(row.payload)),{asks}=waitingOf(rows);
-    const busy=[...rows.filter(r=>r.kind==='visit'&&openVisit(r as Visit)).map(r=>period(r as Visit)),...asks.map(a=>spot(a.date,a.time,a.minutes))];
+    // L'heure et la durée suffisent : les notes, les prix et les signatures ne quittent pas la base.
+    const {results}=await db.prepare("SELECT json_object('kind',kind,'date',json_extract(payload,'$.date'),'time',json_extract(payload,'$.time'),'minutes',json_extract(payload,'$.minutes')) AS payload FROM records WHERE owner=? AND (kind='ask' OR (kind='visit' AND json_extract(payload,'$.state') IN ('plan','actif')))").bind(owner).all<{payload:string}>();
+    const rows=results.map(row=>JSON.parse(row.payload) as {kind:string;date:string;time:string;minutes:number}),busy=rows.map(r=>spot(r.date,r.time,r.minutes)),waiting=rows.filter(r=>r.kind==='ask').length;
     const days=freeTimes(settings,busy,now),parsed=visit.safeParse(rest);
     if(!parsed.success)return error('Vérifiez votre nom, votre téléphone et votre demande.',422);
     if(parsed.data.action==='see')return reply({name:company.name,phone:company.phone,minutes:settings.minutes,days,human:guard?.site??''});
@@ -94,8 +94,7 @@ export async function bookingRequest(request:Request,{db,post,guard,background,p
     // Deux demandes au même instant ne prennent pas la même heure : la condition est dans l'écriture.
     const saved=await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'ask',NULL,1,? WHERE "+stillOpen+" AND (SELECT COUNT(*) FROM records a WHERE a.owner=? AND a.kind='ask')<? AND NOT EXISTS (SELECT 1 FROM records a WHERE a.owner=? AND a.kind='ask' AND json_extract(a.payload,'$.start')<? AND json_extract(a.payload,'$.end')>?)")
       .bind(owner,row.id,payload,owner,owner,mostWaiting,owner,row.end+gap,row.start-gap).run();
-    if(!saved.meta.changes)return asks.length>=mostWaiting?error('Trop de demandes sont en attente. Appelez directement l’entreprise.',429):taken();
-    const mine=await db.prepare('SELECT a.email AS email FROM members m JOIN accounts a ON a.id=m.account WHERE m.company=?').bind(owner).all<{email:string}>();
+    if(!saved.meta.changes)return waiting>=mostWaiting?error('Trop de demandes sont en attente. Appelez directement l’entreprise.',429):taken();
     background(Promise.all(mine.results.map(({email})=>(post?post(email,{subject:'Nouvelle demande de rendez-vous',text:'Quelqu’un demande un rendez-vous sur ta page.\n\nOuvre Burodepoche pour voir la demande, puis confirme ou rappelle.'}):Promise.resolve(false)).catch(()=>false).then(sent=>{
       if(!sent)console.error(JSON.stringify({event:'booking_mail_failed'}));
     }))));

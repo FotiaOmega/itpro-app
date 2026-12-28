@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {bench,seller,shop} from './support/shop.mjs';
 import {post} from './support/site.mjs';
-import {newDesk,smsText,smsLink} from '../app/booking.ts';
+import {mostCalls,newDesk,smsText,smsLink} from '../app/booking.ts';
 import {plainSms,smsSender} from '../lib/sms.ts';
 
 // L'appel raté, tel que Twilio l'annonce. Aucun SMS ne part d'ici : le service d'envoi est remplacé par une liste.
@@ -82,4 +82,20 @@ test('Le SMS reste court : les signes de l’imprimerie deviennent ceux d’un t
 
 test('Sans les trois réglages du service, aucun envoi n’existe',()=>{
   assert.equal(smsSender({}),null);assert.equal(smsSender({TWILIO_COMPTE:'AC1',TWILIO_JETON:'x'}),null);assert.equal(typeof smsSender({TWILIO_COMPTE:'AC1',TWILIO_JETON:'x',TWILIO_EXPEDITEUR:'Burodepoche'}),'function');
+});
+
+test('Un robot qui appelle sans arrêt ne remplit pas la base',async()=>{
+  const {site,ring,calls}=await ready();
+  site.sqlite.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<?) SELECT (SELECT id FROM companies),'call:plein-'||i,'call',NULL,1,json_object('kind','call','id','call:plein-'||i,'phone','+33611223344','at','2026-12-28T08:00:00.000Z','sent',json('false')) FROM n").run(mostCalls-1);
+  assert.equal((await ring()).status,200);assert.equal((await calls()).length,mostCalls);
+  const answer=await ring({From:'+33655443322'});
+  assert.equal(answer.status,200);assert.match(answer.text,/Rappelez/);assert.equal((await calls()).length,mostCalls);assert.equal(site.sms.length,1);
+  assert.ok(site.sqlite.prepare("SELECT count FROM limits WHERE id LIKE 'ecritures:%'").get().count>0,'les appels comptent dans les écritures du jour');
+});
+
+test('Un envoi trop gros s’arrête en route, sans être lu en entier',async()=>{
+  const {site}=await ready();let sent=0;
+  const body=new ReadableStream({pull(to){if(sent>=5_000)return to.close();sent++;to.enqueue(new Uint8Array(1_000))}});
+  const r=await site.browser()('/api/calls',{method:'POST',body,duplex:'half',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Twilio-Signature':'AAAA'}});
+  assert.equal(r.status,413);assert.ok(sent<20,sent+' ko lus');
 });

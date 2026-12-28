@@ -52,6 +52,8 @@ export function freeTimes({days,from,to,minutes,gap,notice}:DeskSettings,busy:Bl
  }
  return list;
 }
+// Au-delà, un appel raté n'est plus noté : un robot qui appelle sans arrêt ne remplit pas la base.
+export const mostCalls=300;
 export const bookingPath='/rdv';
 export const bookingLink=(origin:string,id:string)=>origin+bookingPath+'#'+id;
 export const smsText=({text}:Pick<DeskSettings,'text'>,name:string,link:string)=>name+'\u00a0: '+text.trim()+' '+link;

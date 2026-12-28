@@ -131,7 +131,7 @@ export function agreementText(q:Quote){
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
   !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
-  q.online&&'Signé à distance'+(proof?.mail?', avec un code envoyé à '+proof.mail:'')+'.',
+  q.online&&'Signé à distance'+(proof?.mail&&!proof.restored?', avec un code envoyé à '+proof.mail:'')+'.',
   proof&&'Accord enregistré par Burodepoche le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
   proof&&'Empreinte\u00a0: '+proof.hash,
   q.withdrawn&&'Rétractation reçue en ligne le '+markDay(q.withdrawn.at)+' à '+parisTime(q.withdrawn.at)+' · '+q.withdrawn.name
