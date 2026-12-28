@@ -335,7 +335,7 @@ Cette relecture a comparé l'aide au code, pas à la loi. Les règles de droit q
 
 **Qui.** Trois volontaires qui utilisent leur téléphone pour appeler et envoyer des messages, pas des logiciels de gestion. Pas de client de Guillaume, et aucun vrai nom dans les fiches.
 
-**Avant.** Un téléphone, un espace neuf avec un métier choisi, deux clients inventés et un travail terminé de 200 € encore à payer. L'application n'est pas encore en ligne : d'ici là, une fenêtre étroite sur un ordinateur montre les mots qui bloquent, mais rien du pouce ni du clavier.
+**Avant.** Un téléphone, un espace neuf avec un métier choisi, deux clients inventés et un travail terminé de 200 € encore à payer. L'essai se fait sur la version d'essai : chaque espace neuf demande sa propre adresse e-mail parmi les invités (README, « La version d'essai »).
 
 **Ce qu'on leur dit.** « On essaie l'application, pas toi. Dis à voix haute ce que tu cherches. Je ne t'aiderai pas tout de suite. » Puis ces trois objectifs, un par un, sans nommer un seul bouton :
 
