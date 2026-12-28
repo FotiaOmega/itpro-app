@@ -55,11 +55,11 @@ function tablesOf({rows,company,book,logos}:Everything,{at,trace}:Options,signat
       rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(total(v)-money(v).due),euro(money(v).paid),euro(money(v).owed),
         quoteNumber(known.get(v.quote??'')??{seq:0}),v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
     table('devis','tes devis',['Numéro','Date du devis','Valable jusqu’au','État','Client','Objet du devis','Lieu','Adresse si elle est différente','Total HT EUR','TVA EUR','Total TTC EUR','Acompte demandé (%)','Prix de ce devis EUR',
-      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Relancé le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client'],
+      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Relancé le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Code de signature envoyé à','Rétractation en ligne le','Empreinte','Signature','Identifiant','Identifiant du client'],
       quotes.map(q=>{
         const {net,tax,gross}=sums(q.lines),seq=quoteNumber(q);
         return [seq,q.date,q.until,quoteStates[quoteState(q,day)],q.buyer||client(q.clientId),q.label,placeName(q.place,trade),q.address,euro(net),euro(tax),euro(gross),String(q.deposit),euro(q.fee),
-          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.chased??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId];
+          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.chased??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.mail??'',q.withdrawn?moment(q.withdrawn.at)+' · '+q.withdrawn.name:'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId];
       })),
     table('devis-lignes','le détail de tes devis',['Devis',...lineTitles],quotes.flatMap(q=>q.lines.map(l=>[quoteNumber(q),...lineCells(l)]))),
     {name:'factures',about:'tes factures et tes avoirs',count:docs.length,data:bookCsv(docs,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''})},

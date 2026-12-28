@@ -23,7 +23,7 @@ export type DepositCommand=z.infer<typeof depositCommand>;
 // Une facture finale cite tous ses acomptes sur une seule page.
 export const maxDeposits=20;
 // Un acompte se note tant que le travail n'est pas terminé. Ensuite, c'est un règlement ordinaire.
-export const depositOpen=(rows:Store,q:Quote)=>!!q.accepted&&!q.refused&&jobOf(rows,q)?.state!=='fini';
+export const depositOpen=(rows:Store,q:Quote)=>!!q.accepted&&!q.refused&&!q.withdrawn&&jobOf(rows,q)?.state!=='fini';
 // Ce qui reste à recevoir sur l'acompte demandé.
 export const depositDue=(rows:Store,q:Quote)=>depositOpen(rows,q)?Math.max(0,depositOf(q)-kept(rows,q.id)):0;
 // La même somme, à partir du jour où la loi permet de l'encaisser.

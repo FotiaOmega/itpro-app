@@ -52,12 +52,12 @@ function localBase(folder){
   return new DatabaseSync(join(place,file),{timeout:5000});
 }
 // Une base vide et les deux comptes d'essai invités, dans un dossier temporaire.
-async function builtApp(folder,accounts){
+async function builtApp(folder,accounts,mail){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
   cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
   // La configuration construite cherche les migrations à la racine du projet.
   cpSync(join(root,'drizzle'),join(folder,'drizzle'),{recursive:true});
-  writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n');
+  writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n'+(mail?'BREVO_API_KEY=essai\nEMAIL_EXPEDITEUR=essai@exemple.fr\n':''));
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
   const [port,inspector]=[await freePort(),await freePort()];
@@ -72,10 +72,11 @@ async function devApp(folder,accounts,vars){
 }
 // Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion.
 // « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile.
-export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
+// « mail » : l'application croit avoir un service d'envoi. L'essai ne doit alors demander aucun e-mail : la clé est fausse.
+export async function launch({dev=false,mail=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
-  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts);
+  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,mail);
   const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
@@ -118,7 +119,7 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
       humanPace(page);
       page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));
       // Les refus attendus (connexion, conflit, champ invalide) ne sont pas des pannes.
-      page.on('console',line=>{if(line.type()==='error'&&!/status of (401|409|412|422|429)/.test(line.text())&&!expected?.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
+      page.on('console',line=>{if(line.type()==='error'&&!/status of (401|404|409|412|422|429)/.test(line.text())&&!expected?.test(line.text()))problems.push(name+' : console, '+line.text().slice(0,250))});
       let shots=0;
       return {
         context,page,
@@ -247,6 +248,22 @@ export async function nextGesture(page){
 }
 // Ce qu'un parcours de l'aide a observé : « tests/support/tableau.mjs » en fait le tableau de « docs/aide.md ».
 export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.json'),JSON.stringify(facts,null,1));
+// Le client ouvre son lien et tape son code. Aucun e-mail ne part : l'essai répond à la place du serveur, avec un code qu'il connaît.
+export async function readCode(site,context,page,link,code='12345678'){
+  const secret=randomBytes(32).toString('hex'),row=digest(new URL(link).hash.slice(1));
+  await page.route('**/api/sign',async route=>{
+    if(route.request().postDataJSON().action!=='code')return route.continue();
+    const {owner,quote}=site.sqlite.prepare('SELECT owner,quote FROM signings WHERE id=?').get(row);
+    const {email}=site.sqlite.prepare("SELECT json_extract(payload,'$.email') AS email FROM records WHERE owner=? AND id=(SELECT client FROM records WHERE owner=? AND id=?)").get(owner,owner,quote);
+    site.sqlite.prepare('UPDATE signings SET browser=?,proof=?,tries=5,until=?,open=0 WHERE id=?').run(digest(secret+':'+email),digest(secret+':'+code),Date.now()+600_000,row);
+    await context.addCookies([{name:'__Host-devis',value:secret,url:site.base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
+    await route.fulfill({status:202,json:{}});
+  });
+  await page.goto(link);
+  await page.getByRole('button',{name:'Recevoir mon code'}).click();
+  await page.getByLabel('Code à 8 chiffres').fill(code);
+  await page.getByRole('button',{name:'Lire mon devis'}).click();
+}
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.
 export async function journey(options,steps){
   const site=await launch(options);

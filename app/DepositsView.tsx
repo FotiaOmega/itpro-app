@@ -20,7 +20,7 @@ export function depositPanel(company:Company,q:Quote,book:Book):Panel{
 // Où en est l'acompte d'un devis accepté, avec ses lignes du journal.
 export function DepositState({q}:{q:Quote}){
  const {rows}=useWork(),got=kept(rows,q.id),due=depositDue(rows,q);
- return <>{q.refused?got>0&&<p className="warning">{'Le client a versé '+euros(got)+'.'+(q.withdrawal?' S’il a changé d’avis dans son délai de rétractation, rends-lui tout dans les 14 jours.':'')+' Si tu rends cet argent, note-le depuis sa ligne.'}</p>
+ return <>{q.refused||q.withdrawn?got>0&&<p className="warning">{'Le client a versé '+euros(got)+'.'+(q.withdrawal?' S’il a changé d’avis dans son délai de rétractation, rends-lui tout dans les 14 jours.':'')+' Si tu rends cet argent, note-le depuis sa ligne.'}</p>
   :due>0?<div className="info">{got?'Acompte reçu\u00a0: '+euros(got)+' sur '+euros(depositOf(q)):'Acompte demandé\u00a0: '+euros(due)}</div>
   :got>0&&<div className="info ok"><Check/>{'Acompte reçu\u00a0: '+euros(got)}</div>}
   {paymentsOf(rows,q.id).map(p=><EntryLine key={p.seq} p={p}/>)}</>

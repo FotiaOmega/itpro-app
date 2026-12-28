@@ -32,7 +32,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
  let entry:Payment,item:Bill|null=null;
  if(cmd.action==='take'){
   const left=quoteTotal(quote)-kept({payments},quote.id);
-  if(!quote.accepted||quote.refused)return reject('Un acompte se note sur un devis accepté.');
+  if(!quote.accepted||quote.refused||quote.withdrawn)return reject('Un acompte se note sur un devis accepté.');
   if(work?.state==='fini')return reject('Ce travail est terminé. Note l’argent reçu sur sa fiche, comme un règlement.');
   if(cmd.day>day)return reject('La date de l’acompte est dans le futur.');
   if(cmd.day<quote.accepted)return reject('L’acompte ne peut pas être reçu avant l’accord du client.');

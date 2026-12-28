@@ -1,6 +1,6 @@
 'use client';
 import {DeviceEditor,DeviceLine,TaskEditor,TaskLine} from './tracker';
-import {DraftMessage,VisitTools,YearReport} from './operations';
+import {DraftMessage,InviteSheet,VisitTools,YearReport} from './operations';
 import {matchesDevice,siteOf} from './activity';
 import {Diary} from './Diary';
 import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
@@ -38,6 +38,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'issuer':return <IssuerForm next={panel.next}/>;
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
+  case 'invite':return <InviteSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
   case 'draft':return <DraftForm id={panel.id}/>;

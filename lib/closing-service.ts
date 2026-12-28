@@ -90,6 +90,7 @@ export async function eraseClosed({db,post,now=Date.now()}:{db:Db;post:Post|null
       run('DELETE FROM login_codes WHERE expires<=? OR email IN (SELECT email FROM accounts WHERE id IN '+theirs+')',now,limit),
       run('DELETE FROM sessions WHERE expires<=? OR account IN '+theirs,now,limit),
       run('DELETE FROM limits WHERE expires<=?',now),
+      run('DELETE FROM signings WHERE expires<=? OR owner IN '+gone,now,limit),
       run('DELETE FROM records WHERE owner IN '+gone,limit),
       run('DELETE FROM members WHERE company IN '+gone,limit),
       run('DELETE FROM agreements WHERE company IN '+gone,limit),

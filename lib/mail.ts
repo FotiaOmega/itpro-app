@@ -1,7 +1,8 @@
 import type {Send} from './login';
 
 type MailEnv={BREVO_API_KEY?:string;EMAIL_EXPEDITEUR?:string};
-export type Letter={subject:string;text:string};
+// « reply » : l'adresse qui reçoit une réponse, et le nom à afficher.
+export type Letter={subject:string;text:string;reply?:{email:string;name:string}};
 export type Post=(to:string,letter:Letter)=>Promise<boolean>;
 
 const text=(code:string)=>[
@@ -14,11 +15,11 @@ const text=(code:string)=>[
 // le message s'affiche dans le terminal, sans l'adresse.
 export function letterSender({BREVO_API_KEY:key,EMAIL_EXPEDITEUR:from}:MailEnv,development:boolean):Post|null{
   if(!key||!from)return development?async(_,{subject,text})=>{console.log('E-mail : '+subject+'\n\n'+text);return true}:null;
-  return async(to,{subject,text})=>{
+  return async(to,{subject,text,reply})=>{
     try{
       const answer=await fetch('https://api.brevo.com/v3/smtp/email',{
         method:'POST',headers:{'api-key':key,'Content-Type':'application/json',Accept:'application/json'},
-        body:JSON.stringify({sender:{name:'Burodepoche',email:from},to:[{email:to}],subject,textContent:text}),
+        body:JSON.stringify({sender:{name:'Burodepoche',email:from},to:[{email:to}],subject,textContent:text,...(reply&&{replyTo:reply})}),
         signal:AbortSignal.timeout(10_000)
       });
       return answer.ok;

@@ -12,7 +12,7 @@ function fromQuote(owner:string,v:Visit):Part{
  if(!v.quote)return {sql:'',params:[]};
  const accepted=" AND EXISTS (SELECT 1 FROM records q WHERE q.owner=? AND q.id=? AND q.kind='quote' AND q.client=? AND json_extract(q.payload,'$.accepted')!=''",params=[owner,v.quote,v.clientId];
  return v.state==='annule'?{sql:accepted+')',params}
-  :{sql:accepted+" AND json_extract(q.payload,'$.refused')='') AND NOT EXISTS ("+job+')',params:[...params,owner,v.id,v.quote]};
+  :{sql:accepted+" AND json_extract(q.payload,'$.refused')='' AND json_extract(q.payload,'$.withdrawn') IS NULL) AND NOT EXISTS ("+job+')',params:[...params,owner,v.id,v.quote]};
 }
 // Un devis garde son numéro. Une fois accepté, seul un abandon par le client peut encore être noté, quand aucun travail n'est en cours.
 // Un devis envoyé avec une preuve doit donc être celui qui est gardé, à l'identique. Sans preuve, il ne remplace qu'un devis sans accord.
@@ -68,11 +68,22 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
 }
 
 // Un brouillon de facture porte le nom et l'adresse du client. Il part avec son travail, et avec son client si le travail en a changé.
+// Le lien de signature d'un devis part avec lui.
 // À lancer juste après l'effacement, dans la même transaction. Un effacement refusé laisse la fiche, donc le brouillon.
 export function sweep(owner:string,r:Entry):Part[]{
  const gone=" AND kind='billDraft' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
+ if(r.kind==='quote')return [{sql:'DELETE FROM signings WHERE owner=? AND quote=? AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)',params:[owner,r.id,...rest]}];
  return r.kind==='visit'?[{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone,params:[owner,'draft:'+r.id,...rest]}]
   :r.kind==='person'?[{sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone,params:[owner,r.id,...rest]}]:[];
+}
+
+// La rétractation du client sur un devis signé. Elle s'ajoute, sans rien changer à l'accord. Sans travail en cours, le devis est aussi classé.
+export function withdraw(owner:string,id:string,said:NonNullable<Quote['withdrawn']>,day:string):Part{
+ return {
+  sql:"UPDATE records SET revision=revision+1,payload=json_set(payload,'$.rev',revision+1,'$.refused',CASE WHEN json_extract(payload,'$.refused')!='' THEN json_extract(payload,'$.refused') WHEN EXISTS ("+job+") THEN '' ELSE ? END,'$.withdrawn',json(?))"+
+   " WHERE owner=? AND id=? AND kind='quote' AND json_extract(payload,'$.accepted')!='' AND json_extract(payload,'$.online')=1 AND json_extract(payload,'$.withdrawn') IS NULL AND "+stillOpen,
+  params:[owner,id,id,day,JSON.stringify(said),owner,id,owner]
+ };
 }
 
 // Une seule ligne par espace : la date du dernier fichier de sauvegarde téléchargé.

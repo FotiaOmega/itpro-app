@@ -1,11 +1,13 @@
 'use client';
 import {useCallback,useState,type FormEvent} from 'react';
-import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
+import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Link2,Mail,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
 import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
-import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
-import {LineEditor,PDFButtons,PaperHead} from './paper';
+import {Submit,SignaturePad,centsText,nextField} from './forms';
+import {inkProblem} from './ink';
+import {LineEditor,PDFButtons} from './paper';
+import {QuoteSheet} from './QuoteSheet';
 import {accept,agreementText,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {emptyBook,legalName} from './invoicing';
@@ -17,6 +19,8 @@ import {worksite} from './trades';
 import {placeName,stateNames} from './words';
 import {euros,parseMoney,pretty,quoteNumber,shift,shortDate,type Place,type Quote} from './model';
 import {daysApart} from './activity';
+import {markDay} from './retention';
+import {parisTime} from './paris';
 import type {Service} from './company';
 import {What,useNote} from './assist';
 
@@ -110,35 +114,10 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  </form></Sheet>
 }
 
-// Le devis tel que le client le reçoit. À l'écran, le texte de loi est replié. Imprimé, il a sa propre feuille, et le devis la place de signer.
 export function QuotePaper({q}:{q:Quote}){
  const {getPerson,company,training}=useWork(),name=useName(q);
- const {issuer:s,buyer,address}=parties(q,useIssuer(),getPerson(q.clientId)),image=useLogo(s?.logo);
- if(!s)return null;
- const taxed=s.tax==='tva',t=sums(q.lines),ttc=taxed?' TTC':'';
- const rights=q.withdrawal&&<>{withdrawalNotice(q,s).map((line,i)=><p key={i}>{line}</p>)}
-  <div className="tear-off"><h3>Formulaire de rétractation</h3>{withdrawalForm(q,s).map((line,i)=><p key={i}>{line}</p>)}</div></>;
- return <article className="bill-paper" data-help="quote.paper">
-  {training&&<p className="sample">EXEMPLE</p>}
-  <PaperHead issuer={s} image={image} title={name}/>
-  <div className="bill-parties">
-   <div><small>Entreprise</small><b>{legalName(s)}</b><div>{s.address}</div>{'SIREN '+s.siren}{s.vatId&&<div>{'TVA '+s.vatId}</div>}<div>{s.phone}</div><div>{s.email}</div></div>
-   <div><small>Client</small><b>{buyer}</b><div>{address}</div></div>
-  </div>
-  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu\u00a0: '+placeText(q,company.trade)}</p>
-  {q.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
-   <small>{quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?' · TVA '+rateText(l.rate):'')}</small></div><b>{euros(amounts(l).gross)+ttc}</b></div>)}
-  {taxed&&<><div className="bill-line"><span>Total HT</span><b>{euros(t.net)}</b></div>
-  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>{'TVA '+rateText(r)+' sur '+euros(v.net)}</span><b>{euros(v.tax)}</b></div>)}</>}
-  <div className="billtotal">{'Total'+ttc}<b>{euros(t.gross)}</b></div>
-  <div className="bill-terms">{quoteTerms(q,s,buyer).map((line,i)=><p key={i}>{line}</p>)}</div>
-  {q.accepted?<div className="agreed">{agreementText(q).map((line,i)=>i?<small key={i}>{line}</small>:<b key={i}>{line}</b>)}
-   {q.signature&&<svg viewBox="0 0 500 170" role="img" aria-label={'Signature de '+q.signer}><path d={q.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
-  :<div className="only-paper sign-here">{q.withdrawal&&<p><span/>{earlyRequest}</p>}
-   <div><b>Pour l’entreprise</b><small>Date et signature&nbsp;:</small></div><div><b>Pour le client</b><small>Date, signature et mention «&nbsp;Bon pour accord&nbsp;»&nbsp;:</small></div></div>}
-  {rights&&<><details className="fold withdrawal not-paper"><summary data-help="quote.rights">Droit de rétractation et formulaire<ChevronDown size={18}/></summary><div>{rights}</div></details>
-   <section className="withdrawal only-paper"><h3>Droit de rétractation</h3>{rights}</section></>}
- </article>
+ const {issuer,buyer,address}=parties(q,useIssuer(),getPerson(q.clientId)),logo=useLogo(issuer?.logo);
+ return issuer&&<QuoteSheet q={q} issuer={issuer} buyer={buyer} address={address} logo={logo} name={name} place={placeText(q,company.trade)} sample={!!training}/>
 }
 export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  const {getPerson,company}=useWork(),name=quoteNumber(q),sides=parties(q,useIssuer(),getPerson(q.clientId)),logo=useLogo(sides.issuer?.logo);
@@ -148,14 +127,14 @@ export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  return <PDFButtons name={'Devis-'+name} title={'Devis '+name} build={build} print={print}/>
 }
 export function QuoteDetail({id}:{id:string}){
- const {rows,getPerson,show,save,busy,day,company,training,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
+ const {rows,getPerson,show,save,busy,day,company,training,book=emptyBook(),invites=[]}=useWork(),has=useModules(),job=useJob();
  const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??''),name=useName(q);
  if(!q||!p)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
  const state=quoteState(q,day),work=jobOf(rows,q),pending=state==='waiting'||state==='expired',{issuer}=parties(q,book.issuer,p);
  // Expiré, le devis a déjà son avertissement.
  const last=lastChase(q),past=pending?[state==='waiting'&&chaseReason(q,day),last&&'Relancé le '+pretty(last)].filter(Boolean).map(line=>line+'.').join(' '):'';
  // Module désactivé : le devis signé reste lisible depuis le travail qui en vient, sans autre action.
- const own=has('estimates'),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
+ const own=has('estimates'),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},remote:Panel={type:'invite',id},advice=withdrawalAdvice(q,day,work);
  // L'acompte passe devant le reste dès que la loi permet de l'encaisser. Sans acompte demandé, il se note en bas de la fiche.
  const due=own?depositDue(rows,q):0,first=due>0&&depositNow(rows,q,day)>0,got=kept(rows,id),more=own&&!due&&depositOpen(rows,q)&&got<quoteTotal(q);
  const deposit=()=>show(depositPanel(company,q,book)),main='btn '+(first?'outline':'primary');
@@ -166,7 +145,9 @@ export function QuoteDetail({id}:{id:string}){
    {state==='expired'&&<p className="warning">{'Ce devis n’est plus valable depuis le '+pretty(q.until)+'. Tu peux encore le faire signer en tenant ces prix, ou le dupliquer avec tes prix du jour.'}</p>}
    {past&&<p className="hint">{past}</p>}
    {state==='refused'&&<p className="hint">{'Refusé par le client le '+pretty(q.refused)+'.'}</p>}
-   {state==='dropped'&&<p className="hint">{'Accepté le '+pretty(q.accepted)+', puis abandonné le '+pretty(q.refused)+'.'}</p>}
+   {q.withdrawn&&<p className="warning">{'Ton client s’est rétracté en ligne le '+markDay(q.withdrawn.at)+' à '+parisTime(q.withdrawn.at)+'. '+(work?'Annule '+job.the+', puis préviens-le.':'Ne commence pas le travail.')}</p>}
+   {invites.some(i=>i.quote===id)&&state==='waiting'&&<p className="hint">Un lien de signature est ouvert. Ton client peut répondre de chez lui.</p>}
+   {state==='dropped'&&!q.withdrawn&&<p className="hint">{'Accepté le '+pretty(q.accepted)+', puis abandonné le '+pretty(q.refused)+'.'}</p>}
    {advice&&<p className="warning">{advice}</p>}
    <DepositState q={q}/>
    <div className="stack">
@@ -174,10 +155,11 @@ export function QuoteDetail({id}:{id:string}){
     {work?<button className={main} data-help="quote.job" onClick={()=>show({type:'detail',id:work.id})}><ChevronRight/>{'Voir '+job.the}</button>
      :own&&state==='agreed'&&<button className={main} data-help="quote.plan" onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
     {own&&pending&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
+    {own&&state==='waiting'&&!training&&<button className="btn outline" data-help="quote.remote" onClick={()=>show(issuer?remote:{type:'issuer',next:remote})}><Link2/>Faire signer à distance</button>}
     {own&&<div className="tools split">
      {(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
-     {(state==='refused'||state==='dropped')&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
+     {(state==='refused'||state==='dropped')&&!q.withdrawn&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
      {!pending&&<button className="btn outline" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy/>Dupliquer</button>}
     </div>}
    </div>

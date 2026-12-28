@@ -81,7 +81,9 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
   </div>
  </div>
 }
-export function PDFButtons({name,title,build,print=true}:{name:string;title:string;build:()=>Promise<Uint8Array>;print?:boolean}){
+export function PDFButtons({name,title,build,print=true,polite=false}:{name:string;title:string;build:()=>Promise<Uint8Array>;print?:boolean;
+ // Sur la page du client, qui est vouvoyé.
+ polite?:boolean}){
  const [file,set]=useState<{url:string;file:File}|null>(null),[failed,fail]=useState(false);
  const [message,notify]=useState('');
  useEffect(()=>{
@@ -97,12 +99,12 @@ export function PDFButtons({name,title,build,print=true}:{name:string;title:stri
  async function share(){
   if(!file)return;
   try{await navigator.share({files:[file.file],title})}
-  catch(e){if((e as Error).name!=='AbortError')notify('Partage indisponible. Télécharge le PDF puis partage-le depuis Fichiers.')}
+  catch(e){if((e as Error).name!=='AbortError')notify(polite?'Partage indisponible. Téléchargez le PDF, puis partagez-le depuis Fichiers.':'Partage indisponible. Télécharge le PDF puis partage-le depuis Fichiers.')}
  }
  return <div className="not-paper pdf-buttons">
   {file?<><a className="btn primary full" data-help="pdf.download" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
     {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" data-help="pdf.share" onClick={share}><Share2/>Partager le PDF</button>}</>:
-    failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
+    failed?<Notice message={{text:'PDF direct indisponible pour ce texte. '+(polite?'Utilisez':'Utilise')+' l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
   <Notice message={message?{text:message,error:true}:null}/>
   {print&&<PrintButton full/>}
  </div>

@@ -14,7 +14,7 @@ export const depositOf=(q:Pick<Quote,'lines'|'deposit'>)=>Math.round(quoteTotal(
 export const quoteStates={waiting:'En attente',expired:'Expiré',agreed:'Accepté',refused:'Refusé',dropped:'Abandonné'} as const;
 export type QuoteState=keyof typeof quoteStates;
 export function quoteState(q:Quote,day:string):QuoteState{
- if(q.accepted)return q.refused?'dropped':'agreed';
+ if(q.accepted)return q.refused||q.withdrawn?'dropped':'agreed';
  return q.refused?'refused':q.until<day?'expired':'waiting';
 }
 // Le jour de la dernière relance. Daté de nouveau depuis, le devis repart à zéro.
@@ -52,7 +52,7 @@ export function newQuote(company:Company,day:string,clientId:string,issuer:Selle
 }
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
- delete next.proof;delete next.chased;
+ delete next.proof;delete next.chased;delete next.online;delete next.withdrawn;
  return next;
 }
 const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
@@ -62,8 +62,8 @@ export function accept(q:Quote,answer:Pick<Quote,'accepted'|'signer'|'signature'
  return {...q,accepted,signer,signature,early,refused:'',issuer,buyer:person.name,buyerAddress:home(person),buyerContact:[person.phone,person.email].filter(Boolean).join(' · ')};
 }
 // Ce que le client a accepté, toujours écrit dans le même ordre : son empreinte prouve que rien n'a bougé depuis.
-// La révision, l'abandon et la preuve elle-même n'en font pas partie. Un champ ajouté plus tard ne change rien tant qu'il est absent.
-const aside=['rev','refused','proof'];
+// La révision, l'abandon, la rétractation et la preuve elle-même n'en font pas partie. Un champ ajouté plus tard ne change rien tant qu'il est absent.
+const aside=['rev','refused','proof','withdrawn'];
 export const signedText=(q:Quote)=>JSON.stringify(ordered(Object.fromEntries(Object.entries(q).filter(([k])=>!aside.includes(k)))));
 // Un devis en attente montre l'entreprise et le client d'aujourd'hui, un devis accepté montre sa copie figée.
 export type Parties={issuer:Seller|null;buyer:string;address:string};
@@ -108,7 +108,7 @@ export const lastWithdrawal=(q:Quote)=>shift(q.accepted,14);
 export const firstPayment=(q:Quote)=>q.withdrawal?shift(q.accepted,8):q.accepted;
 const urgent=', sauf pour une réparation urgente qu’il t’a demandée.';
 export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
- if(!q.accepted||q.refused||!q.withdrawal)return '';
+ if(!q.accepted||q.refused||q.withdrawn||!q.withdrawal)return '';
  const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=firstPayment(q),unpaid=day<free;
  // Avec du matériel, le délai part de sa livraison. Burodepoche ne connaît pas ce jour : il attend la fin du travail.
  if(goods?job?.state==='fini'&&day>shift(job.date,14):day>last)return '';
@@ -117,7 +117,7 @@ export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
   goods?'Ton client peut changer d’avis pendant les 14 jours après la livraison du matériel.'
    :q.early?'Ton client a demandé que la prestation commence tout de suite. Il peut changer d’avis jusqu’au '+pretty(last)+' au moins\u00a0: il te doit alors seulement ce qui est déjà fait.'
    :'Ton client peut changer d’avis jusqu’au '+pretty(last)+' au moins.',
-  'Envoie-lui ce devis signé\u00a0: le formulaire de rétractation est joint.',
+  q.online?'Il a reçu ce devis signé par e-mail, avec le formulaire de rétractation.':'Envoie-lui ce devis signé\u00a0: le formulaire de rétractation est joint.',
   unpaid&&'N’encaisse rien avant le '+pretty(free)+(wait?', et ne commence pas avant la fin du délai':'')+urgent,
   !unpaid&&wait&&'Ne commence pas avant la fin du délai'+urgent
  ].filter(Boolean).join(' ');
@@ -131,8 +131,10 @@ export function agreementText(q:Quote){
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
   !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
+  q.online&&'Signé à distance'+(proof?.mail?', avec un code envoyé à '+proof.mail:'')+'.',
   proof&&'Accord enregistré par Burodepoche le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
-  proof&&'Empreinte\u00a0: '+proof.hash
+  proof&&'Empreinte\u00a0: '+proof.hash,
+  q.withdrawn&&'Rétractation reçue en ligne le '+markDay(q.withdrawn.at)+' à '+parisTime(q.withdrawn.at)+' · '+q.withdrawn.name
  ].filter((t):t is string=>!!t);
 }
 // Un devis se retrouve par son numéro, son objet ou son client.
@@ -141,11 +143,18 @@ export function filterQuotes(rows:Store,q:string){
  return rows.quotes.filter(x=>normalized([quoteNumber(x),x.label,x.date,x.accepted?x.buyer:'',names.get(x.clientId)].join(' ')).includes(wanted));
 }
 // « due » : ce qui reste à recevoir sur l'acompte.
-export function quoteMessage(q:Quote,company:Company,day:string,due=0){
+// « link » : le client a déjà reçu un lien pour signer en ligne.
+export function quoteMessage(q:Quote,company:Company,day:string,due=0,link=false){
  const number=quoteNumber(q),state=quoteState(q,day),name='devis '+number+' du '+pretty(q.date)+' pour «\u00a0'+q.label+'\u00a0»';
  const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'.'+(due?' L’acompte à régler est de '+euros(due)+(day<firstPayment(q)?', à partir du '+pretty(firstPayment(q)):'')+'.':'')+' Je reviens vers vous pour fixer la date.'
-  :state==='waiting'&&chasing(q,day)?'Je reviens vers vous au sujet du '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nAvez-vous une question, ou un point à revoir\u00a0? S’il vous convient, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0».'
+  :state==='waiting'&&chasing(q,day)?'Je reviens vers vous au sujet du '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nAvez-vous une question, ou un point à revoir\u00a0? S’il vous convient, '+(link?'vous pouvez le signer en ligne, avec le lien que je vous ai envoyé.':'renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0».')
   :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0». Je reste disponible pour toute question.'
   :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau\u00a0?';
  return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
+}
+// Le message qui porte le lien de signature. L'artisan l'envoie lui-même.
+export function inviteMessage(q:Quote,company:Company,link:string){
+ const number=quoteNumber(q);
+ return {subject:company.name+' · Devis '+number+' à signer',body:'Bonjour,\n\nVotre devis '+number+' pour «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(quoteTotal(q))+', est prêt. Vous pouvez le lire et le signer ici, jusqu’au '+pretty(q.until)+'\u00a0:\n\n'+link+
+  '\n\nLa page vous demande un code, envoyé à votre adresse e-mail. Ce lien est personnel\u00a0: ne le transférez pas.\n\nJe reste disponible pour toute question.\n\nBonne journée,\n'+signature(company)};
 }

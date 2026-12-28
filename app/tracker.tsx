@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,Ban,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
@@ -11,7 +11,7 @@ import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsServ
 import {backupNotice} from './retention';
 import {chaseReason,jobOf,quoteState,quoteTotal,toChase} from './quotes';
 import {depositNow} from './deposits';
-import {archiveMissing,yearList} from './payments';
+import {archiveMissing,kept,yearList} from './payments';
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -34,12 +34,15 @@ export function Focus(){
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
+ // Un client qui se rétracte passe devant tout le reste, tant qu'il reste un travail à annuler ou de l'argent à rendre.
+ const gone=rows.quotes.filter(q=>q.withdrawn&&(jobOf(rows,q)||kept(rows,q.id)>0));
  const years=archiveMissing(rows.payments,day);
- const count=pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ const count=gone.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {gone.map(q=><button className="clientline" key={q.id} data-help="focus.gone" onClick={()=>show({type:'quote',id:q.id})}><span className="tile peach"><Ban/></span><span className="grow"><b>{(getPerson(q.clientId)?.name||'Ton client')+' se rétracte'}</b><small>{q.label+' · '+[jobOf(rows,q)&&job.name+' à annuler',kept(rows,q.id)>0&&'acompte à rendre'].filter(Boolean).join(', ')}</small></span><ChevronRight size={17}/></button>)}
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
   {chase.length>3&&<button className="clientline" data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}

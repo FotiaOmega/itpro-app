@@ -47,7 +47,9 @@ const visitSchema=base.extend({
 // La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
 // « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
 const instant=z.string().datetime();
-const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant])}).strict();
+const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant]),
+  // L'adresse qui a reçu le code, pour un accord donné à distance.
+  mail:text(254).optional()}).strict();
 // Un devis. « seq » à 0 : le serveur lui donne son numéro. « issuer » et les champs « buyer » sont figés le jour de l'accord :
 // le devis signé garde l'identité de l'entreprise et du client, même si elles changent ensuite.
 const quoteSchema=base.extend({
@@ -61,7 +63,11 @@ const quoteSchema=base.extend({
   issuer:sellerSchema.nullable(),buyer:text(150),buyerAddress:text(320),buyerContact:text(300),
   proof:proofSchema.optional(),
   // Le jour de la dernière relance, absent tant que l'artisan n'en a pas fait.
-  chased:day.optional()
+  chased:day.optional(),
+  // Signé par le client sur sa propre page, avec un code reçu par e-mail. Il peut alors se rétracter au même endroit.
+  online:z.literal(true).optional(),
+  // Le client s'est rétracté en ligne. Le serveur l'écrit seul, et ne l'efface jamais. Ce champ reste le dernier : la base l'ajoute à la fin.
+  withdrawn:z.object({at:instant,name:z.string().trim().min(1).max(120),mail:text(254)}).strict().optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500)
@@ -77,7 +83,7 @@ const taskSchema=base.extend({
   date:day,important:z.boolean(),completed:optionalDay,notes:z.string().max(1500)
 }).strict();
 function quoteProblems(q:Quote){
-  const {issuer}=q,agreed=!!q.accepted,frozen=!!(issuer||q.buyer||q.buyerAddress||q.buyerContact||q.signer||q.signature||q.early||q.proof);
+  const {issuer}=q,agreed=!!q.accepted,frozen=!!(issuer||q.buyer||q.buyerAddress||q.buyerContact||q.signer||q.signature||q.early||q.proof||q.online||q.withdrawn);
   return [
     q.until<q.date&&'La validité s’arrête avant la date du devis.',
     [q.refused,q.accepted].some(d=>d&&d<q.date)&&'La réponse du client précède le devis.',

@@ -13,6 +13,8 @@ import {writeDeposit} from './deposit-service';
 import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
 import {sealQuote} from './quote-proof';
+import {invited} from './signing-service';
+import type {Invite} from '../app/signing';
 import {countVolume} from './volume';
 import {closedAccount,error,readBody,reply,sameApp,spaceFor} from './requests';
 
@@ -36,15 +38,16 @@ export async function recordsRequest(
     const space=await spaceFor(owner);
     if(request.method==='GET'){
       if(new URL(request.url).searchParams.get('session')==='1') return reply({space});
-      const [records,companies,agreements]=await db.batch<{payload:string;closed:number|null}&Given>([
+      const [records,companies,agreements,invites]=await db.batch<{payload:string;closed:number|null}&Given&Invite>([
         db.prepare('SELECT payload FROM records WHERE owner=?').bind(owner),
         db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner),
-        given(db,owner)
+        given(db,owner),
+        invited(db,owner)
       ]);
       const all=records.results.map(r=>JSON.parse(r.payload));
       // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
       const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
-      return reply({space,closed:own.closed,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment'&&r.kind!=='logo').map(renewed),
+      return reply({space,closed:own.closed,agreements:agreements.results,invites:invites.results,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment'&&r.kind!=='logo').map(renewed),
         book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all),logos:logosIn(all,company.logo)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);

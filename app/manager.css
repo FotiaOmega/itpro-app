@@ -454,3 +454,16 @@ dialog.help-panel::backdrop{background:#0b1c3766;backdrop-filter:none}
 @media (max-width:540px){dialog.help-panel{max-height:84dvh}}
 @media (max-width:370px){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
 @media print{.help-dock,.help-bar,.help-glass,.practice,.help-panel{display:none!important}}
+
+/* La page du client : son devis à lire et à signer, sans rien de l'application. */
+.sign-page{max-width:51rem;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px max(48px,env(safe-area-inset-bottom));display:grid;gap:18px;min-width:0}
+.sign-page h1{margin:4px 0 0;text-wrap:balance}
+.sign-page h1+p{margin:10px 0 0}
+.sign-from{margin:0;font-weight:650}
+.sign-page .pdf-buttons{margin:0}
+.sign-page .btn{white-space:normal;text-align:center}
+.sign-page .unsaved{margin:0}
+@media print{
+ .sign-page{display:block;max-width:none;padding:0}
+ .sign-page .card{border:0;box-shadow:none;padding:0}
+}

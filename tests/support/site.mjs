@@ -4,6 +4,7 @@ import {agreementRequest} from '../../lib/agreement-service.ts';
 import {companyRequest} from '../../lib/company-service.ts';
 import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
+import {linkRequest,signRequest} from '../../lib/signing-service.ts';
 import {current} from '../../app/agreement.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
@@ -22,6 +23,8 @@ export function openSite(allowed){
     '/api/company':request=>companyRequest(request,identity(request),db),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
+    '/api/signing':request=>linkRequest(request,identity(request),db,{mail:!!site.post}),
+    '/api/sign':request=>signRequest(request,{db,post:site.post,background:()=>{},now:site.now}),
     '/api/records':request=>recordsRequest(request,identity(request),db)
   };
   // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.

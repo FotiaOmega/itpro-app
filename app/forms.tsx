@@ -1,4 +1,5 @@
 'use client';
+import {inkProblem} from './ink';
 import {useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type PointerEvent,type SetStateAction} from 'react';
 import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
@@ -119,7 +120,6 @@ export function ExpenseForm({row}:{row:Expense}){
  <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }
 // Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
-export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';
 export function SignaturePad({label,ink,draw,help='agree.sign'}:{label:string;ink:string;draw:Dispatch<SetStateAction<string>>;help?:string}){
  const writing=useRef<number|null>(null);
  const point=(e:PointerEvent<SVGSVGElement>)=>{

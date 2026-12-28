@@ -34,7 +34,7 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
  }
  const work:Work={
   space:'',company,logos:{},rows,day,date,selectDate,page,view,busy:false,online:true,issue,doubt:'',confirmed:null,
-  training:{quit,note},book:{...emptyBook(),issuer},sources:emptySources(),marks:null,closed:null,agreements:[],
+  training:{quit,note},book:{...emptyBook(),issuer},sources:emptySources(),marks:null,closed:null,agreements:[],invites:[],
   show,getPerson:id=>rows.people.find(p=>p.id===id),msg:()=>{},reload:refuse,replaceSource:refuse,
   go(next,tab){if(!opened.includes(next))return refuse();show(null);setView(tab);setPage(next);window.scrollTo(0,0)},
   async save(row,remove){
@@ -42,7 +42,7 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
    if(!kept)refuse();else if('issue' in kept)setIssue(kept.issue);else{setIssue('');setEntries(kept.entries);return kept.row}
    return null;
   },
-  keepLogo:nothing,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
+  keepLogo:nothing,invite:nothing,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
   saveCompany:async()=>quiet,closeAccount:async()=>quiet,agree:async()=>quiet,recordBackup:async()=>false,snapshot:()=>Promise.reject(Error())
  };
  return <Workspace.Provider value={work}><Assist scene={{access:'ready',panel,asked:false}} guide="training" own={own} again={again}>

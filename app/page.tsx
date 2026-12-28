@@ -16,6 +16,7 @@ import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
+import {signingLink,type Invite} from './signing';
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
@@ -31,7 +32,7 @@ export default function App(){
  const [marks,setMarks]=useState<Marks|null>(null);
  const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({});
  const [closed,setClosed]=useState<number|null>(null);
- const [agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
+ const [invites,setInvites]=useState<Invite[]>([]),[agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
  const [online,setOnline]=useState(true);
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
@@ -51,7 +52,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setInvites([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -59,7 +60,7 @@ export default function App(){
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);setInvites(data.invites);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
  }
  async function snapshot(){
   const expected=activeSpace;
@@ -183,6 +184,21 @@ export default function App(){
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
+ // Le lien n'existe que dans cette réponse : la base n'en garde que l'empreinte.
+ async function invite(quote:string,cancel=false):Promise<string|null>{
+  const expected=activeSpace;
+  if(writing.current||!expected||space.current!==expected)return null;
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data:{token='',invites,message}}=await send<{token:string;invites:Invite[]}>('/api/signing',{action:cancel?'cancel':'open',quote},expected);
+   if(space.current!==expected||refused(status))return null;
+   if(!ok||!invites){setIssue(message||'Le lien n’a pas pu être créé.');return null}
+   setInvites(invites);return cancel?'':signingLink(window.location.origin,token);
+  }catch{
+   if(space.current===expected)setIssue('Lien non confirmé. Vérifie ta connexion et réessaie.');
+   return null;
+  }finally{writing.current=false;setBusy(false)}
+ }
  // Crée l'entreprise ou modifie son profil. « agreed » : la version acceptée, à la création seulement. Renvoie le problème à afficher, ou un texte vide.
  async function saveCompany(next:Company,done='Profil enregistré',agreed?:string):Promise<string>{
   const expected=activeSpace;
@@ -270,7 +286,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,invites,invite,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

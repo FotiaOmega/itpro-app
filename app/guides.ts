@@ -115,6 +115,13 @@ export const guides:Record<string,Guide>={
   {part:keep,at:on('agreement'),target:'agree.save',say:'Enregistre l’accord. Ensuite, le devis ne change plus.',saves:'quote'}
  ],end:{say:'L’accord est enregistré. Le devis ne change plus.',next:[{label:'Planifier {the}',topic:'quote.plan'}]}},
 
+ remote:{title:'Faire signer à distance',module:'estimates',start:{page:'estimates'},steps:[
+  {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis à faire signer.',done:on('quote','invite')},
+  {part:'Le bon devis',at:on('quote'),target:'quote.remote',say:'Touche « Faire signer à distance ».',done:on('invite','issuer')},
+  {part:'Le lien',at:on('invite'),target:['invite.make','contact.edit'],say:'Vérifie l’adresse e-mail au-dessus, puis crée le lien.',done:shown('message.body')},
+  {part:'Le message',at:on('invite'),target:['message.mail','message.copy'],say:'Relis, puis envoie avec ton e-mail, ou copie le message pour un SMS. Burodepoche n’envoie rien à ta place.'}
+ ],end:{say:'Quand ton client répond, tu reçois un e-mail et le devis change d’état.',next:[{label:'Voir où en est un devis',topic:'quote.tabs'}]}},
+
  again:{title:'Refaire un devis',module:'estimates',start:{page:'estimates'},steps:[
   {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis que tu veux refaire. Regarde aussi dans l’onglet « Acceptés ».',done:on('quote','estimate')},
   {part:'Le bon devis',at:on('quote'),target:'quote.copy',say:'Touche « Dupliquer ». L’ancien devis ne change pas.',done:on('estimate')},

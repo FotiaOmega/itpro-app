@@ -1,14 +1,14 @@
 'use client';
-import {useState} from 'react';
-import {AlarmClock,Check,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
+import {useState,type ReactNode} from 'react';
+import {AlarmClock,Ban,Check,ChevronLeft,ChevronRight,Copy,Download,Info,Link2,Mail,Share2,SquarePen} from 'lucide-react';
 import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
-import {cap,euros,newTask,pretty,shift,type Visit} from './model';
+import {cap,euros,newTask,pretty,shift,today,type Person,type Visit} from './model';
 import {live} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
 
 import {CalendarExport} from './Diary';
 import {QuotePDF} from './QuotesView';
-import {chaseReason,chasing,lastChase,parties,quoteMessage} from './quotes';
+import {chaseReason,chasing,inviteMessage,lastChase,parties,quoteMessage,quoteState,quoteTotal} from './quotes';
 import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
@@ -24,14 +24,9 @@ export function VisitTools({v}:{v:Visit}){
   </div>
  </div>
 }
-export function DraftMessage({id}:{id:string}){
- const {rows,getPerson,show,save,busy,company,day,book=emptyBook()}=useWork(),money=useMoney();
- const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
- const template=v?messageFor(v,company,money(v).owed):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
+// Un message prêt, que l'artisan relit et envoie lui-même.
+function Writing({p,template,children}:{p?:Person;template:{subject:string;body:string};children?:ReactNode}){
  const [body,setBody]=useState(template.body),[subject,setSubject]=useState(template.subject),[info,setInfo]=useState<Message|null>(null);
- if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
- const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer,late=q&&chasing(q,day)?q:undefined;
- const file=paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>;
  async function copy(){
   try{await navigator.clipboard.writeText(body);setInfo({text:'Message copié.'})}catch{setInfo({text:'Copie indisponible. Sélectionne le texte pour le copier.',error:true})}
  }
@@ -41,19 +36,50 @@ export function DraftMessage({id}:{id:string}){
   catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setInfo({text:'Partage indisponible. Utilise le bouton Copier.',error:true})}
  }
  const mail='mailto:'+encodeURIComponent(p?.email||'').replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
- return <Sheet title={late?'Relancer le client':q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
-  {!late&&file}
-  <div className="form" data-draft=""><div><strong>{p?.name}</strong>{late&&<small>{late.label+' · '+(chaseReason(late,day)||'Relancé le '+pretty(lastChase(late)))}</small>}</div>
-  {late&&p?.phone&&<Contacts p={p} to="" mail={false}/>}
+ return <>
   <label data-help="message.subject">Objet de l’e-mail<input value={subject} maxLength={120} onChange={e=>setSubject(e.target.value)}/></label>
   <label data-help="message.body">Message<textarea rows={9} value={body} maxLength={2000} onChange={e=>{setBody(e.target.value);setInfo(null)}}/></label>
   {p?.email&&body.trim()&&<a href={mail} className="btn primary" data-help="message.mail"><Mail/>Ouvrir l’e-mail</a>}
   <div className="tools split"><button className="btn outline" data-help="message.copy" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
    <button className="btn outline" data-help="message.share" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
   <Notice message={info}/>
+  {children}
+ </>
+}
+export function DraftMessage({id}:{id:string}){
+ const {rows,getPerson,show,save,busy,company,day,book=emptyBook(),invites=[]}=useWork(),money=useMoney();
+ const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
+ if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
+ const template=v?messageFor(v,company,money(v).owed):quoteMessage(q!,company,day,depositDue(rows,q!),invites.some(i=>i.quote===id));
+ const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer,late=q&&chasing(q,day)?q:undefined;
+ const file=paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>;
+ return <Sheet title={late?'Relancer le client':q?'Envoyer le devis':'Préparer un message'} back={()=>show(q?{type:'quote',id}:{type:'detail',id})}>
+  {!late&&file}
+  <div className="form" data-draft=""><div><strong>{p?.name}</strong>{late&&<small>{late.label+' · '+(chaseReason(late,day)||'Relancé le '+pretty(lastChase(late)))}</small>}</div>
+  {late&&p?.phone&&<Contacts p={p} to="" mail={false}/>}
+  <Writing p={p} template={template}>
   {late&&<button className="btn outline" data-help="message.done" disabled={busy} onClick={async()=>{if(await save({...late,chased:day}))show(null)}}><Check/>Relance faite</button>}
-  <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.{late&&' Après ton message ou ton appel, «\u00a0Relance faite\u00a0» enlève ce devis de ta liste.'}</small></div>
+  <small>Vérifie le texte et le destinataire avant l’envoi. Aucun message ne part automatiquement.{late&&' Après ton message ou ton appel, «\u00a0Relance faite\u00a0» enlève ce devis de ta liste.'}</small></Writing></div>
   {late&&file}
+ </Sheet>
+}
+// Un lien pour que le client signe de chez lui. Il ne s'affiche qu'une fois : la base n'en garde que l'empreinte.
+export function InviteSheet({id}:{id:string}){
+ const {rows,getPerson,show,busy,company,day,book=emptyBook(),invites=[],invite}=useWork(),[link,receive]=useState('');
+ const q=rows.quotes.find(i=>i.id===id),p=getPerson(q?.clientId??''),open=invites.find(i=>i.quote===id),back=()=>show({type:'quote',id});
+ if(!q||!p||!book.issuer||quoteState(q,day)!=='waiting')return <Sheet title="Devis indisponible" back={back}>Ce devis a déjà une réponse, ou il n’est plus valable. Ferme cette fenêtre et actualise les données.</Sheet>;
+ const create=async()=>{const made=await invite(id);if(made)receive(made)};
+ return <Sheet title="Faire signer à distance" back={back}>
+  <div className="form" data-draft={link?'':undefined}><div><strong>{p.name}</strong><small>{q.label+' · '+euros(quoteTotal(q))}</small></div>
+  {!p.email?<><p className="warning">Il manque l’adresse e-mail de ton client. Elle reçoit le code qui ouvre le devis.</p>
+    <button className="btn primary" data-help="contact.edit" onClick={()=>show({type:'person',row:p})}><SquarePen/>Compléter sa fiche</button></>
+  :link?<><p className="info"><Info/><span>{'Le lien est dans ce message. Envoie-le à ton client. Il marche jusqu’au '+pretty(q.until)+'.'}</span></p>
+    <Writing p={p} template={inviteMessage(q,company,link)}><small>Ce lien ne se réaffichera pas. Si tu le perds, crée-en un autre&nbsp;: le premier ne marchera plus.</small></Writing></>
+  :<><p>Ton client ouvre un lien sur son téléphone ou son ordinateur. Il tape un code reçu par e-mail, lit le devis, puis signe avec son doigt.</p>
+    <p className="hint">{'Le code part à '+p.email+'. Vérifie cette adresse\u00a0: elle fait partie de la preuve.'}</p>
+    {open&&<p className="warning">{'Un lien est déjà ouvert depuis le '+pretty(today(new Date(open.created)))+'. En créer un autre arrête le premier.'}</p>}
+    <button className="btn primary" data-help="invite.make" disabled={busy} onClick={create}><Link2/>{open?'Créer un nouveau lien':'Créer le lien'}</button>
+    {open&&<button className="btn outline" data-help="invite.cancel" disabled={busy} onClick={async()=>{if(await invite(id,true)!==null)back()}}><Ban/>Annuler le lien</button>}</>}</div>
  </Sheet>
 }
 

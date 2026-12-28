@@ -1,4 +1,4 @@
-import {index, integer, primaryKey, sqliteTable, text} from 'drizzle-orm/sqlite-core';
+import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
 
 // Une personne qui se connecte avec son adresse e-mail.
 export const accounts = sqliteTable('accounts', {
@@ -45,6 +45,21 @@ export const loginCodes = sqliteTable('login_codes', {
   tries: integer('tries').notNull(),
   expires: integer('expires').notNull()
 });
+
+// Un devis à signer à distance. « id » est l'empreinte du lien : le lien lui-même n'est écrit nulle part. Un devis n'a qu'un lien à la fois.
+// « browser » et « proof » : les empreintes du navigateur du client et de son code. « until » : la fin du code. « open » : la fin de la lecture, une fois le code donné.
+export const signings = sqliteTable('signings', {
+  id: text('id').primaryKey(),
+  owner: text('owner').notNull().references(() => companies.id),
+  quote: text('quote').notNull(),
+  created: integer('created').notNull(),
+  expires: integer('expires').notNull(),
+  browser: text('browser').notNull(),
+  proof: text('proof').notNull(),
+  tries: integer('tries').notNull(),
+  until: integer('until').notNull(),
+  open: integer('open').notNull()
+}, table => [uniqueIndex('one_link_per_quote').on(table.owner, table.quote)]);
 
 // Compteurs contre les abus. « id » contient une empreinte, jamais l'adresse.
 export const limits = sqliteTable('limits', {

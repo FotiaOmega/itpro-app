@@ -9,6 +9,7 @@ import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
 import type {Marks} from './retention';
 import type {Given} from './agreement';
+import type {Invite} from './signing';
 import type {Block,Sources} from './agenda';
 import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
 import type {Logos} from './logo';
@@ -43,7 +44,7 @@ export type Panel=
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'quote'|'agreement'|'deposit'|'invite',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:Plain};
@@ -74,6 +75,8 @@ export type Work={
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
  // Chaque version des conditions et du contrat que l'artisan a acceptée. « agree » accepte celle du jour.
  agreements:Given[];agree:()=>Promise<string>;
+ // Les devis qui ont un lien de signature ouvert. « invite » en crée un et le renvoie, une seule fois, ou l'annule. « null » : le serveur a refusé.
+ invites:Invite[];invite:(quote:string,cancel?:boolean)=>Promise<string|null>;
 };
 export const Workspace=createContext<Work>(null!);
 export const useWork=()=>useContext(Workspace);

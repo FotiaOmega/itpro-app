@@ -37,7 +37,7 @@ test('Le contrôle attrape une cible inexistante, une commande sans aide et une 
 });
 
 // Ce qu'une commande ouvre, quand le code ne l'écrit pas sur le bouton même. Le reste se lit dans le code.
-const also={'new.quote':['fenêtre estimate'],'quote.new':['fenêtre estimate'],'quote.agree':['fenêtre agreement'],'quote.collect':['fenêtre deposit'],'draft.save':['fenêtre issue'],'bill.prepare':['fenêtre draft']};
+const also={'new.quote':['fenêtre estimate'],'quote.new':['fenêtre estimate'],'quote.agree':['fenêtre agreement'],'quote.remote':['fenêtre invite'],'quote.collect':['fenêtre deposit'],'draft.save':['fenêtre issue'],'bill.prepare':['fenêtre draft']};
 // Ce qui ne se dessine que dans le navigateur, et l'endroit où cela vient : le PDF une fois prêt, le motif de l'avoir une fois son lien touché, l'installation si le navigateur la propose.
 const later={'pdf.download':'pdf.print','bill.reason':'bill.credit','install.button':'install.device'};
 function marksOn(place){

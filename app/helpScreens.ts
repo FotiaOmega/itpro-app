@@ -11,6 +11,8 @@ import type {ModuleId} from './trades';
 const named=({panel}:Scene)=>panel&&'id' in panel?panel.id:undefined;
 const quoteIn=(scene:Scene)=>scene.work?.rows.quotes.find(q=>q.id===named(scene));
 const stateIn=(scene:Scene)=>{const q=quoteIn(scene);return q&&quoteState(q,scene.work!.day)};
+// Le client s'est rétracté : ce devis ne se rouvre pas.
+const gone=(scene:Scene)=>!!quoteIn(scene)?.withdrawn,over='Ton client a renoncé à ce contrat, et cela ne s’efface pas. S’il change d’avis, « Dupliquer » prépare un nouveau devis à signer.';
 const signed=(scene:Scene)=>stateIn(scene)==='agreed',shelved=(scene:Scene)=>['refused','dropped'].includes(stateIn(scene)??'');
 // Le travail qui vient déjà de ce devis.
 const planned=(scene:Scene)=>{const q=quoteIn(scene);return !!q&&!!jobOf(scene.work!.rows,q)};
@@ -123,13 +125,15 @@ export const screens:Record<ScreenId,ScreenHelp>={
  // Les devis et leurs acomptes.
  estimate:{title:either('Modifier un devis','Faire un devis'),about:'Choisis ton client, écris le travail et son prix, puis enregistre. Le reste est facultatif ou déjà rempli.',
   asks:['quote.deposit','quote.withdrawal','line.price'],guide:'quote',acts:['quote.save'],kind:'form',fixes:['line.row','client.change'],next:'Choisis le client, écris le travail et son prix, puis enregistre.'},
- quote:{title:'Ton devis',about:'Le devis tel que ton client le lira. Les boutons changent selon sa réponse.',asks:['quote.send','quote.agree','quote.edit','quote.collect','quote.plan','quote.copy'],guide:'send',
-  acts:['quote.agree','quote.send','quote.collect','quote.plan','quote.refused','quote.dropped','quote.remove'],kind:scene=>signed(scene)&&!masked(scene,'estimates')?'final':'record',
+ quote:{title:'Ton devis',about:'Le devis tel que ton client le lira. Les boutons changent selon sa réponse.',asks:['quote.send','quote.agree','quote.remote','quote.edit','quote.collect','quote.plan'],guide:'send',
+  acts:['quote.agree','quote.remote','quote.send','quote.collect','quote.plan','quote.refused','quote.dropped','quote.remove'],kind:scene=>signed(scene)&&!masked(scene,'estimates')?'final':'record',
   fix:scene=>masked(scene,'estimates')?'Les devis sont désactivés dans ton espace. Celui-ci se lit, sans se corriger.'
    :signed(scene)?'Pour un autre prix, touche « Dupliquer », corrige le nouveau devis, puis fais-le signer. Ton client ne veut plus ? '+(planned(scene)?'Annule d’abord {the}, puis reviens ici pour classer ce devis.':'Touche « Le client renonce ».')
-   :shelved(scene)?'Ce devis est classé. Touche « Rouvrir » pour le reprendre.':'Ce devis est enregistré et se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',
+   :gone(scene)?over:shelved(scene)?'Ce devis est classé. Touche « Rouvrir » pour le reprendre.':'Ce devis est enregistré et se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',
   fixes:['quote.edit','quote.copy'],next:scene=>planned(scene)?'Touche « Voir {the} » pour ouvrir le travail.':masked(scene,'estimates')?'Relis le devis, puis ferme cette fenêtre.':signed(scene)?'Planifie {the}, ou note l’acompte quand tu l’as reçu.'
-   :shelved(scene)?'Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.':'Relis le devis, puis envoie-le ou fais-le signer.'},
+   :gone(scene)?over:shelved(scene)?'Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.':'Relis le devis, puis envoie-le ou fais-le signer.'},
+ invite:{title:'Faire signer à distance',about:'Ton client reçoit un lien, tape un code, lit le devis et signe de chez lui. C’est toi qui envoies le lien.',asks:['invite.make','quote.remote','message.body','message.copy'],guide:'remote',acts:['invite.make','message.mail'],kind:'form',
+  fix:'Tu as envoyé le lien à la mauvaise personne ? Ouvre de nouveau cette fenêtre depuis le devis : tu peux y annuler le lien.',next:'Vérifie l’adresse e-mail de ton client, crée le lien, puis envoie le message.'},
  agreement:{title:'L’accord de ton client',about:'Ton client relit le devis, puis signe sur ton écran. Ensuite, le devis ne change plus.',asks:['agree.sign','agree.written','agree.early'],guide:'agree',acts:['agree.save'],kind:'form',
   fix:'Avant d’enregistrer, « Effacer » vide la signature. Après, le devis ne se modifie plus.',next:'Fais signer ton client dans le cadre, puis enregistre l’accord.'},
  deposit:{title:'Encaisser un acompte',about:'Note ici l’argent que ton client t’a versé à l’avance. Aucune carte n’est débitée.',asks:['deposit.amount','quote.deposit','deposit.correct'],guide:'collect',acts:['deposit.save'],kind:'form',
