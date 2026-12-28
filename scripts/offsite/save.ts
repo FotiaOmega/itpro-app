@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {keptDays as closedDays} from '../../app/closing';
 import {shift} from '../../app/model';
 import {inTemp,read,type Wrangler} from './base';
+import {forgetPhotos,photoFolder,savePhotos} from './photos';
 import {keyFile,outside,seal} from './vault';
 
 // Assez long pour découvrir une erreur, assez court pour qu'un client effacé disparaisse aussi des copies.
@@ -34,10 +35,14 @@ export async function save({wrangler,online,project,into}:{wrangler:Wrangler;onl
   // Le vrai nom n'apparaît qu'une fois le fichier entier : un disque débranché trop tôt ne laisse pas une moitié de copie.
   try{writeFileSync(file+'.part',box);renameSync(file+'.part',file)}
   catch(problem){rmSync(file+'.part',{force:true});throw problem}
+  // Les photos ne sont pas dans la base : chacune a son fichier fermé, copié une seule fois.
+  const photos=await savePhotos({wrangler,config:join(project,'wrangler.jsonc'),copy,at,folder:photoFolder(folder,online),online,open:readFileSync(key,'utf8')});
+  problems.push(...photos.problems);
   writeFileSync(stem+'.json',JSON.stringify({at,bookmark,sha256:createHash('sha256').update(box).digest('hex'),size:box.length,counts,problems},null,1)+'\n');
 
   // Au moindre problème, les vieilles copies restent : l'une d'elles est peut-être la dernière bonne.
   const limit=shift(at.slice(0,10),-keptDays),erased=problems.length?[]:earlier.filter(({day,type})=>type==='sql.age'&&day<limit).map(({name})=>name);
   for(const name of erased)for(const old of [name,name.replace(/sql\.age$/,'json')])rmSync(join(folder,old),{force:true});
-  return {file,at,bookmark,counts,problems,erased};
+  if(!problems.length)erased.push(...forgetPhotos(photoFolder(folder,online),limit));
+  return {file,at,bookmark,counts,problems,erased,photos:{kept:photos.kept,added:photos.added}};
 }

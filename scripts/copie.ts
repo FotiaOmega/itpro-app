@@ -46,6 +46,7 @@ async function run(){
       throw new Error('La base en ligne n’existe pas encore : wrangler.jsonc garde un identifiant provisoire. Pour t’entraîner avec la base de cet ordinateur : npm run copie:locale <dossier>');
     const done=await inTemp(logs=>save({wrangler:launch(logs),online,project,into:target}));
     say(`Copie faite : ${done.file}`,content(done.counts));
+    if(done.photos.kept)say(`${some(done.photos.kept,'photo')}, dont ${some(done.photos.added,'nouvelle')} dans cette copie.`);
     if(done.bookmark)say(`Point de retour chez Cloudflare : ${done.bookmark}`);
     if(done.erased.length)say(`Copies de plus de ${keptDays} jours effacées : ${done.erased.length}.`);
     warn(done.problems);
@@ -56,6 +57,7 @@ async function run(){
     say(base?`Je remplis la base ${base}…`:'Je recrée la base dans une base jetable de cet ordinateur…');
     const identity=readFileSync(key,'utf8'),done=await inTemp(logs=>restore({wrangler:launch(logs),file:target,identity,project,base}));
     say(`La copie du ${moment(done.at)} recrée toute la base, à l’identique.`,content(done.counts));
+    if(done.photos)say(`${some(done.photos,'photo')} ${base?'remise'+(done.photos>1?'s':'')+' en ligne':done.photos>1?'s’ouvrent':'s’ouvre'}.`);
     if(base)say(`La base ${base} est prête, mais l’application ne s’en sert pas encore. La suite est dans le README, « Revenir à une copie ».`,`Son identifiant, pour wrangler.jsonc : ${done.id}`);
     else say('La base jetable est effacée. Rien n’a changé en ligne.');
     warn(done.problems);

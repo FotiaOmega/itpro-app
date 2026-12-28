@@ -112,6 +112,8 @@ export const screens:Record<ScreenId,ScreenHelp>={
   acts:['job.start','job.finish','job.edit','pay.new','bill.prepare','job.message'],kind:scene=>sealed(scene)?'final':'record',fix:scene=>seals[sealed(scene)],fixes:['job.edit','job.copy','entry.correct','bill.rebate'],next:nextOnJob},
  report:{title:'Le compte rendu',about:'Écris ce que tu as fait. Si ton client est là, il peut signer avec son doigt.',asks:['report.sign','report.work','report.signer'],guide:'finish',acts:['report.save'],kind:'form',
   fix:'« Effacer » vide la signature tant que rien n’est enregistré. Une fois signé et enregistré, le compte rendu ne change plus.',next:'Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas.'},
+ photo:{title:'Une photo',about:'Une photo de ton travail, en grand. Toi seul la vois ici.',asks:['photo.remove','photo.join','photo.box'],acts:['photo.remove'],kind:'record',
+  fix:'Une photo ne se modifie pas. Efface-la, puis ajoute la bonne sur la fiche.',fixes:['photo.remove'],next:'Regarde la photo, puis ferme cette fenêtre.'},
  print:{title:'Le document à imprimer',about:'Le rapport du travail, ou une estimation. Ce n’est pas une facture.',asks:['job.print','bill.prepare'],kind:'record',
   fix:'Ce document reprend la fiche. Touche « Retour » : elle se corrige tant que rien n’est signé, payé ou facturé.',fixes:['job.edit'],next:'Relis le document, puis imprime-le ou enregistre-le en PDF.'},
  message:{title:'Le message à ton client',about:'Le texte est prêt. Relis-le, puis envoie-le avec ton e-mail ou ta messagerie.',asks:['message.body','message.mail','message.copy'],acts:['message.mail','message.done'],kind:'form',

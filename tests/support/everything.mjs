@@ -40,6 +40,8 @@ export const task={...newTask(day,client.id),rev:1,label:'Rappeler'},followed={.
 export const rows=[client,quote,planned,started,late,done,paid,dropped,task,followed,cost];
 const seller={kind:'issuer',rev:1,legal:'Entreprise fictive',form:'EI',companyType:'',capital:'',siren:'123456782',address:'Adresse test',email:'',tax:'franchise',vatId:'',debits:false,instructions:'Virement',mentions:'',prefix:'F-',initial:1,delay:30};
 const draft={...newDraft(done,client,seller,day),rev:1},bill=makeInvoice(seller,draft,done.date,day,1);
+// Un travail avec une photo d'avant et une d'après.
+const shots=['before','after'].map((when,i)=>({id:'p'+(i+1),visit:done.id,when,at:day+'T1'+i+':00:00.000Z'}));
 // Un devis dans chaque état, et un travail qui vient d'un devis accepté.
 const offer=(firm,label,seq,more={})=>({...newQuote(firm,day,client.id,seller),id:'devis-'+seq,rev:1,seq,label,lines:[{label,qty:1,unit:9000,rate:0}],withdrawal:'services',...more});
 const signing={accepted:day,signer:client.name,signature:'M10,10L30,30L50,20'};
@@ -51,9 +53,9 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,invites=[]}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,invites=[],photos=[]}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,invites,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,invites,photos,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -130,6 +132,7 @@ export function everything(trade){
     ...[true,false].map(later=>render(firm,{view:()=>el(AgreementAsked,{asked:{missing:[{version:day,from:later?shift(day,30):day,changes:'Un délai plus court.'}],later},wait(){}})})),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'invite',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...['invite','quote','message'].map(type=>render(firm,{panel:{type,id:quotes[0].id},...estimates,invites:[{quote:quotes[0].id,created:Date.parse(day+'T08:00:00Z'),expires:0}]})),
+    ...[{type:'detail',id:done.id},{type:'print',row:done},{type:'photo',id:'p1'},{type:'photo',id:'absente'}].map(panel=>render(firm,{panel,photos:shots})),render(firm,{panel:{type:'detail',id:done.id},photos:Array.from({length:12},(_,i)=>({...shots[0],id:'p'+i}))}),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
     ...bills,...deposits(firm),...rebates(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),

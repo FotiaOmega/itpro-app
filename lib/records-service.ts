@@ -5,6 +5,7 @@ import {isMark,marksOf} from '../app/retention';
 import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
+import {photosOf} from '../app/photos';
 import type {Given} from '../app/agreement';
 import {given} from './agreement-service';
 import {writeBill} from './bill-service';
@@ -47,8 +48,8 @@ export async function recordsRequest(
       const all=records.results.map(r=>JSON.parse(r.payload));
       // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
       const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
-      return reply({space,closed:own.closed,agreements:agreements.results,invites:invites.results,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment'&&r.kind!=='logo').map(renewed),
-        book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all),logos:logosIn(all,company.logo)});
+      return reply({space,closed:own.closed,agreements:agreements.results,invites:invites.results,company:{...company,services:company.services.map(withPlace)},rows:all.filter(r=>!isBilling(r)&&!isMark(r)&&r.kind!=='payment'&&r.kind!=='logo'&&r.kind!=='photo').map(renewed),
+        book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all),logos:logosIn(all,company.logo),photos:photosOf(all)});
     }
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-app-request')!=='manager') return error('Requête refusée.',403);

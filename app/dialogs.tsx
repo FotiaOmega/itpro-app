@@ -18,6 +18,8 @@ import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
+import {PhotoBox,PhotoSheet,PhotoPages} from './PhotosView';
+import {albumOf} from './photos';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
@@ -39,6 +41,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'invite':return <InviteSheet id={panel.id}/>;
+  case 'photo':return <PhotoSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
   case 'draft':return <DraftForm id={panel.id}/>;
@@ -160,6 +163,7 @@ function VisitDetail({id}:{id:string}){
  <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
+ {v.state!=='devis'&&<PhotoBox visit={v.id}/>}
  <MoneyState v={v} e={job.e}/>
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
@@ -179,8 +183,8 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show,company}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
- const finished=v.state==='fini';
+ const {getPerson,show,company,photos=[]}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
+ const finished=v.state==='fini',album=finished?albumOf(photos,v.id):[],[pictures,join]=useState(false);
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
  <div className="document">
  {logo&&<LogoImage image={logo}/>}<h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
@@ -192,8 +196,10 @@ function Document({row:v}:{row:Visit}){
  <p>{v.place==='workshop'?job.onPaper:placeName(v.place,company.trade)}</p>
  {v.work&&<p className="notes">{v.work}</p>}
  <Bill v={v}/><Signature v={v}/>
+ {pictures&&<PhotoPages album={album}/>}
  <p className="muted">Document de suivi sans valeur de facture.</p>
  </div>
+ {album.length>0&&<div className="form not-paper"><label className="check" data-help="photo.join"><input type="checkbox" checked={pictures} onChange={e=>join(e.target.checked)}/>Ajouter les photos au rapport</label></div>}
  <button className="btn primary full" data-help="pdf.print" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer en PDF</button>
  </Sheet>
 }

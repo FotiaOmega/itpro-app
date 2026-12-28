@@ -16,6 +16,11 @@
       "migrations_dir": "drizzle"
     }
   ],
+  // Les photos de chantier, hors de la base : elle est limitée à 10 Go. À créer par Guillaume, dans l'Union européenne (voir README, « Mise en ligne »).
+  // En local, Wrangler range les images sur l'ordinateur et ne crée rien en ligne.
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "burodepoche-photos", "jurisdiction": "eu" }
+  ],
   // Par minute et par connexion internet, avant de toucher à la base. Les limites strictes sont dans lib/login.ts.
   "ratelimits": [
     { "name": "LIMITE_DEMANDES", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },

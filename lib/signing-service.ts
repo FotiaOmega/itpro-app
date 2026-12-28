@@ -9,7 +9,7 @@ import {digest} from '../app/seal';
 import {branded,type Seller} from '../app/seller';
 import {contractText,forClient,lastRead,seenText,senderName,signingLink,withdrawable,type Shown} from '../app/signing';
 import {change,stillOpen,withdraw} from '../db/queries';
-import {cookie,newCode,placeOf,readCookie,same,secretToken,slowDown,tooFast,type Account,type Pace} from './login';
+import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast,type Account,type Pace} from './login';
 import type {Letter,Post} from './mail';
 import {prove} from './quote-proof';
 import {closedAccount,error,fromApp,readBody,reply,spaceFor} from './requests';

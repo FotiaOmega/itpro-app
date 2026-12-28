@@ -13,6 +13,7 @@ import type {Invite} from './signing';
 import type {Block,Sources} from './agenda';
 import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
 import type {Logos} from './logo';
+import type {Moment,Photo} from './photos';
 import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import {initials,places} from './model';
@@ -44,7 +45,7 @@ export type Panel=
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'quote'|'agreement'|'deposit'|'invite',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'quote'|'agreement'|'deposit'|'invite'|'photo',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:Plain};
@@ -55,6 +56,8 @@ export type Work={
  space:string;company:Company;
  // Les images du profil et des documents. « keepLogo » en range une et renvoie son empreinte, ou null.
  logos:Logos;keepLogo:(image:string)=>Promise<string|null>;
+ // Les photos des travaux. « addPhoto » en envoie une, « removePhoto » l'efface. Faux : le serveur ne l'a pas confirmé.
+ photos:Photo[];addPhoto:(visit:string,when:Moment,image:string)=>Promise<boolean>;removePhoto:(id:string)=>Promise<boolean>;
  saveCompany:(next:Company,done?:string)=>Promise<string>;signOut:(everywhere:boolean)=>Promise<void>;
  rows:Store; day:string;date:string; selectDate:(s:string)=>void;page:Page;go:(p:Page,view?:View)=>void;view?:View;
  show:(p:Panel|null)=>void; save:(row:Entry,remove?:boolean)=>Promise<Entry|null>;
@@ -69,7 +72,7 @@ export type Work={
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
  depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
- snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,erased?:string[]}>;
+ snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,photos:Photo[],erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;

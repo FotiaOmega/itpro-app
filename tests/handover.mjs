@@ -275,3 +275,14 @@ test('Les réglages proposent d’emporter ses fiches, et la fenêtre prévient 
   assert.match(window,/interventions/);
   assert.match(text(render({panel:{type:'handover'},company:{...firm,trade:'coiffeur'}})),/rendez-vous/);
 });
+
+test('Les photos partent dans le dossier, une photo illisible est comptée',async()=>{
+  const {all,done}=await busy(),shot=(id,when)=>({id,visit:done.id,when,at:day+'T09:00:00.000Z'}),photos=[shot('11111111-0000-4000-8000-000000000001','before'),shot('22222222-0000-4000-8000-000000000002','after')];
+  const {files,notes}=await pack({...all,photos},{photo:async id=>{if(id.startsWith('2'))throw Error();return new Uint8Array([255,216,1])}});
+  const [before,after]=sheet(files,'photos');
+  assert.deepEqual([before.Moment,after.Moment,before.Client],['Avant','Après',client.name]);
+  assert.deepEqual([...files.get(before.Fichier)],[255,216,1]);assert.ok(!files.has(after.Fichier));
+  assert.match(notes.join(),/Photos qui n’ont pas pu être lues.*1/);
+  assert.match(guide(files),/photos : les photos de tes travaux \(1\)/);
+  assert.equal(JSON.parse(files.get('tout.json')).photos.length,2);
+});

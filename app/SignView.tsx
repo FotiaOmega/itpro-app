@@ -36,9 +36,10 @@ export function SignPage(){
  const receive=(data:Partial<Shown>|null)=>{if(data?.quote){show(data as Shown);go('read');window.scrollTo(0,0)}};
  useEffect(()=>{
   // Le lien est après « # » : il reste dans ce navigateur, la page ne l'a pas envoyé en s'ouvrant.
-  const link=window.location.hash.slice(1);
-  if(!/^[0-9a-f]{64}$/.test(link)){go('lost');return}
-  keep(link);void ask(link,'read').then(receive);
+  void Promise.resolve(window.location.hash.slice(1)).then(link=>{
+   if(!/^[0-9a-f]{64}$/.test(link)){go('lost');return}
+   keep(link);return ask(link,'read').then(receive);
+  });
  },[]);
  if(step==='read'&&shown)return <SignedQuote shown={shown} busy={busy} error={error} act={async(action,more)=>{receive(await ask(token,action,more))}} again={()=>ask(token,'read').then(receive)}/>;
  return <main className="access-page sign-door"><section className="card access-card">

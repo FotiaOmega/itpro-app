@@ -262,7 +262,7 @@ function Settings(){
  <button className="btn outline full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
  <button className="link full" data-help="settings.everywhere" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .burodepoche inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .burodepoche inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission. Les photos n’y sont pas&nbsp;: «&nbsp;Emporter mes fiches&nbsp;» les contient.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" data-help="backup.open" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" data-help="restore.open" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>

@@ -1,6 +1,7 @@
 // La copie de secours, de bout en bout, avec le vrai Wrangler et de vraies bases locales de Cloudflare. Rien ne part en ligne.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -63,6 +64,19 @@ test('une copie de la vraie base locale s’ouvre et recrée tout',async t=>{
     const {status,out}=command('relire',file,key);
     assert.equal(status,0,out);
     assert.match(out,/recrée toute la base, à l’identique/);
+  });
+  await t.test('une photo passe de son rangement à la copie, puis s’ouvre avec la clé',async()=>{
+    const picture=join(root,'photo.jpg'),id=crypto.randomUUID(),{id:owner}=real.prepare('SELECT id FROM companies').get();
+    writeFileSync(picture,'une photo de chantier');
+    await wrangler(config,'r2','object','put',`burodepoche-photos/${owner}/${id}`,'--file',picture,'--local','--jurisdiction','eu');
+    const row=JSON.stringify({kind:'photo',id:'photo:'+id,visit:id,when:'before',at:'2026-12-28T08:00:00.000Z',size:21,hash:createHash('sha256').update(readFileSync(picture)).digest('hex')});
+    await wrangler(config,'d1','execute','DB','--local','--command',`INSERT INTO records (owner,id,kind,client,revision,payload) VALUES('${owner}','photo:${id}','photo',NULL,1,'${row}')`);
+    const {status,out}=command('locale',copies);
+    assert.equal(status,0,out);assert.match(out,/1 photo, dont 1 nouvelle/);
+    const [box]=readdirSync(join(copies,'burodepoche-local-photos'));
+    assert.ok(!readFileSync(join(copies,'burodepoche-local-photos',box)).includes('chantier'));
+    const last=readdirSync(copies).filter(name=>name.endsWith('.sql.age')).sort().at(-1),back=command('relire',join(copies,last),key);
+    assert.equal(back.status,0,back.out);assert.match(back.out,/1 photo s’ouvre/);
   });
   await t.test('un verrou enlevé se voit',async()=>{
     await wrangler(config,'d1','execute','DB','--local','--command','DROP TRIGGER kept_delete');

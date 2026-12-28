@@ -1,8 +1,9 @@
 import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {basename,dirname,join} from 'node:path';
 import {inspect,rows} from './archive';
 import {differences,fresh,inTemp,migrationsOf,plan,planOf,read,type Wrangler} from './base';
+import {photoFolder,restorePhotos} from './photos';
 import {unseal} from './vault';
 
 // Ouvre une copie et recrée la base avec les vraies commandes de Cloudflare, puis compare chaque fiche.
@@ -41,7 +42,9 @@ export async function restore({wrangler,file,identity,project,base}:{wrangler:Wr
     if(rows(back.copy)!==data)throw new Error('La base restaurée est différente de la copie. Ne t’en sers pas.');
     const moved=differences(planOf(source),planOf(back.copy));
     if(moved.length)problems.push(`Les migrations du projet ont changé depuis cette copie : ${moved.join(', ')}.`);
-    return {at,counts,problems:[...new Set([...noted(file,box),...problems,...back.problems])],id};
+    // Une base jetable vérifie seulement que chaque photo s'ouvre. Une base en ligne les remet aussi dans leur rangement.
+    const photos=await restorePhotos({wrangler,config,source,folder:photoFolder(dirname(file),!/burodepoche-local-/.test(basename(file))),online,identity,temp});
+    return {at,counts,problems:[...new Set([...noted(file,box),...problems,...back.problems,...photos.problems])],id,...(photos.kept&&{photos:photos.kept})};
   });
 }
 

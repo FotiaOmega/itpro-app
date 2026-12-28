@@ -20,6 +20,7 @@ import {signingLink,type Invite} from './signing';
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
+import type {Moment,Photo} from './photos';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage} from './device';
 
@@ -30,7 +31,7 @@ export default function App(){
  const [book,setBook]=useState(emptyBook);
  const [live,setLive]=useState<Entry[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  const [marks,setMarks]=useState<Marks|null>(null);
- const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({});
+ const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({}),[photos,setPhotos]=useState<Photo[]>([]);
  const [closed,setClosed]=useState<number|null>(null);
  const [invites,setInvites]=useState<Invite[]>([]),[agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
@@ -52,7 +53,7 @@ export default function App(){
   ++sequence.current;
   space.current='';
   editing.current=false;
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setInvites([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setPhotos([]);setClosed(null);setAgreements([]);setInvites([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
@@ -60,7 +61,7 @@ export default function App(){
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);setInvites(data.invites);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setPhotos(data.photos);setClosed(data.closed);setAgreements(data.agreements);setInvites(data.invites);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
  }
  async function snapshot(){
   const expected=activeSpace;
@@ -70,7 +71,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
    fill(data);
-   return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,erased:data.marks?.erased};
+   return {space:expected,rows:arrange(data.rows,data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,photos:data.photos,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -184,6 +185,23 @@ export default function App(){
    return null;
   }finally{writing.current=false;setBusy(false)}
  }
+ // Une photo de plus, ou de moins. Vrai seulement quand le serveur l'a confirmé.
+ async function photoAction(body:object,apply:(data:{photo?:Photo;removed?:string})=>void):Promise<boolean>{
+  const expected=activeSpace;
+  if(writing.current||!expected||space.current!==expected)return false;
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data}=await send<{photo:Photo;removed:string}>('/api/photos',body,expected);
+   if(space.current!==expected||refused(status))return false;
+   if(!ok||!data.photo&&!data.removed){setIssue(data.message||'La photo n’a pas pu être enregistrée.');return false}
+   apply(data);return true;
+  }catch{
+   if(space.current===expected)setIssue('Photo non confirmée. Vérifie ta connexion et actualise les données avant de recommencer.');
+   return false;
+  }finally{writing.current=false;setBusy(false)}
+ }
+ const addPhoto=(visit:string,when:Moment,image:string)=>photoAction({visit,when,image},({photo})=>{if(photo)setPhotos(old=>[...old,photo])});
+ const removePhoto=(id:string)=>photoAction({remove:id},()=>{setPhotos(old=>old.filter(p=>p.id!==id));msg('Photo effacée')});
  // Le lien n'existe que dans cette réponse : la base n'en garde que l'empreinte.
  async function invite(quote:string,cancel=false):Promise<string|null>{
   const expected=activeSpace;
@@ -257,8 +275,8 @@ export default function App(){
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
     setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
-    // Le serveur efface aussi le brouillon de facture, qui porte le nom du client.
-    if(remove)setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));
+    // Le serveur efface aussi les photos, et le brouillon de facture, qui porte le nom du client.
+    if(remove){setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));setPhotos(old=>old.filter(p=>p.visit!==row.id))}
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
     msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return saved;
   }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');setDoubt('rows');return null}
@@ -286,7 +304,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,invites,invite,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,photos,addPhoto,removePhoto,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,invites,invite,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

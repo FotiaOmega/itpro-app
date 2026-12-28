@@ -359,7 +359,8 @@ test('une vieille copie revient avec ses migrations à elle',async t=>{
 test('une copie d’avant l’ajout d’une table se relit encore, et une base en retard se copie',async t=>{
   // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
   const before=await filled();
-  before.exec("DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  // Les tables arrivées ensuite n'y sont pas non plus.
+  before.exec("DROP TABLE signings;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
   const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
   assert.deepEqual(problems,[]);
   assert.ok(!here.calls.some(call=>call.includes('agreements')));
@@ -489,4 +490,44 @@ test('tant que la base en ligne n’existe pas, la commande le dit',async t=>{
   assert.equal(code,1);
   assert.match(out,/base en ligne n’existe pas encore/);
   assert.deepEqual(readdirSync(copies),[]);
+});
+
+// Deux photos rangées comme en ligne : l'image dans R2, sa fiche dans la base.
+async function pictured(t,options){
+  const base=await filled(),owner=base.prepare('SELECT id FROM companies ORDER BY id').get().id,photos=new Map(),ids=['11111111-0000-4000-8000-000000000001','22222222-0000-4000-8000-000000000002'];
+  for(const id of ids){
+    const bytes=Buffer.from('image '+id);photos.set(`burodepoche-photos/${owner}/${id}`,bytes);
+    base.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,'photo',NULL,1,?)").run(owner,'photo:'+id,JSON.stringify({kind:'photo',id:'photo:'+id,visit:id,when:'before',at,size:bytes.length,hash:createHash('sha256').update(bytes).digest('hex')}));
+  }
+  return {...await ready(t,base,{photos,...options}),owner,ids};
+}
+test('chaque photo est copiée une seule fois, fermée, puis remise en ligne',async t=>{
+  const here=await pictured(t),{photos,problems,file}=await here.save(),folder=join(here.copies,'burodepoche-photos');
+  assert.deepEqual([photos,problems],[{kept:2,added:2},[]]);
+  const names=readdirSync(folder).sort();assert.deepEqual(names,here.ids.map(id=>id+'.jpg.age'));
+  assert.ok(!readFileSync(join(folder,names[0])).includes('image'));
+  assert.deepEqual((await here.save()).photos,{kept:2,added:0});
+  assert.equal(here.calls.filter(call=>call.startsWith('r2 object get')).length,2);
+  const read=online({DB:emptyBase()}),back={identity:here.identity,project:here.project,file};
+  assert.equal((await restore({wrangler:read.wrangler,...back})).photos,2);assert.equal(read.photos.size,0,'relire ne touche à rien en ligne');
+  const cloud=online({neuve:emptyBase()}),done=await restore({wrangler:cloud.wrangler,...back,base:'neuve'});
+  assert.deepEqual(done.problems,[]);assert.deepEqual([...cloud.photos].sort(),[...here.photos].sort());
+});
+test('une photo absente ou abîmée se voit, à la copie comme à la relecture',async t=>{
+  const here=await pictured(t),[first,second]=[...here.photos.keys()].sort();
+  here.photos.set(second,Buffer.from('autre chose'));
+  const {photos,problems,file}=await here.save();
+  assert.deepEqual(photos,{kept:1,added:1});assert.match(problems.join(),/Photos absentes.*1/);
+  rmSync(join(here.copies,'burodepoche-photos',first.split('/').at(-1)+'.jpg.age'));
+  const {problems:again}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
+  assert.match(again.join(),/absentes de la copie.*2/);
+});
+test('une photo effacée quitte aussi les copies, 90 jours plus tard',async t=>{
+  const here=await pictured(t);await here.save();
+  here.base.prepare("DELETE FROM records WHERE id=?").run('photo:'+here.ids[0]);
+  assert.deepEqual((await here.save()).erased,[]);
+  const later=online({DB:here.base},{now:'2027-04-01T10:00:00Z',photos:here.photos});
+  const {erased}=await here.save({wrangler:later.wrangler});
+  assert.ok(erased.includes(here.ids[0]+'.jpg.age')&&!erased.includes(here.ids[1]+'.jpg.age'));
+  assert.deepEqual(readdirSync(join(here.copies,'burodepoche-photos')),[here.ids[1]+'.jpg.age']);
 });
