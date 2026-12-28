@@ -141,9 +141,39 @@ Ces deux essais notent ce que l'aide a montré. Après un changement de l'aide, 
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 
+## La version d'essai
+
+Elle sert à essayer Burodepoche sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
+
+**Elle se met à jour seule.** À chaque envoi sur `main`, Cloudflare la construit, puis la met en ligne. Un envoi sur une autre branche ne change rien. Cette liaison se règle chez Cloudflare, dans le programme « burodepoche-essai », « Settings », puis « Build » :
+
+| Réglage | Valeur |
+| --- | --- |
+| Construire | `npm ci --ignore-scripts --include=dev --no-fund --no-audit && npm run build` |
+| Mettre en ligne | `npx wrangler deploy` |
+| Variable `CLOUDFLARE_ENV` | `essai` : sans elle, c'est la vraie version qui serait construite |
+| Variable `SKIP_DEPENDENCY_INSTALL` | `1` : Cloudflare n'installe rien de lui-même, sinon les scripts des bibliothèques s'exécuteraient |
+
+**Ses clés** sont au même endroit, dans « Variables and Secrets », toujours avec le type « Secret ». La mise en ligne est refusée tant qu'il en manque une.
+
+| Clé | Ce qu'elle contient |
+| --- | --- |
+| `COMPTES_AUTORISES` | Les adresses e-mail qui ont le droit d'entrer, séparées par des virgules |
+| `BREVO_API_KEY` | Une clé Brevo créée pour l'essai. Celle du site reste à part : on peut couper l'une sans l'autre |
+| `EMAIL_EXPEDITEUR` | `contact@itpro68.com`, déjà autorisée chez Brevo pour le site |
+| `TURNSTILE_CLE_SITE` et `TURNSTILE_CLE_SECRETE` | Les deux clés de la case Turnstile « Burodepoche essai » |
+
+**Quand un envoi change la base** (un nouveau fichier dans `drizzle`), la migration passe d'abord, sinon la nouvelle version chercherait une table qui n'existe pas :
+
+```sh
+npx wrangler d1 migrations apply DB --remote --env essai
+```
+
+**Pour l'arrêter**, retire son adresse chez Cloudflare : programme « burodepoche-essai », « Settings », puis « Domains & Routes ». Pour tout effacer, supprime le programme, la base « burodepoche-essai » et la case Turnstile. Une application installée depuis cette adresse y reste attachée : le jour de la vraie version, on l'enlève du téléphone et on installe l'autre.
+
 ## Mise en ligne
 
-Ces étapes n'ont pas encore été jouées. Seul le paquet est vérifié, avec `npx wrangler deploy --dry-run`. Elles demandent un compte Cloudflare, un compte Brevo et l'accord de Guillaume.
+Ces étapes n'ont pas encore été jouées pour la vraie version. La version d'essai, juste au-dessus, a la même configuration. Elles demandent l'accord de Guillaume. Les comptes Cloudflare et Brevo existent déjà : ils servent au site itpro68.com.
 
 Avant de commencer, active la double authentification sur les comptes Cloudflare, Brevo, OVH, GitHub et sur la boîte Gmail. Ces cinq comptes ouvrent toutes les données. Le contrat de sous-traitance le promet.
 

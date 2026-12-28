@@ -46,6 +46,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps. Un bouton qui ouvre une fiche avec sa copie (`row`) reste inactif tant qu'elle s'enregistre (`busy`) : ouverte trop tôt, elle garderait l'ancienne révision et la suite serait refusée.
 
+**Version d'essai.** `env.essai` (`wrangler.jsonc`) décrit le programme « burodepoche-essai », à l'adresse essai.itpro68.com. Cloudflare la met en ligne à chaque envoi sur `main`, et sur aucune autre branche. `npm run build` construit la vraie version, `CLOUDFLARE_ENV=essai npm run build` construit l'essai. Ce qui s'ajoute en haut du fichier (base, limite, clé obligatoire) s'ajoute aussi dans `env.essai` : Cloudflare ne le reprend pas, et `tests/trial.mjs` compare les deux. Une migration s'applique à sa base avant l'envoi sur `main` (README, « La version d'essai »).
+
 **Copies de secours.** `scripts/copie.ts` copie toute la base dans un fichier fermé, hors de Cloudflare, et la recrée dans une base neuve. Rien de `scripts/` n'est livré avec l'application. Une table ajoutée va dans `tables` ou dans `left` (`scripts/offsite/archive.ts`), sinon un test échoue. Une copie plus vieille que cette table doit se relire quand même : `present()` ne lit que les tables qui y sont. La base en clair ne s'écrit que dans `inTemp()`, qui l'efface même après un arrêt. La clé privée est créée par Guillaume : elle n'entre ni dans le projet, ni dans un test, ni dans une conversation. Une migration déjà passée ne change plus, sinon les vieilles copies ne se recréent pas à l'identique.
 
 **Emporter ses fiches.** `app/handover.ts` fabrique le dossier sur l'appareil : `tout.json` prend toutes les fiches telles quelles, les tableaux ont une colonne par champ. Un champ ajouté à une fiche s'ajoute aussi à son tableau, sinon `tests/handover.mjs` échoue. Il n'utilise pas `visible()` : les fiches d'un module masqué partent aussi. `app/zip.ts` écrit le dossier sans bibliothèque. Un texte juridique qui nomme un bouton garde son nom exact.
@@ -74,7 +76,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - Le test d'abord. Il doit échouer pour la bonne raison avant d'écrire le code. Un test ne se désactive pas pour passer.
 - N'invente jamais un chiffre, un prix, un avis ou une fonction. Un prix inconnu reste vide.
 - Une décision qui engage le produit, la sécurité ou l'argent se note dans `docs/decisions.md`, puis Guillaume la valide.
-- Ne déploie rien et ne crée aucun service sans l'accord de Guillaume.
+- Ne déploie rien et ne crée aucun service sans l'accord de Guillaume. Un envoi sur `main` met la version d'essai en ligne : il demande cet accord.
 
 ## Écrans et textes
 
