@@ -102,7 +102,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  new:{title:'Ajouter une fiche',about:'Choisis ce que tu veux créer. Rien n’est enregistré tant que tu n’as pas rempli et enregistré la fiche.',asks:['new.quote','new.visit','new.person'],guide:'quote',kind:'choice',next:'Touche le nom de la fiche à créer.'},
  search:{title:'Chercher dans tes fiches',about:'Écris un nom, une ville ou un mot. Les fiches qui y ressemblent s’affichent dessous.',asks:['nav.search','ask.empty'],kind:'choice',next:'Écris quelques lettres, puis touche une fiche.'},
  more:{title:'Ton menu',about:'Les autres pages de ton espace, l’installation sur l’écran d’accueil et la mise à jour de tes fiches.',asks:['settings.modules','install.open','nav.sync'],kind:'choice',next:'Touche la page que tu cherches.'},
- install:{title:'Installer Burodepoche',about:'Mets Burodepoche à côté de tes autres applications. Il n’y a rien à acheter.',asks:['install.open','install.steps','ask.phone'],guide:'install',kind:'choice',next:'Choisis ton appareil, puis suis les étapes affichées.'},
+ install:{title:'Installer Arwetowa',about:'Mets Arwetowa à côté de tes autres applications. Il n’y a rien à acheter.',asks:['install.open','install.steps','ask.phone'],guide:'install',kind:'choice',next:'Choisis ton appareil, puis suis les étapes affichées.'},
 
  // Les clients et leur matériel.
  contact:{title:'La fiche de ton client',about:'Ses coordonnées, ses devis et tout ce que tu as fait pour lui.',asks:['contact.call','contact.route','new.quote','new.visit','contact.edit'],kind:'record',
@@ -166,7 +166,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  correct:{title:({panel})=>panel?.type==='correct'&&panel.refund?'Noter l’argent rendu':'Corriger un règlement',about:'La première ligne reste dans le journal, et la correction s’ajoute dessous.',asks:['correct.kind','pay.refund','correct.reason'],guide:'correct',acts:['correct.save'],kind:'form',next:'Écris le motif, puis touche le bouton du bas.'},
  journal:{title:'Le journal des règlements',about:'Tout l’argent reçu ou rendu, ligne par ligne. Rien ne s’y efface : une erreur se corrige avec une autre ligne.',asks:['entry.correct','archive.save','pay.refund'],guide:'correct',kind:'list',
   fix:'Touche la ligne fausse, puis « Corriger ».',fixes:['entry.correct'],next:'Touche une ligne pour voir le détail.'},
- expense:{title:either('Modifier une dépense','Noter une dépense'),about:'Ce que tu as payé pour ton entreprise. Garde le ticket de ton côté : Burodepoche ne le range pas.',asks:['expense.category','expense.amount','expense.date'],guide:'expense',acts:['expense.save'],kind:'form',next:'Écris ce que tu as payé et le montant, puis enregistre.'},
+ expense:{title:either('Modifier une dépense','Noter une dépense'),about:'Ce que tu as payé pour ton entreprise. Garde le ticket de ton côté : Arwetowa ne le range pas.',asks:['expense.category','expense.amount','expense.date'],guide:'expense',acts:['expense.save'],kind:'form',next:'Écris ce que tu as payé et le montant, puis enregistre.'},
  year:{title:'Ton bilan de l’année',about:'L’argent reçu et dépensé sur l’année, mois par mois, avec tes dépenses par catégorie.',asks:['finance.totals','finance.csv','ask.billed'],kind:'list',
   fix:'Ces chiffres viennent de tes règlements et de tes dépenses. Corrige la fiche fausse, et le bilan suit.',fixes:['entry.correct'],next:'Regarde les totaux. « Exporter » te donne un fichier pour ton comptable.'},
 
@@ -185,7 +185,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Phrase oubliée ? L’ancien fichier reste fermé. Fais une nouvelle sauvegarde avec une autre phrase.',next:'Écris deux fois ta phrase secrète, puis touche « Chiffrer la sauvegarde ».'},
  restore:{title:'Retrouver des fiches',about:'Ouvre une sauvegarde pour voir ce qu’elle contient. Seules les fiches qui manquent peuvent revenir.',asks:['restore.open','restore.pass','restore.list'],acts:['restore.add'],kind:'form',
   fix:'Rien n’est ajouté avant « Restaurer ». Les fiches déjà présentes ne changent pas.',next:'Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ».'},
- handover:{title:'Emporter tes fiches',about:'Un dossier avec tous tes documents, à ouvrir sans Burodepoche. Tes fiches restent aussi ici.',asks:['handover.open','handover.make','backup.open'],acts:['handover.make'],kind:'choice',
+ handover:{title:'Emporter tes fiches',about:'Un dossier avec tous tes documents, à ouvrir sans Arwetowa. Tes fiches restent aussi ici.',asks:['handover.open','handover.make','backup.open'],acts:['handover.make'],kind:'choice',
   fix:'Préparer ce dossier n’efface et ne change aucune fiche.',next:'Touche « Préparer le dossier », puis télécharge-le.'},
  closing:{title:'Fermer ton compte',about:'Ton compte se ferme tout de suite, et tu as 30 jours pour changer d’avis. Ensuite, tes fiches sont effacées.',asks:['closing.open','handover.open','settings.signout'],acts:['closing.save'],kind:'choice',
   fix:'Rien n’est fermé tant que tu n’as pas touché « Fermer mon compte », en bas. Après, tu as 30 jours pour le rouvrir.',next:'Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore.'},
@@ -196,13 +196,13 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Mauvaise adresse ? Touche « Demander un nouveau code », puis écris la bonne.',next:'Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ».'},
  welcome:{title:'Tes premiers réglages',about:'Trois étapes : ton métier, les parties à montrer dans ton menu, puis ton entreprise. Tout se change plus tard.',asks:['trade.search','modules.pick','company.name','agreement.box'],acts:['welcome.open'],kind:'form',
   fix:'« Revenir à l’étape précédente » garde ce que tu as déjà choisi.',next:'Réponds à la question affichée, puis touche le bouton du bas.'},
- offline:{title:'Un espace qui ne s’ouvre pas',about:'Burodepoche n’arrive pas à lire tes fiches. Ce qui était enregistré n’est pas perdu.',asks:['offline.retry','ask.offline','ask.session'],kind:'choice',next:'Vérifie ton réseau, puis touche « Réessayer ».'},
- pocket:{title:({facts})=>facts.report?'Un compte rendu sans réseau':'Ta journée sans réseau',about:'Burodepoche n’arrive pas à joindre tes fiches. Ton appareil garde ta journée, et tu peux y terminer {a}. Le compte rendu partira au retour du réseau.',
+ offline:{title:'Un espace qui ne s’ouvre pas',about:'Arwetowa n’arrive pas à lire tes fiches. Ce qui était enregistré n’est pas perdu.',asks:['offline.retry','ask.offline','ask.session'],kind:'choice',next:'Vérifie ton réseau, puis touche « Réessayer ».'},
+ pocket:{title:({facts})=>facts.report?'Un compte rendu sans réseau':'Ta journée sans réseau',about:'Arwetowa n’arrive pas à joindre tes fiches. Ton appareil garde ta journée, et tu peux y terminer {a}. Le compte rendu partira au retour du réseau.',
   asks:['pocket.finish','pocket.day','offline.retry','report.work','report.sign'],acts:['pocket.save'],kind:({facts})=>facts.report?'form':'choice',
   fix:({facts})=>facts.report?'Une fois terminé, il part comme il est. Sans signature, tu pourras le compléter depuis la fiche.':'Une erreur dans un compte rendu gardé ? Sans signature, tu pourras le compléter depuis la fiche, une fois le réseau revenu. Signé, il ne se modifie plus.',
   next:({facts})=>facts.report?'Écris ce que tu as fait, puis touche « Terminer {the} ».':facts.open?'Le travail est fait ? Touche « '+facts.open+' » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.':'Retrouve du réseau : tes autres fiches reviennent toutes seules.'},
  closed:{title:'Ton compte fermé',about:'Tu peux encore emporter tes fiches ou rouvrir ton compte, jusqu’à la date affichée.',asks:['closing.reopen','handover.open'],kind:'choice',fix:'Fermé par erreur ? Touche « Rouvrir mon compte » : tes fiches sont encore là.',next:'Emporte tes fiches, ou rouvre ton compte.'},
- asked:{title:'Deux textes à accepter',about:'Burodepoche a besoin de ton accord sur deux textes. Lis-les avant de choisir : ils s’ouvrent à part.',asks:['agreement.box','agreement.later','handover.open'],kind:'choice',
+ asked:{title:'Deux textes à accepter',about:'Arwetowa a besoin de ton accord sur deux textes. Lis-les avant de choisir : ils s’ouvrent à part.',asks:['agreement.box','agreement.later','handover.open'],kind:'choice',
   fix:'Rien n’est accepté tant que tu n’as pas touché « J’accepte les deux textes ».',next:'Lis les deux textes, puis choisis.'}
 };
 

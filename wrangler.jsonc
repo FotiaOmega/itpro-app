@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "burodepoche",
+  "name": "arwetowa",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
@@ -10,7 +10,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "burodepoche",
+      "database_name": "arwetowa",
       // Remplacer à la création de la vraie base (voir README, « Mise en ligne »). En local, cette valeur suffit.
       "database_id": "00000000-0000-4000-8000-000000000000",
       "migrations_dir": "drizzle"
@@ -39,8 +39,10 @@
   // Version d'essai : le programme « burodepoche-essai », pour de fausses fiches. Elle a sa base, ses compteurs, ses clés et son adresse.
   // Elle se construit avec CLOUDFLARE_ENV=essai (README, « La version d'essai »). Cloudflare ne reprend d'en haut ni la base, ni les limites,
   // ni les clés obligatoires : elles sont réécrites ici, et tests/trial.mjs compare les deux.
+  // Ce programme et cette base existent déjà chez Cloudflare, sous l'ancien nom de l'application. Sans « name », Cloudflare chercherait « arwetowa-essai ».
   "env": {
     "essai": {
+      "name": "burodepoche-essai",
       "routes": [{ "pattern": "essai.itpro68.com", "custom_domain": true }],
       "d1_databases": [
         {

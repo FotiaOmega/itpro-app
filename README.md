@@ -1,4 +1,4 @@
-# Burodepoche
+# Arwetowa
 
 Un outil de gestion tout-en-un pour artisans et indépendants. On choisit son métier, puis les modules utiles.
 
@@ -33,13 +33,13 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
-- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Burodepoche. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
+- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetowa. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur ;
 - sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
-- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
 **En cours** :
 
@@ -67,9 +67,9 @@ C'est la même application partout. Elle s'installe depuis le navigateur, avec s
 | Appareil | Installation | Essai |
 | --- | --- | --- |
 | iPhone et iPad | Safari, puis « Sur l'écran d'accueil » | À faire sur un vrai appareil |
-| Android | Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai téléphone |
+| Android | Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai téléphone |
 | Mac | Safari sur macOS Sonoma ou plus récent, ou Chrome | À faire sur un vrai Mac |
-| Windows | Edge ou Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai PC |
+| Windows | Edge ou Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai PC |
 | Navigateur | Rien à installer | Fait dans Chromium, aux tailles d'un ordinateur et d'un téléphone |
 
 L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrome et d'Edge. Elle demande une adresse sécurisée : sur un vrai appareil, elle s'essaie avec la version d'essai.
@@ -151,7 +151,7 @@ La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler rempl
 
 ## La version d'essai
 
-Elle sert à essayer Burodepoche sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
+Elle sert à essayer Arwetowa sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai », l'ancien nom de l'application), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
 
 **Elle se met à jour seule.** À chaque envoi sur `main`, Cloudflare la construit, puis la met en ligne. Un envoi sur une autre branche ne change rien. Cette liaison se règle chez Cloudflare, dans le programme « burodepoche-essai », « Settings », puis « Build » :
 
@@ -190,7 +190,7 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
 1. Crée la base dans l'Union européenne, puis copie son identifiant dans `wrangler.jsonc` (`database_id`) :
 
    ```sh
-   npx wrangler d1 create burodepoche --jurisdiction=eu
+   npx wrangler d1 create arwetowa --jurisdiction=eu
    npx wrangler d1 migrations apply DB --remote
    ```
 
@@ -208,7 +208,7 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
 3. Crée la case Turnstile pour cette adresse. La commande donne deux clés, celle du site et la secrète :
 
    ```sh
-   npx wrangler turnstile widget create burodepoche --domain [ADRESSE] --mode managed
+   npx wrangler turnstile widget create arwetowa --domain [ADRESSE] --mode managed
    ```
 
 4. Pose les cinq secrets. La mise en ligne est refusée tant qu'il en manque un. Avec les clés de test publiques de Cloudflare, la connexion reste fermée.
@@ -223,7 +223,7 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
 
 5. Lance `npm run build`, puis `npx wrangler deploy`. N'annonce l'adresse à personne avant d'avoir vu la page s'ouvrir : un appareil qui l'a cherchée trop tôt peut la croire absente pendant une demi-heure.
 
-Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
+Vérifie aussi que `npx wrangler d1 info arwetowa` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info arwetowa` : il permet de revenir à cet instant.
 
 Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture au public, est dans `docs/lancement.md`.
 
@@ -286,7 +286,7 @@ npx wrangler d1 execute DB --remote --command "UPDATE companies SET closed=unixe
 
 Elle n'envoie aucun e-mail et ne vérifie pas qu'il a l'archive de ses règlements. Écris-lui la date, et rappelle-lui de garder ses factures 10 ans et cette archive 6 ans.
 
-**La tâche de nuit** passe vers 3 h 17 en hiver et 4 h 17 en été. Pour voir ses derniers passages chez Cloudflare : « Workers & Pages », `burodepoche`, « Settings », « Trigger Events », puis « View events ». Une nuit ratée n'efface rien, et la suivante recommence. La copie de secours le signale aussi, si un compte aurait dû disparaître.
+**La tâche de nuit** passe vers 3 h 17 en hiver et 4 h 17 en été. Pour voir ses derniers passages chez Cloudflare : « Workers & Pages », `arwetowa`, « Settings », « Trigger Events », puis « View events ». Une nuit ratée n'efface rien, et la suivante recommence. La copie de secours le signale aussi, si un compte aurait dû disparaître.
 
 ## Copies de secours
 
@@ -348,8 +348,8 @@ La commande donne un repère qui permet d'annuler ce retour. Une base effacée p
 1. Crée la base, puis remplis-la :
 
    ```sh
-   npx wrangler d1 create burodepoche-2 --jurisdiction=eu
-   npm run copie:restaurer [COPIE] [CLÉ PRIVÉE] burodepoche-2
+   npx wrangler d1 create arwetowa-2 --jurisdiction=eu
+   npm run copie:restaurer [COPIE] [CLÉ PRIVÉE] arwetowa-2
    ```
 
 2. Dans `wrangler.jsonc`, remplace `database_name` et `database_id` par ceux de la base neuve. Ne change pas `binding`.

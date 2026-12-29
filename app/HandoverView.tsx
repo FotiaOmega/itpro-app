@@ -31,7 +31,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
         return open.current;
       }});
       if(!made||!open.current)return;
-      setFile({url:URL.createObjectURL(new Blob(zip(made.files,at),{type:'application/zip'})),name:'Burodepoche-fiches-'+day+'.zip',notes:made.notes});
+      setFile({url:URL.createObjectURL(new Blob(zip(made.files,at),{type:'application/zip'})),name:'Arwetowa-fiches-'+day+'.zip',notes:made.notes});
     }catch{warn('Impossible de préparer le dossier. Vérifie ta connexion et réessaie.')}
     finally{advance(null)}
   }
@@ -46,7 +46,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
       <button className="btn outline full" data-help="sheet.close" onClick={closing?back:()=>show(null)}>{closing?'Revenir à la fermeture du compte':'Fermer'}</button>
     </div>:<>
       <div className="form handover">
-        <p>Un seul dossier, qui s’ouvre sans Burodepoche. Tu y trouves&nbsp;:</p>
+        <p>Un seul dossier, qui s’ouvre sans Arwetowa. Tu y trouves&nbsp;:</p>
         <ul>
           <li>des tableaux avec tes clients, tes {job.many}, tes devis, tes factures, tes règlements et tout le reste</li>
           <li>tes devis, tes factures et tes avoirs en PDF</li>
@@ -54,7 +54,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
         </ul>
         <p className="warning">Il contient les coordonnées de tes clients et n’est pas protégé par un mot de passe. À préparer sur ton propre appareil.</p>
         {rows.payments.length>0&&<p className="hint">L’archive de tes règlements est dedans. Le journal en garde la trace.</p>}
-        {!closed&&<p className="hint">Il ne remplace pas la sauvegarde chiffrée&nbsp;: Burodepoche ne sait pas le relire.</p>}
+        {!closed&&<p className="hint">Il ne remplace pas la sauvegarde chiffrée&nbsp;: Arwetowa ne sait pas le relire.</p>}
       </div>
       <Notice message={error?{text:error,error:true}:null}/>
       {progress&&<div className="making"><p role="status">Préparation du dossier…</p>

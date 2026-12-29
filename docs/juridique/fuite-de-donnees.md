@@ -25,7 +25,7 @@ Les commandes en ligne n'ont jamais été jouées : aucune base n'existe encore.
 
 ## 3. Garde les preuves
 
-- Note le repère de la base avant de la modifier : `npx wrangler d1 time-travel info burodepoche`.
+- Note le repère de la base avant de la modifier : `npx wrangler d1 time-travel info arwetowa`.
 - Fais une copie de secours : `npm run copie [DOSSIER DES COPIES]`.
 - Recopie le journal des pannes : Cloudflare l'efface au bout de 7 jours.
 
@@ -43,7 +43,7 @@ Réponds par écrit à ces questions. « Je ne sais pas encore » est une répon
 
 **Les artisans touchés, dans les 48 heures.** C'est l'artisan qui prévient la CNIL et ses clients pour ses fiches. Ton message doit lui donner de quoi le faire. Envoie-le même incomplet : la suite partira dans un second e-mail.
 
-> Objet : Burodepoche, incident sur tes données
+> Objet : Arwetowa, incident sur tes données
 >
 > Bonjour [PRÉNOM],
 >

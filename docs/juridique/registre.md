@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 29 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetowa garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 29 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -62,7 +62,7 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Point | Réponse |
 | --- | --- |
 | Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
-| Ce que fait Burodepoche | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
+| Ce que fait Arwetowa | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
 | Prestataire | Cloudflare, annexe IV du contrat |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |

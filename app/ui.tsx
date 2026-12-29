@@ -113,12 +113,12 @@ export const PlaceOptions=()=>{
  return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
-export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Buro<span>depoche</span></span></div>}
+export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Arwet<span>owa</span></span></div>}
 // eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
 export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} data-help="nav.home" aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} data-help="nav.home" aria-label="Arwetowa, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};

@@ -12,7 +12,7 @@ export async function openPaper({title,author,head=author,logo,dated}:{title:str
  const pdf=await PDFDocument.create();
  const regular=await pdf.embedFont(StandardFonts.Helvetica);
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
- pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('Burodepoche');
+ pdf.setTitle(title);pdf.setAuthor(author);pdf.setCreator('Arwetowa');
  // Une image illisible n'empêche pas le document : il part avec le nom seul.
  const image=logo?await (logo.startsWith('data:image/png')?pdf.embedPng(logo):pdf.embedJpg(logo)).catch(()=>null):null,picture=image?.width&&image.height?image.scaleToFit(170,50):null;
  let page:PDFPage,y=0;

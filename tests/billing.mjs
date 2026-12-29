@@ -109,7 +109,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 // Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
 function writeArtifact(name,data){
- const dir=mkdtempSync(join(tmpdir(),'burodepoche-'));
+ const dir=mkdtempSync(join(tmpdir(),'arwetowa-'));
  try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
 }
 // Texte vraiment écrit dans le PDF.
@@ -190,6 +190,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
- assert.doesNotMatch(view({type:'document',bill:invoice}),/Burodepoche/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetowa/);
  assert.match(view(),/F-000043/);
 });

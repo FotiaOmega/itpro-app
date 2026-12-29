@@ -13,7 +13,7 @@ const {tests,fautes}=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const files=tests??readdirSync(join(root,'tests')).filter(name=>name.endsWith('.mjs')).map(name=>'tests/'+name);
 // Le projet copié et les fichiers temporaires de ses tests, effacés ensemble : une faute casse parfois le nettoyage lui-même.
 function copyProject(){
-  const room=mkdtempSync(join(tmpdir(),'burodepoche-fautes-')),folder=join(room,'projet');
+  const room=mkdtempSync(join(tmpdir(),'arwetowa-fautes-')),folder=join(room,'projet');
   for(const part of [folder,join(room,'temp')])mkdirSync(part);
   for(const part of ['app','lib','db','docs','drizzle','tests','public','scripts','worker','README.md','package.json','package-lock.json','tsconfig.json','wrangler.jsonc'])cpSync(join(root,part),join(folder,part),{recursive:true});
   symlinkSync(join(root,'node_modules'),join(folder,'node_modules'));

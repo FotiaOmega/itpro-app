@@ -4,23 +4,30 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
+import ts from 'typescript';
 import {Brand} from '../app/ui.tsx';
 
-// Nom choisi par Guillaume le 25 décembre 2026 (D-050). ITPRO68 reste celui de son entreprise de dépannage.
-const name='Burodepoche';
+// Nom choisi par Guillaume le 29 décembre 2026 (D-079). ITPRO68 reste celui de son entreprise de dépannage.
+const name='Arwetowa';
 const files=['app','lib','db','public','worker','scripts','drizzle'].flatMap(folder=>readdirSync(folder,{recursive:true,withFileTypes:true})
   .filter(entry=>entry.isFile()&&!entry.name.endsWith('.png')).map(entry=>join(entry.parentPath,entry.name)));
 const lines=[...files,'package.json','package-lock.json','wrangler.jsonc'].flatMap(file=>readFileSync(file,'utf8').split('\n').map((text,i)=>[file+':'+(i+1),text]));
 const found=pattern=>lines.filter(([,text])=>pattern.test(text)).map(([place])=>place);
 
-test('L’ancien nom ne reste nulle part dans l’application',()=>{
+test('Les anciens noms ne restent nulle part dans l’application',()=>{
   assert.ok(lines.length>5000);
   assert.deepEqual(found(/itpro(?!68)/i),[]);
+  // Une seule ligne pour relire ce qui a été fait avant. Et la version d'essai, dont le programme et la base portent encore ce nom chez Cloudflare.
+  const left=found(/buro ?de ?poche/i).map(place=>place.replace(/:\d+$/,''));
+  assert.deepEqual(left.filter(file=>file!=='wrangler.jsonc'),['app/former.ts']);
+  const {name:program,env:{essai}}=ts.parseConfigFileTextToJson('wrangler.jsonc',readFileSync('wrangler.jsonc','utf8')).config;
+  assert.equal(program,name.toLowerCase());assert.doesNotMatch(JSON.stringify({...essai,name:'',d1_databases:[]}),/burodepoche/i);
 });
 
-test('Le nom s’accorde dans une phrase : « de » et « que », jamais « d’ » ni « qu’ »',()=>{
+test('Le nom commence par une voyelle : « d’ » et « qu’ » devant lui, jamais « de » ni « que »',()=>{
   assert.ok(found(new RegExp(name)).length>20);
-  assert.deepEqual(found(new RegExp('(?:qu|[cdjlmnst])[\'’]'+name,'i')),[]);
+  assert.ok(found(new RegExp('(?:d|qu)[\'’]'+name,'i')).length>10);
+  assert.deepEqual(found(new RegExp('(?<![\\p{L}])(?:de|que|lorsque|puisque|jusque|quoique|ne|le|la|je|me|te|se|ce)(?:\\s|&nbsp;|\\\\u00a0)+'+name,'iu')),[]);
 });
 
 test('Le logo, l’onglet, l’icône installée et l’e-mail disent le même nom',()=>{
