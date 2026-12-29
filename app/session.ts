@@ -38,11 +38,11 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
 // Pendant l'entraînement, aucun envoi ne part, même si une commande y était oubliée. Rend de quoi rouvrir la porte.
 let held=0;
 export function holdSending(){held++;return ()=>{held--}}
-// Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus.
-export async function send<T extends object>(path:string,body:unknown,space='') {
+// Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus. « most » : moins longtemps, quand la saisie est déjà gardée.
+export async function send<T extends object>(path:string,body:unknown,space='',most=16000) {
   if(held)throw Error('Envoi fermé pendant l’entraînement.');
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),16000);
+  const timer=setTimeout(()=>controller.abort(),most);
   try {
     const r=await fetch(path,{
       method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,

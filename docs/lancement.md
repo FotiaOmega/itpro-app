@@ -48,7 +48,7 @@ Trois points s'ajoutent à cette liste :
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | Prévu |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
 | Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
-| Usage sans réseau | Aucune | Prévu. L'appareil ne gardera jamais la seule copie d'une facture ou d'une signature |
+| Usage sans réseau | Aucune | **Fait en partie** (D-077) : lire sa journée, terminer un travail et le faire signer. Jusqu'à son envoi, ce compte rendu n'existe que sur l'appareil, signature comprise. Un devis, une facture ou un règlement demandent toujours une connexion : l'appareil n'en garde jamais la seule copie |
 | Magasins d'applications | Aucune | Après la mise en ligne (D-026) |
 | Accessibilité | Pas d'obligation d'après le document | En partie : contour au clavier, taille des champs et messages d'erreur sont vérifiés par les tests. L'aide se suit au clavier seul et avec un zoom de 200 %. Aucun essai avec un vrai lecteur d'écran (VoiceOver, TalkBack) |
 

@@ -1,61 +1,77 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {LockKeyhole,RefreshCw} from 'lucide-react';
+import {PocketView} from './PocketView';
+import {reportsOf,usable,usePocket} from './pocket';
 import {readSpace,SessionChanged,type Step} from './session';
 
-export function SessionGuard({space,expire}:{space:string;expire:(step:Step)=>void}){
+// Au retour dans l'application, cache tout jusqu'à ce que le serveur confirme la session. S'il ne répond pas, la journée gardée sur l'appareil s'affiche à la place.
+export function SessionGuard({space,day,expire,hold}:{space:string;day:string;expire:(step:Step)=>void;hold:(on:boolean)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
-  const retry=useRef(()=>{});
-  const [failed,setFailed]=useState(false);
+  const retry=useRef(()=>{}),held=useRef(false);
+  const [failed,setFailed]=useState(false),[trying,setTrying]=useState(false),[silent,setSilent]=useState(false);
+  const kept=usePocket(),about=silent&&kept.day?.space===space?usable(kept.day,day):null;
   useEffect(()=>{
     const cover=dialog.current!;
     const root=document.documentElement;
-    let generation=0;
+    let generation=0,patience=0,asking=false;
+    function stop(){++generation;asking=false;window.clearTimeout(patience);setTrying(false)}
     function hide(){
-      ++generation;
+      stop();
       root.setAttribute('data-private-cover','');
       if(!cover.open&&document.visibilityState==='visible')cover.showModal();
       setFailed(false);
     }
-    async function resume(){
-      if(document.hidden||!root.hasAttribute('data-private-cover'))return;
+    // « alone » : la page redemande sans qu'on le lui dise, l'écran ne bouge pas.
+    async function resume(alone=false){
+      if(document.hidden||held.current||!root.hasAttribute('data-private-cover'))return;
       if(!cover.open)cover.showModal();
-      const attempt=++generation;
-      setFailed(false);
-      try{
-        await readSpace(space,true);
-        if(attempt!==generation||document.hidden)return;
-        root.removeAttribute('data-private-cover');
-        cover.close();
-      }catch(error){
-        if(attempt!==generation)return;
-        if(error instanceof SessionChanged)expire(error.step);
-        else setFailed(true);
-      }
+      stop();
+      const attempt=generation;
+      asking=true;
+      if(!alone){setFailed(false);setTrying(true)}
+      patience=window.setTimeout(()=>setSilent(true),4000);
+      let refusal:Step|undefined,heard=false;
+      try{await readSpace(space,true);heard=true}
+      catch(error){if(error instanceof SessionChanged)refusal=error.step}
+      if(attempt!==generation)return;
+      stop();
+      // Un compte rendu s'écrit : cet écran reste, la session se vérifie quand il est terminé.
+      if(document.hidden||held.current)return;
+      if(refusal)expire(refusal);
+      else if(!heard){setFailed(true);setSilent(true)}
+      else{root.removeAttribute('data-private-cover');cover.close();setSilent(false)}
     }
-    function visibility(){if(document.hidden)hide();else void resume()}
-    retry.current=()=>void resume();
+    const wake=()=>void resume();
+    function visibility(){if(document.hidden)hide();else wake()}
+    retry.current=wake;
+    // L'appareil n'annonce pas toujours le retour du réseau.
+    const again=window.setInterval(()=>{if(!asking)void resume(true)},10000);
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',hide);
-    window.addEventListener('pageshow',resume);
-    window.addEventListener('online',resume);
+    window.addEventListener('pageshow',wake);
+    window.addEventListener('online',wake);
     if(document.hidden)hide();
     return ()=>{
-      ++generation;
+      stop();
+      window.clearInterval(again);
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('pagehide',hide);
-      window.removeEventListener('pageshow',resume);
-      window.removeEventListener('online',resume);
+      window.removeEventListener('pageshow',wake);
+      window.removeEventListener('online',wake);
       root.removeAttribute('data-private-cover');
       cover.close();
     };
   },[space,expire]);
-  return <dialog className="privacy-gate" ref={dialog} onCancel={e=>e.preventDefault()} aria-labelledby="privacy-title">
-    <LockKeyhole size={28}/><h2 id="privacy-title">Espace privé</h2>
-    <p role={failed?'alert':'status'}>{failed?'La connexion est nécessaire pour vérifier ta session et retrouver ton écran.':'Vérification de ta session…'}</p>
-    {failed&&<><button className="btn primary full" onClick={()=>retry.current()}><RefreshCw/>Réessayer</button>
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu pour repartir d'un état sain */}
-      <a className="btn outline full" href="/">Rouvrir l’application</a>
-      <small>Rouvrir ferme les formulaires en cours.</small></>}
+  function pause(on:boolean){held.current=on;hold(on);if(!on)retry.current()}
+  return <dialog className={'privacy-gate'+(about?' roomy':'')} ref={dialog} onCancel={e=>e.preventDefault()} aria-label={about?'Pas de connexion':'Espace privé'}>
+    {about?<PocketView about={about} reports={reportsOf(kept,space)} day={day} trying={trying} retry={()=>retry.current()} hold={pause}/>:<>
+      <LockKeyhole size={28}/><h2>Espace privé</h2>
+      <p role={failed?'alert':'status'}>{failed?'La connexion est nécessaire pour vérifier ta session et retrouver ton écran.':'Vérification de ta session…'}</p>
+      {failed&&<><button className="btn primary full" onClick={()=>retry.current()}><RefreshCw/>Réessayer</button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu pour repartir d'un état sain */}
+        <a className="btn outline full" href="/">Rouvrir l’application</a>
+        <small>Rouvrir ferme les formulaires en cours.</small></>}
+    </>}
   </dialog>
 }

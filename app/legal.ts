@@ -36,7 +36,7 @@ const notices:LegalText={updated:'2026-12-25',intro:[],sections:[
     'Burodepoche utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
 ]};
 
-const privacy:LegalText={updated:'2026-12-25',intro:[
+const privacy:LegalText={updated:'2026-12-29',intro:[
   'Cette page dit ce que Burodepoche garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
@@ -47,6 +47,7 @@ const privacy:LegalText={updated:'2026-12-25',intro:[
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
+  {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.']},
   {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},

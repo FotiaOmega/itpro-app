@@ -25,7 +25,7 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
   </aside>
   <main><Practice/><div className="wrap">
     <div className="mobile-top"><HomeButton/>
-     <span className="mode" data-help="nav.private">{online?<><LockKeyhole size={15}/>Privé</>:<><CloudOff size={16}/>Hors ligne</>}</span>
+     <span className={'mode'+(online?'':' off')} data-help="nav.private">{online?<><LockKeyhole size={15}/>Privé</>:<><CloudOff size={16}/>Hors ligne</>}</span>
      <button className="iconbtn" data-help="nav.search" aria-label="Rechercher" onClick={()=>show({type:'search'})}><Search/></button>
      <button className="avatar menu-toggle" data-help="nav.more" aria-label="Plus d’options" onClick={()=>show({type:'more'})}><Menu size={19}/>{late>0&&<i/>}</button>
     </div>
@@ -37,7 +37,7 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
       <button className="btn primary" data-help="nav.add" onClick={()=>show({type:'new'})}><Plus/>Ajouter</button>
      </div>
     </div>
-    <div role="alert">{!online&&<button className="errorblock" data-help="nav.offline" onClick={reload}>Connexion interrompue. Appuie ici pour actualiser.</button>}</div>
+    <div role="alert">{!online&&<button className="errorblock" data-help="nav.offline" onClick={reload}>Connexion interrompue. Touche ce message pour actualiser.</button>}</div>
     <Screens key={current.id}/>
   </div></main>
   <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button data-help={'page.'+id} className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}

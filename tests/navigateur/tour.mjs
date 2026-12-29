@@ -75,12 +75,16 @@ const cases=[
   },...set('restore.open'),dialog=>give('essai.burodepoche',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
   ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],
   ['import',[...page('clients'),'clients.import',give('clients.csv',contacts,'text/csv'),wait('import.add'),(_,page)=>page.route('**/api/records',route=>route.abort('failed')),'import.add',wait('import.again')]],
-  ['home',[(_,page)=>page.unroute('**/api/records'),...page('home'),async(_,page)=>{await page.context().setOffline(true);await page.evaluate(()=>dispatchEvent(new Event('online')))},wait('nav.offline')]],
+  // Le téléphone s'éteint pendant un compte rendu, et l'application se ferme : le début est gardé, l'accueil le rappelle.
+  ['home',[(_,page)=>page.unroute('**/api/records'),...job('Essai en cours'),'job.finish',write('Travail réalisé','Presque fini'),(_,page)=>page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));location.reload()}),wait('focus.report')]],
+  ['detail',['focus.report',wait('pocket.resume')]],
+  ['home',[...page('home'),async(_,page)=>{await page.context().setOffline(true);await page.evaluate(()=>dispatchEvent(new Event('online')))},wait('nav.offline')]],
+  ['detail',[...job('Essai prévu'),'job.finish',write('Travail réalisé','Fait'),'report.save',wait('pocket.send')]],
   // En dernier : l'agenda garde le jour choisi.
   ['calendar',[(_,page)=>page.context().setOffline(false),...page('calendar'),another]],['calendar',[...page('calendar'),'calendar.view|Mois']]
 ];
 // Les écrans qui ne se touchent pas : la connexion, l'ouverture, une panne, un texte à accepter, un compte fermé.
-const rare=['login','code','welcome','offline','asked','closed'];
+const rare=['login','code','welcome','offline','pocket','asked','closed'];
 const seats=[['plombier','Plombier'],['coiffeur','Coiffeur à domicile'],['graphiste','Graphiste'],['cas','Plombier']],seen={},shown=new Set();
 const known=Object.keys(topics);
 // Des appuis faits dans la page même, car le tour en fait des milliers. Ceux du doigt et du clavier sont essayés dans « aide.mjs ».
@@ -274,10 +278,12 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.devices"]').click();await reach('devices',zone('new.person'));await zone('nav.add').click();await page.locator('dialog[open] [data-help="new.device"]').click();await reach('device',page.locator('dialog[open] [data-help="new.person"]'));await page.locator('dialog[open] [data-help="sheet.close"]').first().click();
       await page.evaluate(()=>dispatchEvent(Object.assign(new Event('beforeinstallprompt',{cancelable:true}),{prompt:async()=>{}})));await zone('nav.more').click();await zone('install.open').click();await reach('install',zone('install.button'));
       // Un devis avant les informations légales.
-      const firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company),client={...newPerson(),name:'Mme Essai'};await post(page,'/api/records',{row:client,remove:false});await post(page,'/api/records',{row:{...newQuote(firm,today(),client.id,null),label:'Offre sans identité',lines:[{label:'Pose',qty:1,unit:30000,rate:0}]},remove:false});
+      const firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company),client={...newPerson(),name:'Mme Essai',phone:'06 00 00 00 03',street:'2 rue du Test',city:'68000 Colmar'};await post(page,'/api/records',{row:client,remove:false});await post(page,'/api/records',{row:{...newQuote(firm,today(),client.id,null),label:'Offre sans identité',lines:[{label:'Pose',qty:1,unit:30000,rate:0}]},remove:false});
       await page.reload();await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.estimates"]').click();await zone('quote.line').click();await reach('quote',zone('quote.issuer'));
       await post(page,'/api/records',{row:{...newVisit(today(),client.id),label:'Premier rendez-vous',price:20000},remove:false});await page.reload();await reach('home',zone('job.start'));
-      await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');
+      // Le réseau manque : la journée gardée sur l'appareil, le compte rendu écrit sur place, puis l'écran sans rien de gardé.
+      await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('pocket',zone('pocket.finish'));await zone('pocket.finish').click();await reach('pocket',zone('pocket.save'));await zone('pocket.back').click();
+      await page.evaluate(()=>{localStorage.clear();location.reload()});await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');
       const mine="company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='rare@exemple.fr')";
       site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE "+mine).run();
       // La version annoncée ne vaut pas encore : « Plus tard » est là. Puis son jour arrive.

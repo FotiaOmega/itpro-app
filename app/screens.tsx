@@ -8,7 +8,7 @@ import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useModules,useMoney,useWork} from './ui';
+import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
 import {journalVersion,live} from './payments';
@@ -42,9 +42,9 @@ export function Screens(){
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
 function Home(){
- const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),month=day.slice(0,7);
+ const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),kept=useKept(),month=day.slice(0,7);
  const waiting=rows.visits.filter(v=>money(v).owed>0),amount=waiting.reduce((a,v)=>a+money(v).owed,0);
- const stats=monthStats(rows,month),next=nextVisit(rows.visits,day);
+ const stats=monthStats(rows,month),next=nextVisit(rows.visits.filter(v=>!kept(v.id)?.ready),day);
  return <div className="dashboard">
  {!rows.people.length&&<FirstClient/>}
  <div className="now">{next&&<NextJob v={next}/>}<Focus/></div>
@@ -79,7 +79,7 @@ function FirstClient(){
 }
 // Le prochain travail, avec les gestes d'avant et d'après la route. Celui d'un autre jour ne se démarre pas d'ici.
 function NextJob({v}:{v:Visit}){
- const {rows,day,getPerson,show,save,busy,company}=useWork(),job=useJob();
+ const {rows,day,getPerson,show,save,busy,company,online}=useWork(),job=useJob();
  const p=getPerson(v.clientId),site=siteOf(v,rows.quotes,p).join(', '),running=v.state==='actif';
  return <section className="card pad next-job" data-help="home.next">
   <div className="section-title"><h2>{running?cap(job.name)+' en cours':'Prochain'+job.e+' '+job.name}</h2><span>{Math.abs(daysApart(v.date,day))<2?relative(v.date,day):cap(pretty(v.date,{weekday:'short',day:'numeric',month:'short'}))}</span></div>
@@ -87,7 +87,8 @@ function NextJob({v}:{v:Visit}){
    <span className="timecell"><b>{v.time}</b><small>{readable(v.minutes)}</small></span><span className="stripe"/>
    <span className="grow"><b>{v.label}</b><small>{p?.name||'Client'}</small><small>{site||placeName(v.place,company.trade)}</small></span><ChevronRight size={17}/></button>
   <Contacts p={p} to={site} mail={false}>
-   {running?<button className="btn primary" data-help="job.finish" onClick={()=>show({type:'report',row:v})}><PenLine/>Terminer</button>
+   {/* Sans réseau, « Démarrer » ne s'enregistre pas. Un compte rendu, lui, se garde sur l'appareil. */}
+   {running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>Terminer</button>
     :v.date===day&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
   </Contacts>
  </section>
@@ -249,7 +250,7 @@ function Finance(){
  </section></div>
 }
 function Settings(){
- const {show,reload,marks,rows,day,company,signOut,busy}=useWork();
+ const {show,reload,marks,rows,day,company,signOut,busy}=useWork(),job=useJob();
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
@@ -275,8 +276,8 @@ function Settings(){
  </section>
  <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
- <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Déconnecte-toi sur un appareil partagé.</p>
- <h3>Fonctionnement</h3><p>Une connexion est nécessaire pour enregistrer. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
+ <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil. Elles s’effacent quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
+ <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Le reste demande une connexion. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
  <h3>Textes juridiques</h3><LegalLinks/><AgreementLine/>
  <p className="muted">Burodepoche · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>

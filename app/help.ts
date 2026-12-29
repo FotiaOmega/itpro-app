@@ -10,10 +10,11 @@ import type {Confirmed,Page,Panel,Plain,Work} from './ui';
 export type Access='unavailable'|'email'|'code'|'company'|'ready';
 // Ce qu'un formulaire dit de lui-même pendant qu'il se remplit. L'aide ne refait aucun calcul.
 export type Facts=Record<string,string|number|boolean>;
-// L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace.
-export type Scene={access:Access;panel:Panel|null;work:Work|null;asked:boolean;facts:Facts};
-export type ScreenId=Page|Panel['type']|'login'|'code'|'welcome'|'offline'|'closed'|'asked';
-export function screenOf({access,panel,work,asked}:Pick<Scene,'access'|'panel'|'work'|'asked'>):ScreenId{
+// L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace. « trade » : le métier de la journée gardée sur l'appareil, quand elle s'affiche faute de réseau.
+export type Scene={access:Access;panel:Panel|null;work:Work|null;asked:boolean;facts:Facts;trade?:Trade};
+export type ScreenId=Page|Panel['type']|'login'|'code'|'welcome'|'offline'|'pocket'|'closed'|'asked';
+export function screenOf({access,panel,work,asked,trade}:Pick<Scene,'access'|'panel'|'work'|'asked'|'trade'>):ScreenId{
+ if(access==='unavailable'&&trade)return 'pocket';
  if(access!=='ready'||!work)return ({unavailable:'offline',email:'login',code:'code',company:'welcome',ready:'offline'} as const)[access];
  return panel?.type??(work.closed?'closed':asked?'asked':work.page);
 }

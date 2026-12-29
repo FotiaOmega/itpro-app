@@ -1,9 +1,9 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
-import {FollowIcon,useJob,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
+import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {cap,custody,euros,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
@@ -27,19 +27,20 @@ export function Shortcuts(){
  </div>
 }
 export function Focus(){
- const {day,rows,go,show,marks,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const {day,rows,go,show,marks,getPerson,pocket}=useWork(),has=useModules(),words=useWords(),job=useJob(),kept=useKept(),reports=pocket?.reports??[];
  const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
- const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
+ const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id));
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
- const count=pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ const count=reports.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile peach"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
   {chase.length>3&&<button className="clientline" data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
@@ -66,14 +67,14 @@ export function TaskLine({item:t}:{item:Task}){
  </div>
 }
 export function TaskList(){
- const {day,rows,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const {day,rows,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),kept=useKept();
  const [q,setQ]=useState(''),[mode,setMode]=useState(0);
  const tasks=rows.tasks.filter(t=>normalized([t.label,t.notes,getPerson(t.clientId)?.name].join(' ')).includes(normalized(q)));
  const active=tasks.filter(t=>!t.completed);
  const done=tasks.filter(t=>t.completed).sort((a,b)=>b.completed.localeCompare(a.completed));
  const groups=[{title:'En retard',list:active.filter(t=>t.date<day)},{title:'Aujourd’hui',list:active.filter(t=>t.date===day)},{title:'À venir',list:active.filter(t=>t.date>day)}];
  const visible=mode===0?groups:mode===1?[{title:'Prioritaires',list:active.filter(t=>t.important)}]:[{title:'Terminés',list:done}];
- const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day);
+ const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id));
  const maintenance=rows.devices.filter(d=>needsService(d,day)).sort((a,b)=>a.maintenance.localeCompare(b.maintenance));
  return <div className="board">
  <section className="card pad">

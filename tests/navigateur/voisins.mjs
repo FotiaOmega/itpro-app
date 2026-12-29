@@ -129,7 +129,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
 
     // Paul contourne l'écran et vise les fiches de Léa, dont il aurait trouvé les identifiants.
     const target=stored('Zinc'),find=kind=>target.find(row=>row.kind===kind),client=find('person'),visit=find('visit'),task=find('task');
-    const space=JSON.parse(await one.received()).space,before=all(),profile=JSON.parse(await two.received()).company;
+    const space=JSON.parse(await one.received()).space,before=all(),{company:profile,space:paulsSpace}=JSON.parse(await two.received());
     const day=visit.date,refusals=[
       await two.post('/api/records',{row:{...client,name:'Volée'},remove:false}),
       await two.post('/api/records',{row:task,remove:true}),
@@ -156,10 +156,14 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await site.signIn(one.context,lea.email);
     await page.goto(site.base+'/');
     await page.getByRole('heading',{name:'Bonjour Léa'}).waitFor();
+    // L'appareil garde la journée de Léa, pour travailler sans réseau. Paul ne doit rien en trouver.
+    const device=()=>page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
+    await until(async()=>(await device()).includes(space),'journée de Léa gardée sur son appareil');
     await swapped();
     await press('Enregistrer');
     check(await paulsHome(),'si elle enregistre avant, sa fiche n’entre pas dans l’espace de Paul');
-    check(await page.evaluate(()=>localStorage.length+sessionStorage.length)===0,'rien n’est resté dans le navigateur');
+    const left=await device();
+    check(left.includes(paulsSpace)&&![space,lea.mark,lea.email].some(secret=>left.includes(secret)),'dans le navigateur, il ne reste rien de Léa');
     await capture('changement-de-compte');
 
     // La nuit passe : personne n'a fermé son compte, tout reste.

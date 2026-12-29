@@ -1,10 +1,10 @@
 # Lots 6 à 9, préparés le 26 décembre 2026
 
-Rien n'est commencé. Chaque lot attend l'accord de Guillaume.
+Le lot 8 est fait depuis le 29 décembre 2026. Les trois autres ne sont pas commencés : chacun attend l'accord de Guillaume.
 
 Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
 
-Ordre proposé : le lot 8 maintenant, le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
+Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
 
 ## 6. Photos de chantier, avant et après
 
@@ -43,18 +43,19 @@ Ordre proposé : le lot 8 maintenant, le lot 6 dès que l'hébergeur est choisi,
 
 ## 8. Journée lisible sans réseau
 
-**Ce que l'artisan verra.** Dans une cave ou à la campagne, l'application s'ouvre quand même sur les travaux d'aujourd'hui et de demain : heure, client, téléphone, adresse et travail à faire. Une ligne dit à quelle heure ces fiches ont été relevées. « Appeler » marche. Rien ne s'enregistre avant le retour du réseau.
+**Fait le 29 décembre 2026**, avec l'accord de Guillaume (D-077).
 
-**Risques.**
+**Ce que l'artisan voit.** Sans réseau, l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain : heure, client, téléphone, adresse et travail à faire. Une ligne dit quand ces fiches ont été relevées. Il appelle, il part, il écrit son compte rendu et le fait signer. Le compte rendu part tout seul au retour du réseau.
 
-- Données : aujourd'hui, le téléphone ne garde aucune fiche (D-025). Avec ce lot, un téléphone perdu et sans verrouillage montrerait les clients de deux jours. Il ne garderait ni les notes, qui contiennent parfois un code de porte, ni les prix, ni les signatures. Tout s'effacerait à la déconnexion.
-- Sécurité : chiffrer ces fiches protégerait peu, car la clé serait dans le même téléphone. La protection reste le code de verrouillage, et l'écran doit le dire.
-- Loi : la page « Confidentialité » devrait dire ce que le téléphone garde.
-- Limite : Safari efface ce qu'un site garde [après sept jours sans visite](https://webkit.org/tracking-prevention/). C'est sans gravité pour deux jours de fiches.
+**Ce qui a changé depuis la préparation.** Le lot devait seulement se lire. L'essai du 29 décembre a montré qu'un compte rendu signé se perdait si l'application se fermait sans réseau : elle le garde donc aussi, avec la signature du client, jusqu'à son enregistrement.
+
+**Risques qui restent.**
+
+- Un téléphone trouvé déverrouillé montre les clients de deux jours : la page « Confidentialité » le dit. Les chiffrer protégerait peu, car la clé serait dans le même téléphone.
+- Un téléphone perdu ou cassé avant le retour du réseau emporte le compte rendu qu'il gardait.
+- Safari efface ce qu'un site garde [après sept jours sans visite](https://webkit.org/tracking-prevention/), sauf si l'application est sur l'écran d'accueil.
 
 **Coût par mois.** 0 € : rien n'est loué, tout reste sur le téléphone.
-
-**Recommandation.** Oui, en lecture seule. Ce lot n'attend ni l'hébergeur ni un achat. Il demande deux accords : revenir sur D-025, et ajouter une phrase à la page « Confidentialité ».
 
 ## 9. Estimation des cotisations
 

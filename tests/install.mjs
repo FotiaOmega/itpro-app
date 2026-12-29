@@ -6,7 +6,7 @@ import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {arrange} from '../app/model.ts';
 import {newCompany} from '../app/company.ts';
-import {deviceOf,watchInstall} from '../app/device.ts';
+import {deviceOf,keepShell,watchInstall} from '../app/device.ts';
 import {InstallSteps} from '../app/Install.tsx';
 import {Login} from '../app/Login.tsx';
 import {Workspace} from '../app/ui.tsx';
@@ -15,13 +15,13 @@ import {Dialogs} from '../app/dialogs.tsx';
 import {crashStyle} from '../lib/crash-page.ts';
 
 const script=()=>{assert.ok(existsSync('public/sw.js'),'public/sw.js absent');return readFileSync('public/sw.js','utf8')};
-// Le fichier tourne ici comme dans le navigateur, avec un réseau choisi par le test.
-function worker(network){
-  const handlers={},calls=[];
+// Le fichier tourne ici comme dans le navigateur, avec un réseau choisi par le test. « shelf » : ce que la page a rangé, par adresse.
+function worker(network,shelf={}){
+  const handlers={},calls=[],timers=[];
   const self={location:{origin:'https://burodepoche.test'},skipWaiting(){calls.push('skipWaiting')},addEventListener:(name,run)=>{handlers[name]=run}};
-  runInNewContext(script(),{self,Response,URL,fetch:async request=>{calls.push(request.url);return network(request)}});
+  runInNewContext(script(),{self,Response,URL,setTimeout:(run,ms)=>timers.push({run,ms}),caches:{match:async path=>shelf[path]},fetch:async request=>{calls.push(request.url);return network(request)}});
   return {
-    calls,handlers,
+    calls,handlers,timers,
     // Rend la réponse donnée par le fichier, ou « null » quand il laisse faire le navigateur.
     ask(path,more={}){
       let answer=null;
@@ -81,12 +81,70 @@ test('Avec du réseau, la réponse du serveur passe sans être touchée',async()
   }
 });
 
-test('Les données ne passent jamais par ce fichier, et rien n’y est gardé',()=>{
-  const w=worker(down);
-  for(const [path,more] of [['/api/records',{mode:'same-origin'}],['/api/records',{}],['/api',{}],['/_next/static/app.js',{mode:'no-cors'}],['/icon-192.png',{mode:'no-cors'}],['/',{method:'POST'}],['/',{mode:'cors'}]])
+const kept=()=>({'/':new Response('application'),'/_next/static/app.js':new Response('programme'),'/favicon.svg':new Response('icône')});
+test('Sans réseau, l’application déjà ouverte une fois se rouvre avec sa copie',async()=>{
+  const shelf=kept(),w=worker(down,shelf);
+  assert.equal(await w.ask('/'),shelf['/']);
+  assert.equal(await w.ask('/?source=ecran'),shelf['/']);
+  assert.equal(await w.ask('/_next/static/app.js',{mode:'cors'}),shelf['/_next/static/app.js']);
+  assert.equal(await w.ask('/favicon.svg',{mode:'no-cors'}),shelf['/favicon.svg']);
+  // Une autre page n'a pas de copie : elle ne montre pas l'application à sa place.
+  assert.match(await (await w.ask('/conditions')).text(),/Pas de connexion/);
+});
+test('Un serveur en panne ou trop lent ne bloque pas l’artisan, un serveur qui répond passe d’abord',async()=>{
+  for(const status of [500,503]){const shelf=kept();assert.equal(await worker(()=>new Response('',{status}),shelf).ask('/'),shelf['/'],String(status))}
+  for(const status of [200,404]){const real=new Response('',{status});assert.equal(await worker(()=>real,kept()).ask('/'),real,String(status))}
+  // Le réseau ne dit rien : la copie s'ouvre après six secondes.
+  const shelf=kept(),stuck=worker(()=>new Promise(()=>{}),shelf),answer=stuck.ask('/');
+  assert.deepEqual(stuck.timers.map(t=>t.ms),[6000]);
+  stuck.timers[0].run();assert.equal(await answer,shelf['/']);
+  // Sans copie, il faut bien l'attendre.
+  let arrive;const late=new Response('en retard'),slow=worker(()=>new Promise(done=>{arrive=done})),waiting=slow.ask('/');
+  slow.timers[0].run();await new Promise(next=>setImmediate(next));arrive(late);
+  assert.equal(await waiting,late);
+});
+test('Un fichier que l’appareil n’a pas vient du réseau',async()=>{
+  const real=new Response('nouveau'),w=worker(()=>real,kept());
+  assert.equal(await w.ask('/_next/static/autre.js',{mode:'cors'}),real);
+});
+test('Les données ne passent jamais par ce fichier, et il ne range rien lui-même',()=>{
+  const w=worker(down,kept());
+  for(const [path,more] of [['/api/records',{mode:'same-origin'}],['/api/records',{}],['/api',{}],['/icon-192.png',{mode:'no-cors'}],['/',{method:'POST'}],['/',{mode:'cors'}],['/_next/static/app.js',{method:'POST',mode:'cors'}],
+    // La page « Pas de connexion » teste le réseau avec ce fichier : une copie lui ferait croire qu'il est revenu.
+    ['/favicon.svg',{mode:'cors',cache:'no-store'}]])
     assert.equal(w.ask(path,more),null,path+' '+JSON.stringify(more));
+  assert.equal(w.ask('',{url:'https://ailleurs.test/_next/static/app.js',mode:'cors'}),null);
   assert.deepEqual(w.calls,[]);
-  assert.doesNotMatch(script(),/caches|indexedDB|localStorage|clone\(/);
+  assert.doesNotMatch(script(),/indexedDB|localStorage|clone\(|\.(put|add|addAll|open|delete)\(/);
+});
+
+// La page range l'application elle-même, une fois ouverte. « served » : ce que le serveur nomme, « used » : ce que cette ouverture a chargé.
+async function shell({served=['a.js','b.css'],used=served,old={},status=200,refuse=false,production=true}={}){
+  const origin='https://burodepoche.test',shelf=new Map(Object.entries(old).map(([path,body])=>[origin+path,body])),asked=[];
+  const full=path=>new URL(path,origin).href,html='<link href="/_next/static/'+served.join('"><script src="/_next/static/')+'">';
+  const view={location:{origin},performance:{getEntriesByType:type=>type==='resource'?[...used.map(f=>origin+'/_next/static/'+f),origin+'/api/records',origin+'/icon-192.png','https://ailleurs.test/_next/static/x.js'].map(name=>({name})):[]},
+    fetch:async(path,options)=>{asked.push([path,options.cache,options.credentials]);return new Response(html,{status})},
+    caches:{open:async()=>{if(refuse)throw new DOMException('refusé','SecurityError');return {
+      addAll:async paths=>paths.forEach(p=>shelf.set(full(p),'fichier')),put:async(path,page)=>{shelf.set(full(path),await page.text())},
+      keys:async()=>[...shelf.keys()].map(url=>({url})),delete:async url=>shelf.delete(full(url))}}}};
+  const mode=process.env.NODE_ENV;process.env.NODE_ENV=production?'production':'test';
+  try{await keepShell(view)}finally{if(mode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=mode}
+  return {asked,paths:[...shelf.keys()].map(url=>url.replace(origin,'')).sort(),page:shelf.get(origin+'/'),html};
+}
+test('Une fois ouverte, l’application range sa page et ses fichiers publics, et rien d’autre',async()=>{
+  const {asked,paths,page,html}=await shell({old:{'/':'ancienne','/_next/static/vieux.js':'fichier'}});
+  assert.deepEqual(paths,['/','/_next/static/a.js','/_next/static/b.css','/favicon.svg']);
+  assert.equal(page,html);
+  // La page demandée est celle de tout le monde : ni la session, ni une fiche.
+  assert.deepEqual(asked,[['/','no-store','omit']]);
+});
+test('Une copie incomplète ne remplace jamais la bonne',async()=>{
+  const old={'/':'bonne','/_next/static/vieux.js':'fichier'},before=['/','/_next/static/vieux.js'];
+  // Le serveur a une nouvelle version que cette ouverture n'a pas chargée, il est en panne, ou l'appareil refuse.
+  for(const more of [{served:['a.js','neuf.js'],used:['a.js']},{status:503},{refuse:true},{production:false}]){
+    const {paths,page}=await shell({old,...more});
+    assert.deepEqual([paths,page],[before,'bonne'],JSON.stringify(more));
+  }
 });
 
 test('Une nouvelle version de ce fichier remplace l’ancienne tout de suite',()=>{

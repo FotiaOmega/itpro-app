@@ -70,10 +70,12 @@ test('L’espace d’essai est écrit de zéro : rien du vrai espace n’y entre
   // La porte du réseau se ferme avec l'exercice, et se rouvre quand il disparaît.
   assert.match(code,/useEffect\(\(\)=>holdSending\(\),\[\]\)/);
 });
-test('Le navigateur ne parle au réseau que par trois portes connues',()=>{
+test('Le navigateur ne parle au réseau que par quatre portes connues',()=>{
   // « send » se ferme pendant l'exercice, « readSpace » ne fait que lire, et la vérification anti-robot vient avant la connexion.
+  // « keepShell » demande la page d'ouverture, la même pour tous, sans la session : « tests/install.mjs » le vérifie.
   const doors=readdirSync('app').filter(f=>/\.tsx?$/.test(f)).filter(f=>/fetch\(|sendBeacon|XMLHttpRequest|WebSocket|EventSource/.test(readFileSync('app/'+f,'utf8')));
-  assert.deepEqual(doors.sort(),['human.ts','session.ts']);
+  assert.deepEqual(doors.sort(),['device.ts','human.ts','session.ts']);
+  assert.equal(readFileSync('app/device.ts','utf8').match(/fetch\(|sendBeacon|XMLHttpRequest|WebSocket|EventSource/g).length,1);
 });
 test('Les écrans de l’entraînement n’appellent, n’écrivent et n’impriment rien',()=>{
   for(const trade of ['plombier','coiffeur','graphiste']){

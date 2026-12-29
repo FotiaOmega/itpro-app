@@ -19,6 +19,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 11 | Un artisan ferme son compte : attendre 30 jours avant de tout effacer convient-il, même s'il demande l'effacement immédiat ? | 30 jours, pour emporter ses fiches ou changer d'avis |
 | 12 | Un e-mail automatique suffit-il pour « certifier » l'effacement, comme le demande la clause 10, point d ? | Oui, envoyé après l'effacement |
 | 13 | Quand les textes changent : faut-il redemander l'accord, ou le silence suffit-il après 30 jours ? | L'accord est redemandé. L'ancienne version vaut jusqu'à la date annoncée. Ensuite, il faut accepter pour continuer, mais l'artisan peut toujours emporter ses fiches et fermer son compte |
+| 14 | Pour travailler sans réseau, l'appareil de l'artisan garde les travaux de deux jours (nom, téléphone et adresse des clients) et les comptes rendus signés pas encore envoyés. Suffit-il de l'écrire dans la page « Confidentialité », ou faut-il aussi l'ajouter à l'annexe III du contrat ? Et ce stockage, nécessaire au service, se passe-t-il bien d'un bandeau ? | Écrit dans la page « Confidentialité » et dans le registre. Le contrat n'a pas changé : y toucher redemanderait l'accord de chaque artisan. Aucun bandeau |
 
 ## Pour l'expert-comptable
 

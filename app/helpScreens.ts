@@ -24,6 +24,8 @@ function sealed(scene:Scene){
  const v=jobIn(scene),{work}=scene;
  return !v||!work?'':currentBills(work.book).has(v.id)?'bill':kept(work.rows,v.id)?'money':v.signature?'signature':'';
 }
+// Le compte rendu écrit sans réseau, encore sur cet appareil.
+const waiting=(scene:Scene)=>scene.work?.pocket?.reports.find(r=>r.id===named(scene));
 const seals={
  bill:'Ce travail a une facture, et une facture ne se modifie plus. Ouvre-la : un avoir baisse son montant ou l’annule.',
  money:'Un règlement est noté ici, et il bloque la fiche. Il est faux ? Touche sa ligne, puis « Corriger ».',
@@ -32,7 +34,13 @@ const seals={
 };
 function nextOnJob(scene:Scene){
  const v=jobIn(scene),{work}=scene;
+ const said=waiting(scene);
+ // Fiche effacée, ou figée par une signature, une facture ou un règlement : le compte rendu gardé ne peut plus y entrer.
+ if(said&&(!v||sealed(scene)))return 'Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ».';
  if(!v||!work)return 'Ferme cette fenêtre, puis actualise les données.';
+ if(said&&!said.ready)return 'Touche « Reprendre » pour finir ton compte rendu.';
+ if(said?.problem)return 'Relis la fiche. Si ton compte rendu est le bon, touche « Envoyer maintenant ». Sinon, touche « Effacer ce compte rendu ».';
+ if(said)return 'Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».';
  if(v.state==='plan')return 'Touche « Démarrer » quand tu commences'+(sealed(scene)?'.':', ou « Modifier » pour changer la date.');
  if(v.state==='actif')return 'Quand tu as fini, touche « Terminer et faire signer ».';
  if(v.state==='devis')return 'Touche « Planifier {the} » quand ton client est d’accord.';
@@ -106,8 +114,9 @@ export const screens:Record<ScreenId,ScreenHelp>={
 
  // Le travail.
  visit:{title:either('Modifier {a}','Planifier {a}'),about:'Choisis le client, le jour et l’heure. Mets le prix avant de faire signer.',asks:['job.price','job.state','slots.duration'],guide:'visit',acts:['visit.save'],kind:'form',next:'Choisis le client, vérifie le jour et l’heure, puis enregistre.'},
- detail:{title:'La fiche {of}',about:'Tout ce qui concerne ce travail : le client, le prix, ce que tu as fait et l’argent reçu.',asks:['job.finish','pay.new','bill.prepare','job.edit','job.message','job.print'],
-  acts:['job.start','job.finish','job.edit','pay.new','bill.prepare','job.message'],kind:scene=>sealed(scene)?'final':'record',fix:scene=>seals[sealed(scene)],fixes:['job.edit','job.copy','entry.correct','bill.rebate'],next:nextOnJob},
+ detail:{title:'La fiche {of}',about:'Tout ce qui concerne ce travail : le client, le prix, ce que tu as fait et l’argent reçu.',asks:['job.finish','pay.new','bill.prepare','job.edit','job.message','job.print','pocket.kept'],
+  acts:['job.start','job.finish','pocket.send','job.edit','pay.new','bill.prepare','job.message'],kind:scene=>sealed(scene)?'final':'record',
+  fix:scene=>jobIn(scene)?seals[sealed(scene)]:'Cette fiche n’existe plus : il n’y a rien à y corriger.',fixes:['job.edit','job.copy','entry.correct','bill.rebate'],next:nextOnJob},
  report:{title:'Le compte rendu',about:'Écris ce que tu as fait. Si ton client est là, il peut signer avec son doigt.',asks:['report.sign','report.work','report.signer'],guide:'finish',acts:['report.save'],kind:'form',
   fix:'« Effacer » vide la signature tant que rien n’est enregistré. Une fois signé et enregistré, le compte rendu ne change plus.',next:'Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas.'},
  print:{title:'Le document à imprimer',about:'Le rapport du travail, ou une estimation. Ce n’est pas une facture.',asks:['job.print','bill.prepare'],kind:'record',
@@ -187,7 +196,11 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Mauvaise adresse ? Touche « Demander un nouveau code », puis écris la bonne.',next:'Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ».'},
  welcome:{title:'Tes premiers réglages',about:'Trois étapes : ton métier, les parties à montrer dans ton menu, puis ton entreprise. Tout se change plus tard.',asks:['trade.search','modules.pick','company.name','agreement.box'],acts:['welcome.open'],kind:'form',
   fix:'« Revenir à l’étape précédente » garde ce que tu as déjà choisi.',next:'Réponds à la question affichée, puis touche le bouton du bas.'},
- offline:{title:'Un espace qui ne s’ouvre pas',about:'Burodepoche n’arrive pas à lire tes fiches. Ce qui était enregistré n’est pas perdu.',asks:['offline.retry','ask.session'],kind:'choice',next:'Vérifie ton réseau, puis touche « Réessayer ».'},
+ offline:{title:'Un espace qui ne s’ouvre pas',about:'Burodepoche n’arrive pas à lire tes fiches. Ce qui était enregistré n’est pas perdu.',asks:['offline.retry','ask.offline','ask.session'],kind:'choice',next:'Vérifie ton réseau, puis touche « Réessayer ».'},
+ pocket:{title:({facts})=>facts.report?'Un compte rendu sans réseau':'Ta journée sans réseau',about:'Burodepoche n’arrive pas à joindre tes fiches. Ton appareil garde ta journée, et tu peux y terminer {a}. Le compte rendu partira au retour du réseau.',
+  asks:['pocket.finish','pocket.day','offline.retry','report.work','report.sign'],acts:['pocket.save'],kind:({facts})=>facts.report?'form':'choice',
+  fix:({facts})=>facts.report?'Une fois terminé, il part comme il est. Sans signature, tu pourras le compléter depuis la fiche.':'Une erreur dans un compte rendu gardé ? Sans signature, tu pourras le compléter depuis la fiche, une fois le réseau revenu. Signé, il ne se modifie plus.',
+  next:({facts})=>facts.report?'Écris ce que tu as fait, puis touche « Terminer {the} ».':facts.open?'Le travail est fait ? Touche « '+facts.open+' » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.':'Retrouve du réseau : tes autres fiches reviennent toutes seules.'},
  closed:{title:'Ton compte fermé',about:'Tu peux encore emporter tes fiches ou rouvrir ton compte, jusqu’à la date affichée.',asks:['closing.reopen','handover.open'],kind:'choice',fix:'Fermé par erreur ? Touche « Rouvrir mon compte » : tes fiches sont encore là.',next:'Emporte tes fiches, ou rouvre ton compte.'},
  asked:{title:'Deux textes à accepter',about:'Burodepoche a besoin de ton accord sur deux textes. Lis-les avant de choisir : ils s’ouvrent à part.',asks:['agreement.box','agreement.later','handover.open'],kind:'choice',
   fix:'Rien n’est accepté tant que tu n’as pas touché « J’accepte les deux textes ».',next:'Lis les deux textes, puis choisis.'}

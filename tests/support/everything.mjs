@@ -20,6 +20,8 @@ import {ModuleChoice} from '../../app/Setup.tsx';
 import {Login} from '../../app/Login.tsx';
 import {Shell} from '../../app/Shell.tsx';
 import {ImportPreview} from '../../app/ImportView.tsx';
+import {PocketReport,PocketView} from '../../app/PocketView.tsx';
+import {jobsFor} from '../../app/pocket.ts';
 import {readContacts} from '../../app/importing.ts';
 import {practice} from '../../app/training.ts';
 
@@ -50,12 +52,30 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online:true,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
+}
+// Sans réseau : un compte rendu gardé sur l'appareil, parti, retenu, commencé ou sans fiche, puis l'écran qui remplace l'application.
+const kept=(v,more={})=>({space:'a'.repeat(64),id:v.id,rev:v.rev,ready:true,problem:'',at:Date.parse(day+'T09:00:00Z'),label:v.label,name:client.name,date:v.date,work:'Fait',signer:client.name,signature:'M10,10L30,30L50,20',...more});
+function offline(firm){
+  const sent=kept(started),begun=kept(planned,{ready:false,signature:''}),stopped=kept(late,{problem:'La fiche a changé depuis.'}),gone=kept({...late,id:crypto.randomUUID()}),reports=[sent,begun,stopped,gone];
+  const about={space:sent.space,trade:firm.trade,day,at:sent.at,jobs:jobsFor(visible(arrange([{...client,phone:'0600000000'},...rows.slice(1),{...planned,id:crypto.randomUUID(),date:shift(day,1)}],[]),firm),day)},hollow={...about,jobs:[]};
+  const outside=(view,facts={})=>{
+    const drawn=html(view).replaceAll('&amp;','&'),name=firm.trade+' page pocket';
+    shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'unavailable',asked:false,facts,panel:null,work:null,trade:firm.trade}}]);
+    return drawn;
+  };
+  const list=(about,reports,facts,now=day)=>outside(el(PocketView,{about,reports,day:now,trying:false,retry(){},hold(){}}),facts);
+  return [
+    ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),
+    render(firm,{reports}),render(firm,{online:false,entries:[client,planned]}),render(firm,{online:false,view:Shell}),
+    list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),
+    ...[undefined,begun].map(begun=>outside(el(PocketReport,{job:about.jobs[0],about,begun,close(){}}),{report:true}))
+  ];
 }
 // Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
 const share=(id,more)=>({at:day+'T08:00:00.000Z',target:id,amount:3000,total:9000,lines:[{label:'Offre',qty:1,unit:9000,rate:0}],...more});
@@ -130,7 +150,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

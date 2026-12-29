@@ -300,8 +300,10 @@ const scenes={
     await ask('acompte');await panel.locator('.actionrows button').first().click();
     check(/part du prix/.test(await says()),'page ouverte, connexion coupée : l’aide répond encore');
     await press('Retour',panel);await press('Retour',panel);await panel.getByRole('button',{name:/bloqué ou perdu/}).click();await panel.getByRole('button',{name:/Pourquoi c’est bloqué/}).click();
-    check(/ne peut rien enregistrer sans elle/.test(await says())||/rien qui bloque/.test(await says()),'elle ne promet aucun enregistrement hors connexion');
+    check(/garde seulement un compte rendu, sur cet appareil/.test(await says())||/rien qui bloque/.test(await says()),'elle ne promet rien d’autre qu’un compte rendu hors connexion');
     await press('Fermer l’aide',panel.locator('.sheet-head'));await context.setOffline(false);
+    // L'appareil n'a pas de copie de l'application, comme à la toute première ouverture.
+    await page.evaluate(async()=>{for(const one of await navigator.serviceWorker.getRegistrations())await one.unregister();for(const name of await caches.keys())await caches.delete(name)});
     // L'aide n'est pas encore chargée et la connexion manque : elle le dit, et l'écran sert toujours.
     // Le serveur donne ensuite un morceau abîmé exprès : l'aide y plante dès qu'elle explore un écran.
     const notice='`Tu explores l’écran. Aucune action ne sera lancée.`';let blocked=true,harmed=0;
@@ -430,8 +432,15 @@ const scenes={
     site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email=?)").run(email);
     await page.reload();await page.locator('[data-help="agreement.accept"]').waitFor();
     await play('asked',()=>press('J’accepte les deux textes'),async()=>agreed().length===2&&await page.getByRole('heading',{name:/^Bonjour/}).count(),'l’accord est enregistré et l’espace s’ouvre');
-    await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await page.locator('[data-help="offline.retry"]').waitFor();
-    await play('offline',async()=>{await page.unroute('**/api/records');await press('Réessayer')},async()=>await page.getByRole('heading',{name:/^Bonjour/}).count()&&kept()===same,'le réseau revenu, les fiches sont là');
+    // Le réseau manque : la journée gardée sur l'appareil, un compte rendu écrit là, puis envoyé au retour du réseau.
+    const cut=()=>page.route('**/api/records',route=>route.abort('failed')),back=()=>page.unroute('**/api/records'),waits=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length),far=()=>all('visit').find(v=>v.label==='Coupe sans réseau');
+    await seed([{...visit(client.id,today(),{state:'plan'}),label:'Coupe sans réseau'}]);await cut();await page.reload();await page.locator('[data-help="pocket.finish"]').waitFor();
+    await play('pocket',()=>press('Terminer'),()=>page.locator('[data-help="pocket.save"]').count(),'le compte rendu s’ouvre');
+    await play('pocket',async()=>{await page.getByLabel('Travail réalisé').fill('Coupe faite');await press('Terminer le rendez-vous')},async()=>await waits()===1&&far().state==='plan','il est gardé sur l’appareil');
+    await back();await until(async()=>far().state==='fini'&&far().work==='Coupe faite'&&!await waits(),'le compte rendu envoyé au retour du réseau',20_000);
+    // Sans journée gardée, il ne reste que « Réessayer ».
+    const last=kept();await cut();await page.evaluate(()=>{localStorage.clear();location.reload()});await page.getByRole('heading',{name:'Connexion indisponible'}).waitFor();
+    await play('offline',async()=>{await back();await press('Réessayer')},async()=>await page.getByRole('heading',{name:/^Bonjour/}).count()&&kept()===last,'le réseau revenu, les fiches sont là');
     check(!await panel.count(),'l’aide n’est jamais restée ouverte');
   },
   // 13 : celui qui connaît déjà l'application n'a aucun geste de plus, et rien ne s'ouvre tout seul.

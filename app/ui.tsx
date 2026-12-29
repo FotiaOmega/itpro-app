@@ -14,6 +14,7 @@ import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bil
 import type {Logos} from './logo';
 import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
+import type {Report,Said} from './pocket';
 import {initials,places} from './model';
 import {HelpDock,HelpGlass,useHelp} from './assist';
 
@@ -62,6 +63,8 @@ export type Work={
  doubt:''|'journal'|'ledger'|'rows';
  // La dernière écriture que le serveur a confirmée à cette page. C'est la seule preuve qu'un guide accepte.
  confirmed:Confirmed|null;
+ // Les comptes rendus gardés sur cet appareil tant que le serveur ne les a pas. « finish » renvoie vrai quand le travail est enregistré, ou gardé. Absent pendant l'entraînement.
+ pocket?:{reports:Report[];draft:(row:Visit,said:Said)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
@@ -96,6 +99,11 @@ export function useLogo(hash=''){
  const {logos={}}=useWork();
  return logos[hash]??''
 }
+// Le compte rendu que cet appareil garde pour un travail, s'il y en a un.
+export function useKept(){
+ const {pocket}=useWork();
+ return (id:string)=>pocket?.reports.find(r=>r.id===id)
+}
 export function useModules(){
  const active=activeModules(useWork().company);
  return (id:ModuleId)=>active.includes(id)
@@ -123,7 +131,7 @@ export function Avatar({name}:{name:string}){
  return <span aria-hidden className={'avatar a'+variant}>{initials(name)}</span>
 }
 // Appeler, écrire, s'y rendre. « to » : l'adresse où aller, vide quand le client vient ou que tout se fait à distance.
-export function Contacts({p,to,mail=true,children}:{p?:Person;to:string;mail?:boolean;children?:ReactNode}){
+export function Contacts({p,to,mail=true,children}:{p?:Pick<Person,'phone'|'email'>;to:string;mail?:boolean;children?:ReactNode}){
  const {device}=useInstall(),look='btn outline compact';
  return <div className="contacts">
  {p?.phone&&<a href={'tel:'+p.phone.replace(/[^+0-9]/g,'')} className={look} data-help="contact.call"><Phone/>Appeler</a>}
@@ -172,9 +180,10 @@ function Doubtful(){
  const {doubt,reload,show,go}=useWork();
  return doubt&&<button type="button" className="btn outline full" data-help={'doubt.'+doubt} onClick={()=>{reload();if(doubt==='journal')show({type:'journal'});else if(doubt==='ledger')go('billing')}}>{checks[doubt]}</button>
 }
-export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
+// « begun » : la fiche s'ouvre avec une saisie déjà commencée. La fermer demande donc confirmation.
+export function Sheet({title,children,back,wide=false,blocked=false,begun=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean;begun?:boolean}){
  const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
- const changed=useRef(false),watch=help?.watch;
+ const changed=useRef(begun),watch=help?.watch;
  const [leaving,setLeaving]=useState<'back'|'close'|null>(null);
  function leave(action:'back'|'close',force=false){
   if(busy||blocked)return;

@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**57 écrans**, **394 explications** (377 attachées à une commande ou à une zone, 17 pour répondre à une question) et **23 guides**.
+**58 écrans**, **404 explications** (386 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **57 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **57 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 457 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 440 boutons, liens et cases dans 31 fichiers, tous reliés.
-- **Vu dans le navigateur** : 548 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 377 explications attachées, et il entoure la bonne commande.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 472 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 449 boutons, liens et cases dans 32 fichiers, tous reliés.
+- **Vu dans le navigateur** : 562 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 386 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 27 | 30 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| L’accueil | 28 | 31 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
 | Tes clients | 5 | 5 | `import` |  | vérifié |
 | Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
@@ -133,7 +133,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
-| La fiche de l’intervention | 21 | 22 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
+| La fiche de l’intervention | 25 | 26 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Le document à imprimer | 3 | 3 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
@@ -169,6 +169,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton code de connexion | 0 | 3 |  | `connexion` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
+| Ta journée sans réseau | 10 | 9 |  | `reglages` | partiel |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
 | Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
@@ -242,7 +243,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
 | **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Que choisir dans « Situation » ?<br>À quoi sert « Numéro de série » ? | Choisis le client, écris le nom, puis enregistre. |
 | **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
-| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable. |
+| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable.<br>Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».<br>Touche « Reprendre » pour finir ton compte rendu.<br>Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ». |
 | **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
 | **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
 | **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
@@ -277,7 +278,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
 | **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>J’ai changé de téléphone. Que faire ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
 | **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
-| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
+| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Burodepoche marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
+| **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Mon espace ne s’ouvre pas. Que faire ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |
 | **Ton compte fermé** | Comment rouvrir mon compte ?<br>Comment emporter toutes mes fiches ? | Emporte tes fiches, ou rouvre ton compte. |
 | **Deux textes à accepter** | Qu’est-ce que j’accepte ?<br>Puis-je répondre plus tard ?<br>Comment emporter toutes mes fiches ? | Lis les deux textes, puis choisis. |
 
@@ -357,8 +359,8 @@ Cette relecture a comparé l'aide au code, pas à la loi. Les règles de droit q
 
 ## Ce que l'aide ne fait pas
 
-- **Rien n'est gardé sur l'appareil.** Une page rechargée ou une déconnexion arrête le guide et vide l'aide. Les fiches enregistrées restent, une saisie en cours non. Relancé, le guide passe ce qui est déjà fait.
-- **Sans réseau**, l'aide déjà chargée répond encore. Elle ne permet pas d'enregistrer.
+- **Elle ne garde rien sur l'appareil.** Une page rechargée ou une déconnexion arrête le guide et vide l'aide. Les fiches enregistrées restent, une saisie en cours non, sauf un compte rendu commencé. Relancé, le guide passe ce qui est déjà fait.
+- **Sans réseau**, elle répond encore, aussi sur l'écran de la journée gardée. Elle ne permet pas d'enregistrer. Quand cet écran cache l'application après une mise en veille, il n'a pas de bouton « Aide ».
 - **Elle ne devine pas.** Elle lit l'écran, les fiches et les messages de l'application. Elle ne connaît pas la cause d'une panne.
 - **Ses recherches ne partent nulle part.** Personne ne sait donc ce que les artisans ne trouvent pas : il faut le leur demander.
 

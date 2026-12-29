@@ -27,14 +27,14 @@ const access={
   fix:'On te demande ton métier ? Tu as écrit une autre adresse. Touche « Se déconnecter », puis reviens avec la bonne.',target:'',see:['settings.everywhere','install.open','login.again']},
  'ask.session':{title:'Reconnexion demandée',ask:'Pourquoi je dois me reconnecter ?',says:['session expirée','on me redemande un code','je suis déconnecté','accès refusé','connexion requise'],
   short:'Une connexion dure 30 jours au plus. Ensuite, Burodepoche te redemande un code pour protéger tes fiches.',how:'Écris ton adresse, reçois le code, et ton espace revient. Tout ce qui était enregistré est là.',
-  fix:'Une fiche que tu étais en train de remplir est à refaire : elle n’était pas enregistrée.',target:'',see:['login.code']},
+  fix:'Une fiche que tu étais en train de remplir est à refaire : elle n’était pas enregistrée. Un compte rendu gardé sur cet appareil, lui, part après ta reconnexion.',target:'',see:['login.code']},
  'offline.retry':{title:'Réessayer',ask:'Mon espace ne s’ouvre pas. Que faire ?',says:['connexion indisponible','ça ne s’ouvre pas','page blanche'],
-  short:'Burodepoche n’arrive pas à lire tes fiches. Vérifie ton réseau, puis touche « Réessayer ».',how:'Change d’endroit, ou passe du wifi au réseau de ton téléphone.',later:'Tes fiches enregistrées ne sont pas perdues : elles ne sont pas gardées sur ton appareil.',point:'Touche ici quand tu as du réseau.'},
+  short:'Burodepoche n’arrive pas à lire tes fiches. Vérifie ton réseau, puis touche « Réessayer ».',how:'Change d’endroit, ou passe du wifi au réseau de ton téléphone.',then:'La page réessaie aussi toute seule. Tes fiches enregistrées ne sont pas perdues : elles reviennent avec le réseau.',point:'Touche ici quand tu as du réseau.'},
  'settings.signout':{title:'Se déconnecter',ask:'Comment me déconnecter ?',says:['fermer ma session','prêter mon téléphone','quitter l’application'],
-  short:'Ferme ton espace sur cet appareil. Il faudra un nouveau code pour revenir.',how:'Fais-le sur un appareil que d’autres utilisent. Sur ton téléphone à toi, ce n’est pas nécessaire.',then:'Rien n’est effacé. Tes fiches t’attendent.',...settings},
+  short:'Ferme ton espace sur cet appareil. Il faudra un nouveau code pour revenir.',how:'Fais-le sur un appareil que d’autres utilisent. Sur ton téléphone à toi, ce n’est pas nécessaire.',then:'Tes fiches t’attendent dans ton espace. Ce que cet appareil gardait pour travailler sans réseau s’efface.',fix:'Un compte rendu attend encore ? Burodepoche te prévient avant de l’effacer.',...settings},
  'settings.everywhere':{title:'Déconnecter tous mes appareils',ask:'J’ai perdu mon téléphone. Que faire ?',says:['téléphone volé','téléphone perdu','déconnecter un autre appareil'],
   short:'Ferme ton espace partout, ici aussi. À faire tout de suite si un de tes appareils est perdu ou volé.',how:'Depuis un autre appareil, connecte-toi et touche ce bouton. Reviens ensuite avec un nouveau code.',
-  then:'Tes fiches ne changent pas.',fix:'Change aussi le mot de passe de ta boîte e-mail : c’est elle qui reçoit les codes.',...settings}
+  then:'Tes fiches ne changent pas. Sur un appareil perdu, la journée gardée s’efface dès que Burodepoche s’y ouvre avec du réseau. Sans réseau, elle peut encore s’y lire jusqu’au lendemain, s’il est déverrouillé.',fix:'Change aussi le mot de passe de ta boîte e-mail : c’est elle qui reçoit les codes.',...settings}
 } satisfies Record<string,Topic>;
 
 const setup={
@@ -150,6 +150,10 @@ const rare={
  'ask.empty':{title:'Liste vide',ask:'Pourquoi ma liste est vide ?',says:['il n’y a rien','aucun résultat','tout a disparu','je ne vois plus rien'],
   short:'Soit il n’y a encore rien à montrer, soit un tri cache tes fiches.',how:'Vide la case de recherche, puis choisis « Tous » ou « Toutes ». Sur la page « Finances », regarde aussi le mois affiché.',
   fix:'C’est toute une page qui manque au menu ? Elle est masquée dans « Métier et modules ».',target:'',see:['settings.modules','nav.search']},
+ 'ask.offline':{title:'Travailler sans réseau',ask:'Burodepoche marche-t-il sans réseau ?',says:['travailler hors ligne','mode hors ligne','zone blanche','dans une cave','à la campagne','ça marche sans internet'],
+  short:'En partie. Tu retrouves ta journée et celle de demain, et tu peux terminer {a}, signature comprise. Un devis, une facture ou un règlement demandent du réseau.',
+  how:'Le matin, ouvre Burodepoche avec du réseau : ton appareil garde alors ta journée.',then:'Un compte rendu gardé part tout seul quand tu rouvres Burodepoche avec du réseau.',
+  fix:'Quelqu’un qui trouve ton appareil déverrouillé peut lire cette journée. Protège-le avec un code. Elle s’efface quand tu te déconnectes.',target:''},
  'ask.cost':{title:'Le prix de Burodepoche',ask:'Est-ce que Burodepoche est payant ?',says:['abonnement','combien ça coûte','est-ce gratuit'],
   short:'C’est gratuit pendant l’essai, aide comprise. Aucune carte ne t’est demandée. Une version payante est prévue, et tu verras son prix avant.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
  // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.

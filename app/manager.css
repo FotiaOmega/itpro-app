@@ -124,7 +124,28 @@ dialog.privacy-gate{margin:auto;min-width:0;width:min(90vw,390px);border-radius:
 dialog.privacy-gate::backdrop{background:var(--bg);backdrop-filter:none}
 .privacy-gate>svg,.file-ready>svg{color:var(--blue)}
 .privacy-gate h2,.file-ready h3{margin-top:12px}
-.privacy-gate small,.file-ready small{margin-top:12px}
+.privacy-gate>small,.file-ready small{margin-top:12px}
+/* La journée gardée sur l'appareil, quand le réseau manque : dans la page d'ouverture, ou à la place du verrou */
+dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left}
+.pocket[data-away]{visibility:hidden}
+.pocket h1{font-size:1.55rem}
+.pocket h1+p{color:var(--muted);margin-top:8px}
+.pocket>.btn{margin-top:14px}
+.pocket section{margin-top:22px}
+.pocket h2{margin:0;font-size:1.05rem}
+.pocket .next-job+.next-job{border-top:1px solid #e8edf4;margin-top:16px}
+.pocket .next-job>.info{margin-top:10px}
+/* Sur ordinateur aussi, les trois gestes tiennent sur une ligne */
+.pocket .contacts .btn{flex:1;flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
+.pocket .form{margin-top:12px}
+/* « Hors ligne » est plus long que « Privé » : sur un téléphone, il laisse sa place au nom, puis au seul dessin. */
+.mode.off{color:#8e5307;background:#fff5da}
+@media(max-width:420px){.mobile-top .off svg{display:none}}
+@media(max-width:350px){.mobile-top:has(.off) .brand>span{display:none}}
+/* Le compte rendu qui attend, dans la fiche du travail */
+.kept-report>:is(.info,.warning){margin:8px 0}
+.kept-report>.btn{margin-top:12px}
+.kept-report .unsaved{margin-top:12px;border-radius:12px}
 .file-ready{text-align:center;padding-top:5px}
 .file-ready p{font-variant-numeric:tabular-nums}
 .file-ready p:not([role=alert]){color:var(--muted)}
@@ -346,6 +367,7 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .access-card .subsection>p:first-child{margin:4px 0 2px}
 .access-card .form .subsection{margin:0}
 .access-card .legal-links{margin:0 0 6px}
+.access-card>.info{margin-top:18px}
 .news{margin:12px 0;padding-left:20px;line-height:1.5}
 .news li+li{margin-top:6px}
 .news strong{display:block}
@@ -442,7 +464,8 @@ dialog.help-panel::backdrop{background:#0b1c3766;backdrop-filter:none}
 @media (max-width:855px){
  .help-dock.page{display:flex;bottom:calc(76px + env(safe-area-inset-bottom))}
  /* Le bouton a sa propre bande : « Continuer » reste visible au-dessus. */
- .help-dock.access{right:0;left:0;bottom:0;padding:8px 14px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--stroke)}
+ /* Un appui sur cette bande ne touche pas un bouton glissé dessous. */
+ .help-dock.access{right:0;left:0;bottom:0;padding:8px 14px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--stroke);pointer-events:auto}
  .access-page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  .access-page .advance{bottom:calc(62px + env(safe-area-inset-bottom))}
  .help-bar:is(.page,.access){right:0;left:0;width:auto;border-width:3px 0 0;border-radius:0}

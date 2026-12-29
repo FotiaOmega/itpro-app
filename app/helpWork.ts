@@ -7,6 +7,7 @@ const planned={at:{page:'calendar'}} satisfies Partial<Topic>;
 const inJob={at:{page:'calendar'},trail:['job.line']} satisfies Partial<Topic>;
 const jobForm={at:{page:'calendar'},trail:['job.edit','job.line','new.visit']} satisfies Partial<Topic>;
 const inReport={at:{page:'calendar'},trail:['job.finish','job.line']} satisfies Partial<Topic>;
+const inKept={at:{page:'home'},trail:['focus.report']} satisfies Partial<Topic>;
 const inClient={at:{page:'clients'},trail:['client.line']} satisfies Partial<Topic>;
 const inAgenda={at:{panel:'diary'}} satisfies Partial<Topic>;
 const taskList={module:'tasks',at:{page:'tasks'}} satisfies Partial<Topic>,taskForm={...taskList,trail:['task.line','new.task']} satisfies Partial<Topic>;
@@ -50,6 +51,8 @@ const today={
  'focus.chase':{title:'Devis à relancer',ask:'Quand relancer un client ?',says:['devis sans réponse','le client ne répond pas'],module:'estimates',
   short:'Ce devis attend une réponse depuis une semaine, ou il expire bientôt. Touche la ligne : le message est déjà écrit.',
   then:'Rien ne part tout seul. Après ton message ou ton appel, touche « Relance faite » : la ligne s’en va.',at:{page:'home'},see:['message.done']},
+ 'focus.report':{title:'Compte rendu à envoyer ou à finir',ask:'Pourquoi un compte rendu est dans « À traiter » ?',short:'Tu l’as écrit sur cet appareil, et ton espace ne l’a pas encore. Touche la ligne pour l’ouvrir.',
+  how:'« Compte rendu à envoyer » : il part tout seul avec du réseau. « Compte rendu à finir » : il attend que tu le termines.',when:'Cette ligne n’apparaît que si un compte rendu attend sur cet appareil.',at:{page:'home'},see:['pocket.kept']},
  'focus.missed':{title:'{Many} à clôturer',ask:'Pourquoi un travail passé est encore là ?',says:['rendez-vous passé','travail pas terminé','fermer une vieille fiche'],
   short:'La date est passée, mais la fiche est encore ouverte. Ouvre-la, puis termine, change la date ou annule.',
   then:'L’argent d’un travail compte dans « À encaisser » seulement quand la fiche est terminée.',at:{page:'home'},see:['job.finish','job.edit']},
@@ -116,11 +119,11 @@ const jobs={
   short:'Touche la ligne pour ouvrir la fiche : l’heure, l’adresse, le prix et ce qu’il reste à faire.',...planned,point:'Touche la ligne pour ouvrir la fiche.'},
  'job.start':{title:'Démarrer',ask:'À quoi sert « Démarrer » ?',says:['je suis arrivé chez le client','commencer le travail','début du travail'],
   short:'Note que tu as commencé. La fiche passe en « En cours » et reste en haut de l’accueil.',then:'Ton client n’est pas prévenu. Burodepoche ne compte pas tes heures.',
-  later:'Oui. Touche « Modifier » et remets « Planifié{e} ».',fix:'Tu n’es pas obligé de démarrer : tu peux terminer directement.',when:'Le bouton apparaît tant que le travail n’a pas commencé. Sur l’accueil, c’est seulement le jour même.',...inJob},
+  later:'Oui. Touche « Modifier » et remets « Planifié{e} ».',fix:'Tu n’es pas obligé de démarrer : tu peux terminer directement.',when:'Le bouton apparaît tant que le travail n’a pas commencé. Sur l’accueil, c’est seulement le jour même, avec du réseau.',...inJob},
  'job.finish':{title:'Terminer',ask:'J’ai fini le travail. Que faire ?',says:['terminer un travail','clôturer','fin de chantier','faire signer la fin des travaux','écrire le compte rendu'],guide:'finish',
   short:'Écris ce que tu as fait, puis enregistre. Ton client peut signer sur ton écran, mais ce n’est pas obligatoire.',
   then:'La fiche passe en « Terminé{e} ». Son prix compte alors dans ce que ton client te doit. Aucun message ne part.',
-  later:'Oui, si personne n’a signé. Une signature fige le compte rendu.',when:'Une fois le travail terminé, le bouton s’appelle « Compléter et faire signer ». Il n’est plus là quand la fiche est annulée, signée, payée ou facturée.',...inJob,point:'Touche ce bouton, puis écris ce que tu as fait.'},
+  later:'Oui, si personne n’a signé. Une signature fige le compte rendu.',fix:'Pas de réseau ? Termine quand même : le compte rendu est gardé sur cet appareil, puis il part.',when:'Une fois le travail terminé, le bouton s’appelle « Compléter et faire signer ». Il n’est plus là quand la fiche est annulée, signée, payée ou facturée.',...inJob,point:'Touche ce bouton, puis écris ce que tu as fait.'},
  'job.plan':{title:'Planifier {the}',short:'Donne une date à cette ancienne estimation. Elle entre alors dans ton planning.',when:'Le bouton n’existe que sur une ancienne estimation.',target:'job.edit',...inJob},
  'job.edit':{title:'Modifier',ask:'Comment changer la date ou l’heure ?',says:['déplacer un rendez-vous','déplacer un rdv','reporter un rendez-vous','décaler','changer la durée'],guide:'move',
   short:'Rouvre la fiche pour changer la date, l’heure, la durée, le lieu ou le prix. Pour annuler, change le statut.',
@@ -154,7 +157,32 @@ const jobs={
  'report.work':{title:'Travail réalisé',ask:'Qu’est-ce que j’écris dans « Travail réalisé » ?',short:'Écris ce que tu as fait, avec tes mots. Ton client le lira sur le document de fin.',example:'« Joint remplacé, essai fait, plus de fuite. »',lack:'Il manque ce que tu as fait.',...inReport,point:'Écris ici ce que tu as fait.'},
  'report.signer':{title:'Nom du signataire',ask:'Quel nom écrire pour la signature ?',short:'Le nom de la personne qui signe. Il ne sert que si quelqu’un signe.',lack:'Il manque le nom de la personne qui signe.',...inReport},
  'report.sign':{title:'Signature du client',ask:'Mon client doit-il signer à la fin ?',says:['signature de fin de travaux'],short:'Ce n’est pas obligatoire. Avec son doigt, ton client signe dans le cadre pour dire qu’il a vu le travail.',
-  then:'Vérifie d’abord le prix, écrit en haut. Une fois signé et enregistré, le compte rendu ne se modifie plus.',fix:'Il faut un tracé, pas un simple point. « Effacer » vide le cadre.',...inReport}
+  then:'Vérifie d’abord le prix, écrit en haut. S’il n’y est pas, faute de réseau, donne-le à ton client avant qu’il signe. Une fois signé et enregistré, le compte rendu ne se modifie plus.',fix:'Il faut un tracé, pas un simple point. « Effacer » vide le cadre.',...inReport}
+} satisfies Record<string,Topic>;
+
+// Sans réseau : ce que l'appareil garde, et ce qu'il en fait. Les quatre premiers ne se voient que hors de l'application.
+const away={
+ 'pocket.day':{title:'Ta journée gardée',ask:'Pourquoi je ne vois que ma journée ?',says:['il manque des fiches sans réseau','où sont mes autres fiches'],
+  short:'Sans réseau, ton appareil montre tes {many} en cours, d’aujourd’hui et de demain. Tes autres fiches t’attendent dans ton espace.',
+  how:'Appelle, lance la route ou termine {the} du jour. L’heure écrite en haut dit quand ces fiches ont été relevées : depuis, elles ont pu changer.',
+  later:'Oui, une fois le réseau revenu. Ici, seul un compte rendu s’écrit.',when:'Ta journée s’affiche si tu as ouvert Burodepoche avec du réseau aujourd’hui ou hier. Sinon, il faut attendre le réseau.'},
+ 'pocket.finish':{title:'Terminer sans réseau',ask:'Comment terminer {a} sans réseau ?',says:['finir un travail sans internet','faire signer sans réseau','signer sans connexion'],
+  short:'Touche « Terminer », écris ce que tu as fait, puis fais signer ton client si tu veux. Ton appareil garde tout, même si tu fermes Burodepoche.',
+  then:'Le compte rendu part tout seul quand Burodepoche est ouvert avec du réseau. Ton client ne reçoit aucun message.',fix:'Le prix n’est pas gardé sur cet appareil. Donne-le à ton client avant qu’il signe.',
+  when:'Le bouton apparaît pour un travail en cours ou prévu aujourd’hui. Une fois le compte rendu commencé, il s’appelle « Reprendre ».'},
+ 'pocket.save':{title:'Terminer et garder ici',short:'Termine {the} et garde le compte rendu sur cet appareil, avec la signature si ton client a signé.',
+  then:'Il part tout seul quand Burodepoche est ouvert avec du réseau. La fiche passe alors en « Terminé{e} ». Ton client ne reçoit aucun message.',
+  later:'Un compte rendu signé ne se modifie plus. Sans signature, tu pourras le compléter depuis la fiche, une fois le réseau revenu.',fix:'L’écran dit qu’il n’a pas pu être gardé ? Laisse-le ouvert et réessaie : ton texte est encore là.'},
+ 'pocket.back':{title:'Retour à ta journée',short:'Revient à ta journée sans terminer. Ce que tu as écrit reste sur cet appareil : touche « Reprendre » pour continuer.'},
+ 'pocket.kept':{title:'Compte rendu gardé ici',ask:'Mon compte rendu est-il parti ?',says:['compte rendu pas envoyé','où est passé mon compte rendu','compte rendu en attente','gardé sur cet appareil'],
+  short:'Pas encore : il est sur cet appareil seulement. S’il est terminé, il part tout seul quand Burodepoche est ouvert avec du réseau.',
+  how:'Avec du réseau, attends quelques secondes ou touche « Envoyer maintenant ». Ne te déconnecte pas avant : ce texte serait effacé.',
+  fix:'La fiche a changé sur un autre appareil ? Burodepoche ne l’écrase pas sans ton accord. Relis-la, puis décide.',when:'Cette partie n’apparaît que si un compte rendu attend sur cet appareil.',...inKept},
+ 'pocket.send':{title:'Envoyer maintenant',short:'Enregistre ce compte rendu dans ton espace sans attendre.',
+  then:'La fiche passe en « Terminé{e} ». Si elle avait déjà un texte, le tien le remplace. Son prix et sa date ne changent pas. Ton client ne reçoit aucun message.',when:'Le bouton apparaît quand un compte rendu terminé attend sur cet appareil.',...inKept},
+ 'pocket.resume':{title:'Reprendre le compte rendu',short:'Rouvre ton compte rendu avec ce que tu avais écrit, signature comprise.',when:'Le bouton apparaît quand un compte rendu commencé attend sur cet appareil.',...inKept},
+ 'pocket.drop':{title:'Effacer ce compte rendu',short:'Efface le texte et la signature gardés sur cet appareil. Burodepoche te demande de confirmer.',then:'{The} reste à terminer : rien n’est enregistré dans ton espace.',
+  later:'Non. Ce texte n’est gardé nulle part ailleurs.',when:'Le bouton apparaît quand un compte rendu attend sur cet appareil.',...inKept}
 } satisfies Record<string,Topic>;
 
 const reminders={
@@ -208,4 +236,4 @@ const rates={
  'travel.price':{title:'Prix du déplacement',ask:'Comment faire payer mon déplacement ?',short:'Ce que tu fais payer pour venir, taxe comprise. Écris 0 si tu ne le comptes pas.',lack:'Il manque un prix. Écris 0 si tu ne comptes pas le trajet.',fix:'Écris un prix positif, avec deux chiffres au plus après la virgule.',...rateList,trail:['rate.travel']}
 } satisfies Record<string,Topic>;
 
-export const workTopics={...pages,...today,...planning,...people,...jobs,...reminders,...followed,...rates};
+export const workTopics={...pages,...today,...planning,...people,...jobs,...away,...reminders,...followed,...rates};

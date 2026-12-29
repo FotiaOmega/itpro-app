@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 25 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 29 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -68,6 +68,19 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
 | Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus |
 | Sécurité | Annexe III du contrat |
+
+### Ce que garde l'appareil de l'artisan
+
+Pour travailler sans réseau, l'application garde quelques fiches sur l'appareil de l'artisan. Elles n'en sortent que pour aller à la base.
+
+| Point | Réponse |
+| --- | --- |
+| Données | Travaux en cours, d'aujourd'hui et de demain : date, heure, durée, travail, lieu, nom, téléphone et adresse du client. Compte rendu pas encore enregistré : texte, nom et signature du client. Ni prix, ni note, ni e-mail, ni devis, ni facture. La liste exacte est dans `app/pocket.ts` |
+| Durée de la journée | Lisible jusqu'au lendemain, puis effacée à la première ouverture. Effacée aussi à la déconnexion, à la fermeture du compte, et dès que le serveur répond que la session est finie |
+| Durée d'un compte rendu | Jusqu'à son enregistrement dans la base, ou jusqu'à ce que l'artisan l'efface. La déconnexion l'efface, après un avertissement. Si la session finit d'elle-même, il attend la reconnexion de la même entreprise |
+| Une autre entreprise s'ouvre sur cet appareil | Tout ce qui restait de la première est effacé |
+| Sécurité | Non chiffrées : la clé serait dans le même appareil. Seul le code de verrouillage les protège. Au retour dans l'application, rien ne s'affiche avant la réponse du serveur, sauf cette journée s'il ne répond pas |
+| Limite | Un appareil perdu garde ces fiches tant qu'il n'a pas de réseau. « Déconnecter tous mes appareils » n'y efface la journée qu'au retour du réseau, et un compte rendu pas encore envoyé y reste |
 
 ## Quand le mettre à jour
 

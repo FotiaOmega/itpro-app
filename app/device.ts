@@ -47,3 +47,19 @@ export function useInstall(){
 export function keepOfflinePage(){
  if(process.env.NODE_ENV==='production')navigator.serviceWorker?.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
+// Range sur l'appareil la page d'ouverture et les fichiers qu'elle nomme : « sw.js » les rend quand le serveur ne répond pas.
+// Ils sont publics et les mêmes pour tous. Aucune fiche ne passe ici : les fiches viennent de « /api », que rien ne range.
+const box='burodepoche',files='/_next/static/';
+export async function keepShell(view:Window&typeof globalThis=window){
+ if(process.env.NODE_ENV!=='production')return;
+ try{
+  const page=await view.fetch('/',{cache:'no-store',credentials:'omit'}),text=await page.clone().text();
+  if(!page.ok)return;
+  const used=new Set(view.performance.getEntriesByType('resource').map(({name})=>new URL(name)).filter(url=>url.origin===view.location.origin&&url.pathname.startsWith(files)).map(url=>url.pathname));
+  // Une version plus récente vient d'arriver : cette ouverture n'a pas ses fichiers. La prochaine la rangera, entière.
+  if([...text.matchAll(/\/_next\/static\/[\w./-]+/g)].some(([name])=>!used.has(name)))return;
+  const shelf=await view.caches.open(box),wanted=['/favicon.svg',...used];
+  await shelf.addAll(wanted);await shelf.put('/',page);
+  for(const {url} of await shelf.keys())if(!['/',...wanted].includes(new URL(url).pathname))await shelf.delete(url);
+ }catch{/* Pas de place, navigation privée ou réseau coupé : la version déjà rangée sert encore. */}
+}

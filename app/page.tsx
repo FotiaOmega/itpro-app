@@ -1,7 +1,7 @@
 'use client';
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useEffectEvent,useMemo,useRef,useState} from 'react';
 import {RefreshCw,LogOut} from 'lucide-react';
-import {arrange,recordSchema,today,type Entry} from './model';
+import {arrange,recordSchema,today,type Entry,type Visit} from './model';
 import {newCompany,visible,type Company} from './company';
 import {Welcome} from './Welcome';
 import {Login} from './Login';
@@ -20,7 +20,12 @@ import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
 import {SessionGuard} from './SessionGuard';
-import {keepOfflinePage} from './device';
+import {keepOfflinePage,keepShell} from './device';
+import {PocketView} from './PocketView';
+import {delivery,finished,jobsFor,pocket,reportsOf,usable,usePocket,written,type Report,type Said} from './pocket';
+
+const waits='Un compte rendu attend encore sur cet appareil. ';
+const moved='La fiche a changé depuis, sur un autre appareil. Regarde-la\u00a0: envoyer ton compte rendu remplacera le texte de la fiche.';
 
 export default function App(){
  const [day,setDay]=useState(''),[date,selectDate]=useState(''),[page,setPage]=useState<Page>('home');
@@ -38,27 +43,39 @@ export default function App(){
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
  // Un envoi coupé a peut-être réussi. Le doute dure jusqu'à la prochaine lecture des données.
  const [doubt,setDoubt]=useState<Work['doubt']>(''),[confirmed,confirm]=useState<Work['confirmed']>(null),[training,train]=useState(false);
- const space=useRef('');
- const activeSpace=space.current;
+ // L'entreprise ouverte. La référence change la première : une réponse arrivée trop tard se reconnaît à l'écart entre les deux.
+ const space=useRef(''),[activeSpace,activate]=useState('');
  const sequence=useRef(0),editing=useRef(false),writing=useRef(false);
+ // Ce que l'appareil garde. « holding » : un compte rendu s'écrit hors de l'application, rien ne remplace cet écran. « heard » : la dernière réponse du serveur.
+ const kept=usePocket(),mine=reportsOf(kept,activeSpace),holding=useRef(false),asking=useRef(0),heard=useRef(0);
+ const [reads,count]=useState(0),[slow,late]=useState(false);
  const [refreshing,spin]=useState(false);
  const toast=useRef(0);
  function msg(s:string){window.clearTimeout(toast.current);setNotice(s);toast.current=window.setTimeout(()=>setNotice(''),3500)}
- function show(p:Panel|null){setIssue('');setPanel(p);editing.current=!!p}
+ // La fiche d'un travail se relit pendant qu'elle est ouverte. Les autres fenêtres gardent leur saisie.
+ function open(p:Panel|null){setIssue('');setPanel(p);editing.current=!!p&&p.type!=='detail'}
+ function show(p:Panel|null){
+  // Quitter un compte rendu commencé, c'est l'abandonner : la fenêtre l'a demandé avant. Relu à l'instant : celui qui vient d'être terminé reste.
+  if(panel?.type==='report'&&pocket.read().reports.some(r=>r.id===panel.row.id&&!r.ready))pocket.dropReport(panel.row.id);
+  open(p);
+ }
  function go(p:Page,next?:View){show(null);setView(next);setPage(p);window.scrollTo(0,0)}
  // Efface toutes les données de la page, puis ouvre l'écran demandé par le serveur.
  const leave=useCallback((step:Step)=>{
   ++sequence.current;
-  space.current='';
+  space.current='';activate('');
   editing.current=false;
   setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
+  // Un compte rendu pas encore envoyé attend la reconnexion. Le reste s'efface de l'appareil.
+  pocket.forgetDay();
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
   else setAccess(old=>old==='email'&&step==='code'?old:step);
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
+  heard.current=Date.now();pocket.only(data.space);
   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
  }
  async function snapshot(){
@@ -73,23 +90,24 @@ export default function App(){
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
-  if(writing.current)return;
+  if(writing.current||holding.current)return;
   const n=++sequence.current;
   const expected=space.current;
   if(explicit)spin(true);
+  ++asking.current;
   try{
    const data=await readSpace(expected,false);
-   if(n!==sequence.current)return;
-   space.current=data.space;
+   if(n!==sequence.current||holding.current)return;
+   space.current=data.space;activate(data.space);
    // L'espace vient de s'ouvrir : le bouton qui l'a ouvert pouvait être tout en bas de l'écran d'avant.
    if(!expected)window.scrollTo(0,0);
-   setAccess('ready');fill(data);
+   setAccess('ready');fill(data);count(n=>n+1);
    if(explicit)msg('Données actualisées');
-  }catch(e){if(n===sequence.current){
+  }catch(e){if(n===sequence.current&&!holding.current){
    if(e instanceof SessionChanged)leave(e.step);
    else {setOnline(false);if(explicit)msg('Connexion indisponible. Réessaie plus tard.')}
   }}finally{
-   if(n===sequence.current)setLoading(false);if(explicit)spin(false)
+   --asking.current;if(n===sequence.current)setLoading(false);if(explicit)spin(false)
   }
  }
  // Les textes ont changé : leur page remplace l'application, sauf si l'artisan a choisi de répondre plus tard et que leur date n'est pas passée.
@@ -99,24 +117,25 @@ export default function App(){
  useEffect(()=>{shut.current=alone},[alone]);
  useEffect(()=>{
   const now=today();setDay(now);selectDate(now);
-  keepOfflinePage();
+  keepOfflinePage();pocket.expire(now);
   void load();
+  // Un réseau qui ne répond pas ne fait pas attendre : la journée gardée s'affiche, la demande continue.
+  const patience=window.setTimeout(()=>late(true),4000);
   let previous=now;
   // Une fiche ouverte garde sa saisie : on vérifie seulement que la session est toujours la même.
   const sameSession=()=>{
    const expected=space.current;
    if(expected)void readSpace(expected,true).catch(e=>{
-    if(e instanceof SessionChanged&&space.current===expected)leave(e.step);
+    if(e instanceof SessionChanged&&space.current===expected&&!holding.current)leave(e.step);
    });
   };
-  const check=()=>{if(!document.hidden){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);if(editing.current)sameSession();else void load()}};
+  const check=()=>{if(!document.hidden&&!holding.current){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);pocket.expire(d);if(editing.current)sameSession();else void load()}};
   function keys(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!shut.current&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}}
   document.addEventListener('visibilitychange',check);window.addEventListener('online',check);window.addEventListener('keydown',keys);
   const interval=window.setInterval(()=>{
-    if(document.hidden||writing.current)return;
-    if(editing.current)sameSession();else check();
+    if(!writing.current)check();
   },60000);
-  return ()=>{++sequence.current;window.clearInterval(interval);document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('keydown',keys)}
+  return ()=>{++sequence.current;window.clearTimeout(patience);window.clearInterval(interval);document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('keydown',keys)}
  },[]);
  // 412 : un autre compte a été ouvert dans ce navigateur depuis l'affichage de cette page.
  function refused(status:number){
@@ -214,20 +233,24 @@ export default function App(){
   }catch{return doubt}
   finally{writing.current=false;setBusy(false)}
  }
- const closeAccount=(close:boolean)=>decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
+ const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
  const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{setAgreements(data.agreements);msg('Accord enregistré')});
  async function signOut(everywhere:boolean){
   if(writing.current)return;
+  // Se déconnecter efface tout de l'appareil. Un compte rendu qui n'est pas arrivé ne part pas sans prévenir.
+  const last=waits+'Touche de nouveau ce bouton pour l’effacer et te déconnecter.';
+  if(mine.length&&issue!==last){setIssue(last);return}
   setIssue('');setBusy(true);
   try{
-   if((await send('/api/logout',{everywhere})).ok)leave('email');
+   if((await send('/api/logout',{everywhere})).ok){pocket.clear();leave('email')}
    else setIssue('Déconnexion non confirmée. Réessaie dans un instant.');
   }catch{setIssue('Déconnexion non confirmée. Vérifie ta connexion et réessaie.')}
   finally{setBusy(false)}
  }
- async function save(source:Entry,remove=false):Promise<Entry|null>{
+ // Écrit une fiche. « status » à 0 : aucune réponse, elle est peut-être enregistrée. Rien du tout : la session a changé, ou une autre écriture est en cours.
+ async function write(source:Entry,remove=false,most?:number):Promise<{row?:Entry;status:number;issue:string}|null>{
   const parse=recordSchema.safeParse(source);
-  if(!parse.success){const detail=parse.error.issues[0];setIssue(detail.code==='custom'?detail.message:'Vérifie les montants, les dates et les champs obligatoires.');return null}
+  if(!parse.success){const detail=parse.error.issues[0];return {status:400,issue:detail.code==='custom'?detail.message:'Vérifie les montants, les dates et les champs obligatoires.'}}
   const row=parse.data;
   if(writing.current)return null;
   const update=(old:Entry[],next:Entry)=>remove?old.filter(i=>i.id!==row.id):[...old.filter(i=>i.id!==row.id),next];
@@ -235,44 +258,115 @@ export default function App(){
   if(access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-    const {ok,status,data}=await send<{row:Entry,erasedAt:string}>('/api/records',{row,remove},expected);
+    const {ok,status,data}=await send<{row:Entry,erasedAt:string}>('/api/records',{row,remove},expected,most);
     if(space.current!==expected||refused(status))return null;
-    if(!ok){setIssue(data.message||'La modification a échoué.');return null}
+    if(!ok)return {status,issue:data.message||'La modification a échoué.'};
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
-    setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
+    heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
-    msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return saved;
-  }catch{if(space.current!==expected)return null;setOnline(false);setIssue('Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.');setDoubt('rows');return null}
+    msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return {row:saved,status,issue:''};
+  }catch{if(space.current!==expected)return null;setOnline(false);return {status:0,issue:'Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.'}}
   finally{writing.current=false;setBusy(false)}
+ }
+ function complain({status,issue}:{status:number;issue:string}){setIssue(issue);if(!status)setDoubt('rows')}
+ async function save(source:Entry,remove=false):Promise<Entry|null>{
+  const answer=await write(source,remove);
+  if(answer&&!answer.row)complain(answer);
+  return answer?.row??null;
  }
  const rows=useMemo(()=>visible(arrange(live,payments),company),[live,payments,company]);
  const entries=useMemo(()=>menuFor(company),[company]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
  const getPerson=(id:string)=>clients.get(id);
- if(!day||loading)return <div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
- if(access!=='ready')return <Assist scene={{access,panel:null,asked:false}}><Explorable as="main" className="access-page" at="access">
+ // Pas de réponse, ou un serveur en panne : le compte rendu reste sur l'appareil et repart plus tard.
+ const silent=(status:number)=>!status||status===429||status>=500;
+ // Un travail terminé. Le compte rendu est d'abord gardé sur l'appareil : ni une coupure ni une fermeture ne le perd.
+ async function finish(row:Visit,said:Said){
+  const report=written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,true),safe=pocket.keepReport(report);
+  // Le réseau vient déjà de manquer : inutile de faire attendre l'artisan et son client.
+  if(safe&&!online){void load();return true}
+  const answer=await write(finished(row,said),false,safe?8000:undefined);
+  if(!answer)return safe&&space.current===report.space;
+  if(answer.row)pocket.dropReport(row.id);
+  // La fiche a bougé : « deliver » décide, une fois qu'elle est relue.
+  else if(safe&&answer.status===409)void load();
+  else if(!safe||!silent(answer.status)){if(safe)pocket.keepReport({...report,ready:false});complain(answer);return false}
+  return true;
+ }
+ // Envoie un compte rendu gardé sur la fiche que le serveur a donnée. Ce qu'il refuse attend la décision de l'artisan. Renvoie faux si le serveur ne répond pas.
+ async function forward(r:Report,v:Visit){
+  const answer=await write(finished(v,r),false,8000);
+  if(!answer||silent(answer.status))return false;
+  if(answer.row){pocket.dropReport(r.id);msg('Compte rendu enregistré')}
+  else pocket.keepReport({...r,problem:answer.status===409?moved:answer.issue});
+  return true;
+ }
+ async function sendReport(r:Report){
+  const v=rows.visits.find(v=>v.id===r.id);
+  if(!v||writing.current)return;
+  if(await forward(r,v))void load();
+  else if(space.current===r.space)setIssue('Pas de réponse. Ton compte rendu reste gardé sur cet appareil.');
+ }
+ // Le serveur vient de donner les fiches : les comptes rendus gardés partent, un par un. Une fiche changée entre-temps n'est jamais écrasée.
+ const deliver=useEffectEvent(async()=>{
+  if(closed||training)return;
+  for(const {id} of mine){
+   if(editing.current||writing.current||holding.current||space.current!==activeSpace)return;
+   const r=pocket.read().reports.find(r=>r.id===id&&r.ready),next=r&&delivery(r,rows.visits.find(v=>v.id===id));
+   if(!r)continue;
+   if(next==='done'){pocket.dropReport(id);msg('Compte rendu enregistré')}
+   else if(r.problem||next==='gone')continue;
+   else if(next==='changed')pocket.keepReport({...r,problem:moved});
+   else if(next&&!await forward(r,next))return;
+  }
+ });
+ useEffect(()=>{if(!reads)return;const timer=window.setTimeout(deliver);return ()=>window.clearTimeout(timer)},[reads]);
+ // Sans réponse, la page redemande seule : un compte rendu gardé ne doit pas attendre un appui.
+ const again=useEffectEvent(()=>{if(!document.hidden&&!editing.current&&!asking.current)void load()});
+ useEffect(()=>{if(online)return;const timer=window.setInterval(again,10000);return ()=>window.clearInterval(timer)},[online]);
+ // La journée se garde à chaque réponse du serveur, l'application elle-même une fois ouverte.
+ useEffect(()=>{
+  if(access!=='ready'||!activeSpace)return;
+  if(closed)pocket.forgetDay();
+  else pocket.keepDay({space:activeSpace,trade:company.trade,day,at:heard.current,jobs:jobsFor(rows,day)});
+ },[access,activeSpace,closed,rows,day,company.trade]);
+ useEffect(()=>{if(access!=='ready')return;const timer=window.setTimeout(keepShell,4000);return ()=>window.clearTimeout(timer)},[access]);
+ // Un compte rendu s'écrit hors de l'application. Ensuite, la page relit ses fiches, et un formulaire resté ouvert dessous laisse sa place à la fiche du travail.
+ function hold(on:boolean){
+  holding.current=on;
+  if(on)return;
+  if(panel?.type==='report')open({type:'detail',id:panel.row.id});
+  void load();
+ }
+ const about=usable(kept.day,day);
+ if(!day||loading&&!(slow&&about))return <div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
+ if(access!=='ready')return <Assist scene={{access,panel:null,asked:false,trade:about?.trade}}><Explorable as="main" className="access-page" at="access">
    <section className="card access-card">
      <Brand/>
      {access==='unavailable'?<>
-      <h1>Connexion indisponible</h1>
-      <p>Impossible de charger tes données. Vérifie ta connexion internet et réessaie.</p>
-      <button className="btn outline full" data-help="offline.retry" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button>
+      {about?<PocketView about={about} reports={reportsOf(kept,about.space)} day={day} trying={refreshing} retry={()=>load(true)} hold={hold}/>:<>
+       <h1>Connexion indisponible</h1>
+       <p>Impossible de charger tes données. Vérifie ta connexion internet et réessaie.</p>
+       <button className="btn outline full" data-help="offline.retry" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button></>}
       {notice&&<p role="alert">{notice}</p>}
      </>:access==='company'?<>
       <Welcome submit={(next,agreed)=>saveCompany(next,undefined,agreed?terms.version:undefined)}/>
       {issue&&<p className="errorblock" role="alert">{issue}</p>}
       <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
-     </>:<Login step={access} go={setAccess} enter={()=>load()}/>}
+     </>:<>
+      {!!kept.reports.length&&<div className="info" role="status">{waits}Connecte-toi avec la même adresse pour l’enregistrer.</div>}
+      <Login step={access} go={setAccess} enter={()=>load()}/>
+     </>}
    </section>
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepReport(written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>
- <SessionGuard space={activeSpace} expire={leave}/>
+ <SessionGuard space={activeSpace} day={day} expire={leave} hold={hold}/>
  {!panel&&!training&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
  </Workspace.Provider>
 }

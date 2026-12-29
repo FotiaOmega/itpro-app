@@ -21,9 +21,10 @@ import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
+import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
+import type {Report as Kept} from './pocket';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
@@ -139,14 +140,28 @@ function Bill({v}:{v:Visit}){
  const job=useJob();
  return <div className="bill"><div><span>Prestation</span><b>{euros(v.price)}</b></div>{v.place==='onsite'&&<div><span>Déplacement</span><b>{euros(v.travel)}</b></div>}{v.parts>0&&<div><span>{job.supplies}</span><b>{euros(v.parts)}</b></div>}<div className="billtotal"><span>Total</span><b>{euros(total(v))}</b></div></div>
 }
-function Signature({v}:{v:Visit}){
+function Signature({v}:{v:Pick<Visit,'signature'|'signer'>}){
  if(!v.signature)return null;
  return <div className="signed"><small>Signature · {v.signer}</small><svg viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
 }
+// Un compte rendu que le serveur n'a pas encore : ce qu'il dit, ce qui le retient, et de quoi l'envoyer, le reprendre ou l'effacer.
+function KeptReport({r,resume}:{r:Kept;resume?:()=>void}){
+ const {busy,pocket}=useWork(),[sure,ask]=useState(false);
+ return <section className="subsection kept-report" data-help="pocket.kept">
+  <h3>{r.ready?'Compte rendu gardé sur cet appareil':'Compte rendu commencé sur cet appareil'}</h3>
+  {r.problem?<p className="warning" role="status">{r.problem}</p>:r.ready&&<p className="info" role="status">Il partira au retour du réseau.</p>}
+  {r.work&&<p className="notes">{r.work}</p>}<Signature v={r}/>
+  {resume&&<button className="btn primary full" data-help={r.ready?'pocket.send':'pocket.resume'} disabled={busy} onClick={resume}>{r.ready?<><Send/>Envoyer maintenant</>:<><PenLine/>Reprendre</>}</button>}
+  {sure?<div className="unsaved" role="alert" data-help="pocket.drop"><strong>Effacer le texte et la signature&nbsp;?</strong>
+   <div className="tools split"><button className="btn outline" onClick={()=>ask(false)}>Garder</button><button className="btn delete" onClick={()=>pocket?.drop(r.id)}>Effacer</button></div></div>
+   :<button className="link full" data-help="pocket.drop" disabled={busy} onClick={()=>ask(true)}><Trash2 size={16}/>Effacer ce compte rendu</button>}
+ </section>
+}
+const copy=' Recopie ton texte si tu en as besoin, puis efface-le.',vanished='Cette fiche n’existe plus.'+copy,locked='Cette fiche ne change plus\u00a0: elle a déjà une signature, une facture ou un règlement.'+copy;
 function VisitDetail({id}:{id:string}){
- const {getPerson,rows,show,save,busy,company,book=emptyBook()}=useWork(),job=useJob(),money=useMoney();const v=rows.visits.find(r=>r.id===id);
+ const {getPerson,rows,show,save,busy,company,pocket,book=emptyBook()}=useWork(),job=useJob(),money=useMoney(),begun=useKept()(id);const v=rows.visits.find(r=>r.id===id);
  const p=getPerson(v?.clientId||'');
- if(!v||!p)return <Sheet title="Dossier indisponible">Actualise les données.</Sheet>
+ if(!v||!p)return <Sheet title="Dossier indisponible">{begun?<><h2>{begun.label}</h2><p>{begun.name}</p><KeptReport r={{...begun,problem:vanished}}/></>:'Actualise les données.'}</Sheet>
  const finished=v.state==='fini',approved=!!v.signature,site=siteOf(v,rows.quotes,p).join(', ');
  const invoiced=currentBills(book).has(v.id),quote=rows.quotes.find(q=>q.id===v.quote);
  const entries=paymentsOf(rows,v.id),{owed:left,payable}=money(v);
@@ -159,12 +174,13 @@ function VisitDetail({id}:{id:string}){
  <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
+ {begun&&(editable?<KeptReport r={begun} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
  <MoneyState v={v} e={job.e}/>
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
  {v.state==='devis'&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
- {v.state==='plan'&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
- {(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
+ {v.state==='plan'&&!begun&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
+ {!begun&&(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {left>0&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}

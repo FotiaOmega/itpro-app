@@ -13,7 +13,7 @@ import {SearchBox,menuFor} from './ui';
 export {Training} from './TrainingView';
 
 const usual=newCompany().trade,list:Record<string,Topic>=topics,known=(id:string)=>id in topics;
-const tradeOf=({work}:Scene)=>work?.company.trade??usual;
+const tradeOf=({work,trade}:Scene)=>work?.company.trade??trade??usual;
 // Ce que le navigateur montre en ce moment, pour les critères des guides.
 const sight=(touched=false):Sight=>({touched,
  filled:id=>{const f=fieldIn(locate([id]));return !!f&&(f.matches('[type=checkbox]')?(f as HTMLInputElement).checked:!!f.value.trim()&&f.validity.valid)},
@@ -172,7 +172,7 @@ function Stuck(){
  const {say,follow,push,scene}=useAid(),{wrong,said,off}=obstacles(),{work}=scene,named=wrong.filter((w,i)=>known(w.id)&&wrong.findIndex(o=>o.id===w.id)===i);
  return <>
   {work?.busy&&<p>Un enregistrement est en cours. Attends quelques secondes.</p>}
-  {work&&!work.online&&<p>La connexion est coupée. Burodepoche ne peut rien enregistrer sans elle.</p>}
+  {work&&!work.online&&<p>La connexion est coupée. Sans elle, Burodepoche garde seulement un compte rendu, sur cet appareil.</p>}
   {said.map(text=><p key={text} className="info">{'Le message affiché\u00a0: '+text}</p>)}
   {named.map(({id,empty})=>{const {title,lack,fix}=list[id],name='«\u00a0'+say(title)+'\u00a0»';return <div key={id} className="help-lack"><p>{empty?say(lack??'Il manque une réponse dans')+(lack?'':' '+name+'.'):name+' n’est pas bien rempli. '+say(fix??'')}</p>
    <div className="tools"><button type="button" className="btn primary compact" onClick={()=>follow({show:id})}>{'Aller à '+name}</button><button type="button" className="link" onClick={()=>push({view:'topic',id})}>C’est quoi&nbsp;?</button></div></div>})}

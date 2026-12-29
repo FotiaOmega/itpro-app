@@ -195,6 +195,8 @@ test('Un module masqué, ou que le métier n’a pas, se reconnaît',()=>{
   assert.equal(moduleState({},firm),'on');
   assert.equal(moduleState({module:'estimates'}),'on','hors de l’espace, rien n’est masqué');
   assert.deepEqual(['email','code','company','unavailable'].map(access=>screenOf({access,panel:null,work:null,asked:false})),['login','code','welcome','offline']);
+  // Sans réseau, la journée gardée a sa propre aide, avec les mots de son métier. À la connexion, elle ne compte plus.
+  assert.deepEqual(['unavailable','email'].map(access=>screenOf({access,panel:null,work:null,asked:false,trade:'coiffeur'})),['pocket','login']);
 });
 test('L’aide parle de la fenêtre ouverte, sinon de la page, avec les mots du métier',()=>{
   const work={page:'clients',closed:null},on=(panel,more={},asked=false)=>screenOf({access:'ready',panel,work:{...work,...more},asked});
@@ -224,6 +226,8 @@ const asked={
   'aperçu avant import':'clients.import','notes sur un client':'client.notes','historique du client':'client.line','où se passe le travail':'job.place','lieu du travail':'job.place','mètre carré':'line.unit','au metre carre':'line.unit',
   'facture émise':'bill.line','il m’a payé une partie':'pay.new','payer en partie':'pay.new','rembourser un client':'pay.refund','chèque refusé':'entry.correct','cheque sans provision':'entry.correct','justificatif':'new.expense','je garde les tickets':'new.expense','argent vraiment reçu':'ask.billed','différence entre facturé et reçu':'ask.billed',
   'masquer un module':'settings.modules','cacher un module':'settings.modules','emporter mes fiches':'handover.open','rouvrir mon compte':'closing.reopen','retrouver une fiche supprimée':'restore.open','jai supprimer par erreur':'restore.open',
+  'travailler sans réseau':'ask.offline','ca marche sans internet':'ask.offline','mode hors ligne':'ask.offline','zone blanche':'ask.offline','je suis dans une cave':'ask.offline',
+  'compte rendu pas envoyé':'pocket.kept','mon compte rendu est il parti':'pocket.kept','ou est passé mon compte rendu':'pocket.kept',
   'ça charge pas':'nav.offline','mauvais fichier':'ask.file','fiche modifiée ailleurs':'ask.changed','quelqu’un d’autre a modifié':'ask.changed',
   // Un moment de doute ouvre sa page.
   'impossible d’enregistrer':'stuck','ca enregistre pas':'stuck','le champ est rouge':'stuck','je me suis trompé de montant':'mistake','mauvais prix':'mistake',

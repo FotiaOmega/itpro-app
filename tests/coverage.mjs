@@ -105,7 +105,7 @@ test('Chaque écran a un titre, une phrase, quelques questions et un genre',()=>
   for(const [id,s] of Object.entries(screens)){
     assert.ok(s.title&&s.about&&s.kind&&s.next,id);
     // Trois questions s'affichent. Une fiche en a plus, car elles dépendent de ses boutons.
-    assert.ok(s.asks.length>=2&&s.asks.length<=6,id+' : '+s.asks.length+' questions');
+    assert.ok(s.asks.length>=2&&s.asks.length<=7,id+' : '+s.asks.length+' questions');
     assert.ok(s.about.length<=190,id+' : '+s.about.length+' signes');
     // Ce que l'artisan se demande, pas le nom d'une case.
     assert.deepEqual(s.asks.filter(ask=>!/\?$|^(Je|J’)/.test(topics[ask].ask??'')),[],id+' : une question manque');
