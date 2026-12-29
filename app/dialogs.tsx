@@ -24,7 +24,7 @@ import {useState} from 'react';
 import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
-import type {Report as Kept} from './pocket';
+import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
@@ -174,7 +174,7 @@ function VisitDetail({id}:{id:string}){
  <Contacts p={p} to={site}/>
  <Bill v={v}/>
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
- {begun&&(editable?<KeptReport r={begun} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
+ {begun&&(editable?<KeptReport r={{...begun,problem:snag(begun,v)}} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
  <MoneyState v={v} e={job.e}/>
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">

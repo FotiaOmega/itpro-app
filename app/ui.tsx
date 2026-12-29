@@ -64,7 +64,7 @@ export type Work={
  // La dernière écriture que le serveur a confirmée à cette page. C'est la seule preuve qu'un guide accepte.
  confirmed:Confirmed|null;
  // Les comptes rendus gardés sur cet appareil tant que le serveur ne les a pas. « finish » renvoie vrai quand le travail est enregistré, ou gardé. Absent pendant l'entraînement.
- pocket?:{reports:Report[];draft:(row:Visit,said:Said)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
+ pocket?:{reports:Report[];draft:(row:Visit,said:Said|null)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
@@ -180,10 +180,9 @@ function Doubtful(){
  const {doubt,reload,show,go}=useWork();
  return doubt&&<button type="button" className="btn outline full" data-help={'doubt.'+doubt} onClick={()=>{reload();if(doubt==='journal')show({type:'journal'});else if(doubt==='ledger')go('billing')}}>{checks[doubt]}</button>
 }
-// « begun » : la fiche s'ouvre avec une saisie déjà commencée. La fermer demande donc confirmation.
-export function Sheet({title,children,back,wide=false,blocked=false,begun=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean;begun?:boolean}){
+export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
  const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
- const changed=useRef(begun),watch=help?.watch;
+ const changed=useRef(false),watch=help?.watch;
  const [leaving,setLeaving]=useState<'back'|'close'|null>(null);
  function leave(action:'back'|'close',force=false){
   if(busy||blocked)return;

@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useEffectEvent,useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type PointerEvent,type ReactNode,type SetStateAction} from 'react';
+import {useEffect,useEffectEvent,useLayoutEffect,useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type PointerEvent,type ReactNode,type SetStateAction} from 'react';
 import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
@@ -7,7 +7,7 @@ import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
 import {useNote} from './assist';
-import {changed,finished,type Said} from './pocket';
+import {changed,finished,resumed,type Report as Kept,type Said} from './pocket';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
@@ -146,14 +146,19 @@ export function SignaturePad({label,ink,draw,help='agree.sign'}:{label:string;in
  onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
  <path d={ink||undefined} fill="none" stroke="#132551" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div></>
 }
-// Le compte rendu d'un travail, dans l'application comme sans réseau. « keep » reçoit ce qui est écrit quand la page passe en arrière-plan.
-// « done » renvoie le problème à afficher, s'il y en a un. « back » : le bouton « Retour » de l'écran sans réseau, qui garde ce qui est commencé.
-export function ReportForm({start,top,keep,done,back,children}:{start:Said;top:ReactNode;keep:(said:Said)=>void;done:(said:Said)=>string|Promise<void>;back?:()=>void;children:ReactNode}){
+// Le compte rendu d'un travail, dans l'application comme sans réseau. « blank » : ce qu'il montre quand rien n'est commencé. « begun » : le brouillon à reprendre, pour la fiche « rev ».
+// « keep » reçoit ce qui est écrit, ou rien, quand la page passe en arrière-plan. « done » renvoie le problème à afficher, s'il y en a un.
+// « back » : le bouton « Retour » de l'écran sans réseau. Quelle que soit la façon de le quitter, ce qui est commencé y reste gardé.
+export function ReportForm({blank,begun,rev,top,keep,done,back,children}:{blank:Said;begun?:Kept;rev:number;top:ReactNode;keep:(said:Said|null)=>void;done:(said:Said)=>string|Promise<void>;back?:()=>void;children:ReactNode}){
+ const [start]=useState<Said>(()=>begun?resumed(begun,rev):blank),[unsigned]=useState(()=>!!begun?.signature&&begun.rev!==rev);
  const form=useRef<HTMLFormElement>(null),sending=useRef(false),[ink,draw]=useState(start.signature),[error,setError]=useState('');
  const read=()=>{const f=new FormData(form.current!);return {work:stringValue(f,'work'),signer:stringValue(f,'signer'),signature:ink}};
- // Un appel, un téléphone qui se verrouille : c'est le dernier moment sûr avant une fermeture. Un compte rendu terminé qui part ne redevient pas un brouillon.
- const hidden=useEffectEvent(()=>{if(document.hidden&&form.current&&!sending.current)keep(read())});
- useEffect(()=>{document.addEventListener('visibilitychange',hidden);return ()=>document.removeEventListener('visibilitychange',hidden)},[]);
+ // Un compte rendu terminé qui part ne redevient pas un brouillon.
+ const store=useEffectEvent(()=>{if(form.current&&!sending.current){const said=read();keep(changed(blank,said)?said:null)}});
+ // Un appel, un téléphone qui se verrouille : c'est le dernier moment sûr avant une fermeture.
+ useEffect(()=>{const hidden=()=>{if(document.hidden)store()};document.addEventListener('visibilitychange',hidden);return ()=>document.removeEventListener('visibilitychange',hidden)},[]);
+ const leaving=useEffectEvent(()=>{if(back)store()});
+ useLayoutEffect(()=>()=>leaving(),[]);
  async function submit(e:FormEvent){
   e.preventDefault();
   const problem=inkProblem(ink);setError(problem);
@@ -162,21 +167,22 @@ export function ReportForm({start,top,keep,done,back,children}:{start:Said;top:R
  }
  return <form ref={form} onSubmit={submit} className="form">
  {top}
+ {unsigned&&<div className="warning" role="status">La fiche a changé depuis que ton client a signé. Sa signature est enlevée&nbsp;: fais-le signer de nouveau si tu veux.</div>}
  <label data-help="report.work">Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={start.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
  <label data-help="report.signer">Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={start.signer}/></label>
  <SignaturePad label="Signature du client · facultative" help="report.sign" ink={ink} draw={next=>{draw(next);setError('')}}/>
  <small>Une signature fige le rapport dans cette fiche.</small>
  {error&&<p className="errorblock" role="alert">{error}</p>}
- {back?<div className="tools footer"><button type="button" className="btn outline" data-help="pocket.back" onClick={()=>{keep(read());back()}}>Retour</button>{children}</div>:children}</form>
+ {back?<div className="tools footer"><button type="button" className="btn outline" data-help="pocket.back" onClick={back}>Retour</button>{children}</div>:children}</form>
 }
 export function Report({row}:{row:Visit}){
  const {show,save,getPerson,pocket}=useWork(),job=useJob();
  const back=()=>show({type:'detail',id:row.id});
  // Ce qu'il avait commencé à écrire sur cet appareil revient. L'entraînement et une fenêtre seule n'ont rien à reprendre.
  const blank={work:row.work,signer:getPerson(row.clientId)?.name??'',signature:''},begun=pocket?.reports.find(r=>r.id===row.id);
- return <Sheet title="Compte rendu" back={back} begun={!!begun}>
- <ReportForm start={begun??blank} top={<div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>}
-  keep={said=>{if(changed(blank,said))pocket?.draft(row,said);else pocket?.drop(row.id)}} done={async said=>{if(await (pocket?pocket.finish(row,said):save(finished(row,said))))back()}}>
+ return <Sheet title="Compte rendu" back={back}>
+ <ReportForm blank={blank} begun={begun} rev={row.rev} top={<div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>}
+  keep={said=>pocket?.draft(row,said)} done={async said=>{if(await (pocket?pocket.finish(row,said):save(finished(row,said))))back()}}>
   <Submit row={row} help="report.save" label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/>
  </ReportForm></Sheet>
 }

@@ -47,7 +47,7 @@ Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la m
 
 **Ce que l'artisan voit.** Sans réseau, l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain : heure, client, téléphone, adresse et travail à faire. Une ligne dit quand ces fiches ont été relevées. Il appelle, il part, il écrit son compte rendu et le fait signer. Le compte rendu part tout seul au retour du réseau.
 
-**Ce qui a changé depuis la préparation.** Le lot devait seulement se lire. L'essai du 29 décembre a montré qu'un compte rendu signé se perdait si l'application se fermait sans réseau : elle le garde donc aussi, avec la signature du client, jusqu'à son enregistrement.
+**Ce qui a changé depuis la préparation.** Le lot devait seulement se lire. L'essai du 29 décembre a montré qu'un compte rendu signé se perdait si l'application se fermait sans réseau : elle le garde donc aussi, avec la signature du client, jusqu'à son enregistrement. Si la fiche a changé entre-temps, rien ne part sans l'accord de l'artisan, et la signature ne part pas : son client n'a pas vu ce changement.
 
 **Risques qui restent.**
 

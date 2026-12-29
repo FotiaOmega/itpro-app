@@ -62,7 +62,7 @@ export function render(firm,{page='home',panel,view,tab,entries=rows,payments=lo
 // Sans réseau : un compte rendu gardé sur l'appareil, parti, retenu, commencé ou sans fiche, puis l'écran qui remplace l'application.
 const kept=(v,more={})=>({space:'a'.repeat(64),id:v.id,rev:v.rev,ready:true,problem:'',at:Date.parse(day+'T09:00:00Z'),label:v.label,name:client.name,date:v.date,work:'Fait',signer:client.name,signature:'M10,10L30,30L50,20',...more});
 function offline(firm){
-  const sent=kept(started),begun=kept(planned,{ready:false,signature:''}),stopped=kept(late,{problem:'La fiche a changé depuis.'}),gone=kept({...late,id:crypto.randomUUID()}),reports=[sent,begun,stopped,gone];
+  const sent=kept(started),begun=kept(planned,{ready:false,signature:''}),stopped=kept(late,{problem:'La fiche a changé depuis.'}),old=kept(planned,{ready:false,rev:0}),gone=kept({...late,id:crypto.randomUUID()}),reports=[sent,begun,stopped,gone];
   const about={space:sent.space,trade:firm.trade,day,at:sent.at,jobs:jobsFor(visible(arrange([{...client,phone:'0600000000'},...rows.slice(1),{...planned,id:crypto.randomUUID(),date:shift(day,1)}],[]),firm),day)},hollow={...about,jobs:[]};
   const outside=(view,facts={})=>{
     const drawn=html(view).replaceAll('&amp;','&'),name=firm.trade+' page pocket';
@@ -71,10 +71,10 @@ function offline(firm){
   };
   const list=(about,reports,facts,now=day)=>outside(el(PocketView,{about,reports,day:now,trying:false,retry(){},hold(){}}),facts);
   return [
-    ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),
+    ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'detail',id:planned.id}}),
     render(firm,{reports}),render(firm,{online:false,entries:[client,planned]}),render(firm,{online:false,view:Shell}),
     list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),
-    ...[undefined,begun].map(begun=>outside(el(PocketReport,{job:about.jobs[0],about,begun,close(){}}),{report:true}))
+    ...[undefined,begun,old].map(begun=>outside(el(PocketReport,{job:{...about.jobs[0],noted:!begun},about,begun,close(){}}),{report:true}))
   ];
 }
 // Un acompte sur trois devis acceptés : à planifier, planifié, abandonné. Le premier est noté sans facture puis annulé.
@@ -145,7 +145,7 @@ export function everything(trade){
   const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
   return [
     ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
-    render(firm,{view:MonthCalendar}),render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z')}),render(firm,{view:Welcome}),
+    render(firm,{view:MonthCalendar}),...[[],[kept(planned)]].map(reports=>render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z'),reports})),render(firm,{view:Welcome}),
     ...[true,false].map(later=>render(firm,{view:()=>el(AgreementAsked,{asked:{missing:[{version:day,from:later?shift(day,30):day,changes:'Un délai plus court.'}],later},wait(){}})})),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),

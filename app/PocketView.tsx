@@ -6,7 +6,7 @@ import {useNote} from './assist';
 import {ReportForm} from './forms';
 import {readable,today} from './model';
 import {parisTime} from './paris';
-import {changed,pocket,written,type Day,type Job,type Report,type Said} from './pocket';
+import {already,pocket,written,type Day,type Job,type Report,type Said} from './pocket';
 import {Contacts} from './ui';
 import {jobFor,placeName} from './words';
 
@@ -14,7 +14,7 @@ const moment=(at:number,day:string)=>relative(today(new Date(at)),day).toLowerCa
 // Un écran en remplace un autre : son titre reçoit le focus, le lecteur d'écran l'annonce et la page revient en haut.
 const announce=(title:HTMLElement|null)=>title?.focus();
 // Un compte rendu que la fiche a retenu ne part pas seul : l'écran ne le promet pas.
-const Waiting=({r}:{r:Report})=><div className="info" role="status">Compte rendu gardé sur cet appareil. {r.problem?'Il n’est pas parti\u00a0: ouvre cette fiche au retour du réseau.':'Il partira au retour du réseau.'}</div>;
+const Waiting=({r}:{r:Report})=><div className="info" role="status">Compte rendu gardé sur cet appareil. {r.problem?'Il ne partira pas tout seul\u00a0: ouvre cette fiche au retour du réseau.':'Il partira au retour du réseau.'}</div>;
 
 // Ce que voit l'artisan quand le serveur ne répond pas : sa journée, telle que l'appareil l'a gardée, et de quoi terminer un travail.
 // « hold » : pendant qu'il écrit un compte rendu, ni le réseau revenu ni la vérification de sa session ne remplacent cet écran.
@@ -54,15 +54,20 @@ export function PocketView({about,reports,day,trying,retry,hold}:{about:Day;repo
  </>}</div>
 }
 export function PocketReport({job,about,begun,close}:{job:Job;about:Day;begun?:Report;close:()=>void}){
- const words=jobFor(about.trade),blank={work:'',signer:job.name,signature:''};
- const store=(said:Said,ready:boolean)=>pocket.keepReport(written(about.space,job,said,ready));
- // Ce qui est commencé reste sur l'appareil. Une saisie vidée n'y laisse rien.
- const keep=(said:Said)=>{if(changed(blank,said))store(said,false);else pocket.dropReport(job.id)};
+ const words=jobFor(about.trade);
+ // Un brouillon commencé dans l'application l'a été avec le texte de la fiche sous les yeux, si elle n'a pas changé depuis.
+ const [noted]=useState(()=>job.noted&&(!begun||!!begun.problem||begun.rev!==job.rev)),report=(said:Said,ready:boolean)=>written(about.space,{...job,noted},said,ready);
+ function done(said:Said){
+  if(begun?.ready)return already;
+  if(!pocket.keepReport(report(said,true)))return 'Ton compte rendu n’a pas pu être gardé. Laisse cet écran ouvert et réessaie.';
+  close();return '';
+ }
  return <>
   <h1 ref={announce} tabIndex={-1}>Compte rendu</h1>
-  <ReportForm start={begun??blank} keep={keep} back={close}
-   done={said=>{if(!store(said,true))return 'Ton compte rendu n’a pas pu être gardé. Laisse cet écran ouvert et réessaie.';close();return ''}}
-   top={<><div><h2>{job.label}</h2><p>{job.name}</p></div><div className="info">Le prix n’est pas gardé sur cet appareil. Donne-le à ton client avant qu’il signe.</div></>}>
+  <ReportForm blank={{work:'',signer:job.name,signature:''}} begun={begun} rev={job.rev} keep={said=>pocket.keepDraft(job.id,said&&report(said,false))} back={close} done={done}
+   top={<><div><h2>{job.label}</h2><p>{job.name}</p></div>
+    {noted&&<div className="warning">Cette fiche a déjà un texte, que tu ne vois pas ici. Il ne sera pas remplacé sans ton accord.</div>}
+    <div className="info">Le prix n’est pas gardé sur cet appareil. Donne-le à ton client avant qu’il signe.</div></>}>
    <button type="submit" className="btn primary grow" data-help="pocket.save"><PenLine/>Terminer {words.the}</button>
   </ReportForm>
  </>

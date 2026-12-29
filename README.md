@@ -37,7 +37,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur ;
-- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
+- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
 - l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
@@ -76,8 +76,9 @@ L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrom
 
 **Ce que l'appareil garde**, pour travailler sans réseau :
 
-- les travaux en cours, d'aujourd'hui et de demain : heure, durée, travail, lieu, nom, téléphone et adresse du client. Ils ne se lisent que jusqu'au lendemain, puis s'effacent à la première ouverture ;
+- les travaux en cours, d'aujourd'hui et de demain : heure, durée, travail, lieu, nom, téléphone et adresse du client. Si la fiche a déjà un texte, l'appareil sait qu'il existe, sans le garder. Ces travaux ne se lisent que jusqu'au lendemain, puis s'effacent à la première ouverture ;
 - chaque compte rendu pas encore enregistré, avec le nom et la signature du client. Il s'efface dès qu'il est enregistré ;
+- l'entreprise ouverte, sous la forme d'une empreinte, sans son nom : rien ne se garde que pour elle ;
 - les fichiers de l'application, publics et les mêmes pour tous.
 
 Rien d'autre : ni prix, ni note, ni e-mail, ni devis, ni facture. La déconnexion efface tout ce qui parle d'un client, et l'ouverture d'une autre entreprise aussi. Ces fiches ne sont pas chiffrées, car la clé serait dans le même appareil : seul son code de verrouillage les protège.
@@ -140,7 +141,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 

@@ -106,10 +106,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 **58 écrans**, **404 explications** (386 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **57 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **58 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 472 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 449 boutons, liens et cases dans 32 fichiers, tous reliés.
-- **Vu dans le navigateur** : 562 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 386 explications attachées, et il entoure la bonne commande.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 473 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 449 boutons, liens et cases dans 32 fichiers, tous reliés.
+- **Vu dans le navigateur** : 564 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 386 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -169,7 +169,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton code de connexion | 0 | 3 |  | `connexion` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
-| Ta journée sans réseau | 10 | 9 |  | `reglages` | partiel |
+| Ta journée sans réseau | 11 | 11 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
 | Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |

@@ -66,9 +66,12 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Fermer mon compte');
     check(await dialog.locator('input:invalid').count()===1&&closed()===null,'sans la case cochée, rien ne se ferme');
     await dialog.getByLabel('J’ai mon dossier, ou je n’en ai pas besoin').check();
+    // La journée gardée pour travailler sans réseau s'efface avec la fermeture.
+    const kept=()=>page.evaluate(()=>!!localStorage.getItem('burodepoche.journee')),before=await kept();
     await press('Fermer mon compte');
     await gone.waitFor();
     check(Math.abs(Date.now()-closed())<60_000,'le compte est fermé dans la base');
+    check(before&&!await kept(),'l’appareil ne garde plus la journée d’un compte fermé');
     check(await page.evaluate(()=>document.activeElement?.textContent)==='Ton compte est fermé','le lecteur d’écran arrive sur le titre de la page');
     check((await says(page.getByRole('main'))).includes('Jusqu’au '+later(30)+' inclus')&&await wide(),'la page redonne le dernier jour, sans déborder');
     await capture('ferme');

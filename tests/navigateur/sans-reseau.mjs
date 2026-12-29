@@ -1,7 +1,6 @@
 // Travailler sans réseau : la journée se lit, un travail se termine, rien ne se perd et rien ne reste après la déconnexion.
 // Léa, plombière, et Paul, coiffeur à domicile, sont au téléphone. Nora, graphiste, est sur ordinateur. Le réseau est coupé par le navigateur.
-import {randomUUID} from 'node:crypto';
-import {journey,post,startCompany,until} from './outils.mjs';
+import {customer,dayOf,hide as hiding,job,journey,post,put,sign as signing,startCompany,until} from './outils.mjs';
 
 const offline=/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch|Failed to load|status of 503/;
 const people=[
@@ -19,36 +18,24 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     // Ce que l'appareil garde, et ce que la base a reçu.
     const kept=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage)))),reports=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length);
     const row=id=>JSON.parse(sqlite.prepare('SELECT payload FROM records WHERE id=?').get(id).payload);
-    // Le téléphone se verrouille, puis se rouvre.
-    const hide=hidden=>page.evaluate(hidden=>{
-      for(const [name,value] of [['hidden',hidden],['visibilityState',hidden?'hidden':'visible']])Object.defineProperty(document,name,{value,configurable:true});
-      document.dispatchEvent(new Event('visibilitychange'));
-    },hidden);
-    const sign=async place=>{
-      const pad=place.getByLabel('Zone de signature');await pad.scrollIntoViewIfNeeded();
-      const box=await pad.boundingBox();
-      await page.mouse.move(box.x+30,box.y+50);await page.mouse.down();
-      for(let i=1;i<20;i++)await page.mouse.move(box.x+30+i*8,box.y+50+Math.sin(i/2)*20);
-      await page.mouse.up();
-    };
+    const hide=hidden=>hiding(page,hidden),sign=place=>signing(page,place);
     await startCompany(site,page,{trade:person.trade,name:person.company,contact:person.contact});
-    const day=n=>page.evaluate(n=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(Date.now()+n*864e5)),n),[today,tomorrow,later]=[await day(0),await day(1),await day(2)];
-    const client={id:randomUUID(),rev:0,kind:'person',name:'Camille Durand',phone:'06 00 00 00 01',email:'camille@exemple.fr',plan:'Particulier',street:'3 rue des Lilas',city:'68100 Mulhouse',notes:'Digicode 12A'};
-    const visit=(label,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId:client.id,service:'custom',date:today,time:'10:00',minutes:60,state:'plan',place:'onsite',price:98700,travel:0,parts:0,work:'',signature:'',signer:'',label,...more});
-    const jobs={one:visit('Premier travail'),two:visit('Deuxième travail',{time:'14:00'}),three:visit('Travail de demain',{date:tomorrow}),far:visit('Travail lointain',{date:later})};
-    for(const r of [client,...Object.values(jobs)])if((await post(page,'/api/records',{row:r,remove:false})).status!==200)throw Error('Fiche refusée : '+(r.label??r.name));
+    const client=customer(),visit=(label,more)=>job(client,label,more);
+    const jobs={one:visit('Premier travail'),two:visit('Deuxième travail',{time:'14:00'}),three:visit('Travail de demain',{date:dayOf(1)}),far:visit('Travail lointain',{date:dayOf(2)})};
+    await put(page,client,...Object.values(jobs));
     await page.reload();await card.waitFor();
     // L'application se range d'elle-même quelques secondes après l'ouverture.
     await until(()=>page.evaluate(async()=>!!await caches.match('/')&&!!(await navigator.serviceWorker.getRegistration())?.active),'application rangée sur l’appareil');
-    return {...person,page,context,capture,open,main,dialog,gate,card,press,says,home,away,kept,reports,row,hide,sign,jobs,client,first};
+    return {...person,page,context,capture,open,main,dialog,gate,card,press,says,home,away,kept,reports,row,hide,sign,jobs,first};
   }
   const seats=await Promise.all(people.map(seat)),[lea,paul,nora]=seats;
 
   // Fermée, puis rouverte sans réseau : la journée est là, un travail se termine et part tout seul au retour du réseau.
   await Promise.all(seats.map(async s=>{
     const {page,context,capture,main,card,press,says,away,kept,reports,row,sign,jobs,first,finish,next}=s;
-    const stored=await kept();
-    check(stored.includes('Camille Durand')&&stored.includes('3 rue des Lilas')&&!['98700','987','Digicode','camille@exemple.fr','Travail lointain'].some(secret=>stored.includes(secret)),first+' : l’appareil garde le nom et l’adresse, jamais un prix, une note ou un e-mail');
+    // Les identifiants et l'heure sont tirés au hasard : « 987 » peut s'y trouver sans être un prix.
+    const stored=(await kept()).replace(/[0-9a-f-]{36,}/g,'').replace(/(at\W+)\d+/g,'$1'),found=['987','Digicode','camille@exemple.fr','Travail lointain'].filter(secret=>stored.includes(secret));
+    check(stored.includes('Camille Durand')&&stored.includes('3 rue des Lilas')&&!found.length,first+' : l’appareil garde le nom et l’adresse, jamais un prix, une note ou un e-mail'+(found.length?' : '+found.join(', '):''));
     check(!await page.evaluate(async()=>{for(const name of await caches.keys())for(const {url} of await (await caches.open(name)).keys())if(new URL(url).pathname.startsWith('/api'))return true;return false}),first+' : aucune réponse du serveur n’est rangée avec les fichiers de l’application');
     await context.setOffline(true);await page.goto(site.base+'/');await away();
     const list=await says(main);
@@ -86,7 +73,13 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     check(width>340&&left>=0&&await gate.evaluate(el=>el.scrollWidth<=el.clientWidth),'téléphone rallumé sans réseau : l’écran tient dans la largeur');
     check((await says(gate)).includes('Deuxième travail')&&await main.isHidden(),'la journée remplace le verrou, le reste demeure caché');
     await capture('verrou');
+    // Le réseau revient, et la vérification de sa session est déjà partie quand elle touche « Terminer » : la réponse ne ferme pas sa saisie.
+    const slowly=route=>setTimeout(()=>route.continue().catch(()=>{}),1000);
+    await page.route('**/api/**',slowly);await context.setOffline(false);
     await gate.getByRole('button',{name:'Terminer'}).first().click();
+    await page.waitForTimeout(1600);
+    check(await gate.getByLabel('Travail réalisé').isVisible(),'une réponse en retard ne ferme pas la saisie');
+    await page.unroute('**/api/**',slowly);await context.setOffline(true);
     await gate.getByLabel('Travail réalisé').fill('Joint remplacé');await sign(gate);
     await hide(true);
     check(await gate.locator('.pocket').evaluate(el=>getComputedStyle(el).visibility)==='hidden','téléphone verrouillé : l’aperçu des applications ne montre pas les clients');
@@ -115,11 +108,18 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
 
   // Paul : la réponse du serveur se perd, puis le salon change la fiche pendant qu'un compte rendu signé attend.
   const lost=async()=>{
-    const {page,context,capture,main,dialog,card,press,home,reports,row,sign,jobs}=paul;
-    await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();await route.fetch();await route.abort()});
+    const {page,context,capture,main,dialog,card,press,home,kept,reports,row,sign,jobs}=paul;
     await card.getByRole('button',{name:'Démarrer'}).waitFor();
     await card.getByRole('button').first().click();await press('Terminer et faire signer',dialog);
+    // Le serveur répond non : son message s'affiche, la saisie reste, et le compte rendu redevient un brouillon qui ne repart pas tout seul.
+    await page.route('**/api/records',route=>route.request().method()==='POST'?route.fulfill({status:422,json:{message:'Refus de l’essai.'}}):route.continue());
     await dialog.getByLabel('Travail réalisé').fill('Coupe et brushing');await press('Terminer le rendez-vous',dialog);
+    await dialog.getByRole('alert').filter({hasText:'Refus de l’essai.'}).waitFor();
+    check(await dialog.getByLabel('Travail réalisé').inputValue()==='Coupe et brushing'&&/Coupe et brushing/.test(await kept())&&!/"ready\W+true/.test(await kept()),'le serveur refuse : la saisie reste, et rien ne repart sans un nouvel appui');
+    await page.unroute('**/api/records');
+    // Au second appui, la fiche s'enregistre, mais la réponse se perd en route.
+    await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();await route.fetch();await route.abort()});
+    await press('Terminer le rendez-vous',dialog);
     await dialog.getByText('Compte rendu gardé sur cet appareil').waitFor();
     check(row(jobs.two.id).rev===2,'la réponse s’est perdue : le serveur a pourtant la fiche');
     await page.unroute('**/api/records');
@@ -146,16 +146,16 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     await capture('fiche-gardee');
     sqlite.prepare("UPDATE records SET revision=3,payload=json_set(payload,'$.rev',3,'$.price',12300) WHERE id=?").run(other.id);
     await context.setOffline(false);await dialog.getByText(/La fiche a changé depuis/).waitFor({timeout:20_000});
-    check(row(other.id).state==='plan'&&await reports()===1,'fiche changée ailleurs depuis la signature : rien ne part sans l’accord de Paul');
+    check(row(other.id).state==='plan'&&await reports()===1&&/La signature ne partira pas : ton client n’a pas vu ce changement/.test((await dialog.innerText()).replace(/\s+/g,' ')),'fiche changée ailleurs depuis la signature : rien ne part sans l’accord de Paul, et l’écran dit ce qui ne partira pas');
     await capture('fiche-changee');
     await press('Envoyer maintenant',dialog);
     await until(async()=>row(other.id).state==='fini'&&await reports()===0,'envoi demandé');
-    check(row(other.id).price===12300&&row(other.id).work==='Coloration faite','« Envoyer maintenant » garde le nouveau prix et ajoute le compte rendu');
+    check(row(other.id).price===12300&&row(other.id).work==='Coloration faite'&&!row(other.id).signature,'« Envoyer maintenant » garde le nouveau prix et ajoute le texte, jamais la signature donnée pour l’ancien');
   };
 
   // Nora se déconnecte avec un compte rendu qui attend. Puis sa session se ferme d'ailleurs.
   const leaving=async()=>{
-    const {page,context,capture,open,main,dialog,card,press,says,home,kept,reports,row,jobs}=nora;
+    const {page,context,capture,open,main,dialog,card,press,says,home,kept,reports,row,hide,jobs}=nora;
     const finish=async text=>{
       await context.setOffline(true);await card.getByRole('button').first().click();
       await press('Terminer et faire signer',dialog);await dialog.getByLabel('Travail réalisé').fill(text);await press('Terminer la mission',dialog);
@@ -163,30 +163,49 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     };
     await finish('Maquette livrée');
     // La base refuse encore : le compte rendu reste, réseau revenu ou non.
-    await page.route('**/api/records',route=>route.request().method()==='POST'?route.fulfill({status:503,json:{message:'Enregistrement non confirmé.'}}):route.continue());
-    await context.setOffline(false);await until(async()=>!(await says()).includes('Connexion interrompue'),'réseau revenu',20_000);
+    const refuse=async()=>{
+      await page.route('**/api/records',route=>route.request().method()==='POST'?route.fulfill({status:503,json:{message:'Enregistrement non confirmé.'}}):route.continue());
+      await context.setOffline(false);await until(async()=>!(await says()).includes('Connexion interrompue'),'réseau revenu',20_000);
+    };
+    await refuse();
     await open('Réglages');await press('Se déconnecter',main);
     const warned=page.getByRole('alert').filter({hasText:'Un compte rendu attend encore sur cet appareil'});await warned.waitFor();
     check(await reports()===1,'premier appui sur « Se déconnecter » : prévenue, rien n’est perdu');
     await capture('deconnexion');
     await page.unroute('**/api/records');
-    // Sa session est fermée depuis un autre appareil : la journée s'efface, le compte rendu l'attend.
+    // Sa session est fermée depuis un autre appareil pendant que l'application est en arrière-plan : la journée s'efface, le compte rendu l'attend.
+    await hide(true);
     sqlite.prepare('DELETE FROM sessions WHERE account=(SELECT id FROM accounts WHERE email=?)').run(nora.email);
-    await page.goto(site.base+'/');await page.getByText('Un compte rendu attend encore sur cet appareil.').waitFor();
-    check(!(await kept()).includes('Travail de demain')&&await reports()===1,'session fermée d’ailleurs : la journée s’efface, le compte rendu l’attend');
+    // La lecture des fiches traîne : la vérification de la session suffit, et la journée gardée ne s'affiche pas à sa place.
+    const late=route=>setTimeout(()=>route.continue().catch(()=>{}),4000);
+    await page.route('**/api/records',late);await hide(false);
+    await page.getByText('Un compte rendu attend encore sur cet appareil.').waitFor({timeout:3000});
+    check(!/Travail de demain/.test(await kept()+await says())&&await reports()===1,'session fermée d’ailleurs : la journée s’efface, le compte rendu l’attend');
+    await page.unroute('**/api/records',late);
     await capture('reconnexion',{fullPage:true});
     await site.signIn(context,nora.email);await page.goto(site.base+'/');await home();
     await until(async()=>await reports()===0,'compte rendu parti',20_000);
     check(row(jobs.two.id).work==='Maquette livrée','reconnectée avec la même adresse, il part');
 
-    // Une autre entreprise s'ouvre dans ce navigateur : rien de Nora ne reste. Puis elle se déconnecte.
+    // Une autre entreprise s'ouvre dans ce navigateur : rien de Nora ne reste, même un compte rendu qui attendait. Puis elle se déconnecte.
     await page.evaluate(()=>{localStorage.setItem('autre','à garder')});
+    await finish('Logo de Nora');
     sqlite.prepare('DELETE FROM sessions WHERE account=(SELECT id FROM accounts WHERE email=?)').run(nora.email);
+    await context.setOffline(false);await page.getByText('Un compte rendu attend encore sur cet appareil.').waitFor({timeout:20_000});
     await site.signIn(context,'suivant@exemple.fr');
     await startCompany(site,page,{trade:'Graphiste',name:'Studio Suivant',contact:'Sam Suivant'});
-    check(!(await kept()).includes('Camille'),'une autre entreprise s’ouvre : rien de Nora n’est resté');
-    await open('Réglages');await press('Se déconnecter',main);await page.getByRole('heading',{name:/Bienvenue|Connexion|Ouvre/}).first().waitFor();
-    check(await kept()==='{"autre":"à garder"}','après la déconnexion, l’appareil ne garde plus rien de Burodepoche');
+    check(!/Camille|Logo de Nora/.test(await kept())&&!await reports(),'une autre entreprise s’ouvre : rien de Nora n’est resté, même son compte rendu');
+    // Un compte rendu attend encore : fermer son compte est refusé, se déconnecter demande un second appui.
+    const guest=customer({name:'Alix Perrin'});
+    await put(page,guest,job(guest,'Affiche'));
+    await page.reload();await card.waitFor();await finish('Affiche livrée');await refuse();
+    await open('Réglages');await press('Fermer mon compte',main);await dialog.getByLabel('J’ai mon dossier, ou je n’en ai pas besoin').check();await press('Fermer mon compte',dialog);
+    await dialog.getByRole('alert').filter({hasText:'Un compte rendu attend encore sur cet appareil'}).waitFor();
+    check(!sqlite.prepare('SELECT count(*) AS n FROM companies WHERE closed IS NOT NULL').get().n&&await reports()===1,'un compte ne se ferme pas tant qu’un compte rendu attend');
+    await press('Fermer',dialog.locator('.sheet-head'));await press('Abandonner',dialog);
+    await press('Se déconnecter',main);await warned.waitFor();await press('Se déconnecter',main);
+    await page.getByRole('heading',{name:/Bienvenue|Connexion|Ouvre/}).first().waitFor();
+    check(await kept()==='{"autre":"à garder"}','second appui sur « Se déconnecter » : l’appareil ne garde plus rien de Burodepoche');
     await context.setOffline(true);await page.goto(site.base+'/');
     await page.getByRole('heading',{name:'Connexion indisponible'}).waitFor();
     check(!(await says()).includes('Suivant'),'rouverte sans réseau après la déconnexion : aucune fiche');

@@ -172,6 +172,24 @@ export async function startCompany(site,page,{trade='Plombier',name='Martin Plom
   await press('Ouvrir mon espace');
   await page.getByRole('heading',{name:'Bonjour '+contact.split(' ')[0]}).waitFor();
 }
+// Une journée inventée : une cliente et ses travaux, envoyés comme l'application le fait.
+export const dayOf=n=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(Date.now()+n*864e5));
+export const customer=(more={})=>({id:randomUUID(),rev:0,kind:'person',name:'Camille Durand',phone:'06 00 00 00 01',email:'camille@exemple.fr',plan:'Particulier',street:'3 rue des Lilas',city:'68100 Mulhouse',notes:'Digicode 12A',...more});
+export const job=(who,label,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId:who.id,service:'custom',date:dayOf(0),time:'10:00',minutes:60,state:'plan',place:'onsite',price:98700,travel:0,parts:0,work:'',signature:'',signer:'',label,...more});
+export async function put(page,...rows){for(const row of rows)if((await post(page,'/api/records',{row,remove:false})).status!==200)throw Error('Fiche refusée : '+(row.label??row.name))}
+// Le téléphone se verrouille, ou l'artisan passe à autre chose. Puis il revient.
+export const hide=(page,hidden)=>page.evaluate(hidden=>{
+  for(const [name,value] of [['hidden',hidden],['visibilityState',hidden?'hidden':'visible']])Object.defineProperty(document,name,{value,configurable:true});
+  document.dispatchEvent(new Event('visibilitychange'));
+},hidden);
+// Le client signe avec son doigt, au milieu de l'écran : le bouton « Aide » reste en bas.
+export async function sign(page,place){
+  const pad=place.getByLabel('Zone de signature');await pad.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const box=await pad.boundingBox();
+  await page.mouse.move(box.x+30,box.y+50);await page.mouse.down();
+  for(let i=1;i<20;i++)await page.mouse.move(box.x+30+i*8,box.y+50+Math.sin(i/2)*20);
+  await page.mouse.up();
+}
 // L'identité légale, demandée avant le premier devis ou la première facture. Le SIREN est fictif, sa clé est juste.
 export async function identity(dialog,{legal='Léa Martin',address='1 rue de l’Essai\n68000 Colmar',vat=''}={}){
   await dialog.getByLabel('Statut').selectOption('EI');

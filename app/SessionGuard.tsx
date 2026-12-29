@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {LockKeyhole,RefreshCw} from 'lucide-react';
 import {PocketView} from './PocketView';
-import {reportsOf,usable,usePocket} from './pocket';
+import {useDay} from './pocket';
 import {readSpace,SessionChanged,type Step} from './session';
 
 // Au retour dans l'application, cache tout jusqu'à ce que le serveur confirme la session. S'il ne répond pas, la journée gardée sur l'appareil s'affiche à la place.
@@ -10,7 +10,7 @@ export function SessionGuard({space,day,expire,hold}:{space:string;day:string;ex
   const dialog=useRef<HTMLDialogElement>(null);
   const retry=useRef(()=>{}),held=useRef(false);
   const [failed,setFailed]=useState(false),[trying,setTrying]=useState(false),[silent,setSilent]=useState(false);
-  const kept=usePocket(),about=silent&&kept.day?.space===space?usable(kept.day,day):null;
+  const {about:known,reports,hold:keep}=useDay(day,space),about=silent?known:null;
   useEffect(()=>{
     const cover=dialog.current!;
     const root=document.documentElement;
@@ -21,6 +21,8 @@ export function SessionGuard({space,day,expire,hold}:{space:string;day:string;ex
       root.setAttribute('data-private-cover','');
       if(!cover.open&&document.visibilityState==='visible')cover.showModal();
       setFailed(false);
+      // Au retour, la journée n'apparaît que si le serveur ne répond pas de nouveau. Un compte rendu qui s'écrit reste à l'écran.
+      if(!held.current)setSilent(false);
     }
     // « alone » : la page redemande sans qu'on le lui dise, l'écran ne bouge pas.
     async function resume(alone=false){
@@ -63,9 +65,9 @@ export function SessionGuard({space,day,expire,hold}:{space:string;day:string;ex
       cover.close();
     };
   },[space,expire]);
-  function pause(on:boolean){held.current=on;hold(on);if(!on)retry.current()}
+  function pause(on:boolean){held.current=on;keep(on);hold(on);if(!on)retry.current()}
   return <dialog className={'privacy-gate'+(about?' roomy':'')} ref={dialog} onCancel={e=>e.preventDefault()} aria-label={about?'Pas de connexion':'Espace privé'}>
-    {about?<PocketView about={about} reports={reportsOf(kept,space)} day={day} trying={trying} retry={()=>retry.current()} hold={pause}/>:<>
+    {about?<PocketView about={about} reports={reports} day={day} trying={trying} retry={()=>retry.current()} hold={pause}/>:<>
       <LockKeyhole size={28}/><h2>Espace privé</h2>
       <p role={failed?'alert':'status'}>{failed?'La connexion est nécessaire pour vérifier ta session et retrouver ton écran.':'Vérification de ta session…'}</p>
       {failed&&<><button className="btn primary full" onClick={()=>retry.current()}><RefreshCw/>Réessayer</button>

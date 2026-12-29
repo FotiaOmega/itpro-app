@@ -127,7 +127,7 @@ test('Les cookies et les durées annoncés sont ceux du code',async()=>{
 test('La page « Confidentialité » dit ce que l’appareil garde pour travailler sans réseau, qui peut le lire et quand il l’efface',()=>{
   const day='2026-12-25',client=newPerson(),[job]=jobsFor(arrange([client,newVisit(day,client.id)]),day),report=written('a'.repeat(64),job,{work:'',signer:'',signature:''},true);
   // Une donnée de plus sur l'appareil change d'abord ce texte et le registre.
-  assert.deepEqual(Object.keys(job).sort(),['date','id','label','minutes','name','phone','place','rev','site','state','time']);
+  assert.deepEqual(Object.keys(job).sort(),['date','id','label','minutes','name','noted','phone','place','rev','site','state','time']);
   assert.deepEqual(Object.keys(report).sort(),['at','date','id','label','name','problem','ready','rev','signature','signer','space','work']);
   const privacy=said('/confidentialite');
   assert.match(privacy,/Sur ton appareil\s+Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature\./);

@@ -75,11 +75,11 @@ Pour travailler sans réseau, l'application garde quelques fiches sur l'appareil
 
 | Point | Réponse |
 | --- | --- |
-| Données | Travaux en cours, d'aujourd'hui et de demain : date, heure, durée, travail, lieu, nom, téléphone et adresse du client. Compte rendu pas encore enregistré : texte, nom et signature du client. Ni prix, ni note, ni e-mail, ni devis, ni facture. La liste exacte est dans `app/pocket.ts` |
+| Données | Travaux en cours, d'aujourd'hui et de demain : date, heure, durée, travail, lieu, nom, téléphone et adresse du client. Si la fiche a déjà un texte, l'appareil sait qu'il existe, sans le garder. Compte rendu pas encore enregistré : intitulé et date du travail, nom du client, texte, nom et signature du signataire, qui peut être une autre personne. Entreprise ouverte : une empreinte, sans son nom. Ni prix, ni note, ni e-mail, ni devis, ni facture. La liste exacte est dans `app/pocket.ts` |
 | Durée de la journée | Lisible jusqu'au lendemain, puis effacée à la première ouverture. Effacée aussi à la déconnexion, à la fermeture du compte, et dès que le serveur répond que la session est finie |
-| Durée d'un compte rendu | Jusqu'à son enregistrement dans la base, ou jusqu'à ce que l'artisan l'efface. La déconnexion l'efface, après un avertissement. Si la session finit d'elle-même, il attend la reconnexion de la même entreprise |
-| Une autre entreprise s'ouvre sur cet appareil | Tout ce qui restait de la première est effacé |
-| Sécurité | Non chiffrées : la clé serait dans le même appareil. Seul le code de verrouillage les protège. Au retour dans l'application, rien ne s'affiche avant la réponse du serveur, sauf cette journée s'il ne répond pas |
+| Durée d'un compte rendu | Jusqu'à son enregistrement dans la base, ou jusqu'à ce que l'artisan l'efface. La déconnexion l'efface, après un avertissement. Si la session finit d'elle-même, il attend la reconnexion de la même entreprise. Se tromper d'adresse, puis se déconnecter, ne l'efface pas |
+| Durée de l'empreinte | Jusqu'à la déconnexion, ou jusqu'à ce qu'une autre entreprise s'ouvre sur cet appareil. Tout ce qui restait de la première est alors effacé |
+| Sécurité | Non chiffrées : la clé serait dans le même appareil. Seul le code de verrouillage les protège. L'appareil n'écrit rien pour une entreprise qui n'y est pas ouverte : une réponse arrivée après la déconnexion n'y remet aucun client. Au retour dans l'application, rien ne s'affiche avant la réponse du serveur, sauf cette journée s'il ne répond pas |
 | Limite | Un appareil perdu garde ces fiches tant qu'il n'a pas de réseau. « Déconnecter tous mes appareils » n'y efface la journée qu'au retour du réseau, et un compte rendu pas encore envoyé y reste |
 
 ## Quand le mettre à jour
