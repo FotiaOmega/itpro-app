@@ -70,5 +70,5 @@ test('une copie de la vraie base locale s’ouvre et recrée tout',async t=>{
     assert.equal(status,1);
     assert.match(out,/migrations du projet : kept_delete/);
   });
-  assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('burodepoche-')),[],'aucune base en clair ne reste');
+  assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('copie-base-')),[],'aucune base en clair ne reste');
 });

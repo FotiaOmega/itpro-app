@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {companySchema,type Company} from './company';
+import {former} from './former';
 import {bookSchema,reversedBills,type Book} from './invoicing';
 import {logosSchema,type Logos} from './logo';
 import {recordSchema, type Entry, type Store} from './model';
@@ -14,7 +15,8 @@ export class BackupError extends Error {}
 // Format 1. En-tête fixe, sel de 16 octets, IV de 12 octets, puis données et tag GCM.
 // Les paramètres sont fixes pour chaque version, jamais choisis par le fichier.
 const encoder=new TextEncoder();
-const magic=encoder.encode('BURODEPOCHE\x01');
+// Douze octets dans les deux cas. Le premier s'écrit, l'autre se relit seulement.
+const magic=encoder.encode('SAUVEGARDE\x00\x01'),older=encoder.encode(former.toUpperCase()+'\x01');
 const headerSize=magic.length+16+12;
 // Dans l'ordre de la restauration : un client avant ses fiches, un devis avant le travail qui en est issu.
 const lists={people:'person',quotes:'quote',visits:'visit',expenses:'expense',devices:'device',tasks:'task'} as const;
@@ -82,7 +84,7 @@ export async function sealBackup({space,day,rows,company,book,logos}:Snapshot,pa
 }
 
 export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):Promise<Snapshot>{
-  if(file.length>fileLimit || file.length<=headerSize+16 || !magic.every((b,i)=>b===file[i]))
+  if(file.length>fileLimit || file.length<=headerSize+16 || ![magic,older].some(head=>head.every((b,i)=>b===file[i])))
     throw new BackupError('Sélectionne un fichier .burodepoche valide de 32 Mo maximum.');
   const header=file.slice(0,headerSize);
   const key=await derive(password,header.subarray(magic.length,magic.length+16),'decrypt');

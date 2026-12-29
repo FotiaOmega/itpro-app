@@ -16,7 +16,7 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     const press=(name,place=page)=>place.getByRole('button',{name,exact:true}).click(),says=async(place=page.locator('body'))=>(await place.innerText()).replace(/\s+/g,' ');
     const home=()=>page.getByRole('heading',{name:'Bonjour '+first}).waitFor(),away=()=>page.getByRole('heading',{name:'Pas de connexion'}).waitFor();
     // Ce que l'appareil garde, et ce que la base a reçu.
-    const kept=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage)))),reports=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length);
+    const kept=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage)))),reports=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('appareil.compte-rendu.')).length);
     const row=id=>JSON.parse(sqlite.prepare('SELECT payload FROM records WHERE id=?').get(id).payload);
     const hide=hidden=>hiding(page,hidden),sign=place=>signing(page,place);
     await startCompany(site,page,{trade:person.trade,name:person.company,contact:person.contact});

@@ -18,7 +18,8 @@ export async function save({wrangler,online,project,into}:{wrangler:Wrangler;onl
   const {text,copy,at,bookmark,counts,problems}=await inTemp(temp=>read({wrangler,config:join(project,'wrangler.jsonc'),name:'DB',online,drizzle:join(project,'drizzle')},temp));
 
   // Une copie de la base locale sert à s'entraîner : son nom la tient à l'écart des vraies.
-  const family='burodepoche-'+(online?'':'local-'),pattern=new RegExp(`^${family}(\\d{4}-\\d\\d-\\d\\d)-\\d{6}\\.(sql\\.age|json)$`);
+  // Ce nom ne porte pas celui de l'application : s'il changeait, les vieilles copies ne s'effaceraient plus.
+  const family='copie-base-'+(online?'':'local-'),pattern=new RegExp(`^${family}(\\d{4}-\\d\\d-\\d\\d)-\\d{6}\\.(sql\\.age|json)$`);
   const earlier=readdirSync(folder).sort().flatMap(name=>{const [,day,type]=name.match(pattern)??[];return type?[{name,day,type}]:[]});
   const richer=earlier.findLast(({name,type})=>{
     if(type!=='json')return false;

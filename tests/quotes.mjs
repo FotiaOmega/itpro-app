@@ -250,7 +250,7 @@ test('Une restauration garde le devis actuel et ne remet pas un second travail �
   assert.deepEqual([lost.conflicts.map(r=>r.id),lost.pending.map(r=>r.id)],[[agreed.id,job.id],[note.id]]);
 });
 
-// Un fichier fait par la version d'avant les devis, écrit ici avec le format 1 : en-tête, sel, vecteur, puis données chiffrées.
+// Un fichier fait par la version d'avant les devis, sous l'ancien nom de l'application, écrit ici avec le format 1 : en-tête, sel, vecteur, puis données chiffrées.
 async function formerFile(value){
   const header=crypto.getRandomValues(new Uint8Array(40)),bytes=text=>new TextEncoder().encode(text);
   header.set(bytes('BURODEPOCHE\x01'));
@@ -259,7 +259,7 @@ async function formerFile(value){
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv:header.subarray(28),additionalData:header,tagLength:128},key,bytes(JSON.stringify(value)));
   return new Uint8Array([...header,...new Uint8Array(data)]);
 }
-test('Une sauvegarde faite avant les devis s’ouvre encore',async()=>{
+test('Une sauvegarde faite avant les devis, sous l’ancien nom de l’application, s’ouvre encore',async()=>{
   const visit=kept({...newVisit(day,client.id),label:'Ancienne estimation',state:'devis',price:9000}),{quotes,...rows}=arrange([kept(client),visit]);
   assert.deepEqual(quotes,[]);
   const opened=await openBackup(await formerFile({space:'a'.repeat(64),day,rows}),pass);

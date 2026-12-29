@@ -181,7 +181,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Chiffrer la sauvegarde');
     const link=dialog.getByRole('link',{name:'Télécharger le fichier'});await link.waitFor();
     const [backup]=await Promise.all([page.waitForEvent('download'),link.click()]),saved=readFileSync(await backup.path());
-    check(saved.subarray(0,11).toString()==='BURODEPOCHE'&&!saved.includes('Camille'),'la sauvegarde est chiffrée : aucun nom lisible');
+    check(saved.subarray(0,10).toString()==='SAUVEGARDE'&&!saved.includes('Camille'),'la sauvegarde est chiffrée : aucun nom lisible');
     await close();
 
     const paul=await seat('paul@exemple.fr','reglements-reprise');

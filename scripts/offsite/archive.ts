@@ -14,7 +14,7 @@ export const present=(plan:{name:string}[])=>tables.filter(table=>plan.some(({na
 
 // Un fichier SQL complet : il recrée la base dans n'importe quel outil SQLite, même sans ce projet.
 export const compose=({at,bookmark,schema,data}:{at:string;bookmark:string;schema:string[];data:string})=>[
-  `-- Copie de secours de Burodepoche, faite le ${at}. Point de retour chez Cloudflare : ${bookmark||'aucun'}.`,
+  `-- Copie de secours de la base, faite le ${at}. Point de retour chez Cloudflare : ${bookmark||'aucun'}.`,
   '-- Les sessions et les codes de connexion n’y sont pas : chaque appareil devra se reconnecter.',
   ...schema,data,''
 ].join('\n');

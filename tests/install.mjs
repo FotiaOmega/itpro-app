@@ -119,17 +119,17 @@ test('Les données ne passent jamais par ce fichier, et il ne range rien lui-mê
 });
 
 // La page range l'application elle-même, une fois ouverte. « served » : ce que le serveur nomme, « used » : ce que cette ouverture a chargé.
-async function shell({served=['a.js','b.css'],used=served,old={},status=200,refuse=false,production=true}={}){
+async function shell({served=['a.js','b.css'],used=served,old={},status=200,refuse=false,production=true,boxes=[]}={}){
   const origin='https://burodepoche.test',shelf=new Map(Object.entries(old).map(([path,body])=>[origin+path,body])),asked=[];
   const full=path=>new URL(path,origin).href,html='<link href="/_next/static/'+served.join('"><script src="/_next/static/')+'">';
   const view={location:{origin},performance:{getEntriesByType:type=>type==='resource'?[...used.map(f=>origin+'/_next/static/'+f),origin+'/api/records',origin+'/icon-192.png','https://ailleurs.test/_next/static/x.js'].map(name=>({name})):[]},
     fetch:async(path,options)=>{asked.push([path,options.cache,options.credentials]);return new Response(html,{status})},
-    caches:{open:async()=>{if(refuse)throw new DOMException('refusé','SecurityError');return {
+    caches:{keys:async()=>[...boxes],delete:async name=>!!boxes.splice(boxes.indexOf(name),1).length,open:async name=>{if(refuse)throw new DOMException('refusé','SecurityError');if(!boxes.includes(name))boxes.push(name);return {
       addAll:async paths=>paths.forEach(p=>shelf.set(full(p),'fichier')),put:async(path,page)=>{shelf.set(full(path),await page.text())},
       keys:async()=>[...shelf.keys()].map(url=>({url})),delete:async url=>shelf.delete(full(url))}}}};
   const mode=process.env.NODE_ENV;process.env.NODE_ENV=production?'production':'test';
   try{await keepShell(view)}finally{if(mode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=mode}
-  return {asked,paths:[...shelf.keys()].map(url=>url.replace(origin,'')).sort(),page:shelf.get(origin+'/'),html};
+  return {asked,paths:[...shelf.keys()].map(url=>url.replace(origin,'')).sort(),page:shelf.get(origin+'/'),html,boxes};
 }
 test('Une fois ouverte, l’application range sa page et ses fichiers publics, et rien d’autre',async()=>{
   const {asked,paths,page,html}=await shell({old:{'/':'ancienne','/_next/static/vieux.js':'fichier'}});
@@ -145,6 +145,14 @@ test('Une copie incomplète ne remplace jamais la bonne',async()=>{
     const {paths,page}=await shell({old,...more});
     assert.deepEqual([paths,page],[before,'bonne'],JSON.stringify(more));
   }
+});
+
+test('Une copie rangée sous un autre nom s’efface, mais seulement quand la nouvelle est complète',async()=>{
+  // Le navigateur rend la copie la plus ancienne en premier : sans cela, l'application d'avant s'ouvrirait sans réseau, pour toujours.
+  const {boxes}=await shell({boxes:['burodepoche','autre']});
+  assert.equal(boxes.length,1);assert.ok(!['burodepoche','autre'].includes(boxes[0]));
+  for(const more of [{served:['a.js','neuf.js'],used:['a.js']},{status:503},{refuse:true}])
+    assert.deepEqual((await shell({boxes:['burodepoche'],...more})).boxes,['burodepoche'],JSON.stringify(more));
 });
 
 test('Une nouvelle version de ce fichier remplace l’ancienne tout de suite',()=>{

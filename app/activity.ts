@@ -138,7 +138,8 @@ function fold(s:string){
  result.push(part);return result.join('\r\n');
 }
 // Marque nos propres rendez-vous : ils sont ignorés quand l'agenda est réimporté.
-export const calendarMark='@burodepoche';
+// Ce n'est ni le nom de l'application, qui peut changer, ni un mot courant : l'agenda d'un autre logiciel serait ignoré.
+export const calendarMark='@rendez-vous-artisan';
 export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30,quotes:Quote[]=[]){
  const title=cap(jobFor(trade).name);
  const clients=new Map(people.map(p=>[p.id,p]));

@@ -433,7 +433,7 @@ const scenes={
     await page.reload();await page.locator('[data-help="agreement.accept"]').waitFor();
     await play('asked',()=>press('J’accepte les deux textes'),async()=>agreed().length===2&&await page.getByRole('heading',{name:/^Bonjour/}).count(),'l’accord est enregistré et l’espace s’ouvre');
     // Le réseau manque : la journée gardée sur l'appareil, un compte rendu écrit là, puis envoyé au retour du réseau.
-    const cut=()=>page.route('**/api/records',route=>route.abort('failed')),back=()=>page.unroute('**/api/records'),waits=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length),far=()=>all('visit').find(v=>v.label==='Coupe sans réseau');
+    const cut=()=>page.route('**/api/records',route=>route.abort('failed')),back=()=>page.unroute('**/api/records'),waits=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('appareil.compte-rendu.')).length),far=()=>all('visit').find(v=>v.label==='Coupe sans réseau');
     await seed([{...visit(client.id,today(),{state:'plan'}),label:'Coupe sans réseau'}]);await cut();await page.reload();await page.locator('[data-help="pocket.finish"]').waitFor();
     await play('pocket',()=>press('Terminer'),()=>page.locator('[data-help="pocket.save"]').count(),'le compte rendu s’ouvre');
     await play('pocket',async()=>{await page.getByLabel('Travail réalisé').fill('Coupe faite');await press('Terminer le rendez-vous')},async()=>await waits()===1&&far().state==='plan','il est gardé sur l’appareil');

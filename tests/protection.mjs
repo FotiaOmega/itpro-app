@@ -105,7 +105,7 @@ test('Enregistrement atomique et conflit de révision',async()=>{
 test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fiches',async()=>{
   const a=await sealBackup(snapshot,pass),b=await sealBackup(snapshot,pass);
   assert.notDeepEqual(a,b);
-  assert.equal(Buffer.from(a).subarray(0,12).toString(),'BURODEPOCHE\x01');
+  assert.equal(Buffer.from(a).subarray(0,12).toString(),'SAUVEGARDE\x00\x01');
   for(const s of [pass,person.notes,person.name,snapshot.space])assert.equal(Buffer.from(a).includes(s),false);
   const restored=await openBackup(a,pass);
   assert.deepEqual(restored,snapshot);

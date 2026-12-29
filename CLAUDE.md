@@ -74,6 +74,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - Un règlement, une facture émise et un devis accepté ne changent plus et ne s'effacent pas. Le serveur recalcule les montants.
 - Montants en centimes, journées `AAAA-MM-JJ` à l'heure de Paris (`app/paris.ts`).
 - Un client effacé ne revient pas, même avec une ancienne sauvegarde (`app/retention.ts`).
+- Un nom technique qui dure (clé sur l'appareil, en-tête de fichier, marque d'agenda, nom d'une copie) ne porte jamais celui de l'application, qui peut changer. Ce qui porte encore l'ancien se relit avec `app/former.ts`.
 - Aucune adresse, aucun nom et aucun code dans les journaux. Seule exception : le code de connexion dans le terminal de développement.
 - Le test d'abord. Il doit échouer pour la bonne raison avant d'écrire le code. Un test ne se désactive pas pour passer.
 - N'invente jamais un chiffre, un prix, un avis ou une fonction. Un prix inconnu reste vide.
