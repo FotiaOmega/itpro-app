@@ -68,7 +68,6 @@ export function openPocket(box:Box|null,view?:EventTarget){
  function look():Kept{
   try{
    const owner=opened(),parse=<T extends {space:string}>(schema:z.ZodType<T>,key:string)=>{try{const {data}=schema.safeParse(JSON.parse(box!.getItem(key)??''));return data?.space===owner?data:undefined}catch{return undefined}};
-   if(!owner)return empty;
    const reports=keys().filter(k=>k!==dayKey&&k!==openKey).map(k=>parse(reportSchema,k)).filter((r):r is Report=>!!r);
    return {day:parse(daySchema,dayKey)??null,reports:reports.sort((a,b)=>a.at-b.at)};
   }catch{return empty}

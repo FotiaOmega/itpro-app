@@ -303,7 +303,7 @@ export default function App(){
  async function forward(r:Report,sent:Visit){
   const answer=await write(sent,false,8000);
   if(!answer||silent(answer.status))return 0;
-  if(answer.row){pocket.dropReport(r.id);msg('Compte rendu enregistré'+(r.signature&&!sent.signature?', sans la signature':''))}
+  if(answer.row){pocket.dropReport(r.id);msg('Compte rendu enregistré')}
   // Effacé, ou envoyé par un autre onglet entre-temps : il ne revient pas.
   else if(pocket.read().reports.some(k=>k.id===r.id))pocket.keepReport({...r,problem:answer.status===409?stale:answer.issue});
   return answer.status;

@@ -68,8 +68,8 @@ test('Un compte rendu gardé survit à la fermeture de l’application, à côt�
   assert.deepEqual(openPocket(device).read().reports.map(r=>r.id),[two.id]);
 });
 test('Si l’appareil refuse de garder, l’application le sait et ne dit pas « gardé »',()=>{
-  const full=box();opened(full);full.limits.refuse=true;
-  for(const [name,device] of [['plein',box({refuse:true})],['plein en cours de route',full],['muet',box({deaf:true})],['absent',null]]){
+  const full=box(),mute=box();opened(full);opened(mute);full.limits.refuse=true;mute.limits.deaf=true;
+  for(const [name,device] of [['plein',box({refuse:true})],['plein en cours de route',full],['muet',box({deaf:true})],['muet en cours de route',mute],['absent',null]]){
     const pocket=opened(device),v=visit('Fuite');
     assert.equal(pocket.keepReport(report(v)),false,name);
     pocket.keepDay(today(v));pocket.keepDraft(v.id,report(v,{ready:false}));pocket.keepDraft(v.id);pocket.dropReport('x');pocket.expire(day);pocket.only(space);pocket.forgetDay();
@@ -104,6 +104,9 @@ test('Rien ne se garde sans entreprise ouverte, et ce que la déconnexion efface
   // Une autre entreprise s'ouvre à côté.
   two.only(other);
   assert.equal(all(),false);assert.doesNotMatch(kept(device),/Camille/);
+  // L'appareil ne veut pas retenir la nouvelle entreprise : la première n'y reste pas ouverte pour autant.
+  one.only(space);device.limits.refuse=true;two.only(other);device.limits.refuse=false;
+  assert.equal(all(),false);assert.equal(device.map.size,0);
 });
 test('Une écriture qui croise la déconnexion ne laisse rien non plus',()=>{
   // Deux onglets ne voient pas toujours l'appareil au même instant. Sans entreprise ouverte, ce qui reste est balayé.
@@ -115,6 +118,13 @@ test('Une écriture qui croise la déconnexion ne laisse rien non plus',()=>{
     assert.deepEqual(openPocket({...device,removeItem(){}}).read(),{day:null,reports:[]},name+' : rien ne s’affiche');
     sweep(device,view);assert.deepEqual([...device.map.keys()],['autre'],name);
   }
+});
+test('Une écriture qui croise l’ouverture d’une autre entreprise ne s’y affiche jamais, puis s’efface',()=>{
+  const device=box(),one=opened(device),v=visit('Fuite');one.keepDay(today(v));one.keepReport(report(v));
+  const late=[...device.map].filter(([,text])=>text.includes('Camille')),two=openPocket(device);two.only(other);
+  for(const [k,text] of late)device.map.set(k,text);
+  assert.deepEqual(openPocket(device).read(),{day:null,reports:[]});
+  two.only(other);assert.doesNotMatch(kept(device),/Camille/);
 });
 test('Un compte rendu terminé dans un onglet ne redevient pas un brouillon dans un autre, et ne s’y efface pas',()=>{
   const device=box(),one=opened(device),two=openPocket(device),v=visit('Fuite'),done=report(v),started=report(v,{ready:false,work:'Début',signature:''});

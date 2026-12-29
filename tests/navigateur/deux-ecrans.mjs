@@ -3,7 +3,7 @@
 import {customer,dayOf,hide,job,journey,put,sign,startCompany,until} from './outils.mjs';
 
 const expected=/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch|Failed to load|status of (401|403|409|412|422|503)/;
-const names=['depart','brouillon','semaine','termine','prepare','bureau','adresse','saisie','abandon','double'],mail=name=>name+'@exemple.fr';
+const names=['depart','rouvre','brouillon','semaine','termine','cave','prepare','bureau','croise','adresse','saisie','abandon','double'],mail=name=>name+'@exemple.fr';
 const press=(name,place)=>place.getByRole('button',{name,exact:true}).first().click(),says=async place=>(await place.innerText()).replace(/\s+/g,' ');
 // La page croit que n jours ont passé.
 const later=(page,n)=>page.evaluate(n=>{const Real=window.realDate??=Date,ahead=n*864e5;window.Date=class extends Real{constructor(...a){if(a.length)super(...a);else super(Real.now()+ahead)}static now(){return Real.now()+ahead}}},n);
@@ -49,6 +49,15 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
       await page.unroute('**/api/records');await context.setOffline(true);await later(page,1);await hide(page,false);await page.waitForTimeout(900);
       check(await kept()==='[]'&&!(await says(page.locator('body'))).includes('Camille'),'le lendemain, sans réseau, l’onglet resté ouvert ne montre et ne garde aucun client');
     },
+    // Un onglet se rouvre : sa première réponse est encore en route quand l'autre se déconnecte.
+    async rouvre(){
+      const s=await seat('rouvre',{size:'ordinateur'}),{page,kept}=s,two=await s.tab();
+      let release;const gone=new Promise(done=>{release=done});let answered=false;
+      await page.route('**/api/records',async route=>{const answer=await route.fetch();answered=true;await gone;await route.fulfill({response:answer}).catch(()=>{})},{times:1});
+      await page.reload();await until(()=>answered,'première réponse en route');
+      await s.signOut(two);release();await page.getByRole('heading',{name:'Connexion',exact:true}).waitFor();
+      check(await kept()==='[]','un onglet qui s’ouvrait pendant la déconnexion revient à la connexion, sans rien garder');
+    },
     // Un compte rendu commencé dans un onglet, la déconnexion dans l'autre, puis un simple passage par le premier.
     async brouillon(){
       const s=await seat('brouillon',{size:'ordinateur'}),{page,context,dialog,kept}=s,two=await s.tab();
@@ -92,6 +101,17 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
       await context.unroute('**/api/records',refuse);await hide(page,true);await hide(page,false);await until(()=>row(id).state==='fini','compte rendu parti',20_000);
       check(row(id).work==='Texte complet'&&row(id).signature.length>20,'c’est le compte rendu signé qui part');
     },
+    // La même chose sans réseau : deux onglets montrent la journée gardée.
+    async cave(){
+      const s=await seat('cave',{size:'ordinateur'}),{context,main,report}=s;
+      await s.away();await press('Terminer',main);await main.getByLabel('Travail réalisé').fill('Début');
+      const two=await context.newPage(),there=two.getByRole('main');await two.goto(site.base+'/');
+      await press('Terminer',there);await there.getByLabel('Travail réalisé').fill('Texte complet');await sign(two,there);await press('Terminer l’intervention',there);
+      await there.getByText('Compte rendu gardé sur cet appareil').waitFor();
+      await press('Terminer l’intervention',main);await main.getByRole('alert').filter({hasText:'a déjà un compte rendu terminé'}).waitFor();
+      await press('Retour',main);await main.getByText('Compte rendu gardé sur cet appareil').waitFor();
+      const r=await report();check(r?.ready&&r.work==='Texte complet'&&r.signature.length>20,'sans réseau non plus, le compte rendu signé dans un onglet n’est pas remplacé par l’autre');
+    },
     // Le travail a été préparé au bureau. Sans réseau, l'artisan ne voit pas ce texte.
     async prepare(){
       const s=await seat('prepare',{more:{work:'Le client demande aussi le joint du lavabo.'}}),{page,context,capture,main,dialog,report,id}=s;
@@ -108,7 +128,7 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
     },
     // Le client signe sans réseau, puis le bureau change le prix. L'artisan reprend son compte rendu.
     async bureau(){
-      const s=await seat('bureau',{more:{price:10000}}),{page,context,capture,main,dialog,id}=s;
+      const s=await seat('bureau',{more:{price:10000}}),{page,context,capture,main,dialog,report,id}=s;
       await s.away();await press('Terminer',main);await main.getByLabel('Travail réalisé').fill('Entretien fait.');await sign(page,main);await press('Retour',main);
       office(id,{price:45000,work:'Pompe changée, prix revu.'});
       await context.setOffline(false);await main.getByRole('button',{name:/Compte rendu à finir/}).click({timeout:20_000});
@@ -116,8 +136,22 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
       await press('Reprendre',dialog);await capture('signature-enlevee');
       const ink=dialog.locator('.pad-sign path').last();
       check(await dialog.getByLabel('Travail réalisé').inputValue()==='Entretien fait.'&&!await ink.getAttribute('d')&&/a changé depuis que ton client a signé/.test(await says(dialog))&&(await says(dialog)).includes('450 €'),'« Reprendre » rend le texte, pas la signature donnée pour 100 €');
-      await sign(page,dialog);await press('Terminer l’intervention',dialog);await until(()=>row(id).state==='fini','envoi');
-      check(row(id).price===45000&&row(id).work==='Entretien fait.'&&row(id).signature.length>20,'signé de nouveau sous le nouveau prix, il part');
+      await sign(page,dialog);await press('Terminer l’intervention',dialog);await until(()=>row(id).state==='fini','envoi');await dialog.getByText('Signature · Camille Durand').first().waitFor();
+      check(row(id).price===45000&&row(id).work==='Entretien fait.'&&row(id).signature.length>20&&!await report(),'signé de nouveau sous le nouveau prix, il part, et rien n’attend plus sur l’appareil');
+    },
+    // Le bureau change la fiche pendant que le compte rendu part. Puis l'artisan l'efface pendant un second envoi, que le serveur refuse aussi.
+    async croise(){
+      const s=await seat('croise',{more:{price:10000}}),{page,context,dialog,report,id}=s;
+      let during=()=>office(id,{price:45000});
+      await context.setOffline(true);await s.form(s);await dialog.getByLabel('Travail réalisé').fill('Entretien fait.');await sign(page,dialog);await press('Terminer l’intervention',dialog);await dialog.getByText('Il partira au retour du réseau.').waitFor();
+      await page.route('**/api/records',async route=>{if(route.request().method()==='POST'){const run=during;during=undefined;await run?.()}await route.continue().catch(()=>{})});
+      await context.setOffline(false);await dialog.getByText(/La fiche a changé depuis/).waitFor({timeout:20_000});await page.waitForTimeout(600);
+      const sheet=await says(dialog);check(sheet.includes('450 €')&&/La signature ne partira pas/.test(sheet)&&row(id).state==='plan','la fiche change pendant l’envoi : il la voit telle qu’elle est devenue, et décide');
+      let release;const gone=new Promise(done=>{release=done});
+      during=async()=>{await gone;office(id,{price:50000})};
+      await press('Effacer ce compte rendu',dialog);await press('Envoyer maintenant',dialog);await until(()=>!during,'second envoi parti');
+      await press('Effacer',dialog);release();await dialog.getByText('500 €').first().waitFor();await page.waitForTimeout(400);
+      check(!await report()&&row(id).state==='plan','effacé pendant l’envoi, un compte rendu refusé ne revient pas');
     },
     // Sa session a fini. Il se trompe d'adresse à la reconnexion.
     async adresse(){
@@ -149,8 +183,10 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
       await page.route('**/api/records',async route=>{if(route.request().method()==='POST'){await refused;await route.fulfill({status:401,json:{}}).catch(()=>{})}else await route.abort()});
       await page.route('**/api/records?session=1',route=>route.abort());
       await press('Démarrer',card);await hide(page,true);await hide(page,false);await gate.getByRole('heading',{name:'Pas de connexion'}).waitFor();
-      await press('Terminer',gate);await gate.getByLabel('Travail réalisé').fill('Écrit pendant l’envoi');
-      revoke('saisie');refuse();await page.getByRole('heading',{name:'Connexion',exact:true}).waitFor();
+      await press('Terminer',gate);await gate.getByLabel('Travail réalisé').fill('Écrit pendant l’envoi');revoke('saisie');
+      const three=await context.newPage();await three.goto(site.base+'/');await three.getByRole('heading',{name:'Connexion',exact:true}).waitFor();await page.waitForTimeout(400);
+      check(await gate.getByLabel('Travail réalisé').inputValue().catch(()=>'')==='Écrit pendant l’envoi','un autre onglet l’apprend avant lui : là aussi, la saisie reste à l’écran');
+      await three.close();refuse();await page.getByRole('heading',{name:'Connexion',exact:true}).waitFor();
       check((await s.kept()).includes('Écrit pendant l’envoi'),'la connexion revient au premier plan : ce qu’il écrivait est gardé');
       await page.unroute('**/api/records');await page.unroute('**/api/records?session=1');await site.signIn(context,mail('saisie'));await page.evaluate(()=>window.dispatchEvent(new Event('online')));
       await main.getByRole('button',{name:/Compte rendu à finir/}).waitFor();check(true,'reconnecté sans recharger la page, il le retrouve');
