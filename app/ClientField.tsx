@@ -1,7 +1,7 @@
 'use client';
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {Plus} from 'lucide-react';
-import {Avatar,holdStill,useWork} from './ui';
+import {Avatar,holdStill,useAim,useWork} from './ui';
 import {findClients,similarClient} from './activity';
 import {newPerson,plans,recordSchema,type Person,type Quote,type Visit} from './model';
 
@@ -39,10 +39,9 @@ export function useClient(id:string,choose:(id:string)=>void){
 export function ClientField({client,locked=false}:{client:ReturnType<typeof useClient>;locked?:boolean}){
  const {rows}=useWork(),{known,draft,found,problem,creating,write,start,choose}=client;
  const [folded,setFolded]=useState(false),same=creating&&similarClient(rows.people,draft.id,draft.phone,draft.email);
- const box=useRef<HTMLDivElement>(null),target=useRef('');
- useEffect(()=>{const to=target.current;target.current='';if(to)box.current?.querySelector<HTMLElement>(to)?.focus()});
+ const {box,aim}=useAim<HTMLDivElement>();
  // Le client manque : le clavier revient sur son nom, avec l'explication juste en dessous.
- useEffect(()=>{if(problem)box.current?.querySelector('input')?.focus()},[problem]);
+ useEffect(()=>{if(problem)box.current?.querySelector('input')?.focus()},[problem,box]);
  // Une fois l'adresse remplie, la fiche du nouveau client se replie dès que l'artisan écrit plus bas.
  const filled=creating&&!same&&!!draft.street.trim()&&!!draft.city.trim();
  useEffect(()=>{
@@ -56,11 +55,11 @@ export function ClientField({client,locked=false}:{client:ReturnType<typeof useC
   return ()=>form?.removeEventListener('focusin',moved);
  });
  // Après un choix, le clavier se range : seul le nom à taper le rouvre.
- const take=(id:string)=>{target.current=id?'button':'input';choose(id)};
+ const take=(id:string)=>{aim(id?'button':'input');choose(id)};
  const card=(title:string,p:Person,action:ReactNode)=><div className="client-field" data-help="client.name" ref={box}><span className="label">{title}</span>
   <div className="client-chosen"><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{p.city||p.phone}</small></div>{action}</div></div>;
  if(known)return card('Client',known,!locked&&<button type="button" className="btn outline compact" data-help="client.change" onClick={()=>take('')}>Changer</button>);
- if(folded&&filled)return card('Nouveau client',draft,<button type="button" className="btn outline compact" data-help="client.reopen" onClick={()=>{target.current='.client-new';setFolded(false)}}>Modifier</button>);
+ if(folded&&filled)return card('Nouveau client',draft,<button type="button" className="btn outline compact" data-help="client.reopen" onClick={()=>{aim('.client-new');setFolded(false)}}>Modifier</button>);
  return <div className="client-field" ref={box}>
   <label data-help="client.name">Client<input type="text" required maxLength={120} autoComplete="off" autoCapitalize="words" enterKeyHint="next" placeholder="Nom, ou début du nom" value={draft.name} onChange={e=>write({name:e.target.value})}
    onKeyDown={e=>{
@@ -71,7 +70,7 @@ export function ClientField({client,locked=false}:{client:ReturnType<typeof useC
   <small role="status">{!creating&&found.length>0&&(found.length===1?'1 client trouvé':found.length+' clients trouvés'+(found.length>5?'. Écris la suite du nom pour en voir moins.':''))}</small>
   {!creating&&found.length>0&&<div className="client-list" data-help="client.list">
    {found.slice(0,5).map(p=><button type="button" data-help="client.list" key={p.id} onClick={()=>take(p.id)}><Avatar name={p.name}/><span className="grow">{p.name}<small>{[p.city,p.phone].filter(Boolean).join(' · ')}</small></span></button>)}
-   <button type="button" className="link" data-help="client.new" onClick={()=>{target.current='.client-new';start()}}><Plus size={18}/>Nouveau client</button>
+   <button type="button" className="link" data-help="client.new" onClick={()=>{aim('.client-new');start()}}><Plus size={18}/>Nouveau client</button>
   </div>}
   {problem&&<p className="errorblock" role="alert">{problem.text}</p>}
   {creating&&<div className="client-new" data-help="client.new" role="group" aria-label="Nouveau client" tabIndex={-1}>

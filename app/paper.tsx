@@ -1,8 +1,8 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Download,Share2,SquarePen,Trash2} from 'lucide-react';
 import {PrintButton} from './PrintButton';
-import {LogoImage,Notice,holdStill,useWork} from './ui';
+import {LogoImage,Notice,holdStill,useAim,useWork} from './ui';
 import {addLine,blank,complete,emptyLine,nextSpot,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {amounts,measures,quantity,rateText,rates,sums,unitPrice} from './lines';
 import {euros} from './model';
@@ -28,11 +28,7 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
  const [each,split]=useState(()=>lines.some(l=>l.rate!==lines[0].rate));
  // « spare » attend la ligne suivante : elle garde sa case, et le clavier, quand sa première lettre en fait une vraie ligne.
  const [open,setOpen]=useState(''),[spare,renew]=useState(()=>emptyLine(rate));
- const frame=useRef<HTMLDivElement>(null),target=useRef('');
- useEffect(()=>{
-  const to=target.current;target.current='';
-  if(to)frame.current?.parentElement?.querySelector<HTMLElement>(to)?.focus();
- });
+ const {box,aim}=useAim<HTMLDivElement>();
  const waiting=lines.length<30&&!lines.some(blank),at=nextSpot(lines),kept=written(lines);
  const shown=waiting?[...lines.slice(0,at),spare,...lines.slice(at)]:lines;
  const t=sums(lines.filter(complete).map(readLine));
@@ -46,14 +42,14 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
   // La case vide où l'artisan vient de choisir sert à la ligne suivante.
   if(hole)renew({...emptyLine(rate),id:hole.id});
   // Sans prix au catalogue, le clavier s'ouvre sur la case du prix.
-  if(s.price===null)target.current='#line-'+line.id+' [data-price]';
+  if(s.price===null)aim('#line-'+line.id+' [data-price]');
   setOpen(s.price===null?line.id:'');
   catalogue!.pick(s,addLine(lines,line));
  }
- return <div className="bill-lines" id="bill-lines" ref={frame} role="group" aria-label="Lignes" tabIndex={-1}>
+ return <div className="bill-lines" id="bill-lines" ref={box} role="group" aria-label="Lignes" tabIndex={-1}>
   {shown.map(l=>{
    const line=readLine(l),done=complete(l),{gross}=amounts(line),n=lines.indexOf(l)+1,needed=kept.includes(l);
-   if(done&&l.id!==open)return <button type="button" className="line-row" data-help="line.row" key={l.id} title="Modifier cette ligne" onClick={()=>{target.current='#line-'+l.id;setOpen(l.id)}}>
+   if(done&&l.id!==open)return <button type="button" className="line-row" data-help="line.row" key={l.id} title="Modifier cette ligne" onClick={()=>{aim('#line-'+l.id);setOpen(l.id)}}>
     <span className="grow">{l.label}{(!!l.measure||line.qty!==1||each)&&<small>{quantity(line,'unité')+' × '+unitPrice(line.unit)+(each?' · TVA '+rateText(line.rate):'')}</small>}</span><b>{euros(gross)}</b><SquarePen/></button>;
    // Seule une case à écrire replie la ligne d'avant : sous un bouton ou une liste, l'écran bougerait pendant la touche.
    return <div className="bill-edit" key={l.id} id={'line-'+l.id} role="group" aria-label={n?'Ligne '+n:'Ligne suivante'} tabIndex={-1} onFocus={({target:field})=>{if(field instanceof HTMLInputElement&&open!==l.id)holdStill(field,()=>setOpen(l.id))}}>
@@ -63,7 +59,7 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
      <label data-help="line.qty">Quantité<input required={needed} inputMode="decimal" enterKeyHint="next" maxLength={7} value={l.qty} onChange={e=>set(l,{qty:e.target.value})}/></label>
      <label data-help="line.unit">Unité<select value={l.measure??''} onChange={e=>set(l,{measure:measures.find(m=>m===e.target.value)})}><option value="">unité</option>{measures.map(m=><option key={m} value={m}>{m}</option>)}</select></label>
      <label data-help="line.price">{taxed?'Prix TTC (€)':'Prix (€)'}<input data-price required={needed} inputMode="decimal" enterKeyHint="next" maxLength={9} value={l.unit} onChange={e=>set(l,{unit:e.target.value})}/></label>
-     <button type="button" className="iconbtn danger" data-help="line.remove" aria-label={'Supprimer la ligne '+n} disabled={lines.length===1} onClick={()=>{target.current='#bill-lines';edit(lines.filter(o=>o!==l))}}><Trash2/></button>
+     <button type="button" className="iconbtn danger" data-help="line.remove" aria-label={'Supprimer la ligne '+n} disabled={lines.length===1} onClick={()=>{aim('#bill-lines');edit(lines.filter(o=>o!==l))}}><Trash2/></button>
     </div>}
     {n>0&&(each||done&&line.qty!==1)&&<div className="line-foot">
      {each&&<label data-help="line.rate">TVA<select value={l.rate} onChange={e=>set(l,{rate:Number(e.target.value)})}>{highFirst.map(r=><option value={r} key={r}>{rateText(r)}</option>)}</select></label>}

@@ -154,6 +154,12 @@ export function Practice(){
  return training&&<div className="practice"><div className="grow"><b>Entraînement</b><small role="status">{training.note||'Rien n’est envoyé ni enregistré.'}</small></div>
   <button type="button" className="btn outline compact" data-help="training.quit" onClick={training.quit}>Quitter</button></div>
 }
+// Envoie le clavier à une case que le prochain affichage montrera : « aim » la nomme, dans le bloc ou à sa place. C'est un état, pour qu'un autre affichage au même instant ne perde pas la demande.
+export function useAim<T extends HTMLElement>(){
+ const box=useRef<T>(null),[aim,set]=useState<{to:string}|null>(null);
+ useEffect(()=>{if(aim)(box.current?.matches(aim.to)?box.current:box.current?.querySelector<HTMLElement>(aim.to))?.focus()},[aim]);
+ return {box,aim:(to:string)=>set({to})}
+}
 // Replie quelque chose au-dessus de la case en cours, sans que celle-ci bouge sous le doigt.
 export function holdStill(field:Element,change:()=>void){
  const {top}=field.getBoundingClientRect(),sheet=field.closest('dialog');

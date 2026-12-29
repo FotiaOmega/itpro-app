@@ -7,12 +7,29 @@ const trades=[
   {trade:'Coiffeur à domicile',vat:'',lines:[['Coupe et brushing','45'],['Couleur','60'],['Soin','15','2']],visit:'Enregistrer le rendez-vous'},
   {trade:'Graphiste',vat:'FR00123456782',lines:[['Logo','600'],['Charte graphique','900'],['Carte de visite','40','3']],visit:'Enregistrer la mission'}
 ];
-const accounts=trades.flatMap((_,i)=>['telephone','ordinateur'].map(size=>size+i+'@exemple.fr'));
+const accounts=[...trades.flatMap((_,i)=>['telephone','ordinateur'].map(size=>size+i+'@exemple.fr')),'redessin@exemple.fr'];
 
 await journey({accounts},async site=>{
   const {check,sqlite}=site;
   const stored=(email,kind)=>sqlite.prepare('SELECT r.payload FROM records r JOIN members m ON m.company=r.owner JOIN accounts a ON a.id=m.account WHERE r.kind=? AND a.email=?').all(kind,email).map(row=>JSON.parse(row.payload));
-  await Promise.all(trades.flatMap(({trade,vat,lines,visit},i)=>['telephone','ordinateur'].map(async size=>{
+  // La page se redessine à l'instant où l'artisan choisit : le message « Enregistré », par exemple, s'efface. Le clavier va quand même où il faut.
+  async function redrawn(){
+    const {page}=await site.visitor('redessin@exemple.fr',{size:'telephone'}),dialog=page.getByRole('dialog'),press=name=>dialog.getByRole('button',{name,exact:true}).click();
+    // React prévient cet outil juste après un dessin, avant ce que ce dessin doit encore faire.
+    await page.addInitScript(()=>{window.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,checkDCE(){},inject:()=>1,onCommitFiberUnmount(){},onPostCommitFiberRoot(){},onCommitFiberRoot(){
+      const act=window.during;if(!act)return;
+      window.during=null;for(const end=performance.now()+20;performance.now()<end;);queueMicrotask(act);
+    }}});
+    await startCompany(site,page,{trade:'Graphiste'});
+    await page.getByRole('button',{name:'Ajouter',exact:true}).click();await press('Devis');
+    await identity(dialog);await press('Enregistrer');await dialog.getByText('Nouveau devis').waitFor();
+    const label=await page.evaluate(()=>new Promise(done=>{window.during=()=>{
+      const list=document.querySelector('[aria-label="Ajouter depuis le catalogue"]');list.selectedIndex=2;list.dispatchEvent(new Event('change',{bubbles:true}));
+      setTimeout(()=>done(document.activeElement.closest('label')?.firstChild.textContent),200);
+    }}));
+    check(label==='Prix (€)','la page se redessine au même instant : le clavier va quand même au prix ('+(label??'nulle part')+')');
+  }
+  await Promise.all([redrawn(),...trades.flatMap(({trade,vat,lines,visit},i)=>['telephone','ordinateur'].map(async size=>{
     const small=size==='telephone',email=size+i+'@exemple.fr',about=trade+', '+size+' : ',building=trade==='Plombier';
     // Une réponse coupée, voulue par l'essai, s'écrit dans la console.
     const {page,open,capture}=await site.visitor(email,{size,name:'rapide-'+trade.split(' ')[0].toLowerCase(),expected:/ERR_FAILED/}),main=page.getByRole('main'),dialog=page.getByRole('dialog');
@@ -169,5 +186,5 @@ await journey({accounts},async site=>{
     await press(visit);
     await title(/^(Intervention|Rendez-vous|Mission)$/);
     check(stored(email,'person').length===2&&stored(email,'visit')[0].clientId===stored(email,'person').find(p=>p.name==='Sacha Petit').id,about+'le rendez-vous et son client s’enregistrent d’un geste');
-  })));
+  }))]);
 });
