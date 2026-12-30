@@ -118,7 +118,7 @@ export function QuotePaper({q}:{q:Quote}){
  const taxed=s.tax==='tva',t=sums(q.lines),ttc=taxed?' TTC':'';
  const rights=q.withdrawal&&<>{withdrawalNotice(q,s).map((line,i)=><p key={i}>{line}</p>)}
   <div className="tear-off"><h3>Formulaire de rétractation</h3>{withdrawalForm(q,s).map((line,i)=><p key={i}>{line}</p>)}</div></>;
- return <article className="bill-paper" data-help="quote.paper">
+ return <article className="bill-paper paper" data-help="quote.paper">
   {training&&<p className="sample">EXEMPLE</p>}
   <PaperHead issuer={s} image={image} title={name}/>
   <div className="bill-parties">

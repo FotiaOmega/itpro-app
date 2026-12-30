@@ -6,7 +6,7 @@ import {pretty,today} from './model';
 import {parisTime} from './paris';
 import {send} from './session';
 import {traces,type TraceLine} from './traces';
-import {Empty,Long,Notice,Sheet,useWork,type Message} from './ui';
+import {Empty,Long,Notice,Sheet,Waiting,useWork,type Message} from './ui';
 
 export type Security={events:TraceLine[];available:boolean;since:number|null;spares:number};
 type Setting={secret:string;link:string;image:string};
@@ -27,7 +27,7 @@ export function SecuritySheet(){
  },[]);
  useEffect(()=>{let open=true;void ask<Security>({read:true}).then(({data,problem})=>{if(open){warn(problem);if(data)keep(data as Security)}});return ()=>{open=false}},[]);
  return <Sheet title="Sécurité de mon compte">
-  {state?<SecurityState state={state} read={read}/>:problem?<><Notice message={{text:problem,error:true}}/><button type="button" className="btn outline full" data-help="security.retry" onClick={()=>void read()}><RefreshCw/>Réessayer</button></>:<p role="status">Lecture de la sécurité de ton compte…</p>}
+  {state?<SecurityState state={state} read={read}/>:problem?<><Notice message={{text:problem,error:true}}/><button type="button" className="btn outline full" data-help="security.retry" onClick={()=>void read()}><RefreshCw/>Réessayer</button></>:<Waiting>Lecture de la sécurité de ton compte…</Waiting>}
  </Sheet>
 }
 export function SecurityState({state,read}:{state:Security;read:()=>Promise<void>}){
@@ -67,7 +67,7 @@ export function SecurityState({state,read}:{state:Security;read:()=>Promise<void
   <div className="subsection" data-help="security.log"><h3>Activité récente</h3>
    <p className="hint">Les gestes sensibles des douze derniers mois. Tu ne reconnais pas une ligne&nbsp;? Déconnecte tous tes appareils depuis les réglages.</p>
    <Long items={state.events} step={12}>{({at,action,device})=>{const {date,time}=dayOf(at);return <div className="bill-row trace" key={at+action}><History size={18}/><span className="grow"><b>{traces[action]}</b><small>{pretty(date)+' à '+time.replace(':','\u00a0h\u00a0')+' · '+device}</small></span></div>}}</Long>
-   {!state.events.length&&<Empty title="Rien à signaler">Tes prochaines connexions s’afficheront ici.</Empty>}
+   {!state.events.length&&<Empty title="Rien à signaler" icon={ShieldCheck}>Tes prochaines connexions s’afficheront ici.</Empty>}
   </div>
  </>
 }
@@ -79,7 +79,7 @@ export function Pairing({setting,cancel,children}:{setting:Setting;cancel:()=>vo
   <h3>Ajoute Arwetova à ton application de codes</h3>
   <p>Sur iPhone, c’est l’application «&nbsp;Mots de passe&nbsp;». Sur Android, installe par exemple «&nbsp;Google Authenticator&nbsp;».</p>
   <a className="btn primary full" data-help="security.link" href={setting.link}><Smartphone/>Ouvrir mon application de codes</a>
-  <div className="scan" data-help="security.scan"><span role="img" aria-label="Dessin à scanner avec ton application de codes" style={{backgroundImage:'url("'+setting.image+'")'}}/>
+  <div className="scan" data-help="security.scan"><span role="img" className="paper" aria-label="Dessin à scanner avec ton application de codes" style={{backgroundImage:'url("'+setting.image+'")'}}/>
    <small>Tu es sur un ordinateur&nbsp;? Scanne ce dessin avec ton téléphone. Sinon, recopie cette clé&nbsp;:</small><b className="secret">{setting.secret.match(/.{4}/g)!.join(' ')}</b></div>
   <button type="button" className="link full" data-help="security.copy" onClick={copy}><Copy size={16}/>Copier la clé</button>
   <Notice message={info}/>

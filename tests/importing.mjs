@@ -318,7 +318,7 @@ test('Quoi que contienne le fichier, chaque fiche proposée est acceptée par le
 
 test('L’import se propose là où il sert : au premier client et sur la page Clients',()=>{
   assert.match(text(render({page:'home'})),/Ton premier client .*Ajouter un client .*Importer mes clients/);
-  assert.match(text(render({page:'clients'})),/Aucun client à afficher .*Importer mes clients/);
+  assert.match(text(render({page:'clients'})),/Aucun client pour l’instant .*Importer mes clients/);
   assert.match(text(render({page:'clients',entries:[client]})),/Cliente de contrôle .*Importer des clients/);
   const seen=text(render({panel:{type:'import'}}));
   for(const words of ['Importer des clients','Fichier de contacts (.vcf) ou tableau (.csv)','Rien ne s’enregistre avant ta validation','Où trouver ce fichier'])assert.ok(seen.includes(words),words);

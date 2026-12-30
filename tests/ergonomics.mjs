@@ -19,7 +19,9 @@ const rules=['app/globals.css','app/manager.css'].flatMap(file=>
   [...readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map(([,selectors,body])=>({selectors:selectors.split(',').map(s=>s.trim()),
       style:Object.fromEntries(body.split(';').map(d=>d.split(/:(.*)/s).slice(0,2).map(t=>t.trim())))})));
-const colors=Object.fromEntries(rules.filter(r=>r.selectors.includes(':root')).flatMap(r=>Object.entries(r.style)));
+// Les deux thèmes de « tokens.css » : le sombre reprend du clair ce qu'il ne change pas.
+const [light0,dark0]=readFileSync('app/tokens.css','utf8').split('@media screen').map(part=>Object.fromEntries([...part.matchAll(/(--[\w-]+):([^;]+);/g)].map(m=>[m[1],m[2]])));
+const themes={clair:light0,sombre:{...light0,...dark0}};
 
 test('La semaine place les flèches et les sept jours sur deux rangées',()=>{
   for(const page of ['home','calendar']){
@@ -46,17 +48,19 @@ test('Le contour de focus se voit sur fond clair et sur la carte sombre',()=>{
     return .2126*r+.7152*g+.0722*b;
   };
   const contrast=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
-  const color=({outline='','outline-color':only})=>(only??outline.split(' ').at(-1)).replace(/^var\((--\w+)\)$/,(_,name)=>colors[name]);
+  const color=({outline='','outline-color':only},theme)=>(only??outline.split(' ').at(-1)).replace(/^var\((--[\w-]+)\)$/,(_,name)=>theme[name]);
   const focus=rules.filter(r=>r.selectors.some(s=>s.includes(':focus'))&&(r.style.outline||r.style['outline-color']));
-  const dark=focus.filter(r=>r.selectors.every(s=>s.startsWith('.revenue ')));
+  const dark=focus.filter(r=>r.selectors.every(s=>/^\.(revenue|side) /.test(s)));
   // Seule exception : un titre lu à voix haute, que le clavier n'atteint pas. Ce n'est ni un bouton, ni un champ.
   const spoken=focus.filter(r=>r.selectors.join()==='h1[tabindex="-1"]:focus');
   assert.equal(spoken.length,1);
   const light=focus.filter(r=>!dark.includes(r)&&!spoken.includes(r));
-  for(const r of light)for(const background of ['#ffffff',colors['--bg']])
-    assert.ok(contrast(color(r.style),background)>=3,r.selectors+' '+color(r.style));
   assert.ok(dark.length);
-  for(const r of dark)for(const background of ['#1955c6','#1347aa','#102958'])assert.ok(contrast(color(r.style),background)>=3);
+  for(const [name,theme] of Object.entries(themes)){
+    for(const r of light)for(const background of ['--surface','--bg','--soft'])
+      assert.ok(contrast(color(r.style,theme),theme[background])>=3,name+' '+r.selectors+' '+color(r.style,theme));
+    for(const r of dark)assert.ok(contrast(color(r.style,theme),theme['--deck'])>=3,name+' '+r.selectors);
+  }
   // Le sélecteur de date est transparent : c'est son cadre qui doit montrer le focus.
   assert.ok(light.some(r=>r.selectors.includes('.datepick:focus-within')));
 });

@@ -71,6 +71,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Navigateur.** L'application tient dans une seule page. `app/page.tsx` charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`. L'accueil commence par `nextVisit()`, le travail en cours ou le prochain, puis par « À traiter » (`Focus`). Où se rendre se lit avec `siteOf()` (`app/activity.ts`) : le chantier écrit sur le devis passe avant l'adresse du client.
 
+**Choses à traiter.** `useTodo()` (`app/tracker.tsx`) compte à un seul endroit ce qui attend l'artisan : l'accueil le montre, et `IconCount` donne ce nombre à l'icône de l'application installée.
+
 **Longues listes.** Une liste qui grandit avec les années passe par `Long` (`app/ui.tsx`), jamais par un `.map()` direct.
 
 **Aide.** Une marque `data-help` relie chaque bouton, case ou zone à son explication, et ne change plus. Les textes sont dans `app/helpTexts.ts`, `helpWork.ts`, `helpMoney.ts` et `helpSettings.ts`, ceux de chaque écran dans `helpScreens.ts`, les guides dans `guides.ts`, les règles dans `help.ts`. Une fonction nouvelle vient avec son aide, un exemple et sa vérification : la marche à suivre est dans `docs/aide.md`, et `tests/coverage.mjs` refuse un oubli. Ce que l'aide conseille dépend de l'état de la fiche (`helpScreens.ts`) : un bouton qu'elle nomme doit être sur l'écran affiché, et le même test le vérifie. Un guide n'avance que si l'application prouve le geste (`settle()`), jamais sur un simple appui. L'aide n'enregistre, n'envoie et ne garde rien, ni sur l'appareil, ni ailleurs. L'entraînement ferme `send()` (`app/session.ts`), la seule porte par où un écran écrit : n'en ouvre pas d'autre. Ce que l'application ne fait pas encore est dit dans `ask.absent` : enlève une fonction de cette réponse le jour où elle arrive.
@@ -101,7 +103,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.
 - Les règles d'un sujet sont dans `closing.ts`, ses écrans dans `ClosingView.tsx`. Deux fichiers ne portent jamais le même nom à une majuscule près : Windows et Mac les confondent. `tests/name.mjs` le vérifie.
 - Champs d'au moins `1rem`, sinon l'iPhone zoome. Contour visible au clavier. Toute erreur est dans un `role="alert"`. `tests/ergonomics.mjs` le vérifie.
-- Styles écrits à la main dans `app/globals.css` et `app/manager.css`, avec les variables de `:root`.
+- Styles écrits à la main dans `app/globals.css` et `app/manager.css`. Toute couleur, ombre ou arrondi vient de `app/tokens.css`, le seul fichier qui en écrit, en clair et en sombre : `tests/design.mjs` vérifie les noms et les contrastes. Ce qui s'imprime ou se signe porte la classe `paper`, claire dans les deux thèmes.
 - Interdits, repris des règles d'itpro68.com : flèches et points décoratifs, petit titre au-dessus du titre, fond crème, halo, bordure gauche colorée, blocs identiques par réflexe, animation au défilement, chiffre inventé.
 
 ## Agents

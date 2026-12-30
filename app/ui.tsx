@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
 import {routeTo,useInstall} from './device';
@@ -156,8 +156,13 @@ export function Badge({v}:{v:Visit}){
  const Icon={devis:FileText,plan:CalendarCheck2,actif:Play,fini:Check,annule:Ban}[v.state];
  return <span className={'badge '+v.state}><Icon size={13} strokeWidth={2.2}/>{stateNames(company.trade)[v.state]}</span>
 }
-export function Empty({title,children}:{title:string;children?:ReactNode}){
- return <div className="empty"><Inbox size={27} strokeWidth={1.6}/><strong>{title}</strong>{children}</div>
+// Une liste vide dit ce qui viendra s'y ranger, et comment commencer.
+export function Empty({title,icon:Icon=Inbox,children}:{title:string;icon?:LucideIcon;children?:ReactNode}){
+ return <div className="empty"><span className="tile"><Icon/></span><strong>{title}</strong>{typeof children==='string'?<p>{children}</p>:children}</div>
+}
+// Des lignes grises à la place de ce qui arrive. Le lecteur d'écran lit la phrase.
+export function Waiting({children,lines=3}:{children:string;lines?:number}){
+ return <div className="waiting"><p role="status">{children}</p>{Array.from({length:lines},(_,i)=><span key={i} aria-hidden="true"/>)}</div>
 }
 // Une page qui s'explore. Pendant l'exploration, elle ne répond à aucun appui.
 export function Explorable({as:Tag='div',className,at,children}:{as?:'div'|'main';className:string;at:'page'|'access';children:ReactNode}){

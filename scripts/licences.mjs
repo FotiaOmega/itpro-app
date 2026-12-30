@@ -14,6 +14,8 @@ const parts = names.map(name => {
   const text = readFileSync(new URL(file, folder), 'utf8').replaceAll('\r\n', '\n').trim();
   return [line, name, sources[name] ? 'Code source : ' + sources[name] : '', line, '', text, ''].filter((x, i) => x || i > 2).join('\n');
 });
+// La police des titres est rangée dans le projet, avec sa licence.
+parts.push([line, 'Bricolage Grotesque (police)', 'Code source : https://github.com/ateliertriay/bricolage', line, '', readFileSync(new URL('../app/fonts/OFL.txt', import.meta.url), 'utf8').trim(), ''].join('\n'));
 writeFileSync(new URL('../public/licences.txt', import.meta.url),
   'Logiciels libres utilisés par Arwetova\n\n' + parts.join('\n') + '\n');
-console.log(names.length + ' licences dans public/licences.txt');
+console.log(parts.length + ' licences dans public/licences.txt');

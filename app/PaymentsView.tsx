@@ -11,7 +11,7 @@ import {depositBill} from './deposits';
 import {cap,euros,modes,parseMoney,pretty,quoteNumber,shortDate,today,total,type Quote,type Visit} from './model';
 import {download} from './activity';
 
-const looks={take:{tile:'mint',icon:Check},refund:{tile:'peach',icon:Undo2},cancel:{tile:'purple',icon:Ban},archive:{tile:'lightblue',icon:Archive}} as const;
+const looks={take:{tile:'',icon:Check},refund:{tile:'warm',icon:Undo2},cancel:{tile:'warm',icon:Ban},archive:{tile:'',icon:Archive}} as const;
 export const signed=(cents:number)=>cents<0?'−\u00a0'+euros(-cents):euros(cents);
 const scope=(period:string)=>period?'Année '+period:'Depuis le début';
 const plural=(n:number,word:string)=>n+' '+word+(n>1?'s':'');

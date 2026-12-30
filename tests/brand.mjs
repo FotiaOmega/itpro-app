@@ -29,7 +29,7 @@ const sent=async(me,more={})=>{const {company,book}=await me.read();return ok(aw
 const sign=async(me,q)=>{const {company,book}=await me.read();return ok(await me.write(accept(q,{accepted:day,signer:client.name,signature:''},branded(book.issuer,company),client))).row};
 const screen=(state,panel)=>render({entries:state.rows,payments:state.payments,book:state.book,company:state.company,logos:state.logos,panel});
 // Le haut du document affiché : le nom de l'entreprise, avec son logo s'il y en a un.
-const head=markup=>{const [,top]=markup.match(/<article class="bill-paper">(.*?)<div class="bill-parties">/s);return {name:text(top.match(/<strong>(.*?)<\/strong>/s)[1]).trim(),image:top.match(/<img[^>]* src="([^"]*)"/)?.[1]??''}};
+const head=markup=>{const [,top]=markup.match(/<article class="bill-paper paper">(.*?)<div class="bill-parties">/s);return {name:text(top.match(/<strong>(.*?)<\/strong>/s)[1]).trim(),image:top.match(/<img[^>]* src="([^"]*)"/)?.[1]??''}};
 const quotePaper=(state,q)=>{
   const {issuer,...sides}=parties(q,branded(state.book.issuer,state.company),client);
   return makeQuotePDF(q,{...sides,issuer,place:placeText(q,state.company.trade),logo:state.logos[issuer.logo]});

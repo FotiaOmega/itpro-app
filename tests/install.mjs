@@ -6,7 +6,7 @@ import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {arrange} from '../app/model.ts';
 import {newCompany} from '../app/company.ts';
-import {deviceOf,keepShell,watchInstall} from '../app/device.ts';
+import {deviceOf,keepShell,showCount,watchInstall} from '../app/device.ts';
 import {InstallSteps} from '../app/Install.tsx';
 import {Login} from '../app/Login.tsx';
 import {Workspace} from '../app/ui.tsx';
@@ -259,4 +259,13 @@ test('L’icône Android a sa propre version, que le téléphone peut découper'
   const {icons}=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));
   assert.deepEqual(icons.map(icon=>[icon.sizes,icon.purpose??'any']),[['192x192','any'],['512x512','any'],['512x512','maskable']]);
   assert.ok(existsSync('public/'+icons[2].src.split('?')[0].slice(1)));
+});
+
+test('L’icône de l’application donne le nombre de choses à traiter, puis l’oublie',async()=>{
+  const said=[],view={setAppBadge:async n=>{said.push(n)},clearAppBadge:async()=>{said.push(0)}};
+  showCount(4,view);showCount(0,view);
+  assert.deepEqual(said,[4,0]);
+  // Un vieux navigateur ne connaît pas ce geste, un iPhone peut le refuser : l'application continue.
+  showCount(2,{});showCount(2,{setAppBadge:async()=>{throw Error('refus')}});
+  await new Promise(done=>setTimeout(done));
 });

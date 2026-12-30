@@ -9,7 +9,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | 1 | Nom Arwetova, logo et icônes | Fait |
 | 2 | Architecture et performances | Fait |
 | 3 | Sécurité et fiabilité | Fait |
-| 4 | Design, thème clair et sombre | À faire |
+| 4 | Design, thème clair et sombre | Fait |
 | 5 | Hors connexion étendu | À faire |
 | 6 | Tests complets et documents | À faire |
 
@@ -66,3 +66,14 @@ Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été e
 - Textes, registre et annexe du contrat mis à jour le même jour. Le README dit quoi faire pour un « Téléphone perdu ».
 
 Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'essai `npm run essai:connexion` a besoin de `challenges.cloudflare.com`, que cet environnement ne laisse pas joindre. La règle autorise le script et le cadre de cette adresse ; l'essai est à relancer ailleurs avant la mise en ligne.
+
+## Lot 4 : design
+
+- **Un seul fichier de couleurs**, `app/tokens.css` : pétrole et cuivre, en clair et en sombre (D-084). Les autres feuilles n'écrivent plus aucune couleur, et `tests/design.mjs` le vérifie.
+- **Thème automatique** : il suit l'appareil, y compris la barre du téléphone et la page « Pas de connexion ». Le papier reste clair.
+- **Lisibilité** : chaque texte tient le contraste de 4,5 pour 1 dans les deux thèmes. Calculé dans les tests, puis mesuré dans Chromium sur 18 écrans, téléphone et ordinateur (`tests/navigateur/apparence.mjs`).
+- **Titres** en Bricolage Grotesque, servie par Arwetova : 45 Ko, gardée avec l'application, sans demande à un autre site.
+- **Accueil** : les raccourcis remplissent la place sous le prochain travail, et la barre de gauche est sombre sur ordinateur.
+- **Réglages** : deux groupes, « Mon entreprise » et « Mon compte », avec une ligne par geste au lieu d'une pile de boutons.
+- **Listes vides** : chacune dit ce qui viendra s'y ranger et comment commencer.
+- **Icône** : l'application installée affiche le nombre de choses à traiter. Ni nom, ni montant.

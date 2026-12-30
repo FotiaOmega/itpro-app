@@ -11,6 +11,7 @@ import {current as terms,pending,type Given} from './agreement';
 import {Assist} from './assist';
 import {Brand,Explorable,Workspace,menuFor,type Page,type Panel,type View,type Work} from './ui';
 import type {Marks} from './retention';
+import {IconCount} from './tracker';
 import {Shell} from './Shell';
 import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
@@ -21,7 +22,7 @@ import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
 import {SessionGuard} from './SessionGuard';
-import {keepOfflinePage,keepShell} from './device';
+import {keepOfflinePage,keepShell,showCount} from './device';
 import {PocketView} from './PocketView';
 import {already,delivery,finished,jobsFor,pocket,reportsOf,resumed,snag,stale,useDay,usePocket,written,type Report,type Said} from './pocket';
 
@@ -76,7 +77,7 @@ export default function App(){
   setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   // Un compte rendu pas encore envoyé attend la reconnexion. Le reste s'efface de l'appareil.
-  pocket.forgetDay();
+  pocket.forgetDay();showCount(0);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
   else setAccess(old=>old==='email'&&step==='code'?old:step);
@@ -390,6 +391,7 @@ export default function App(){
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>
+ {!closed&&!asked&&<IconCount/>}
  <SessionGuard space={activeSpace} day={day} expire={leave} hold={hold}/>
  {!panel&&!training&&(notice||issue)&&<div className={'toast '+(issue?'bad':'')} role={issue?'alert':'status'} onClick={()=>{setNotice('');setIssue('')}}>{issue||notice}</div>}
  </Workspace.Provider>

@@ -20,7 +20,7 @@ export function Suggestions(){
  const all=[...sources.apple,...sources.google];
  const conflicts=rows.visits.filter(v=>v.date===date&&openVisit(v)&&all.some(b=>overlaps(b,period(v))));
  return <section className="card pad slot-picker">
-  <div className="section-title"><h2>Créneaux libres</h2><CalendarClock color="var(--blue)"/></div>
+  <div className="section-title"><h2>Créneaux libres</h2><CalendarClock className="tinted"/></div>
   <p className="hint">{pretty(date)} · 8 h à 18 h, heure de Paris</p>
   <div className="bill-filters"><label data-help="slots.duration">Durée<select value={duration} onChange={e=>setDuration(+e.target.value)}>{[30,60,90,120,180].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label>
   <label data-help="slots.margin">Marge avant et après<select value={buffer} onChange={e=>setBuffer(+e.target.value)}>{[0,15,30,45,60].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label></div>

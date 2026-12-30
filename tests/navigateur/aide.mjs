@@ -238,8 +238,11 @@ const scenes={
     for(let i=0;i<4&&!await dialog.getByLabel('Nom ou raison sociale').count();i++){await key('Enter');await page.waitForTimeout(300)}
     await until(async()=>/Nom ou raison sociale/.test(await focus()),'le clavier dans la case du nom');await page.keyboard.type('Mme Clavier');
     const onward=async()=>{check(await reach(/^(Suite|Passer)$/,40),'« Suite » s’atteint au clavier');await key('Enter');await page.waitForTimeout(250)};
-    await onward();
+    // Quitter la case remplie suffit : le guide avance de lui-même. L'essai l'attend, sinon « Suite » passerait déjà l'étape suivante.
+    await key('Tab');
     await until(async()=>/entreprise/.test(await bar.innerText()),'le guide, qui avance jusqu’au type de client');
+    await page.waitForTimeout(450);await onward();
+    await until(async()=>/téléphone/.test(await bar.innerText()),'le guide, qui avance jusqu’au téléphone');
     await dialog.getByRole('button',{name:'Enregistrer',exact:true}).focus();await key('Enter');
     await until(()=>all('person').length===1,'la fiche enregistrée');
     check(all('person')[0].name==='Mme Clavier','la fiche est enregistrée au clavier');

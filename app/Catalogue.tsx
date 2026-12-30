@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {Check,ChevronRight,Euro,FileText,Plus,Trash2} from 'lucide-react';
+import {BookOpen,Check,ChevronRight,Euro,FileText,Plus,Trash2} from 'lucide-react';
 import {newPrices,newService,suggestions,usualPlace,type Service} from './company';
 import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
@@ -18,7 +18,7 @@ export function Catalogue(){
   <p className="hint">Tes prix remplissent tes nouvelles fiches. Tu peux les ajuster à chaque fois.</p>
   {company.services.length>0&&!q&&<button className="btn outline full price-open" data-help="rate.prices" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
   {list.map(s=><button className="rate" data-help="rate.line" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
-  {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'}/>}
+  {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'} icon={BookOpen}>{q?'Essaie un seul mot.':'Une prestation garde son nom, sa durée et son prix. Tu la choisis ensuite en un geste dans un devis.'}</Empty>}
   {missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="subsection"><button className="rate" data-help="rate.travel" onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b><ChevronRight size={17}/></button></div>

@@ -43,6 +43,10 @@ export function useInstall(){
  const state=useSyncExternalStore(store?.subscribe??never,store?.read??(()=>unknown),()=>unknown);
  return {...state,install:()=>{void store?.install()}};
 }
+// Le nombre de choses à traiter, sur l'icône de l'application installée. Zéro l'enlève. Un appareil qui ne sait pas le faire, ou qui le refuse, s'en passe.
+export function showCount(count:number,view:Pick<Navigator,'setAppBadge'|'clearAppBadge'>=navigator){
+ void (count?view.setAppBadge?.(count):view.clearAppBadge?.())?.catch(()=>{});
+}
 // Garde le message « Pas de connexion » sur l'appareil. Un navigateur qui ne sait pas le faire s'en passe.
 export function keepOfflinePage(){
  if(process.env.NODE_ENV==='production')navigator.serviceWorker?.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});

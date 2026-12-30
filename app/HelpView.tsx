@@ -57,7 +57,7 @@ const allowed=(scene:Scene,topic?:Pick<Topic,'module'>)=>!topic||moduleState(top
 
 // Une ligne qui mène à une autre réponse.
 function Row({icon,children,note,act,help}:{icon:ReactNode;children:ReactNode;note?:string;act:()=>void;help?:string}){
- return <button type="button" onClick={act} data-help={help}><span className="tile lightblue">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
+ return <button type="button" onClick={act} data-help={help}><span className="tile">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
 }
 const Rows=({ids}:{ids:readonly string[]})=>{
  const {say,push}=useAid();

@@ -131,7 +131,7 @@ export function SignaturePad({label,ink,draw,help='agree.sign'}:{label:string;in
  };
  const stop=(e:PointerEvent<SVGSVGElement>)=>{if(e.pointerId===writing.current)writing.current=null};
  return <><div className="siglabel">{label}<button className="link" type="button" data-help="agree.clear" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
- <div className="pad-sign" data-help={help}>{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
+ <div className="pad-sign paper" data-help={help}>{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
  <svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-label="Zone de signature"
  onPointerDown={e=>{
   if(writing.current!==null||ink.length>=21900)return;
