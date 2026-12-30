@@ -3,9 +3,12 @@ import {eraseClosed} from '../lib/closing-service';
 import {letterSender} from '../lib/mail';
 import {respond} from '../lib/private-response';
 
+// Le numéro va sur les scripts écrits dans la page. Les fichiers de l'application n'en ont pas besoin : leur adresse suffit.
+const mark=(page:Response,nonce:string)=>new HTMLRewriter().on('script:not([src])',{element(script){script.setAttribute('nonce',nonce)}}).transform(page);
+
 export default {
   fetch(request,env,ctx){
-    return respond(request,async asked=>handler.fetch(asked,env,ctx));
+    return respond(request,async asked=>handler.fetch(asked,env,ctx),mark);
   },
   // Chaque nuit, à l'heure écrite dans wrangler.jsonc.
   async scheduled(_controller,env){

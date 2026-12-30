@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Arwetova est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
+Arwetova est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. `ARCHITECTURE.md` montre comment l'ensemble tient, `ROADMAP.md` ce qui vient ensuite, `PROGRESS.md` ce que chaque lot a livré, `TEST_REPORT.md` les derniers contrôles et ce qui reste à vérifier. Mets-les à jour dans le même envoi que le code.
 
 ## Commandes
 
@@ -53,7 +53,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Rôles.** `app/roles.ts` est la seule liste des droits : gérant, bureau, terrain. Le rôle vient de `members.role`, lu avec la session. Un service nouveau vérifie `may()` ou `mayWrite()` avant d'écrire, et répond `notAllowed()`. Un rôle inconnu ne donne rien. Aucun écran n'invite encore quelqu'un.
 
-**Ce qu'une page peut charger.** `pagePolicy()` (`lib/private-response.ts`) n'autorise que les scripts de l'application, marqués d'un numéro neuf à chaque réponse, et Turnstile. Un script écrit à la main dans une page, une image ou une demande vers un autre site seront refusés par le navigateur. Dans `app/`, `z` vient de `./zod`, qui coupe ses programmes fabriqués à la volée.
+**Ce qu'une page peut charger.** `pagePolicy()` (`lib/private-response.ts`) n'autorise que les scripts de l'application, marqués d'un numéro neuf à chaque réponse, et Turnstile. `worker/index.ts` pose ce numéro sur la page déjà prête, la même pour tous : ne donne jamais la règle au rendu, il refabriquerait la page à chaque visite, et n'écris aucune donnée d'une entreprise dans une page du serveur. Un script écrit à la main dans une page, une image ou une demande vers un autre site seront refusés par le navigateur. Dans `app/`, `z` vient de `./zod`, qui coupe ses programmes fabriqués à la volée.
 
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps. Un bouton qui ouvre une fiche avec sa copie (`row`) reste inactif tant qu'elle s'enregistre (`busy`) : ouverte trop tôt, elle garderait l'ancienne révision et la suite serait refusée.
 

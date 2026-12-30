@@ -65,5 +65,24 @@ await journey({},async site=>{
     check(sqlite.prepare('SELECT COUNT(*) AS n FROM factors').get().n===0,'arrêtée avec un code de secours');
     await context.close();
   }
+  // Un programme glissé dans la page, ou dans son adresse, reste du texte.
+  const {page,context}=await site.visitor(null,{size:'telephone',expected:/Content Security Policy|status of 404/});
+  const marks=async path=>{await page.goto(base+path);return [...(await (await context.request.get(base+path)).text()).matchAll(/<script(?![^>]*\bsrc=)[^>]*?(?:nonce="([^"]*)")?>/g)].map(m=>m[1])};
+  const first=await marks('/'),second=await marks('/');
+  check(first.length>1&&first.every(n=>n&&n===first[0])&&second.every(n=>n&&n!==first[0]),'chaque visite a son numéro, posé sur tous les programmes écrits dans la page');
+  const ran=await page.evaluate(async()=>{
+    const add=(tag,more)=>document.body.append(Object.assign(document.createElement(tag),more));
+    add('script',{textContent:'window.trapped=1'});add('div',{innerHTML:'<img src="/absent.png" onerror="window.trapped=2">'});add('script',{src:'https://exemple.fr/piege.js'});
+    await new Promise(done=>setTimeout(done,600));
+    let sent='';try{await fetch('https://exemple.fr/?fiche=1',{mode:'no-cors'});sent='parti'}catch{sent='refusé'}
+    return [window.trapped??null,sent];
+  });
+  check(ran[0]===null&&ran[1]==='refusé','un programme ajouté à la page ne s’exécute pas, et rien ne part vers un autre site');
+  for(const path of ['/%3C/script%3E%3Cscript%3Ewindow.trapped=3%3C/script%3E','/?x=%3C/script%3E%3Cscript%3Ewindow.trapped=4%3C/script%3E','/"%3E%3Cimg src=x onerror=window.trapped=5%3E']){
+    await page.goto(base+path);await page.waitForTimeout(300);
+    const html=await (await context.request.get(base+path)).text();
+    check(await page.evaluate(()=>window.trapped===undefined)&&!/<script[^>]*>window\.trapped|<img src=x/.test(html),'une adresse piégée ne s’écrit pas comme un programme : '+path.slice(0,14));
+  }
+  await context.close();
   if(!site.problems.length)observe('securite',{securite:['security','code']});
 });

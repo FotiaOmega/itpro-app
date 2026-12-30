@@ -45,17 +45,20 @@ export function protectPage(response: Response, policy?: string) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+// « mark » pose le numéro sur les scripts d'une page déjà prête, la même pour tous : aucune fiche n'y est, elles arrivent par l'API.
 // Dernier recours si le rendu lui-même échoue. Le détail ne sort ni en réponse ni au journal.
-export async function respond(request: Request, run: (request: Request) => Promise<Response>) {
+export async function respond(request: Request, run: (request: Request) => Promise<Response>, mark = (page: Response, nonce: string): Response => { void nonce; return page; }) {
   const api = new URL(request.url).pathname.startsWith('/api/');
   const nonce = api || process.env.NODE_ENV === 'development' ? undefined : btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
   const policy = pagePolicy(nonce);
   try {
     if (!nonce) return protectPage(await run(request), policy);
-    // Le rendu lit cette règle pour poser le numéro sur chaque script. Elle remplace celle qu'un navigateur aurait envoyée.
+    // Avec cette règle dans la demande, le rendu refabriquerait la page à chaque visite : l'ouverture prendrait un tiers de temps en plus.
     const headers = new Headers(request.headers);
-    headers.set('Content-Security-Policy', policy);
-    return protectPage(await run(new Request(request, { headers })), policy);
+    headers.delete('Content-Security-Policy');
+    headers.delete('Content-Security-Policy-Report-Only');
+    const page = await run(new Request(request, { headers }));
+    return protectPage(page.headers.get('content-type')?.toLowerCase().startsWith('text/html') ? mark(page, nonce) : page, policy);
   }
   catch (error) {
     failed('render_failed', error);

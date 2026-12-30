@@ -11,7 +11,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | 3 | Sécurité et fiabilité | Fait |
 | 4 | Design, thème clair et sombre | Fait |
 | 5 | Hors connexion étendu, sans les photos | Fait |
-| 6 | Tests complets et documents | À faire |
+| 6 | Tests complets et documents | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -46,11 +46,13 @@ Mesures dans Chromium, téléphone ralenti quatre fois, 2 600 fiches (`node test
 
 | Geste | Avant | Après |
 | --- | --- | --- |
-| Ouvrir l'application | 774 ms | 568 ms |
-| Ouvrir Finances | 2 768 ms | 176 ms |
-| Ouvrir Clients | 524 ms | 201 ms |
-| Ouvrir Planning | 319 ms | 144 ms |
-| JavaScript au démarrage, compressé | 283 Ko | 284 Ko |
+| Ouvrir l'application | 564 ms | 563 ms |
+| Ouvrir Finances | 2 017 ms | 169 ms |
+| Ouvrir Clients | 446 ms | 142 ms |
+| Ouvrir Planning | 313 ms | 157 ms |
+| JavaScript au démarrage, compressé | 283 Ko | 294 Ko |
+
+« Après » est la fin de la phase 1. Les deux versions ont été mesurées l'une après l'autre, trois fois chacune, et le tableau donne la valeur du milieu. Une première mesure annonçait une ouverture plus rapide : ce n'était que l'écart d'une mesure à l'autre.
 
 Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été essayé puis retiré : 59 Ko de moins à la connexion, mais 71 Ko de plus et une ouverture deux fois plus lente pour un artisan déjà connecté. Les PDF, l'aide, l'import d'agenda et le dossier à emporter se chargent déjà à la demande.
 
@@ -90,3 +92,10 @@ Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'es
 - Aide, page « Confidentialité », annexe du contrat et registre mis à jour le même jour.
 
 Pas fait : les photos en attente. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume. Pas encore essayé sur un vrai téléphone.
+
+## Lot 6 : tests et documents
+
+- Tous les contrôles relancés sur la version finale. Les chiffres, ce que les tests ont trouvé et ce qui reste à vérifier sont dans `TEST_REPORT.md`.
+- **Fautes introduites exprès** dans le hors connexion : elles ont révélé une fiche qui restait bloquée quand la demande n'atteignait jamais le serveur. Corrigé, avec un test et un essai.
+- **Ouverture** : la protection des pages l'avait ralentie. Le numéro se pose maintenant sur la page déjà prête (`worker/index.ts`), et un essai vérifie qu'un programme glissé dans la page ou dans son adresse ne s'exécute pas.
+- Documents créés : `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md`.

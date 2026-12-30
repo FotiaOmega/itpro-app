@@ -1,6 +1,7 @@
 // Hors connexion : la file des changements en attente, et le coffre chiffré de l'appareil.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
 import {newPerson,newVisit,newTask} from '../app/model.ts';
 import {newQuote} from '../app/quotes.ts';
 import {newCompany} from '../app/company.ts';
@@ -165,4 +166,11 @@ test('Une déconnexion pendant l’écriture ne laisse rien derrière elle',asyn
   await vault.keep(mine,copy,1000);flip=true;
   assert.equal(await vault.keep(mine,copy,2000),false);
   assert.deepEqual(await place.keys(),[]);
+});
+test('Une écriture en retard d’une entreprise n’efface pas la copie de celle qui est ouverte',async()=>{
+  const place=shelf(),other=randomBytes(32).toString('hex');let who=other;
+  const vault=openVault(place,()=>who);
+  await vault.keep(other,copy,1000);
+  assert.equal(await vault.keep(mine,copy,2000),false);
+  assert.ok(await vault.open(other,3000));
 });

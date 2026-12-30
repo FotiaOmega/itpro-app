@@ -81,13 +81,13 @@ test('Les pages 404 et 500 sont en français, ramènent à l’accueil et ne mon
 });
 
 test('Une page n’exécute que les scripts de l’application, avec un numéro neuf à chaque réponse',async()=>{
-  const seen=[];
+  const seen=[],marked=[];
   const open=async(path='/',more={})=>{
-    const answer=await respond(new Request('https://site.exemple'+path,more),async request=>{seen.push(request.headers.get('content-security-policy'));return response('text/html')});
+    const answer=await respond(new Request('https://site.exemple'+path,more),async request=>{seen.push(request.headers.get('content-security-policy'));return response('text/html')},(page,nonce)=>{marked.push(nonce);return page});
     return answer.headers.get('content-security-policy');
   };
   const first=await open(),second=await open(),nonce=policy=>policy.match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
-  assert.equal(first,seen[0],'le rendu reçoit la même règle, pour marquer ses scripts');
+  assert.deepEqual(marked,[nonce(first),nonce(second)],'les scripts de la page portent le numéro de sa réponse');
   assert.notEqual(nonce(first),nonce(second));
   assert.ok(atob(nonce(first)).length>=16);
   const rule=Object.fromEntries(first.split('; ').map(line=>[line.split(' ')[0],line.split(' ').slice(1)]));
@@ -99,10 +99,11 @@ test('Une page n’exécute que les scripts de l’application, avec un numéro 
   assert.deepEqual([rule['object-src'],rule['frame-ancestors'],rule['base-uri'],rule['form-action']],[["'none'"],["'none'"],["'self'"],["'self'"]]);
   // Une règle envoyée par le navigateur ne choisit pas le numéro.
   assert.ok(!(await open('/',{headers:{'content-security-policy':"script-src 'nonce-connu'"}})).includes('connu'));
-  assert.ok(!seen.at(-1).includes('connu'));
+  // Le rendu n'en reçoit jamais : il refabriquerait la page à chaque visite, au lieu de rendre celle qui est prête.
+  assert.deepEqual(seen,[null,null,null]);
 });
 
 test('Une demande à l’API arrive telle quelle au service',async()=>{
   const request=new Request('https://site.exemple/api/records',{method:'POST',body:'{}'});
-  await respond(request,async got=>{assert.equal(got,request);return Response.json({},{headers:privacyHeaders(true)})});
+  await respond(request,async got=>{assert.equal(got,request);return Response.json({},{headers:privacyHeaders(true)})},()=>assert.fail('rien à marquer dans une donnée'));
 });
