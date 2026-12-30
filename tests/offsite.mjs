@@ -169,7 +169,7 @@ async function ready(t,real,options){
   cpSync('drizzle',join(here.project,'drizzle'),{recursive:true});
   return {...here,...cloud,base,save:more=>save({wrangler:cloud.wrangler,online:true,project:here.project,into:here.copies,...more})};
 }
-const stem='burodepoche-2026-12-25-110923';
+const stem='copie-base-2026-12-25-110923';
 
 test('la copie part fermée, avec un résumé sans donnée personnelle',async t=>{
   const here=await ready(t),done=await here.save();
@@ -240,12 +240,12 @@ test('une copie qui a perdu des factures ou des règlements est signalée',async
   assert.match(problems.join(),/incomplète/);
   // Moins qu'à la copie d'avant : la base en ligne a perdu des lignes que personne ne peut effacer.
   const next=await ready(t),note=(name,bills)=>writeFileSync(join(next.copies,name),JSON.stringify({counts:{companies:2,records:30,bills,payments:4}}));
-  note('burodepoche-2026-12-24-080000.json',5);
+  note('copie-base-2026-12-24-080000.json',5);
   assert.match((await next.save()).problems.join(),/moins de factures.*2026-12-24/);
   // Une copie d'essai de la base locale ne compte pas.
   const last=await ready(t);
-  writeFileSync(join(last.copies,'burodepoche-local-2026-12-24-080000.json'),JSON.stringify({counts:{companies:2,records:30,bills:50,payments:4}}));
-  writeFileSync(join(last.copies,'burodepoche-2026-12-23-080000.json'),'abîmé');
+  writeFileSync(join(last.copies,'copie-base-local-2026-12-24-080000.json'),JSON.stringify({counts:{companies:2,records:30,bills:50,payments:4}}));
+  writeFileSync(join(last.copies,'copie-base-2026-12-23-080000.json'),'abîmé');
   assert.deepEqual((await last.save()).problems,[]);
 });
 test('un compte que la nuit aurait dû effacer se voit dans la copie en ligne',async t=>{
@@ -261,8 +261,8 @@ test('un compte que la nuit aurait dû effacer se voit dans la copie en ligne',a
   assert.deepEqual((await here.save({online:false})).problems,[]);
 });
 test('une copie de plus de 90 jours s’efface, et rien d’autre',async t=>{
-  const old=['burodepoche-2026-09-25-110923','burodepoche-2025-12-25-000000'],kept=['burodepoche-2026-09-26-000000','burodepoche-2026-12-24-235959'];
-  const others=['burodepoche-local-2025-01-01-000000.sql.age','mes-photos-2020-01-01-000000.sql.age','burodepoche-2020-01-01.sql.age','burodepoche-2020-01-01-000000.sql.age.txt','cle.txt'];
+  const old=['copie-base-2026-09-25-110923','copie-base-2025-12-25-000000'],kept=['copie-base-2026-09-26-000000','copie-base-2026-12-24-235959'];
+  const others=['copie-base-local-2025-01-01-000000.sql.age','mes-photos-2020-01-01-000000.sql.age','copie-base-2020-01-01.sql.age','copie-base-2020-01-01-000000.sql.age.txt','cle.txt'];
   const fill=here=>{
     for(const name of [...old,...kept]){writeFileSync(join(here.copies,name+'.sql.age'),'x');writeFileSync(join(here.copies,name+'.json'),'{}')}
     for(const name of others)writeFileSync(join(here.copies,name),'x');
@@ -281,7 +281,7 @@ test('une copie de plus de 90 jours s’efface, et rien d’autre',async t=>{
 });
 test('la base de l’ordinateur sert à s’entraîner, sous un autre nom',async t=>{
   const here=await ready(t),{file,bookmark:point}=await here.save({online:false});
-  assert.equal(file,join(here.copies,'burodepoche-local-2026-12-25-110923.sql.age'));
+  assert.equal(file,join(here.copies,'copie-base-local-2026-12-25-110923.sql.age'));
   assert.equal(point,'');
   assert.ok(here.calls.length&&here.calls.every(call=>!call.includes('--remote')&&!call.includes('time-travel')));
 });
@@ -303,6 +303,16 @@ test('relire une copie recrée toute la base dans une base jetable',async t=>{
   assert.ok(here.calls.every(call=>!call.includes('--remote')));
   for(const path of [...here.configs,...here.files])assert.ok(!path.startsWith(here.project)&&!existsSync(dirname(path)),path);
 });
+test('une copie faite sous l’ancien nom de l’application se relit aussi',async t=>{
+  const here=await copied(t),text=await unseal(readFileSync(here.file),here.identity),head='-- Copie de secours de la base, faite le ';
+  assert.ok(text.startsWith(head)&&!/burodepoche/i.test(text));
+  writeFileSync(here.file,await seal(text.replace(head,'-- Copie de secours de Burodepoche, faite le '),here.open));
+  assert.equal((await here.restore()).at,at);
+  assert.equal(rows(here.bases.DB),rows(here.base));
+  // N'importe quel autre fichier fermé avec la même clé est refusé.
+  writeFileSync(here.file,await seal(text.slice(head.length),here.open));
+  await assert.rejects(here.restore(),/ce n’est pas une copie/);
+});
 test('la copie d’une base encore vide se relit aussi',async t=>{
   // La première copie se fait souvent avant la première entreprise.
   const here=await ready(t,deployed(openBase())),{file,problems}=await here.save(),target={DB:emptyBase()};
@@ -320,7 +330,7 @@ test('une mauvaise clé ou une copie abîmée s’arrête avant de toucher une b
   assert.deepEqual(here.calls,[]);
 });
 test('restaurer en ligne demande une base neuve et vide, dans l’Union européenne',async t=>{
-  const name='burodepoche-2',write=call=>/migrations|--file/.test(call);
+  const name='base-2',write=call=>/migrations|--file/.test(call);
   const far=await copied(t,{[name]:emptyBase()},{place:{[name]:null}});
   await assert.rejects(far.restore({base:name}),/Union européenne/);
   const used=await copied(t,{[name]:openBase('a')});
@@ -450,7 +460,7 @@ test('un arrêt demandé efface tous les dossiers en clair',{skip:process.platfo
     const {code,out}=await start(['--input-type=module','-e',work],{meet:(text,child)=>{if(!sent&&text.includes('prêt')){sent=true;child.kill(signal)}}});
     const folders=out.trim().split(' ').slice(0,2);
     assert.equal(code,130,out);
-    for(const folder of folders)assert.ok(/burodepoche-/.test(folder)&&!existsSync(folder),folder);
+    for(const folder of folders)assert.ok(/copie-base-/.test(folder)&&!existsSync(folder),folder);
   }
 });
 const command=(cwd,...args)=>start([resolve('scripts/copie.ts'),...args],{cwd});

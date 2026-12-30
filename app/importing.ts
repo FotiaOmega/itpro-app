@@ -183,7 +183,7 @@ function table(text:string){
  // Un tableur enlève le zéro de « 06000 ». Une majorité de codes à quatre chiffres le trahit : ailleurs, « 4001 » peut être un code suisse ou belge.
  const cropped=(zip:string)=>/^\d{4}$/.test(zip),zips=lines.flatMap(row=>kinds.flatMap((kind,i)=>kind==='zip'&&row[i]?.trim()?[row[i].trim()]:[])),short=zips.filter(cropped).length*2>zips.length;
  const raws=lines.map((row):Raw=>{
-  // Une apostrophe protège un « + » ou un « = » dans les tableaux que Burodepoche exporte.
+  // Une apostrophe protège un « + » ou un « = » dans les tableaux qu'Arwetowa exporte.
   const cell=(i:number)=>tidy(row[i]??'').replace(/^'(?=\s*[=+@-])/,''),at=(list:number[]=[])=>list.map(cell).filter(Boolean);
   const all=(kind:Kind)=>at(kinds.flatMap((k,i)=>k===kind?[i]:[])),first=all('first').join(' '),last=all('last').join(' '),civil=all('civil').find(text=>/^\p{L}/u.test(text))??'';
   // « Mme Durand » se lit mieux que « Durand » sur un devis. Avec un prénom, le nom suffit.

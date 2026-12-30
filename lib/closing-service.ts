@@ -11,19 +11,19 @@ const oneDay=86_400_000,perDay=3;
 const envelope=z.object({close:z.boolean()}).strict();
 type Db=Pick<D1Database,'prepare'|'batch'>;
 
-const closedLetter=(last:string):Letter=>({subject:'Ton compte Burodepoche est fermé',text:[
-  'Ton compte Burodepoche est fermé depuis aujourd’hui.',
+const closedLetter=(last:string):Letter=>({subject:'Ton compte Arwetowa est fermé',text:[
+  'Ton compte Arwetowa est fermé depuis aujourd’hui.',
   'Jusqu’au '+pretty(last)+' inclus, tu peux encore te connecter avec cette adresse, pour emporter tes fiches ou pour rouvrir ton compte. La nuit suivante, tout est effacé.',
   'Garde tes factures 10 ans et l’archive de tes règlements 6 ans : la loi le demande.',
   'Si ce n’est pas toi qui l’as fermé : connecte-toi, rouvre ton compte, puis choisis « Déconnecter tous mes appareils » dans les réglages.'
 ].join('\n\n')});
 // L'adresse de l'artisan reste sur la liste des invités, que Guillaume tient à la main. Ce message ne dit pas de qui il s'agit.
-const noticeLetter=(last:string):Letter=>({subject:'Un compte Burodepoche vient d’être fermé',text:[
+const noticeLetter=(last:string):Letter=>({subject:'Un compte Arwetowa vient d’être fermé',text:[
   'Sauf s’il est rouvert, tout sera effacé dans la nuit qui suit le '+pretty(last)+'.',
   'L’adresse reste sur la liste des invités : retire-la à partir du '+pretty(shift(last,1))+'. La commande qui la retrouve est dans le README, partie « Fermer un compte ». Note-la avant cette date : ensuite, la base ne la connaît plus.'
 ].join('\n\n')});
-const erasedLetter:Letter={subject:'Ton compte Burodepoche est effacé',text:[
-  'Comme prévu, ton compte Burodepoche et toutes ses fiches ont été effacés cette nuit. Garde ce message : il le confirme.',
+const erasedLetter:Letter={subject:'Ton compte Arwetowa est effacé',text:[
+  'Comme prévu, ton compte Arwetowa et toutes ses fiches ont été effacés cette nuit. Garde ce message : il le confirme.',
   'Une trace peut rester 30 jours au plus dans les copies automatiques de l’hébergeur, et 90 jours au plus dans les copies de secours chiffrées. Elles servent seulement à réparer une panne.',
   'C’est notre dernier message. Si tu reviens un jour, tu commenceras avec un espace vide.'
 ].join('\n\n')};

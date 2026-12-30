@@ -49,7 +49,7 @@ export function keepOfflinePage(){
 }
 // Range sur l'appareil la page d'ouverture et les fichiers qu'elle nomme : « sw.js » les rend quand le serveur ne répond pas.
 // Ils sont publics et les mêmes pour tous. Aucune fiche ne passe ici : les fiches viennent de « /api », que rien ne range.
-const box='burodepoche',files='/_next/static/';
+const box='ouverture',files='/_next/static/';
 export async function keepShell(view:Window&typeof globalThis=window){
  if(process.env.NODE_ENV!=='production')return;
  try{
@@ -61,5 +61,7 @@ export async function keepShell(view:Window&typeof globalThis=window){
   const shelf=await view.caches.open(box),wanted=['/favicon.svg',...used];
   await shelf.addAll(wanted);await shelf.put('/',page);
   for(const {url} of await shelf.keys())if(!['/',...wanted].includes(new URL(url).pathname))await shelf.delete(url);
+  // Une copie rangée sous un autre nom, par une version d'avant, serait rendue la première : elle s'efface maintenant que celle-ci est entière.
+  for(const name of await view.caches.keys())if(name!==box)await view.caches.delete(name);
  }catch{/* Pas de place, navigation privée ou réseau coupé : la version déjà rangée sert encore. */}
 }

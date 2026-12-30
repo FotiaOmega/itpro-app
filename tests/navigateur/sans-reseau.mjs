@@ -16,7 +16,7 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     const press=(name,place=page)=>place.getByRole('button',{name,exact:true}).click(),says=async(place=page.locator('body'))=>(await place.innerText()).replace(/\s+/g,' ');
     const home=()=>page.getByRole('heading',{name:'Bonjour '+first}).waitFor(),away=()=>page.getByRole('heading',{name:'Pas de connexion'}).waitFor();
     // Ce que l'appareil garde, et ce que la base a reçu.
-    const kept=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage)))),reports=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length);
+    const kept=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage)))),reports=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('appareil.compte-rendu.')).length);
     const row=id=>JSON.parse(sqlite.prepare('SELECT payload FROM records WHERE id=?').get(id).payload);
     const hide=hidden=>hiding(page,hidden),sign=place=>signing(page,place);
     await startCompany(site,page,{trade:person.trade,name:person.company,contact:person.contact});
@@ -205,7 +205,7 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     await press('Fermer',dialog.locator('.sheet-head'));await press('Abandonner',dialog);
     await press('Se déconnecter',main);await warned.waitFor();await press('Se déconnecter',main);
     await page.getByRole('heading',{name:/Bienvenue|Connexion|Ouvre/}).first().waitFor();
-    check(await kept()==='{"autre":"à garder"}','second appui sur « Se déconnecter » : l’appareil ne garde plus rien de Burodepoche');
+    check(await kept()==='{"autre":"à garder"}','second appui sur « Se déconnecter » : l’appareil ne garde plus rien d’Arwetowa');
     await context.setOffline(true);await page.goto(site.base+'/');
     await page.getByRole('heading',{name:'Connexion indisponible'}).waitFor();
     check(!(await says()).includes('Suivant'),'rouverte sans réseau après la déconnexion : aucune fiche');

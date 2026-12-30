@@ -67,6 +67,42 @@ test('Un compte rendu gardé survit à la fermeture de l’application, à côt�
   pocket.dropReport(one.id);
   assert.deepEqual(openPocket(device).read().reports.map(r=>r.id),[two.id]);
 });
+test('Ce que l’appareil gardait sous l’ancien nom de l’application se retrouve, compte rendu signé compris',()=>{
+  const former=()=>{
+    const device=box(),v=visit('Fuite'),signed=report(v),before=opened(device);
+    before.keepDay(today(v));before.keepReport(signed);
+    // Les mêmes clés, telles que la version d'avant les écrivait.
+    for(const [key,value] of [...device.map]){assert.match(key,/^appareil\./);device.map.delete(key);device.map.set(key.replace('appareil.','burodepoche.'),value)}
+    device.map.set('autre','à garder');
+    return [device,signed];
+  };
+  const [device,signed]=former(),pocket=openPocket(device);
+  assert.equal(pocket.opened(),space);assert.equal(pocket.read().day.jobs.length,1);assert.deepEqual(pocket.read().reports,[signed]);
+  assert.deepEqual([...device.map.keys()].filter(key=>!key.startsWith('appareil.')),['autre']);
+  // La déconnexion efface tout, comme avant.
+  pocket.clear();assert.deepEqual([...device.map.keys()],['autre']);
+  // Appareil plein : les anciennes clés servent encore, et la prochaine ouverture réessaie.
+  for(const limits of [{refuse:true},{deaf:true}]){
+    const [full,kept]=former(),names=JSON.stringify(limits),keys=()=>[...full.map.keys()].filter(key=>key.startsWith('appareil.')).length;
+    Object.assign(full.limits,limits);
+    const old=openPocket(full);
+    assert.deepEqual(old.read().reports,[kept],names);assert.equal(old.opened(),space);assert.equal(keys(),0,names);
+    Object.assign(full.limits,{refuse:false,deaf:false});
+    assert.deepEqual(openPocket(full).read().reports,[kept],names);assert.equal(keys(),3,names);
+    // Se déconnecter sur un appareil plein efface aussi les anciennes clés.
+    const [stuck]=former();Object.assign(stuck.limits,limits);
+    openPocket(stuck).clear();assert.deepEqual([...stuck.map.keys()],['autre'],names);
+  }
+  // Plein en cours de route : rien n'est repris à moitié.
+  const [half,whole]=former(),set=half.setItem;let left=1;
+  half.setItem=(k,v)=>{if(!left--)throw new DOMException('plein','QuotaExceededError');set(k,v)};
+  assert.deepEqual(openPocket(half).read().reports,[whole]);
+  assert.ok(![...half.map.keys()].some(key=>key.startsWith('appareil.')));
+  // Déjà repris : une ancienne copie, écrite par un onglet resté ouvert, ne remplace pas la plus récente.
+  const [late]=former(),key=[...late.map.keys()].find(name=>name.includes('compte-rendu'));
+  late.map.set(key.replace('burodepoche.','appareil.'),JSON.stringify({...signed,id:key.split('.').at(-1),work:'La plus récente'}));
+  assert.deepEqual(openPocket(late).read().reports.map(r=>r.work),['La plus récente']);
+});
 test('Si l’appareil refuse de garder, l’application le sait et ne dit pas « gardé »',()=>{
   const full=box(),mute=box();opened(full);opened(mute);full.limits.refuse=true;mute.limits.deaf=true;
   for(const [name,device] of [['plein',box({refuse:true})],['plein en cours de route',full],['muet',box({deaf:true})],['muet en cours de route',mute],['absent',null]]){
@@ -79,7 +115,7 @@ test('Si l’appareil refuse de garder, l’application le sait et ne dit pas «
 });
 test('Déconnexion, fin de session, autre entreprise : ce qui doit s’effacer s’efface',()=>{
   const fill=()=>{const device=box(),pocket=opened(device);device.setItem('autre','à garder');pocket.keepDay(today(visit('Fuite')));pocket.keepReport(report(visit('Fuite')));return [device,pocket]};
-  // Il se déconnecte : plus rien, sauf ce qui n'est pas à Burodepoche.
+  // Il se déconnecte : plus rien, sauf ce qui n'est pas à Arwetowa.
   const [device,pocket]=fill();pocket.clear();
   assert.deepEqual([...device.map.keys()],['autre']);assert.deepEqual(pocket.read(),{day:null,reports:[]});
   // La session s'est finie seule : la journée part, le compte rendu attend sa reconnexion.

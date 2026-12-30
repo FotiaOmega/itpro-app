@@ -1,5 +1,6 @@
 import ICAL from 'ical.js';
 import {calendarMark} from './activity';
+import {former} from './former';
 import {parisStart} from './paris';
 import {shift} from './model';
 import type {Block} from './agenda';
@@ -23,7 +24,7 @@ export function readAvailability(source:string,day:string){
  for(const node of entries){
   if(node.getFirstPropertyValue('transp')==='TRANSPARENT'||node.getFirstPropertyValue('status')==='CANCELLED')continue;
   const uid=String(node.getFirstPropertyValue('uid')??'');
-  if(uid.endsWith(calendarMark))continue;
+  if([calendarMark,'@'+former].some(mark=>uid.endsWith(mark)))continue;
   try{
    const ev=new ICAL.Event(node,{exceptions:[]});
    const zone=String(node.getFirstProperty('dtstart')?.getParameter('tzid')??'');

@@ -5,6 +5,8 @@ import {openBase} from './support/base.mjs';
 import {journal} from './support/journal.mjs';
 import {balance} from '../app/payments.ts';
 import {change} from '../db/queries.ts';
+import sharp from 'sharp';
+import {draw,icons} from '../scripts/icons.mjs';
 import {arrange, recordSchema, newPerson,newVisit,newExpense,monthStats,conflict,total,week,parseMoney,pretty,slide,shift,today,csvCell} from '../app/model.ts';
 
 const owed=(rows,v)=>balance(rows,v,[]).owed;
@@ -57,11 +59,21 @@ test('Un rapport signé reste figé',()=>{
  assert.equal(write(p),1);assert.equal(write(v),1);
  for(const more of [{work:'Changé'},{signature:''},{state:'annule',signature:'',signer:''},{price:1}])assert.equal(write({...v,rev:1,...more}),0);
 });
+test('Chaque icône montre le logo de l’application',async()=>{
+ // Un logo changé sans relancer « node scripts/icons.mjs » laisserait l'ancien sur les écrans d'accueil.
+ for(const [file,size,source] of icons){
+  const [shown,drawn]=await Promise.all([sharp('public/'+file).raw().toBuffer(),draw(size,source).raw().toBuffer()]);
+  assert.equal(shown.length,drawn.length,file);
+  // Deux machines ne lissent pas un bord exactement pareil : seul un écart visible compte.
+  const off=shown.reduce((sum,value,i)=>sum+Math.abs(value-drawn[i]),0)/shown.length;
+  assert.ok(off<2,file+' : '+off.toFixed(1));
+ }
+});
 test('Lancement autonome avec des icônes opaques',()=>{
  const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8'));
  assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'/');
- assert.equal(manifest.short_name,'Burodepoche');
+ assert.equal(manifest.short_name,'Arwetowa');
  for (const [filename,size] of [['apple-touch-icon.png',180],...manifest.icons.map(icon=>[icon.src.split('?')[0].slice(1),parseInt(icon.sizes)])]){
   const bytes=fs.readFileSync('public/'+filename);
   assert.equal(bytes.toString('ascii',1,4),'PNG');

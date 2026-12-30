@@ -215,7 +215,7 @@ test('Un devis signé qui revient d’une sauvegarde le dit. Retouché ou sans p
   }
 });
 
-const pass='phrase de contrôle Burodepoche',file=rows=>({space:'a'.repeat(64),day,rows:arrange(rows)});
+const pass='phrase de contrôle Arwetowa',file=rows=>({space:'a'.repeat(64),day,rows:arrange(rows)});
 const kept=(row,more={})=>({...row,rev:1,...more});
 test('Une sauvegarde rend les devis avant les travaux qui en sont issus',async()=>{
   const agreed=kept(proven(pending({seq:4,...signed}))),waiting=kept(pending({seq:5})),job=kept(planned(agreed)),other=kept({...newPerson(),name:'Autre client'}),saved=file([kept(client),agreed,waiting,job]);
@@ -250,7 +250,7 @@ test('Une restauration garde le devis actuel et ne remet pas un second travail �
   assert.deepEqual([lost.conflicts.map(r=>r.id),lost.pending.map(r=>r.id)],[[agreed.id,job.id],[note.id]]);
 });
 
-// Un fichier fait par la version d'avant les devis, écrit ici avec le format 1 : en-tête, sel, vecteur, puis données chiffrées.
+// Un fichier fait par la version d'avant les devis, sous l'ancien nom de l'application, écrit ici avec le format 1 : en-tête, sel, vecteur, puis données chiffrées.
 async function formerFile(value){
   const header=crypto.getRandomValues(new Uint8Array(40)),bytes=text=>new TextEncoder().encode(text);
   header.set(bytes('BURODEPOCHE\x01'));
@@ -259,7 +259,7 @@ async function formerFile(value){
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv:header.subarray(28),additionalData:header,tagLength:128},key,bytes(JSON.stringify(value)));
   return new Uint8Array([...header,...new Uint8Array(data)]);
 }
-test('Une sauvegarde faite avant les devis s’ouvre encore',async()=>{
+test('Une sauvegarde faite avant les devis, sous l’ancien nom de l’application, s’ouvre encore',async()=>{
   const visit=kept({...newVisit(day,client.id),label:'Ancienne estimation',state:'devis',price:9000}),{quotes,...rows}=arrange([kept(client),visit]);
   assert.deepEqual(quotes,[]);
   const opened=await openBackup(await formerFile({space:'a'.repeat(64),day,rows}),pass);
@@ -585,7 +585,7 @@ test('Le PDF du devis : lignes, total, places pour signer, puis le formulaire à
   const open=await read(one);
   assert.equal(open.pages,1);assert.equal(open.pdf.getTitle(),'DEVIS D-000001');
   for(const text of ['DEVIS D-000001','Martin Plomberie EI','SIREN 123456782','Cliente de contrôle','68100 Mulhouse','Salle de bain','Lieu : à l’adresse du client','12,5 m²','45,00 €','562,50 €','587,50 €','Devis gratuit','TVA non applicable','Pour l’entreprise','Bon pour accord'])assert.ok(open.text.includes(text),text);
-  assert.doesNotMatch(open.text,/HT|TTC|rétractation|Empreinte|Burodepoche/);
+  assert.doesNotMatch(open.text,/HT|TTC|rétractation|Empreinte|Arwetowa/);
   // Avec TVA : prix TTC, puis le total hors taxe et chaque taux.
   const taxed=(await read(kept(pending({lines:[{...tiles,rate:1000},{...trip,rate:2000}]})),{issuer:vat})).text;
   for(const text of ['TVA FR00123456782','03 00 00 00 00','PRIX TTC','532,19 €','TVA 10 % sur','TVA 20 % sur','Total TTC','562,50 €','587,50 €'])assert.ok(taxed.includes(text),text);
@@ -595,7 +595,7 @@ test('Le PDF du devis : lignes, total, places pour signer, puis le formulaire à
   for(const text of ['Droit de rétractation','Formulaire de rétractation','Rayez la mention inutile','Je demande que la prestation commence avant la fin du délai'])assert.ok(consumer.text.includes(text),text);
   // Signé : l'accord, le tracé et la preuve remplacent les places à remplir.
   const signedPaper=await read(proven(kept({...pending({seq:3}),...signed,early:true})));
-  for(const text of ['Bon pour accord, le','Cliente de contrôle','Accord enregistré par Burodepoche le 1er décembre 2026 à 11:00','Empreinte : ','À la demande du client, la prestation commence avant la fin'])assert.ok(signedPaper.text.includes(text),text);
+  for(const text of ['Bon pour accord, le','Cliente de contrôle','Accord enregistré par Arwetowa le 1er décembre 2026 à 11:00','Empreinte : ','À la demande du client, la prestation commence avant la fin'])assert.ok(signedPaper.text.includes(text),text);
   assert.doesNotMatch(signedPaper.text,/Pour l’entreprise/);
   // Trente lignes longues, et des caractères que la police du PDF ne connaît pas : le document s'ouvre quand même.
   const long=await read({...one,lines:Array.from({length:30},()=>({...tiles,label:'Prestation longue '.repeat(8)}))});

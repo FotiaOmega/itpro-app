@@ -73,7 +73,7 @@ function FirstClient(){
   <p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
   <div className="tools"><button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
   <button className="btn outline" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div>
-  {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Burodepoche&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
+  {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Arwetowa&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
    <div className="tools"><button className="btn outline" data-help="home.try" onClick={help.train}>Découvrir avec un exemple</button>
    <button className="link" data-help="home.direct" onClick={()=>help.set({quiet:true})}>Commencer directement</button></div></div>}</section>
 }
@@ -229,7 +229,7 @@ function Finance(){
  const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+money(v).owed,0);
  const options=['En attente','Recettes','Dépenses'];
- const exportCSV=()=>download('Burodepoche-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
+ const exportCSV=()=>download('Arwetowa-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">
  <section className="card pad"><div className="section-title" data-help="finance.month"><MonthSelect m={m} select={select}/>{m!==day.slice(0,7)&&<button className="link" onClick={()=>select(day.slice(0,7))}>Ce mois</button>}</div>
  <div className="totals" data-help="finance.totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([stats.income,stats.spend,stats.net][i])}</b></div>)}</div>
@@ -263,22 +263,22 @@ function Settings(){
  <button className="btn outline full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
  <button className="link full" data-help="settings.everywhere" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .burodepoche inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .arwetowa inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" data-help="backup.open" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" data-help="restore.open" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  <div className="subsection"><h3>Emporter mes fiches</h3>
- <p className="hint">Un dossier qui s’ouvre sans Burodepoche&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
+ <p className="hint">Un dossier qui s’ouvre sans Arwetowa&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
  <button className="btn outline full" data-help="handover.open" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
- <div className="subsection"><h3>Quitter Burodepoche</h3>
+ <div className="subsection"><h3>Quitter Arwetowa</h3>
  <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tes fiches sont effacées.</p>
  <button className="btn outline full" data-help="closing.open" onClick={()=>show({type:'closing'})}><UserX/>Fermer mon compte</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
+ <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Arwetowa sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil. Elles s’effacent quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Le reste demande une connexion. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
  <h3>Textes juridiques</h3><LegalLinks/><AgreementLine/>
- <p className="muted">Burodepoche · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
+ <p className="muted">Arwetowa · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
 }

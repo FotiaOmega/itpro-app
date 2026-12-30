@@ -1,4 +1,4 @@
-// Quitter Burodepoche : Léa ferme son compte, emporte ses fiches, change d'avis, puis le ferme pour de bon.
+// Quitter Arwetowa : Léa ferme son compte, emporte ses fiches, change d'avis, puis le ferme pour de bon.
 // La nuit de l'effacement passe sur la vraie application construite. Paul, son voisin, garde tout.
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -67,7 +67,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await dialog.locator('input:invalid').count()===1&&closed()===null,'sans la case cochée, rien ne se ferme');
     await dialog.getByLabel('J’ai mon dossier, ou je n’en ai pas besoin').check();
     // La journée gardée pour travailler sans réseau s'efface avec la fermeture.
-    const kept=()=>page.evaluate(()=>!!localStorage.getItem('burodepoche.journee')),before=await kept();
+    const kept=()=>page.evaluate(()=>!!localStorage.getItem('appareil.journee')),before=await kept();
     await press('Fermer mon compte');
     await gone.waitFor();
     check(Math.abs(Date.now()-closed())<60_000,'le compte est fermé dans la base');

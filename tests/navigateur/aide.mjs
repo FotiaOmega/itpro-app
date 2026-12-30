@@ -387,7 +387,7 @@ const scenes={
     await removing();await play('remove',()=>press('Supprimer',dialog),()=>!all('task').length,'« Supprimer » l’efface');
     await shut();await press('Accueil');await page.locator('[data-help="finance.year"]').first().click();
     const file=page.waitForEvent('download');
-    await play('year',()=>dialog.locator('[data-help="finance.csv"]').click(),async()=>(await file).suggestedFilename()==='Burodepoche-'+today().slice(0,4)+'.csv','« Exporter » donne un fichier');
+    await play('year',()=>dialog.locator('[data-help="finance.csv"]').click(),async()=>(await file).suggestedFilename()==='Arwetowa-'+today().slice(0,4)+'.csv','« Exporter » donne un fichier');
   },
   // Les réglages et les cas rares, de la même façon : prix, entreprise, modules, sauvegarde reprise, dossier, compte fermé puis rouvert, textes à accepter, réseau coupé.
   async reglages(site,{seat,check,email}){
@@ -415,7 +415,7 @@ const scenes={
     await dialog.locator('[data-help="backup.make"]').click();const saved=page.waitForEvent('download');await dialog.locator('[data-help="backup.download"]').click();const copy=readFileSync(await (await saved).path());
     const [lost]=all('task');await post(page,'/api/records',{row:lost,remove:true});await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
     await settings('restore.open');const before=owned();
-    await play('restore',async()=>{await dialog.locator('input[type=file]').setInputFiles({name:'essai.burodepoche',buffer:copy,mimeType:'application/octet-stream'});await dialog.locator('input[type=password]').fill(phrase);await press('Vérifier le fichier',dialog)},()=>dialog.locator('[data-help="restore.add"]').count(),'le fichier s’ouvre et montre la fiche qui manque');
+    await play('restore',async()=>{await dialog.locator('input[type=file]').setInputFiles({name:'essai.arwetowa',buffer:copy,mimeType:'application/octet-stream'});await dialog.locator('input[type=password]').fill(phrase);await press('Vérifier le fichier',dialog)},()=>dialog.locator('[data-help="restore.add"]').count(),'le fichier s’ouvre et montre la fiche qui manque');
     check(!all('task').length&&owned()===before,'rien n’est ajouté avant « Restaurer »');
     await dialog.locator('[data-help="restore.add"]').click();await until(()=>all('task')[0]?.label==='Rappel d’essai','la fiche revenue');
     // Le dossier à emporter, puis la fermeture : sans archive des règlements, l'écran demande d'abord le dossier.
@@ -423,7 +423,7 @@ const scenes={
     await settings('closing.open');
     await play('closing',()=>press('Préparer mon dossier',dialog),()=>dialog.locator('[data-help="handover.make"]').count(),'le dossier se prépare d’abord');
     const same=kept(),folder=page.waitForEvent('download');
-    await play('handover',async()=>{await dialog.locator('[data-help="handover.make"]').click();await dialog.locator('[data-help="handover.download"]').click()},async()=>/^Burodepoche-fiches-.*\.zip$/.test((await folder).suggestedFilename()),'le dossier se télécharge');
+    await play('handover',async()=>{await dialog.locator('[data-help="handover.make"]').click();await dialog.locator('[data-help="handover.download"]').click()},async()=>/^Arwetowa-fiches-.*\.zip$/.test((await folder).suggestedFilename()),'le dossier se télécharge');
     check(kept()===same&&all('payment').at(-1).action==='archive','aucune fiche n’a changé, et le journal garde la trace de l’archive');
     await settings('closing.open');
     await play('closing',async()=>{await dialog.getByRole('checkbox').check();await dialog.locator('[data-help="closing.save"]').click()},()=>page.getByRole('heading',{name:'Ton compte est fermé'}).count(),'le compte se ferme tout de suite');
@@ -433,7 +433,7 @@ const scenes={
     await page.reload();await page.locator('[data-help="agreement.accept"]').waitFor();
     await play('asked',()=>press('J’accepte les deux textes'),async()=>agreed().length===2&&await page.getByRole('heading',{name:/^Bonjour/}).count(),'l’accord est enregistré et l’espace s’ouvre');
     // Le réseau manque : la journée gardée sur l'appareil, un compte rendu écrit là, puis envoyé au retour du réseau.
-    const cut=()=>page.route('**/api/records',route=>route.abort('failed')),back=()=>page.unroute('**/api/records'),waits=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('burodepoche.compte-rendu.')).length),far=()=>all('visit').find(v=>v.label==='Coupe sans réseau');
+    const cut=()=>page.route('**/api/records',route=>route.abort('failed')),back=()=>page.unroute('**/api/records'),waits=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('appareil.compte-rendu.')).length),far=()=>all('visit').find(v=>v.label==='Coupe sans réseau');
     await seed([{...visit(client.id,today(),{state:'plan'}),label:'Coupe sans réseau'}]);await cut();await page.reload();await page.locator('[data-help="pocket.finish"]').waitFor();
     await play('pocket',()=>press('Terminer'),()=>page.locator('[data-help="pocket.save"]').count(),'le compte rendu s’ouvre');
     await play('pocket',async()=>{await page.getByLabel('Travail réalisé').fill('Coupe faite');await press('Terminer le rendez-vous')},async()=>await waits()===1&&far().state==='plan','il est gardé sur l’appareil');

@@ -109,7 +109,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 // Écriture de contrôle dans un dossier temporaire, retiré même en cas d'échec.
 function writeArtifact(name,data){
- const dir=mkdtempSync(join(tmpdir(),'burodepoche-'));
+ const dir=mkdtempSync(join(tmpdir(),'arwetowa-'));
  try{writeFileSync(join(dir,name),data)}finally{rmSync(dir,{recursive:true,force:true})}
 }
 // Texte vraiment écrit dans le PDF.
@@ -168,7 +168,10 @@ test('Import iCalendar, plages françaises, indisponibilité, récurrence et fil
  for(const time of ['09:00','11:30','13:30'])assert.ok(!free.includes(time));
  assert.equal(slots('2027-01-10',60,0,[],src,0).length,0);
  assert.ok(!slots(open.date,60,15,[open],emptySources(),0).includes('10:00'));
- assert.equal(readAvailability(eventFile([open],[p],'plombier'),open.date).blocks.length,0);
+ // Nos propres rendez-vous ne comptent pas comme des heures prises, même exportés sous l'ancien nom de l'application.
+ const ours=eventFile([open],[p],'plombier'),mark='UID:'+open.id+'@rendez-vous-artisan';
+ assert.ok(ours.includes(mark));
+ for(const [uid,count] of [[mark,0],['UID:'+open.id+'@burodepoche',0],['UID:'+open.id+'@ailleurs',1]])assert.equal(readAvailability(ours.replace(mark,uid),open.date).blocks.length,count,uid);
  assert.throws(()=>readAvailability('fichier invalide',open.date));
 });
 test('Rendu de la facturation, de la connexion des agendas et des aperçus sans notes privées',async()=>{
@@ -187,6 +190,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
- assert.doesNotMatch(view({type:'document',bill:invoice}),/Burodepoche/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetowa/);
  assert.match(view(),/F-000043/);
 });

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Burodepoche est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
+Arwetowa est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
 
 ## Commandes
 
@@ -46,7 +46,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Écritures.** Chaque fiche porte une révision. Les contrôles de révision, de client lié et de facture figée sont dans la même requête SQL que l'écriture (`db/queries.ts`, `lib/bill-service.ts`). Ne les remplace jamais par une lecture suivie d'une écriture : deux appareils pourraient passer en même temps. Un bouton qui ouvre une fiche avec sa copie (`row`) reste inactif tant qu'elle s'enregistre (`busy`) : ouverte trop tôt, elle garderait l'ancienne révision et la suite serait refusée.
 
-**Version d'essai.** `env.essai` (`wrangler.jsonc`) décrit le programme « burodepoche-essai », à l'adresse essai.itpro68.com. Cloudflare la met en ligne à chaque envoi sur `main`, et sur aucune autre branche. `npm run build` construit la vraie version, `CLOUDFLARE_ENV=essai npm run build` construit l'essai. Ce qui s'ajoute en haut du fichier (base, limite, clé obligatoire) s'ajoute aussi dans `env.essai` : Cloudflare ne le reprend pas, et `tests/trial.mjs` compare les deux. Une migration s'applique à sa base avant l'envoi sur `main` (README, « La version d'essai »).
+**Version d'essai.** `env.essai` (`wrangler.jsonc`) décrit le programme « burodepoche-essai », à l'adresse essai.itpro68.com. Il garde l'ancien nom de l'application, le sien chez Cloudflare. Cloudflare la met en ligne à chaque envoi sur `main`, et sur aucune autre branche. `npm run build` construit la vraie version, `CLOUDFLARE_ENV=essai npm run build` construit l'essai. Ce qui s'ajoute en haut du fichier (base, limite, clé obligatoire) s'ajoute aussi dans `env.essai` : Cloudflare ne le reprend pas, et `tests/trial.mjs` compare les deux. Une migration s'applique à sa base avant l'envoi sur `main` (README, « La version d'essai »).
 
 **Copies de secours.** `scripts/copie.ts` copie toute la base dans un fichier fermé, hors de Cloudflare, et la recrée dans une base neuve. Rien de `scripts/` n'est livré avec l'application. Une table ajoutée va dans `tables` ou dans `left` (`scripts/offsite/archive.ts`), sinon un test échoue. Une copie plus vieille que cette table doit se relire quand même : `present()` ne lit que les tables qui y sont. La base en clair ne s'écrit que dans `inTemp()`, qui l'efface même après un arrêt. La clé privée est créée par Guillaume : elle n'entre ni dans le projet, ni dans un test, ni dans une conversation. Une migration déjà passée ne change plus, sinon les vieilles copies ne se recréent pas à l'identique.
 
@@ -74,6 +74,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - Un règlement, une facture émise et un devis accepté ne changent plus et ne s'effacent pas. Le serveur recalcule les montants.
 - Montants en centimes, journées `AAAA-MM-JJ` à l'heure de Paris (`app/paris.ts`).
 - Un client effacé ne revient pas, même avec une ancienne sauvegarde (`app/retention.ts`).
+- Un nom technique qui dure (clé sur l'appareil, en-tête de fichier, marque d'agenda, nom d'une copie) ne porte jamais celui de l'application, qui peut changer. Ce qui porte encore l'ancien se relit avec `app/former.ts`.
 - Aucune adresse, aucun nom et aucun code dans les journaux. Seule exception : le code de connexion dans le terminal de développement.
 - Le test d'abord. Il doit échouer pour la bonne raison avant d'écrire le code. Un test ne se désactive pas pour passer.
 - N'invente jamais un chiffre, un prix, un avis ou une fonction. Un prix inconnu reste vide.
@@ -82,7 +83,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 ## Écrans et textes
 
-- L'application s'appelle Burodepoche : « de Burodepoche », jamais « d'». `tests/name.mjs` vérifie que l'ancien nom, ITPRO, ne revient pas. ITPRO68 est l'entreprise de dépannage de Guillaume.
+- L'application s'appelle Arwetowa : « d'Arwetowa » et « qu'Arwetowa », jamais « de » ni « que ». `tests/name.mjs` le vérifie, et que les anciens noms, ITPRO et Burodepoche, ne reviennent pas. ITPRO68 est l'entreprise de dépannage de Guillaume.
 - En français clair, avec le tutoiement. Ce que reçoit le client de l'artisan (devis, facture, message) le vouvoie.
 - Pas d'espace ordinaire avant `: ; ? ! » % €` ni après `«`, sinon le signe passe seul à la ligne : `&nbsp;` dans le texte d'un écran, `\u00a0` dans une chaîne. `tests/words.mjs` et `tests/quotes.mjs` le vérifient.
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.

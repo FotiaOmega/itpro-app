@@ -10,7 +10,7 @@ import {spaced} from './words';
 // eslint-disable-next-line @next/next/no-html-link-for-pages -- rechargement complet voulu : l'application vérifie la connexion avant d'afficher une fiche
 const Home=(props:ComponentProps<'a'>)=><a href="/" {...props}/>;
 const titleOf=(path:LegalPath)=>legalPages.find(([known])=>known===path)![1];
-export const legalMetadata=(path:LegalPath):Metadata=>({title:titleOf(path)+' · Burodepoche'});
+export const legalMetadata=(path:LegalPath):Metadata=>({title:titleOf(path)+' · Arwetowa'});
 
 // « [texte](adresse) » donne un lien.
 function Line({text}:{text:string}){
@@ -30,7 +30,7 @@ export const versionOf=({updated,from=updated}:Pick<LegalText,'updated'|'from'>)
 export function LegalPage({path}:{path:LegalPath}){
   const {intro,sections}=legalTexts[path];
   return <main className="legal-page">
-    <Home className="legal-home" aria-label="Burodepoche, accueil"><Brand/></Home>
+    <Home className="legal-home" aria-label="Arwetowa, accueil"><Brand/></Home>
     <h1>{titleOf(path)}</h1>
     <p className="hint">{versionOf(legalTexts[path])}</p>
     {draft&&<p className="warning">Brouillon&nbsp;: ce texte n’a pas encore été relu par un avocat. Ce qui est entre crochets reste à faire.</p>}
@@ -40,6 +40,6 @@ export function LegalPage({path}:{path:LegalPath}){
       return <section key={title}><Heading>{spaced(title)}</Heading><Text body={body}/></section>;
     })}
     <LegalLinks except={path}/>
-    <div className="legal-actions"><Home className="btn outline">Revenir à Burodepoche</Home><PrintButton/></div>
+    <div className="legal-actions"><Home className="btn outline">Revenir à Arwetowa</Home><PrintButton/></div>
   </main>
 }

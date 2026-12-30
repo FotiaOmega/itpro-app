@@ -29,7 +29,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 2 | L'attestation des règlements : ce brouillon convient-il, et qui peut la signer (`docs/attestation-reglements.md`) ? |
 | 3 | Une bêta gratuite a-t-elle une conséquence sur les déclarations ? |
 | 4 | Pour la version payante : franchise de TVA, seuils, et mentions à écrire sur les factures d'abonnement |
-| 5 | Un artisan ferme son compte. Burodepoche exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
+| 5 | Un artisan ferme son compte. Arwetowa exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
 | 6 | Une remise après une facture part avec un avoir partiel : la facture d'origine, le motif, la somme enlevée hors taxes, sa TVA et le nouveau total ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/142-PGP.html)). Convient-il, même quand un acompte est déjà déduit de la facture ? |
 
 ## Pour l'assureur

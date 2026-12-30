@@ -74,7 +74,7 @@ async function devApp(folder,accounts,vars){
 // « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile.
 export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
-  const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
+  const folder=mkdtempSync(join(tmpdir(),'arwetowa-essai-')),problems=[];
   const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts);
   const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';

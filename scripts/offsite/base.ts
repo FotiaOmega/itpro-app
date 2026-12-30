@@ -51,7 +51,7 @@ export function differences(one:Plan,two:Plan){
 
 // Un dossier que toi seul peux lire, effacé quoi qu'il arrive, même après Ctrl+C.
 export async function inTemp<T>(work:(folder:string)=>Promise<T>){
-  const folder=mkdtempSync(join(tmpdir(),'burodepoche-')),clear=()=>rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+  const folder=mkdtempSync(join(tmpdir(),'copie-base-')),clear=()=>rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:200});
   // Un arrêt demandé passe par la sortie du programme : tous les dossiers encore ouverts s'y effacent, pas seulement le dernier.
   const stop=()=>process.exit(130),signals=['SIGINT','SIGTERM','SIGHUP'] as const;
   process.on('exit',clear);

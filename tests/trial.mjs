@@ -17,7 +17,7 @@ test('La version d’essai a les mêmes accès, les mêmes limites et les mêmes
   });
   assert.deepEqual(same(trial),same(config));
   // Le reste vient d'en haut : la date, les journaux sans adresse IP, l'effacement de nuit, aucune adresse « workers.dev ».
-  assert.deepEqual(Object.keys(trial).sort(),['d1_databases','ratelimits','routes','secrets']);
+  assert.deepEqual(Object.keys(trial).sort(),['d1_databases','name','ratelimits','routes','secrets']);
   assert.deepEqual([config.workers_dev,config.preview_urls],[false,false]);
 });
 
@@ -29,8 +29,13 @@ test('La version d’essai ne partage avec la vraie ni sa base, ni ses compteurs
   assert.ok(!JSON.stringify(config.routes??[]).includes('essai.itpro68.com'));
 });
 
+test('La version d’essai garde le programme et la base qui existent déjà chez Cloudflare',()=>{
+  // Sans « name », Cloudflare prendrait celui d'en haut suivi de « -essai » : un autre programme, sans clés ni adresse, et un envoi refusé.
+  assert.deepEqual([trial.name,trial.d1_databases[0].database_name],['burodepoche-essai','burodepoche-essai']);
+});
+
 test('Sans rien préciser, une mise en ligne vise la vraie version, qui n’a pas encore de base : elle échoue au lieu de toucher à l’essai',()=>{
-  assert.equal(config.name,'burodepoche');
+  assert.equal(config.name,'arwetowa');
   assert.match(trial.d1_databases[0].database_id,/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
   assert.doesNotMatch(trial.d1_databases[0].database_id,/^0{8}-/);
 });

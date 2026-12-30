@@ -1,6 +1,7 @@
 import {useState,useSyncExternalStore} from 'react';
 import {z} from 'zod';
 import {openVisit,siteOf} from './activity';
+import {former} from './former';
 import {places,shift,states,type Store,type Visit} from './model';
 import {tradeIds} from './trades';
 
@@ -57,11 +58,24 @@ export const stale='La fiche a changé depuis. Relis-la, puis décide.';
 export const snag=(r:Report,v:Visit)=>delivery(r,v)!=='changed'?r.problem:stale+(v.work?' Ton compte rendu remplacera son texte.':'')+(r.signature?' La signature ne partira pas\u00a0: ton client n’a pas vu ce changement.':'');
 
 type Box=Pick<Storage,'length'|'key'|'getItem'|'setItem'|'removeItem'>;
-const mark='burodepoche.',openKey=mark+'ouverte',dayKey=mark+'journee',reportKey=(id:string)=>mark+'compte-rendu.'+id,empty:Kept={day:null,reports:[]};
+const prefix='appareil.',older=former+'.',empty:Kept={day:null,reports:[]};
+const listed=(box:Box,start:string)=>Array.from({length:box.length},(_,i)=>box.key(i)).filter((k):k is string=>!!k?.startsWith(start));
+// Ce que l'appareil gardait sous l'ancien nom de l'application est repris, sinon un compte rendu signé se perdrait avec la mise à jour.
+// Tout passe, ou rien : un appareil plein continue avec les anciennes clés, et la prochaine ouverture réessaie. Renvoie le début des clés à utiliser.
+function adopt(box:Box|null){
+ try{
+  const moves=box?listed(box,older).map(from=>[from,prefix+from.slice(older.length)]):[],fresh=moves.filter(([,to])=>box!.getItem(to)===null);
+  try{for(const [from,to] of fresh)box!.setItem(to,box!.getItem(from)!)}catch{}
+  if(moves.every(([,to])=>box!.getItem(to)!==null)){for(const [from] of moves)box!.removeItem(from);return prefix}
+  for(const [,to] of fresh)box!.removeItem(to);
+ }catch{}
+ return older;
+}
 // Un appareil plein ou en navigation privée refuse d'écrire, parfois sans le dire : on relit toujours, et l'écran ne dit jamais « gardé » à tort.
 export function openPocket(box:Box|null,view?:EventTarget){
+ const mark=adopt(box),openKey=mark+'ouverte',dayKey=mark+'journee',reportKey=(id:string)=>mark+'compte-rendu.'+id;
  const listeners=new Set<()=>void>();
- const keys=()=>box?Array.from({length:box.length},(_,i)=>box.key(i)).filter((k):k is string=>!!k?.startsWith(mark)):[];
+ const keys=()=>box?listed(box,mark):[];
  // L'entreprise ouverte sur cet appareil. Rien ne se garde, et rien ne se lit, que pour elle. La déconnexion l'efface :
  // ce qu'un autre onglet ou une réponse en retard voudrait encore écrire est alors refusé.
  const opened=()=>{try{return space.safeParse(box?.getItem(openKey)).data??''}catch{return ''}};
