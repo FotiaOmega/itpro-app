@@ -142,7 +142,7 @@ export const calendarMark='@burodepoche';
 export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30,quotes:Quote[]=[]){
  const title=cap(jobFor(trade).name);
  const clients=new Map(people.map(p=>[p.id,p]));
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Burodepoche//Planning//FR','CALSCALE:GREGORIAN'];
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arwetova//Planning//FR','CALSCALE:GREGORIAN'];
  const planned=items.filter(openVisit);
  if(!planned.length)throw Error('Aucun rendez-vous à exporter.');
  for(const v of planned){

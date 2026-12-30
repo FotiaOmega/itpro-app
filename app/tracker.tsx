@@ -149,7 +149,7 @@ export function Devices(){
  if(by)list.sort((a,b)=>a[by].localeCompare(b[by]));
  const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
  function exportList(){
-  download('Burodepoche-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
+  download('Arwetova-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
  }
  return <section className="card pad">
   <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2><button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button></div>

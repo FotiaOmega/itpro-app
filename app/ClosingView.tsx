@@ -21,7 +21,7 @@ export function ClosingSheet(){
   if(payments.length&&!archivedAll(payments))return <Sheet title="Fermer mon compte">
     <div className="form handover">
       <h3>Prépare d’abord ton dossier</h3>
-      <p>Il contient l’archive de tes règlements. La loi demande de la garder 6 ans, et Burodepoche ne la gardera pas à ta place.</p>
+      <p>Il contient l’archive de tes règlements. La loi demande de la garder 6 ans, et Arwetova ne la gardera pas à ta place.</p>
       <p>Ensuite, reviens ici pour fermer ton compte.</p>
     </div>
     {folder('primary')}

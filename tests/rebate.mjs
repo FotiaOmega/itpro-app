@@ -373,7 +373,7 @@ test('Une somme payée en trop se rend, et une somme rendue sans avoir le récla
   await me.pay(refund(v,2000));
   assert.match(await job(),/20 € rendus au client/);assert.doesNotMatch(await job(),/de trop|Il manque un avoir/);
   // Un geste de plus, sans avoir : la facture demande encore cette somme.
-  assert.match(text(await look(me,{type:'correct',seq:1,refund:true})),/La facture F-000001 ne change pas\. Il faut un avoir du même montant : Burodepoche te le propose juste après\./);
+  assert.match(text(await look(me,{type:'correct',seq:1,refund:true})),/La facture F-000001 ne change pas\. Il faut un avoir du même montant : Arwetova te le propose juste après\./);
   await me.pay(refund(v,1500));
   for(const seen of [await job(),await doc(first)])assert.match(seen,/Il manque un avoir de 15 € : tu as rendu cette somme, mais la facture F-000001 la demande encore\. Faire l’avoir/);
   // Tout est rendu : c'est une annulation.

@@ -9,7 +9,7 @@ import {Brand,Explorable,Notice,useWork} from './ui';
 
 // À la création de l'entreprise. L'artisan coche lui-même : la case n'est jamais remplie d'avance.
 export const AgreementBox=({agreed,accept}:{agreed:boolean;accept:(agreed:boolean)=>void})=><div className="subsection">
-  <p>Burodepoche est en essai&nbsp;: c’est gratuit, et il peut y avoir des erreurs. Les règles sont dans deux textes, qui s’ouvrent à part.</p>
+  <p>Arwetova est en essai&nbsp;: c’est gratuit, et il peut y avoir des erreurs. Les règles sont dans deux textes, qui s’ouvrent à part.</p>
   <AgreedLinks/>
   <label className="check" data-help="agreement.box"><input type="checkbox" required checked={agreed} onChange={e=>accept(e.target.checked)}/><span>J’accepte les conditions de la bêta et le contrat de sous-traitance</span></label>
 </div>;
@@ -23,9 +23,9 @@ export function AgreementAsked({asked,wait}:{asked:Asked;wait:()=>void}){
   return <Explorable as="main" className="access-page" at="access"><section className="card access-card">
     <Brand/>
     <h1 ref={title} tabIndex={-1}>Deux textes à accepter</h1>
-    {news.length?<><p>Les conditions de Burodepoche changent. Voici l’essentiel&nbsp;:</p>
+    {news.length?<><p>Les conditions d’Arwetova changent. Voici l’essentiel&nbsp;:</p>
       <ul className="news">{news.map(({version,from,changes})=><li key={version}><strong>{day<from?'À partir du ':'Depuis le '}{pretty(from)}</strong>{changes}</li>)}</ul></>
-    :<p>Burodepoche te demande ton accord avant de continuer.</p>}
+    :<p>Arwetova te demande ton accord avant de continuer.</p>}
     {asked.later&&<p>D’ici là, rien ne change pour toi.</p>}
     <AgreedLinks/>
     <Notice message={error?{text:error,error:true}:null}/>

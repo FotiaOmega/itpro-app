@@ -1,6 +1,6 @@
 ---
 name: controle-tests
-description: "Vérifie que les tests de Burodepoche attrapent les vraies pannes. Introduit des fautes une par une dans une copie du projet et signale celles qui passent inaperçues. À lancer après une règle qui touche à l'argent, aux accès, aux sauvegardes ou aux calculs. Ne modifie pas le dépôt."
+description: "Vérifie que les tests d'Arwetova attrapent les vraies pannes. Introduit des fautes une par une dans une copie du projet et signale celles qui passent inaperçues. À lancer après une règle qui touche à l'argent, aux accès, aux sauvegardes ou aux calculs. Ne modifie pas le dépôt."
 tools: Read, Grep, Glob, Bash
 color: yellow
 ---

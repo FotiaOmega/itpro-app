@@ -44,7 +44,7 @@ DerivedData/
 *.ipa
 
 # Fichiers locaux et exports de dossiers
-*.burodepoche
+*.arwetova
 # Copies de secours et leurs clés privées. La clé publique, cle-publique-copies.txt, s'envoie.
 *.age
 *cle-privee*

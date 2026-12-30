@@ -348,7 +348,7 @@ test('L’aperçu montre chaque contact, coche les nouveaux d’un tableau, et r
   const plainest=text(preview('Type;Nom\nParticulier;Alix'));
   assert.doesNotMatch(plainest,/Relis les notes|Non repris|Doublons|Sans indication|supprimé|sans nom/);
   assert.match(text(preview('Nom;Téléphone\nAlix;\n;0600000001')),/1 ligne sans nom laissée de côté.*Sans indication, un client est : Particulier Professionnel/);
-  // Un client effacé ne revient pas tout seul : le tableau de Burodepoche le reconnaît, un autre fichier ne le peut pas.
+  // Un client effacé ne revient pas tout seul : le tableau d'Arwetova le reconnaît, un autre fichier ne le peut pas.
   const gone={erased:['11111111-1111-4111-8111-111111111111'],erasedAt:'2026-12-20T10:00:00.000Z',backupAt:''};
   assert.match(text(preview('Nom;Identifiant\nAlix;\nParti Loin;'+gone.erased[0],gone)),/1 fiche d’un client supprimé est écartée/);
   assert.match(text(preview('Nom\nAlix',gone)),/Tu as déjà supprimé un client.*ne le reprends pas/);

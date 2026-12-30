@@ -13,7 +13,7 @@ import {makePDF} from '../app/billPdf.ts';
 import {handover} from '../app/handover.ts';
 import {zip} from '../app/zip.ts';
 
-// « Emporter mes fiches » : un dossier à ouvrir sans Burodepoche. Rien n'y manque, et rien n'y est faux.
+// « Emporter mes fiches » : un dossier à ouvrir sans Arwetova. Rien n'y manque, et rien n'y est faux.
 const at='2026-12-25T13:32:00.000Z',drawing='M10,10L30,30L50,20';
 const pose={label:'Pose',qty:2.5,unit:4000,rate:0,measure:'heure'},tray={label:'Receveur',qty:1,unit:15000,rate:0};
 const neighbour={...newPerson(),name:'SARL Voisine',plan:'Professionnel',phone:'+33 6 12 34 56 78'};

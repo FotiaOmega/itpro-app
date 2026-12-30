@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Burodepoche est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
+Arwetova est un outil de gestion pour artisans et indépendants. Chaque entreprise choisit son métier, puis ses modules. Le README dit ce qui existe, ce qui est en cours et ce qui est prévu, `docs/lancement.md` ce qui manque avant d'inviter des artisans. Mets-les à jour dans le même envoi que le code.
 
 ## Commandes
 
@@ -82,7 +82,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 ## Écrans et textes
 
-- L'application s'appelle Burodepoche : « de Burodepoche », jamais « d'». `tests/name.mjs` vérifie que l'ancien nom, ITPRO, ne revient pas. ITPRO68 est l'entreprise de dépannage de Guillaume.
+- L'application s'appelle Arwetova : « d'Arwetova », « qu'Arwetova ». `tests/name.mjs` vérifie que les anciens noms, ITPRO et Burodepoche, ne reviennent pas à l'écran. « burodepoche » reste le nom technique du programme, de la base, de l'en-tête des sauvegardes et des clés gardées sur l'appareil : les changer perdrait des données (D-078). ITPRO68 est l'entreprise de dépannage de Guillaume.
 - En français clair, avec le tutoiement. Ce que reçoit le client de l'artisan (devis, facture, message) le vouvoie.
 - Pas d'espace ordinaire avant `: ; ? ! » % €` ni après `«`, sinon le signe passe seul à la ligne : `&nbsp;` dans le texte d'un écran, `\u00a0` dans une chaîne. `tests/words.mjs` et `tests/quotes.mjs` le vérifient.
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.

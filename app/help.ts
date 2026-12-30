@@ -78,7 +78,7 @@ export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'o
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
 const root=(word:string)=>{const one=word.length>3?word.replace(/[sx]$/,''):word;return one.length>3?one.replace(/(ement|ee|er|ez|e)$/,''):one};
 // Trop courants pour choisir une réponse.
-const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et ou mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes burodepoche appli application'.split(' '));
+const common=new Set('je j ai as a on nous vous tu il elle ils me m moi te t se s le la les l un une des de du d au aux en et ou mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela qu que qui quoi est es suis sont etait ete etre avoir avait faire fais fait veux veut voudrais voudrai peux peut peu dois pas ne n encore comment pour sur dans avec par y si quand alors bien tres tout toute tous toutes arwetova burodepoche appli application'.split(' '));
 export function rootsOf(text:string){
  const all=plain(text).split(' ').filter(Boolean);
  const kept=all.filter(word=>!common.has(word)&&!(/^(j|l|d|c|m|t|s|n|qu)[aeiouyh]/.test(word)&&common.has(word.replace(/^(qu|.)/,''))));

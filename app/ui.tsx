@@ -113,12 +113,14 @@ export const PlaceOptions=()=>{
  return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
-export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Buro<span>depoche</span></span></div>}
+// Le même dessin que « public/favicon.svg », dans la page : il s'affiche avec elle, sans demande de plus.
+const Mark=()=><svg className="mark" viewBox="0 0 64 64" width="37" height="37" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;
+export function Brand(){return <div className="brand"><Mark/><span>Arwetova</span></div>}
 // eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
 export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} data-help="nav.home" aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} data-help="nav.home" aria-label="Arwetova, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};

@@ -15,5 +15,5 @@ const parts = names.map(name => {
   return [line, name, sources[name] ? 'Code source : ' + sources[name] : '', line, '', text, ''].filter((x, i) => x || i > 2).join('\n');
 });
 writeFileSync(new URL('../public/licences.txt', import.meta.url),
-  'Logiciels libres utilisés par Burodepoche\n\n' + parts.join('\n') + '\n');
+  'Logiciels libres utilisés par Arwetova\n\n' + parts.join('\n') + '\n');
 console.log(names.length + ' licences dans public/licences.txt');

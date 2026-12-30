@@ -12,7 +12,7 @@ import {device,trades} from './trades';
 import {jobFor,placeName,stateNames} from './words';
 import type {Packed} from './zip';
 
-// « Emporter mes fiches » : tout ce que l'entreprise a enregistré, dans un dossier qui s'ouvre sans Burodepoche.
+// « Emporter mes fiches » : tout ce que l'entreprise a enregistré, dans un dossier qui s'ouvre sans Arwetova.
 // La sauvegarde chiffrée sert à restaurer. Ce dossier sert à relire ses fiches, à les reprendre ailleurs ou à partir.
 export type Everything={rows:Store;company:Company;book:Book;logos?:Logos};
 // « trace » : la ligne du journal qui note l'archive des règlements. Sans elle, le dossier ne contient pas d'archive.
@@ -100,7 +100,7 @@ const absent=(names:string[],why:string,most:number)=>names.length?['Pas de PDF 
 // Le mode d'emploi, pour l'artisan qui rouvre ce dossier dans un an. Une phrase par ligne : le bloc-notes ne les coupe pas.
 function guideOf({name,trade}:Company,at:string,contents:string[],notes:string[]){
   return [
-    'Burodepoche, fiches de '+name,'Dossier préparé le '+moment(at)+'.','',
+    'Arwetova, fiches de '+name,'Dossier préparé le '+moment(at)+'.','',
     'Ce dossier contient les coordonnées de tes clients. Il n’est pas protégé par un mot de passe.','Range-le en lieu sûr, et efface-le quand il ne te sert plus.','',
     'CE QU’IL CONTIENT','',...contents.map(line=>'- '+line),'',...notes.flatMap(line=>[line,'']),
     'POUR OUVRIR LES TABLEAUX','','Un double-clic ouvre un fichier .csv dans ton tableur.','Les montants sont en euros. Une date s’écrit année-mois-jour.',
@@ -108,8 +108,8 @@ function guideOf({name,trade}:Company,at:string,contents:string[],notes:string[]
     'POUR PASSER À UN AUTRE LOGICIEL','','Donne-lui tout.json\u00a0: aucune fiche n’y manque. Les montants y sont en centimes.',
     'people\u00a0: clients. visits\u00a0: '+jobFor(trade).many+'. quotes\u00a0: devis. expenses\u00a0: dépenses.','devices\u00a0: '+(trades[trade].follow??device).module.toLowerCase()+'. tasks\u00a0: rappels. payments\u00a0: règlements.',
     'company\u00a0: entreprise, métier et catalogue. book\u00a0: identité légale, brouillons, factures et avoirs.','',
-    'À GARDER','','Tes factures et tes avoirs se gardent 10\u00a0ans, même si tu quittes Burodepoche.',
-    'Burodepoche ne sait pas relire ce dossier. Pour remettre des fiches en place, il faut une sauvegarde chiffrée.',''
+    'À GARDER','','Tes factures et tes avoirs se gardent 10\u00a0ans, même si tu quittes Arwetova.',
+    'Arwetova ne sait pas relire ce dossier. Pour remettre des fiches en place, il faut une sauvegarde chiffrée.',''
   ].join('\r\n');
 }
 
@@ -130,13 +130,13 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
   }
   const notes=(most:number)=>[
     ...absent(nameless,'l’identité légale de ton entreprise n’est pas remplie.',most),
-    ...absent(failed,'un signe du texte ne peut pas s’y écrire. Dans Burodepoche, ouvre le document puis imprime-le. Ses données sont dans les tableaux.',most)
+    ...absent(failed,'un signe du texte ne peut pas s’y écrire. Dans Arwetova, ouvre le document puis imprime-le. Ses données sont dans les tableaux.',most)
   ];
   const sized=(name:string,about:string,n?:number)=>n===0?[]:[name+'\u00a0: '+about+(n?' ('+n+')':'')];
   const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),
     ...sized('signatures','les signatures de tes clients',signatures.length),...sized('logos','le logo de ton entreprise et ceux de tes anciens documents',images.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
   return {notes:notes(5),files:[
     text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...signatures,...images,
-    text('tout.json',JSON.stringify({logiciel:'Burodepoche',format:1,date:at,company:all.company,book:all.book,...all.rows},null,1))
+    text('tout.json',JSON.stringify({logiciel:'Arwetova',format:1,date:at,company:all.company,book:all.book,...all.rows},null,1))
   ]};
 }

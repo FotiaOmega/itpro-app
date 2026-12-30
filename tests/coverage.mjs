@@ -166,7 +166,7 @@ test('Les textes tutoient, restent courts et n’ont aucun signe seul à la lign
 // Le texte lu sur un écran, sans ses balises, avec les noms donnés aux boutons sans texte et les exemples des cases vides.
 const flat=text=>text.replace(/[\u00a0\u202f]/g,' ').replaceAll('&#x27;','’').replace(/\s+/g,' ');
 const reading=html=>flat([...html.matchAll(/ (?:aria-label|placeholder|title)="([^"]*)"/g)].map(m=>m[1]).join(' | ')+' | '+html.replace(/<[^>]*>/g,' | '));
-// Ce que l'aide cite sans que ce soit un bouton de Burodepoche : ce que l'artisan écrit, le bouton de son téléphone, un mot expliqué.
+// Ce que l'aide cite sans que ce soit un bouton d'Arwetova : ce que l'artisan écrit, le bouton de son téléphone, un mot expliqué.
 const cited=new Set(['Mul','Entrée par la cour','Coller','Facturé']);
 test('Un bouton cité entre guillemets existe, avec le même nom qu’à l’écran',()=>{
   const helped=new Set(files),other=flat(readdirSync('app').filter(f=>/\.tsx?$/.test(f)&&!helped.has(f)).flatMap(f=>textsIn('app/'+f)).concat(textsIn('lib/mail.ts')).join(' | ')),own=flat(textsIn('app/HelpView.tsx').join(' | ')+textsIn('app/assist.tsx').join(' | ')),absent=new Set();
@@ -202,7 +202,9 @@ test('Le nom écrit sur un bouton se retrouve dans son explication',()=>{
       // Sans la précision en petit, ni le numéro ou le mot du métier qui finit le nom.
       const label=flat(inner.replace(/<small[\s\S]*?<\/small>/g,' ').replace(/<[^>]*>/g,' ')).trim(),short=label.replace(/ (?:[A-Z]-)?\d+$/,''),last=words.find(w=>short.endsWith(' '+w));
       if(![label,short,last&&short.slice(0,-last.length-1)].some(name=>name&&names.has(name)))continue;
-      const t=topics[id],said=new Set(rootsOf(fill(['title','ask','short','how','example','then','later','fix','when','point'].map(key=>t[key]??'').join(' | '),trade)));
+      const t=topics[id],text=fill(['title','ask','short','how','example','then','later','fix','when','point'].map(key=>t[key]??'').join(' | '),trade);
+      // Le nom de l'application n'est pas un mot à chercher : il doit être écrit tel quel dans l'explication.
+      const said=new Set([...rootsOf(text),...text.toLowerCase().split(/[^\p{L}]+/u)]);
       const lost=rootsOf(short).filter(root=>root.length>2&&!said.has(root)&&!plainWords.has(root));
       if(lost.length&&id+' : « '+label+' »'!==former)silent.add(id+' : « '+label+' », dans « '+fill(t.title,trade)+' »');
     }

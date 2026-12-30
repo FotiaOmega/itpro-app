@@ -63,7 +63,7 @@ export function Billing(){
     })}
    </section></div>
    <section id="ledger" className="card pad" data-help="billing.ledger">
-    <div className="section-title"><h2>Registre</h2><button className="link" data-help="bill.csv" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+    <div className="section-title"><h2>Registre</h2><button className="link" data-help="bill.csv" disabled={!found.length} onClick={()=>download('Arwetova-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
     <div className="bill-filters"><select data-help="bill.filter" aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select data-help="bill.period" aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>

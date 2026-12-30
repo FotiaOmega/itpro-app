@@ -109,8 +109,8 @@ export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolea
  const pick=(next:boolean)=>{choose(next);warn('')};
  return <Sheet title={giving?'Noter l’argent rendu':'Corriger '+number} back={()=>show(giving?{type:'detail',id:target}:{type:'entry',seq})}><form className="form" onSubmit={submit}>
   {p.action==='take'&&!giving&&<><strong>Que s’est-il passé&nbsp;?</strong><div className="choices" data-help="correct.kind">{['Erreur de saisie','J’ai rendu de l’argent'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div></>}
-  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. Burodepoche ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
-  {refund&&bill&&<div className="info"><Info/><span>{last?'Il reste '+euros(over)+' à rendre à ton client, d’après l’avoir '+last.number+'.':'La facture '+bill.number+' ne change pas. Il faut un avoir du même montant\u00a0: Burodepoche te le propose juste après.'}</span></div>}
+  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. Arwetova ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
+  {refund&&bill&&<div className="info"><Info/><span>{last?'Il reste '+euros(over)+' à rendre à ton client, d’après l’avoir '+last.number+'.':'La facture '+bill.number+' ne change pas. Il faut un avoir du même montant\u00a0: Arwetova te le propose juste après.'}</span></div>}
   {refund&&<><div className="pair"><label data-help="correct.amount">Montant rendu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(last?over:Math.min(p.amount,given))}/></label>
   <label data-help="correct.day">Rendu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div><ModeField/></>}
   <label data-help="correct.reason">Motif<input name="reason" key={String(refund)} required maxLength={300} defaultValue={refund&&last?'Avoir '+last.number:''} placeholder={refund?'Ex. geste commercial':'Ex. mauvais montant'}/></label>
@@ -134,13 +134,13 @@ export function Journal(){
   const trace=await payAction({action:'archive',seq:nextEntry({payments:list}),period,last:list.at(-1)!.seq});
   if(!trace)return;
   const me={name:book.issuer?legalName(book.issuer):company.name,siren:book.issuer?.siren??'',period,at:trace.at};
-  download('Burodepoche-reglements-'+(period||'complet')+'-'+today(new Date(trace.at))+'.csv',archiveCsv(list,me),'text/csv;charset=utf-8');
+  download('Arwetova-reglements-'+(period||'complet')+'-'+today(new Date(trace.at))+'.csv',archiveCsv(list,me),'text/csv;charset=utf-8');
   tell({text:'Archive téléchargée. Le journal en garde la trace\u00a0: '+paymentNumber(trace)+'.'});
  }
  async function verify(file?:File){
   report(null);if(!file)return;
   const found=readArchive(await file.text().catch(()=>'')),from=found[0]?.seq;
-  if(!found.length){report({text:'Ce fichier n’est pas une archive des règlements de Burodepoche.',error:true});return}
+  if(!found.length){report({text:'Ce fichier n’est pas une archive des règlements d’Arwetova.',error:true});return}
   const wrong=await brokenAt(found,from);
   if(wrong)report({text:'Archive modifiée ou abîmée\u00a0: la ligne '+paymentNumber({seq:wrong})+' ne correspond plus à son empreinte.',error:true});
   else if(!found.every(p=>list[p.seq-1]?.hash===p.hash))report({text:'Ce fichier n’est pas abîmé, mais il ne vient pas de ce journal.',error:true});

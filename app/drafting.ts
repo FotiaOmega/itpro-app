@@ -6,7 +6,7 @@ import {tripLabel} from './quotes';
 // « trip » : le déplacement reste en dernier, même pendant que son nom change.
 export type EditLine={id:string;label:string;qty:string;unit:string;rate:number;measure?:Measure;trip?:boolean};
 export const emptyLine=(rate:number):EditLine=>({id:crypto.randomUUID(),label:'',qty:'1',unit:'',rate});
-// Une ligne enregistrée redevient du texte. Sans prix, la case reste vide : Burodepoche n'invente pas de montant.
+// Une ligne enregistrée redevient du texte. Sans prix, la case reste vide : Arwetova n'invente pas de montant.
 export const typedLine=(l:Line,taxed:boolean):EditLine=>({id:crypto.randomUUID(),label:l.label,qty:Number.isFinite(l.qty)?String(l.qty).replace('.',','):'',
  unit:l.unit?(l.unit/100).toFixed(2).replace('.',','):'',rate:taxed?l.rate||2000:0,measure:l.measure,trip:l.label===tripLabel});
 export const readLine=({label,qty,unit,rate,measure}:EditLine):Line=>({label,qty:parseQty(qty),unit:parseMoney(unit),rate,...(measure&&{measure})});

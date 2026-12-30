@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createKey,keyFile,seal,unseal} from '../scripts/offsite/vault.ts';
-import {compose,inspect,left,open,rows,tables} from '../scripts/offsite/archive.ts';
+import {compose,inspect,left,madeAt,open,rows,tables} from '../scripts/offsite/archive.ts';
 import {restore} from '../scripts/offsite/restore.ts';
 import {save} from '../scripts/offsite/save.ts';
 import {launch} from '../scripts/offsite/wrangler.ts';
@@ -101,6 +101,12 @@ test('l’ordre des tables dans l’export ne compte pas',async()=>{
   // Une migration qui recrée la table des entreprises la placerait après les fiches qui en dépendent.
   const real=await filled(),[defer,...list]=exported(real,[...tables,'d1_migrations']).split('\n');
   assert.equal(rows(open(archive(real,[defer,...list.reverse()].join('\n')))),rows(real));
+});
+test('une copie faite sous l’ancien nom se reconnaît toujours',()=>{
+  const text=archive(filled()),old=text.replace('d’Arwetova','de Burodepoche');
+  assert.ok(text.startsWith('-- Copie de secours d’Arwetova, faite le '));assert.notEqual(old,text);
+  assert.equal(madeAt(text),at);assert.equal(madeAt(old),at);
+  assert.equal(madeAt(text.replace('Copie','Autre')),undefined);
 });
 test('une copie coupée ou incohérente ne s’ouvre pas',async()=>{
   const real=await filled(),text=archive(real);

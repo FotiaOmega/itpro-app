@@ -19,7 +19,7 @@ export async function createKey(file:string,project:string){
   if(existsSync(own))throw new Error(`Le projet a déjà une clé, dans ${keyFile}. Une nouvelle clé n’ouvrirait pas les copies déjà faites.`);
   const identity=await generateX25519Identity(),recipient=await identityToRecipient(identity),at=new Date().toISOString();
   try{
-    writeFileSync(target,`# Clé privée des copies de secours de Burodepoche. Elle ouvre toutes les copies.\n# Garde-la ailleurs que les copies. Si tu la perds, plus personne ne peut les ouvrir.\n# created: ${at}\n# public key: ${recipient}\n${identity}\n`,{flag:'wx',mode:0o600});
+    writeFileSync(target,`# Clé privée des copies de secours d’Arwetova. Elle ouvre toutes les copies.\n# Garde-la ailleurs que les copies. Si tu la perds, plus personne ne peut les ouvrir.\n# created: ${at}\n# public key: ${recipient}\n${identity}\n`,{flag:'wx',mode:0o600});
   }catch(problem){
     throw (problem as NodeJS.ErrnoException).code==='EEXIST'?new Error(`Le fichier ${target} existe déjà. Choisis un autre nom.`):problem;
   }

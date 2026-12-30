@@ -40,8 +40,7 @@ em{display:inline-block;font-style:normal;padding:0 6px}
 .danger,.errorblock{color:var(--red)}
 .delete{color:white;background:#cc3248}
 .brand{display:inline-flex;align-items:center;gap:10px;font-size:1.37rem;letter-spacing:-.052em;font-weight:800;line-height:1;white-space:nowrap}
-.brand img{border-radius:11px}
-.brand span span{color:var(--blue)}
+.brand .mark{flex:none}
 .loading{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px}
 .loading>span{color:var(--muted);font-size:.93rem}
 .side{position:fixed;left:0;top:0;bottom:0;width:var(--side);padding:36px 17px 22px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--stroke);overflow:auto;z-index:2}
@@ -275,7 +274,7 @@ dialog::backdrop{background:#0b1c3790;backdrop-filter:blur(3px)}
 .mobile-top .iconbtn,.mobile-top .avatar{width:44px;height:44px;color:#253f5f}
 .mobile-top .mode{font-size:.81rem;min-height:32px;padding:6px 9px}
 .brand{font-size:1.21rem;gap:8px}
-.brand img{width:32px;height:32px;border-radius:9px}
+.brand .mark{width:32px;height:32px}
 .wrap{padding:calc(16px + env(safe-area-inset-top)) 22px calc(140px + env(safe-area-inset-bottom))}
 .mobile-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;z-index:4;bottom:0;left:0;right:0;border-top:1px solid #dfe6f0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#fffffff5;backdrop-filter:blur(15px);box-shadow:0 -4px 18px #122e5b05}
 .mobile-nav .slot{grid-row:1}

@@ -217,7 +217,7 @@ export function Agreement({id}:{id:string}){
    {written?<label data-help="agree.date">Date de l’accord<input type="date" name="date" lang="fr" required min={q.date} max={day} defaultValue={day}/><small>Le papier signé ou le message du client reste la preuve&nbsp;: il faut le garder.</small></label>
    :<SignaturePad label="Signature du client" ink={ink} draw={next=>{draw(next);warn('')}}/>}
    {q.withdrawal&&<label className="check" data-help="agree.early"><input type="checkbox" name="early"/>{earlyRequest}</label>}
-   <small>Une fois l’accord enregistré, le devis ne changera plus. Burodepoche garde l’heure, l’appareil, l’adresse internet et une empreinte du devis comme preuve.</small>
+   <small>Une fois l’accord enregistré, le devis ne changera plus. Arwetova garde l’heure, l’appareil, l’adresse internet et une empreinte du devis comme preuve.</small>
    {error&&<p className="errorblock" role="alert">{error}</p>}
    <Submit row={q} help="agree.save" label="Enregistrer l’accord"/>
   </form>}

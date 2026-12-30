@@ -83,10 +83,10 @@ export function Dialogs({panel}:{panel:Panel}){
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} data-help={'page.'+id} onClick={()=>go(id)}><Icon/>{name}</button>)}
-   {!installed&&<button data-help="install.open" onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
+   {!installed&&<button data-help="install.open" onClick={()=>show({type:'install'})}><Download/>Installer Arwetova</button>}
    <button data-help="nav.sync" onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
   </div></Sheet>;
-  case 'install':return <Sheet title="Installer Burodepoche"><InstallGuide/></Sheet>
+  case 'install':return <Sheet title="Installer Arwetova"><InstallGuide/></Sheet>
  }
 }
 function CompanyEditor(){

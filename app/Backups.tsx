@@ -38,7 +38,7 @@ export function BackupExport(){
       const data=await snapshot();
       const blob=new Blob([await sealBackup(data,pass)],{type:'application/octet-stream'});
       if(!active.current)return;
-      setFile({url:URL.createObjectURL(blob),name:'Burodepoche-'+data.day+'.burodepoche',purge:marks&&marks.erasedAt>marks.backupAt?marks.erasedAt:''});
+      setFile({url:URL.createObjectURL(blob),name:'Arwetova-'+data.day+'.arwetova',purge:marks&&marks.erasedAt>marks.backupAt?marks.erasedAt:''});
     }catch(e){warn(e instanceof BackupError?e.message:downloadFailure)}
     finally{mark(false)}
   }
@@ -57,7 +57,7 @@ export function BackupExport(){
         <label data-help="backup.pass">Phrase secrète<input {...field} ref={first} autoComplete="new-password" disabled={running} aria-describedby="pass-help"/></label>
         <small id="pass-help">14 caractères minimum. Choisis plusieurs mots uniques et conserve-les dans ton gestionnaire de mots de passe.</small>
         <label data-help="backup.again">Confirme la phrase secrète<input {...field} ref={second} autoComplete="new-password" disabled={running}/></label>
-        <small>Fichier .burodepoche de 32 Mo maximum. Venu d’un autre espace, il ne s’ouvre que dans un espace vide.</small>
+        <small>Fichier .arwetova de 32 Mo maximum. Venu d’un autre espace, il ne s’ouvre que dans un espace vide.</small>
       </div>
       {error&&<p role="alert" className="errorblock">{error}</p>}
       <button className="btn primary full" data-help="backup.make" disabled={running} onClick={prepare}>
@@ -93,7 +93,7 @@ export function BackupRestore(){
   async function inspect(){
     if(running)return;
     const file=input.current?.files?.[0];
-    if(!file||file.size>fileLimit){fail('Choisis un fichier .burodepoche de 32 Mo maximum.');return}
+    if(!file||file.size>fileLimit){fail('Choisis un fichier .arwetova de 32 Mo maximum.');return}
     const password=pass.current!.value;
     pass.current!.value='';
     mark(true);notify(null);
@@ -130,7 +130,7 @@ export function BackupRestore(){
   return <Sheet title="Vérifier ou restaurer" blocked={running}>
     {!plan?<div className="form">
       <div className="info"><ShieldCheck/><span>Le fichier est déchiffré sur ton appareil. La vérification ne modifie aucune fiche.</span></div>
-      <label data-help="restore.file">Sauvegarde .burodepoche<input type="file" ref={input} disabled={running}/></label>
+      <label data-help="restore.file">Sauvegarde .arwetova<input type="file" ref={input} disabled={running}/></label>
       <label data-help="restore.pass">Phrase secrète du fichier<input {...field} ref={pass} autoComplete="off" disabled={running}/></label>
       <button className="btn primary" data-help="restore.check" disabled={running} onClick={inspect}><FileCheck2/>{running?'Vérification…':'Vérifier le fichier'}</button>
     </div>:<>

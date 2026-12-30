@@ -14,7 +14,7 @@ export const present=(plan:{name:string}[])=>tables.filter(table=>plan.some(({na
 
 // Un fichier SQL complet : il recrée la base dans n'importe quel outil SQLite, même sans ce projet.
 export const compose=({at,bookmark,schema,data}:{at:string;bookmark:string;schema:string[];data:string})=>[
-  `-- Copie de secours de Burodepoche, faite le ${at}. Point de retour chez Cloudflare : ${bookmark||'aucun'}.`,
+  `-- Copie de secours d’Arwetova, faite le ${at}. Point de retour chez Cloudflare : ${bookmark||'aucun'}.`,
   '-- Les sessions et les codes de connexion n’y sont pas : chaque appareil devra se reconnecter.',
   ...schema,data,''
 ].join('\n');
@@ -59,3 +59,6 @@ export async function inspect(db:DatabaseSync){
   }
   return {counts,problems};
 }
+
+// Le jour écrit en tête d'une copie. Celles d'avant le 30 décembre 2026 portent l'ancien nom, et se relisent toujours.
+export const madeAt=(text:string)=>text.match(/^-- Copie de secours (?:d’Arwetova|de Burodepoche), faite le (\S+)\. /)?.[1];

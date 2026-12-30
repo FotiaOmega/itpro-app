@@ -72,7 +72,7 @@ const cases=[
   ['restore',[async(_,page)=>{
     const {rows,company}=await page.evaluate(async()=>(await fetch('/api/records')).json());
     const one=kind=>rows.find(row=>row.kind===kind);await post(page,'/api/records',{row:one('task'),remove:true});await post(page,'/api/records',{row:{...one('expense'),label:'Achat changé'},remove:false});await post(page,'/api/company',{company:{...company,name:'Martin Dépannage'}});await page.reload();await wait('nav.more')(_,page);
-  },...set('restore.open'),dialog=>give('essai.burodepoche',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
+  },...set('restore.open'),dialog=>give('essai.arwetova',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
   ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],
   ['import',[...page('clients'),'clients.import',give('clients.csv',contacts,'text/csv'),wait('import.add'),(_,page)=>page.route('**/api/records',route=>route.abort('failed')),'import.add',wait('import.again')]],
   // Le téléphone s'éteint pendant un compte rendu, et l'application se ferme : le début est gardé, l'accueil le rappelle.

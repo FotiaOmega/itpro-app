@@ -187,6 +187,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
- assert.doesNotMatch(view({type:'document',bill:invoice}),/Burodepoche/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetova/);
  assert.match(view(),/F-000043/);
 });

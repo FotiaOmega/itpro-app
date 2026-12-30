@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {inspect,rows} from './archive';
+import {inspect,madeAt,rows} from './archive';
 import {differences,fresh,inTemp,migrationsOf,plan,planOf,read,type Wrangler} from './base';
 import {unseal} from './vault';
 
@@ -9,8 +9,8 @@ import {unseal} from './vault';
 // Sans « base », dans une base jetable de l'ordinateur. Avec un nom, dans cette base en ligne, qui doit être neuve et dans l'Union européenne.
 export async function restore({wrangler,file,identity,project,base}:{wrangler:Wrangler;file:string;identity:string;project:string;base?:string}){
   if(!existsSync(file))throw new Error(`La copie ${file} n’existe pas.`);
-  const box=readFileSync(file),text=await unseal(box,identity),at=text.match(/^-- Copie de secours de Burodepoche, faite le (\S+)\. /)?.[1];
-  if(!at)throw new Error('Ce fichier s’ouvre, mais ce n’est pas une copie de Burodepoche.');
+  const box=readFileSync(file),text=await unseal(box,identity),at=madeAt(text);
+  if(!at)throw new Error('Ce fichier s’ouvre, mais ce n’est pas une copie d’Arwetova.');
   const source=fresh(text),{counts,problems}=await inspect(source);
   const migrations=migrationsOf(source.prepare('SELECT name FROM d1_migrations ORDER BY id').all() as {name:string}[],join(project,'drizzle'));
   return inTemp(async temp=>{
