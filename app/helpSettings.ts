@@ -14,9 +14,11 @@ const access={
  'login.send':{title:'Recevoir mon code',ask:'Comment je me connecte ?',says:['me connecter','mot de passe oublié','je n’arrive pas à me connecter','ouvrir mon espace'],
   short:'Arwetova envoie un code de 8 chiffres à ton adresse e-mail. Tu l’écris à l’écran suivant, et ton espace s’ouvre.',how:'Écris l’adresse de ton invitation, puis touche « Recevoir mon code ».',then:'Le code arrive par e-mail. Attends une minute avant d’en demander un autre.',
   fix:'L’accès se fait sur invitation. Une adresse qui n’est pas invitée ne reçoit aucun code.',point:'Touche ici, puis ouvre ta boîte e-mail.'},
- 'login.code':{title:'Code à 8 chiffres',ask:'Où est mon code ?',says:['je n’ai pas reçu le code','pas de code','l’e-mail n’arrive pas','message introuvable','code de connexion'],
+ 'login.code':{title:'Code à 8 chiffres',ask:'Où est mon code ?',says:['je n’ai pas reçu le code','pas de code','l’e-mail n’arrive pas','message introuvable','code de connexion','code reçu par e-mail'],
   short:'Ouvre ta boîte e-mail et cherche « Ton code de connexion Arwetova ». Recopie ici les 8 chiffres.',how:'Il n’arrive pas ? Attends une minute, puis regarde dans les courriers indésirables. Vérifie aussi que tu as écrit la bonne adresse.',
   lack:'Il manque le code reçu par e-mail.',fix:'Le code vaut 10 minutes, et seul le dernier reçu est bon. S’il est refusé, demande un nouveau code.',point:'Recopie ici les 8 chiffres.',see:['login.again']},
+ 'login.second':{title:'Second code',ask:'Où trouver mon second code ?',says:['code à 6 chiffres','code de mon application'],short:'Ouvre ton application de codes et recopie les 6 chiffres affichés pour Arwetova.',
+  lack:'Il manque le second code.',fix:'Téléphone perdu ? Tape un de tes codes de secours. Un code refusé change au bout de 30 secondes : attends le suivant.',target:''},
  'login.enter':{title:'Se connecter',short:'Vérifie le code et ouvre ton espace. Cet appareil reste ensuite connecté, 30 jours au plus.',fix:'Code refusé ? Relis les 8 chiffres. Après 5 essais ou 10 minutes, demande un nouveau code.'},
  'login.again':{title:'Demander un nouveau code',ask:'Mon code ne marche pas. Que faire ?',says:['code expiré','code périmé','code incorrect','code refusé','nouveau code'],
   short:'Un code vaut 10 minutes et ne sert qu’une fois. Demandes-en un autre, puis écris le dernier reçu.',how:'Écris-le là où tu l’as demandé. Demandé dans Safari, il ne marche pas dans l’application installée.',
@@ -105,6 +107,31 @@ const copies={
  'handover.download':{title:'Télécharger le dossier',short:'Garde le dossier sur ton appareil. Il contient les coordonnées de tes clients : range-le en lieu sûr.',how:'Commence par le fichier LISEZ-MOI.txt : il explique tous les autres.',target:'handover.make',...inFolder}
 } satisfies Record<string,Topic>;
 
+const inSecurity={at:{panel:'security'}} satisfies Partial<Topic>;
+const security={
+ 'security.open':{title:'Sécurité de mon compte',ask:'Comment mieux protéger mon compte ?',says:['double authentification','double vérification','piratage','quelqu’un est entré dans mon compte','a2f','2fa'],
+  short:'Montre les dernières connexions et les gestes sensibles. Tu peux aussi y demander un second code, sur ton téléphone.',how:'Regarde de temps en temps si tu reconnais chaque ligne.',...settings},
+ 'security.start':{title:'Activer la double vérification',ask:'C’est quoi la double vérification ?',says:['second code','application de codes','google authenticator'],
+  short:'Pour entrer dans ton compte, il faudra deux codes : celui reçu par e-mail, puis celui de ton téléphone.',example:'Quelqu’un devine le mot de passe de ta boîte e-mail. Sans ton téléphone, il n’entre pas chez Arwetova.',
+  then:'Une clé s’affiche, à ajouter à ton application de codes. Rien ne change avant ton premier bon code.',later:'Oui. Tu peux l’arrêter ici, avec un code.',...inSecurity},
+ 'security.link':{title:'Ouvrir mon application de codes',short:'Ajoute Arwetova à ton application de codes, sur ce téléphone.',fix:'Rien ne s’ouvre ? Copie la clé, puis ajoute-la à la main dans ton application.',target:'security.start',...inSecurity},
+ 'security.scan':{title:'Le dessin à scanner',short:'À scanner avec ton téléphone quand tu es sur un ordinateur. Il contient la même clé que le texte.',how:'Dans ton application de codes, ajoute un compte, puis vise ce dessin avec l’appareil photo.',fix:'Ne le photographie pas et ne l’envoie à personne : il donne tes codes.',target:'security.start',...inSecurity},
+ 'security.copy':{title:'Copier la clé',short:'Copie la clé, pour la coller dans ton application de codes.',target:'security.start',...inSecurity},
+ 'security.code':{title:'Le code de ton téléphone',ask:'Pourquoi mon code à 6 chiffres est refusé ?',short:'Les 6 chiffres que ton application affiche pour Arwetova. Ils changent toutes les 30 secondes.',fix:'Attends le code suivant, puis recopie-le. Vérifie aussi que l’heure de ton téléphone se règle toute seule.',
+  lack:'Il manque le code de ton application.',target:'security.start',...inSecurity},
+ 'security.confirm':{title:'Activer',short:'Vérifie ton premier code et active la double vérification.',then:'Huit codes de secours s’affichent, une seule fois. Garde-les hors de ton téléphone.',target:'security.start',...inSecurity},
+ 'security.spares':{title:'Codes de secours',ask:'Que faire si je perds mon téléphone ?',says:['code de secours','j’ai changé de téléphone'],short:'À la connexion, tape un code de secours à la place du code de ton téléphone. Chacun sert une seule fois.',
+  how:'Imprime-les, ou range-les avec tes papiers.',fix:'Tu n’as plus ni téléphone ni code de secours ? Écris à l’adresse de contact : il faudra prouver que le compte est à toi.',target:'security.start',...inSecurity},
+ 'security.download':{title:'Télécharger mes codes',short:'Garde tes codes de secours dans un petit fichier texte.',fix:'Ne laisse pas ce fichier dans ta boîte e-mail : c’est elle que ces codes protègent.',target:'security.start',...inSecurity},
+ 'security.done':{title:'Mes codes sont rangés',short:'Ferme la liste. Arwetova ne pourra plus te la montrer.',target:'security.start',...inSecurity},
+ 'security.stop':{title:'Arrêter la double vérification',ask:'Comment enlever le second code ?',short:'Le code reçu par e-mail suffira de nouveau. Il faut un code de ton téléphone, ou un code de secours, pour l’arrêter.',...inSecurity},
+ 'security.end':{title:'Confirmer l’arrêt',short:'Vérifie ton code, puis arrête la double vérification.',then:'Tes codes de secours ne servent plus. Tu peux la relancer quand tu veux.',target:'security.stop',...inSecurity},
+ 'security.cancel':{title:'Annuler',short:'Revient en arrière, sans rien changer.',target:''},
+ 'security.retry':{title:'Relire la sécurité',short:'Demande de nouveau les informations au serveur.',target:''},
+ 'security.log':{title:'Activité récente',ask:'Qui s’est connecté à mon compte ?',says:['connexion inconnue','historique de connexion','dernières connexions'],short:'Les connexions et les gestes sensibles des douze derniers mois, avec le type d’appareil.',
+  example:'« Connexion, iPhone, Safari » : c’est ton téléphone.',fix:'Une ligne ne te dit rien ? Touche « Déconnecter tous mes appareils » dans les réglages, puis change le mot de passe de ta boîte e-mail.',...inSecurity,see:['settings.everywhere']}
+} satisfies Record<string,Topic>;
+
 const leaving={
  'closing.open':{title:'Fermer mon compte',ask:'Comment supprimer mon compte ?',says:['effacer mon compte','supprimer mes données','arrêter arwetova','me désinscrire'],
   short:'Ferme ton compte sur tous tes appareils. Tu as ensuite 30 jours pour emporter tes fiches ou changer d’avis.',how:'Prépare d’abord ton dossier. La loi demande de garder tes factures 10 ans et l’archive de tes règlements 6 ans.',
@@ -165,4 +192,4 @@ const rare={
   short:'Pose deux doigts sur l’écran, puis écarte-les : tout grossit. Rapproche-les pour revenir.',how:'Une explication peut aussi être lue à voix haute : touche « Lis-moi l’explication ».',target:''}
 } satisfies Record<string,Topic>;
 
-export const settingsTopics={...access,...setup,...company,...copies,...leaving,...contacts,...rare};
+export const settingsTopics={...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare};

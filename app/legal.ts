@@ -47,6 +47,8 @@ const privacy:LegalText={updated:'2026-12-30',intro:[
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
+  {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetova note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
+  {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
   {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.']},
   {title:'La protection contre les abus',level:3,body:['Arwetova compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
@@ -56,7 +58,7 @@ const privacy:LegalText={updated:'2026-12-30',intro:[
   {title:'Pourquoi c’est permis',level:2,body:[
     [
       'Ton compte, ton accord, ton entreprise et ta connexion : le contrat que tu acceptes en ouvrant ton espace (article 6.1.b du RGPD).',
-      'La protection contre les abus, le journal des pannes, les copies de secours et tes messages : l’intérêt légitime de protéger le service et de te répondre (article 6.1.f). Tu peux t’y opposer.'
+      'La protection contre les abus, l’activité de ton compte, le journal des pannes, les copies de secours et tes messages : l’intérêt légitime de protéger le service et de te répondre (article 6.1.f). Tu peux t’y opposer.'
     ],
     'Ton adresse e-mail est obligatoire : sans elle, tu ne peux pas te connecter. Le nom et le contact de ton entreprise le sont aussi, car ils signent tes documents. Aucune décision automatique n’est prise à partir de tes données, à part le contrôle anti-robot.']},
   {title:'Qui reçoit ces données',level:2,body:[
@@ -197,6 +199,7 @@ const annexes:readonly Section[]=[
       'Chaque entreprise a ses propres données. Le serveur reconnaît l’entreprise à sa connexion, jamais à ce que l’appareil demande. Des tests automatiques le vérifient à chaque changement.',
       'L’accès se fait sur invitation. Elle est revérifiée à chaque demande : la retirer coupe l’accès aussitôt.',
       'La connexion demande un code à 8 chiffres envoyé par e-mail. Il dure 10 minutes, sert une seule fois et accepte 5 essais. Un contrôle anti-robot précède l’envoi.',
+      'L’artisan peut ajouter une double vérification : un code de son téléphone, en plus de celui reçu par e-mail.',
       'Les abus sont freinés : 4 codes par adresse e-mail et 12 demandes par connexion internet, en 15 minutes.',
       'Une connexion dure 30 jours au plus. Elle peut être fermée à distance sur tous les appareils.',
       `${publisher.name} est la seule personne à pouvoir ouvrir la base. Aucun écran d’administration ne montre les fiches d’une entreprise.`,
@@ -206,13 +209,14 @@ const annexes:readonly Section[]=[
     [
       'Les échanges sont chiffrés (HTTPS). Les navigateurs ont la consigne de ne jamais revenir à une connexion ouverte.',
       'Cloudflare chiffre la base sur ses disques (AES-256).',
-      'La base ne contient ni code ni clé de connexion, seulement leur empreinte.',
+      'La base ne contient ni code ni clé de connexion, seulement leur empreinte. La clé d’une double vérification y est chiffrée, et le secret qui l’ouvre est gardé hors de la base.',
       'Les copies de secours sont chiffrées avant d’être rangées. La clé qui les ouvre est gardée à part.'
     ]]},
   {title:'Exactitude et traces',level:3,body:[
     [
       'Une facture émise, un avoir et un règlement ne peuvent être ni modifiés ni effacés : la base elle-même le refuse.',
       'Chaque règlement est lié au précédent par une empreinte. Un devis signé garde l’empreinte de son contenu.',
+      'Les connexions et les gestes sensibles sont notés pendant 12 mois, avec l’heure et le type d’appareil. L’artisan les lit dans ses réglages.',
       'Quand une fiche a changé sur un autre appareil, l’ancienne version ne peut pas l’écraser.',
       'Le journal des pannes ne contient ni fiche, ni nom, ni adresse e-mail. Il est gardé 7 jours au plus.'
     ]]},

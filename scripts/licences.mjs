@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const names = ['react', 'react-dom', 'react-server-dom-webpack', 'scheduler', 'next', 'vinext', 'zod', 'lucide-react',
-  'pdf-lib', '@pdf-lib/standard-fonts', '@pdf-lib/upng', 'pako', 'tslib', 'ical.js'];
+  'pdf-lib', '@pdf-lib/standard-fonts', '@pdf-lib/upng', 'pako', 'tslib', 'ical.js', 'uqr'];
 // Où trouver le code source, quand la licence demande de le dire.
 const sources = { 'ical.js': 'https://github.com/kewisch/ical.js' };
 const line = '='.repeat(72);

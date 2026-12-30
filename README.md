@@ -36,6 +36,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetova. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
+- sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur ;
 - sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
@@ -49,7 +50,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 **Prévu**, pas encore commencé :
 
 - la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
-- plusieurs personnes dans la même entreprise ;
+- plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
 - un devis ou une nouvelle fiche écrits sans réseau. Aujourd'hui, seul un compte rendu s'écrit sans connexion ;
@@ -141,7 +142,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
@@ -223,6 +224,13 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
    npx wrangler secret put TURNSTILE_CLE_SECRETE
    ```
 
+   Un sixième secret est facultatif : il ouvre la double vérification. La première commande fabrique la clé et l'affiche, la seconde la demande. Garde cette clé dans ta note privée : si elle change, les artisans qui ont activé la double vérification ne peuvent plus entrer qu'avec ton aide.
+
+   ```sh
+   openssl rand -base64 32
+   npx wrangler secret put CLE_DOUBLE_VERIFICATION
+   ```
+
 5. Lance `npm run build`, puis `npx wrangler deploy`. N'annonce l'adresse à personne avant d'avoir vu la page s'ouvrir : un appareil qui l'a cherchée trop tôt peut la croire absente pendant une demi-heure.
 
 Vérifie aussi que `npx wrangler d1 info burodepoche` affiche « eu ». Avant chaque changement de la base en ligne, note le repère donné par `npx wrangler d1 time-travel info burodepoche` : il permet de revenir à cet instant.
@@ -289,6 +297,18 @@ npx wrangler d1 execute DB --remote --command "UPDATE companies SET closed=unixe
 Elle n'envoie aucun e-mail et ne vérifie pas qu'il a l'archive de ses règlements. Écris-lui la date, et rappelle-lui de garder ses factures 10 ans et cette archive 6 ans.
 
 **La tâche de nuit** passe vers 3 h 17 en hiver et 4 h 17 en été. Pour voir ses derniers passages chez Cloudflare : « Workers & Pages », `burodepoche`, « Settings », « Trigger Events », puis « View events ». Une nuit ratée n'efface rien, et la suivante recommence. La copie de secours le signale aussi, si un compte aurait dû disparaître.
+
+## Téléphone perdu
+
+Un artisan a activé la double vérification, et il n'a plus ni son téléphone, ni ses codes de secours. Vérifie d'abord que c'est bien lui, par un autre moyen que l'e-mail : c'est justement sa boîte e-mail que ce second code protège. Appelle-le au numéro public de son entreprise.
+
+Retire ensuite sa double vérification. Il se reconnecte avec le seul code reçu par e-mail, et peut la relancer dans les réglages :
+
+```sh
+npx wrangler d1 execute DB --remote --command "DELETE FROM factors WHERE account=(SELECT id FROM accounts WHERE email='artisan@exemple.fr')"
+```
+
+Ajoute `--env essai` pour la version d'essai.
 
 ## Copies de secours
 

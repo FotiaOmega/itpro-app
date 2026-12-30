@@ -1,7 +1,7 @@
 // Le tour de l'application : chaque écran s'ouvre dans un vrai navigateur, puis « Explique-moi cet écran » dit à quoi sert chaque commande.
 // Un écran nouveau sans chemin, une commande sans explication ou une explication vide fait échouer le tour.
 // Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
-import {inSight,journey,legal,observe,post,startCompany} from './outils.mjs';
+import {inSight,journey,legal,observe,phoneCode,post,startCompany} from './outils.mjs';
 import {current} from '../../app/agreement.ts';
 import {suggestions} from '../../app/company.ts';
 import {fill} from '../../app/help.ts';
@@ -42,12 +42,12 @@ const ways={
   payment:[[...job('Essai fini'),'pay.new']],correct:[[...line('Essai réglé'),'entry.correct']],journal:[[...page('finance'),'journal.open']],
   expense:[['nav.add','new.expense']],year:[[...page('finance'),'finance.year']],service:[[...page('rates'),'rate.new']],prices:[[...page('rates'),'rate.prices']],travel:[[...page('rates'),'rate.travel']],
   company:[[...page('settings'),'settings.company']],modules:[[...page('settings'),'settings.modules']],backup:[[...page('settings'),'backup.open']],
-  restore:[[...page('settings'),'restore.open']],handover:[[...page('settings'),'handover.open']],closing:[[...page('settings'),'closing.open']]
+  restore:[[...page('settings'),'restore.open']],handover:[[...page('settings'),'handover.open']],closing:[[...page('settings'),'closing.open']],security:[[...page('settings'),'security.open']]
 };
 // Ce qui n'apparaît qu'après un geste, ou dans un dossier particulier : la TVA, un fichier choisi, un agenda en conflit, une saisie en cours…
 const write=(label,text)=>dialog=>dialog.getByLabel(label,{exact:true}).fill(text),choose=(name,value)=>dialog=>dialog.getByRole('combobox',{name,exact:true}).selectOption(value),tick=mark=>dialog=>dialog.locator('[data-help="'+mark+'"]').getByRole('checkbox').check();
 const who=text=>dialog=>dialog.getByPlaceholder('Nom, ou début du nom').fill(text),give=(name,buffer,mimeType)=>dialog=>dialog.locator('input[type=file]').first().setInputFiles({name,buffer:Buffer.from(buffer),mimeType}),wait=mark=>(_,page)=>page.locator('[data-help="'+mark+'"]').first().waitFor();
-const phrase='quatre mots pour ce contrôle',secret=async dialog=>{for(const field of await dialog.locator('input[type=password]').all())await field.fill(phrase)};let copy;
+const phrase='quatre mots pour ce contrôle',secret=async dialog=>{for(const field of await dialog.locator('input[type=password]').all())await field.fill(phrase)};let copy,secretKey;
 const on=at=>async(_,page)=>{await page.clock.setFixedTime(at?new Date(at):new Date());await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor()};
 const another=(_,page)=>page.locator('[data-help="calendar.day"] button[aria-pressed=false]').first().click();
 const quote=['nav.add','new.quote'],set=mark=>[...page('settings'),mark],contacts='Nom;Téléphone\nMme Essai;06 00 00 00 01\n'+Array.from({length:60},(_,i)=>'Client '+(i+1)+';06 11 00 00 '+String(i).padStart(2,'0')).join('\n')+'\n';
@@ -73,7 +73,13 @@ const cases=[
     const {rows,company}=await page.evaluate(async()=>(await fetch('/api/records')).json());
     const one=kind=>rows.find(row=>row.kind===kind);await post(page,'/api/records',{row:one('task'),remove:true});await post(page,'/api/records',{row:{...one('expense'),label:'Achat changé'},remove:false});await post(page,'/api/company',{company:{...company,name:'Martin Dépannage'}});await page.reload();await wait('nav.more')(_,page);
   },...set('restore.open'),dialog=>give('essai.arwetova',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
-  ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],
+  ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],['security',[...set('security.open'),wait('security.start')]],['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link')]],
+  // Le code se calcule ici comme sur un téléphone. « -1 » : le même ne sert pas deux fois, le suivant arrête la protection.
+  ['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link'),async dialog=>{secretKey=(await dialog.locator('.secret').textContent()).replaceAll(' ','');await write('Code à 6 chiffres affiché par l’application',await phoneCode(secretKey,-1))(dialog)},'security.confirm',wait('security.done')]],
+  ['security',[...set('security.open'),wait('security.stop')]],
+  ['security',[...set('security.open'),wait('security.stop'),'security.stop',wait('security.end')]],
+  ['settings',[...set('security.open'),wait('security.stop'),'security.stop',async dialog=>write('Code de ton application, ou code de secours',await phoneCode(secretKey,1))(dialog),'security.end',wait('security.start'),'sheet.close']],
+  ['security',[(_,page)=>page.route('**/api/security',route=>route.abort('failed')),...set('security.open'),wait('security.retry'),(_,page)=>page.unroute('**/api/security')]],
   ['import',[...page('clients'),'clients.import',give('clients.csv',contacts,'text/csv'),wait('import.add'),(_,page)=>page.route('**/api/records',route=>route.abort('failed')),'import.add',wait('import.again')]],
   // Le téléphone s'éteint pendant un compte rendu, et l'application se ferme : le début est gardé, l'accueil le rappelle.
   ['home',[(_,page)=>page.unroute('**/api/records'),...job('Essai en cours'),'job.finish',write('Travail réalisé','Presque fini'),(_,page)=>page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));location.reload()}),wait('focus.report')]],
@@ -267,7 +273,9 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const session=await context.cookies();await context.clearCookies();
       await page.goto(site.base+'/');await reach('login',page.getByLabel(/adresse e-mail/i).first());
       await page.route('**/api/records',route=>route.fulfill({status:401,json:{message:'Connexion requise.',code:true}}));
-      await page.reload();await reach('code',page.getByLabel(/Code à 8 chiffres/));await page.unroute('**/api/records');
+      await page.reload();await reach('code',page.getByLabel(/Code à 8 chiffres/));
+      await page.route('**/api/login/verify',route=>route.fulfill({json:{second:true}}));await page.getByLabel(/Code à 8 chiffres/).fill('12345678');await press('Se connecter');
+      await reach('code',zone('login.second'));await page.unroute('**/api/login/verify');await page.unroute('**/api/records');
       await context.addCookies(session);await page.reload();await reach('welcome',page.getByRole('searchbox',{name:/Chercher un métier/}));
       await page.getByRole('searchbox',{name:/Chercher un métier/}).fill('Plombier');await page.getByRole('radio',{name:'Plombier',exact:true}).check();await press('Continuer');await reach('welcome',page.getByRole('heading',{name:/Quels modules/}));
       await press('Continuer');await reach('welcome',zone('agreement.box'));

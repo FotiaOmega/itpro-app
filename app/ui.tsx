@@ -38,7 +38,7 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'company'|'modules'|'travel'|'prices'|'import';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -202,7 +202,7 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
  // L'aide demande avant de quitter une fiche à moitié remplie.
  useEffect(()=>watch?.(()=>changed.current),[watch]);
  return <dialog aria-labelledby="modal-heading" data-frame="" ref={ref} className={wide?'wide':''} onCancel={e=>{e.preventDefault();if(exploring)help!.set({exploring:false});else if(leaving)setLeaving(null);else leave('close')}} onClick={e=>{if(e.target===ref.current&&!exploring)leave('close')}}
-  onInputCapture={e=>{if((e.target as Element).closest('form,[data-draft]'))changed.current=true}}
+  onInputCapture={e=>{if((e.target as Element).closest('form:not([data-passing]),[data-draft]'))changed.current=true}}
   onPointerDownCapture={e=>{if((e.target as Element).closest('.pad-sign'))changed.current=true}}>
   <section className="sheet"><div className="sheet-sticky" inert={exploring}><Practice/><div className="sheet-head"><div className="grow"><h2 id="modal-heading">{title}</h2></div>
   {back&&<button className="link" data-help="sheet.back" onClick={()=>leave('back')} disabled={busy||blocked}>Retour</button>}<button className="iconbtn" data-help="sheet.close" aria-label="Fermer" disabled={busy||blocked} onClick={()=>leave('close')}><X/></button></div>

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {privacyHeaders,protectPage} from '../lib/private-response.ts';
+import {privacyHeaders,protectPage,respond} from '../lib/private-response.ts';
 
 const response=(type,status=200,more={})=>new Response(status===204||status>=300&&status<400?null:'corps',{status,headers:{...(type?{'content-type':type}:{}),...more}});
 function closed(r,label){
@@ -78,4 +78,31 @@ test('Les pages 404 et 500 sont en français, ramènent à l’accueil et ne mon
     assert.match(html,/role="alert"/);assert.match(html,/<button[^>]*>.*Réessayer/);assert.match(html,/href="\/"/);
     assert.doesNotMatch(html,/Camille|123456/);
   }
+});
+
+test('Une page n’exécute que les scripts de l’application, avec un numéro neuf à chaque réponse',async()=>{
+  const seen=[];
+  const open=async(path='/',more={})=>{
+    const answer=await respond(new Request('https://site.exemple'+path,more),async request=>{seen.push(request.headers.get('content-security-policy'));return response('text/html')});
+    return answer.headers.get('content-security-policy');
+  };
+  const first=await open(),second=await open(),nonce=policy=>policy.match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
+  assert.equal(first,seen[0],'le rendu reçoit la même règle, pour marquer ses scripts');
+  assert.notEqual(nonce(first),nonce(second));
+  assert.ok(atob(nonce(first)).length>=16);
+  const rule=Object.fromEntries(first.split('; ').map(line=>[line.split(' ')[0],line.split(' ').slice(1)]));
+  assert.deepEqual(rule['default-src'],["'self'"]);
+  // Turnstile est le seul programme venu d'ailleurs, et la seule fenêtre dans la page.
+  assert.deepEqual(rule['script-src'],["'self'","'nonce-"+nonce(first)+"'",'https://challenges.cloudflare.com']);
+  assert.deepEqual(rule['frame-src'],['https://challenges.cloudflare.com']);
+  assert.deepEqual(rule['connect-src'],["'self'"],'aucune fiche ne peut partir vers un autre site');
+  assert.deepEqual([rule['object-src'],rule['frame-ancestors'],rule['base-uri'],rule['form-action']],[["'none'"],["'none'"],["'self'"],["'self'"]]);
+  // Une règle envoyée par le navigateur ne choisit pas le numéro.
+  assert.ok(!(await open('/',{headers:{'content-security-policy':"script-src 'nonce-connu'"}})).includes('connu'));
+  assert.ok(!seen.at(-1).includes('connu'));
+});
+
+test('Une demande à l’API arrive telle quelle au service',async()=>{
+  const request=new Request('https://site.exemple/api/records',{method:'POST',body:'{}'});
+  await respond(request,async got=>{assert.equal(got,request);return Response.json({},{headers:privacyHeaders(true)})});
 });

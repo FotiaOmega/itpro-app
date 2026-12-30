@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 import {csvCell,euros,modes,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
 import {lineSchema,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';

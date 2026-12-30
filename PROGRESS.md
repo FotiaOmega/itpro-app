@@ -8,7 +8,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | --- | --- | --- |
 | 1 | Nom Arwetova, logo et icônes | Fait |
 | 2 | Architecture et performances | Fait |
-| 3 | Sécurité et fiabilité | À faire |
+| 3 | Sécurité et fiabilité | Fait |
 | 4 | Design, thème clair et sombre | À faire |
 | 5 | Hors connexion étendu | À faire |
 | 6 | Tests complets et documents | À faire |
@@ -53,3 +53,16 @@ Mesures dans Chromium, téléphone ralenti quatre fois, 2 600 fiches (`node test
 | JavaScript au démarrage, compressé | 283 Ko | 284 Ko |
 
 Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été essayé puis retiré : 59 Ko de moins à la connexion, mais 71 Ko de plus et une ouverture deux fois plus lente pour un artisan déjà connecté. Les PDF, l'aide, l'import d'agenda et le dossier à emporter se chargent déjà à la demande.
+
+## Lot 3 : sécurité et fiabilité
+
+- **Double vérification**, facultative et gratuite : un code à 6 chiffres du téléphone, après le code reçu par e-mail. Huit codes de secours, dix essais par jour, jamais deux fois le même code. La clé est chiffrée dans la base (D-081). Elle s'affiche quand Guillaume a posé le secret `CLE_DOUBLE_VERIFICATION`.
+- **Activité du compte** : connexions et gestes sensibles des douze derniers mois, avec le type d'appareil, sans adresse IP ni nom (D-082). Dans les réglages, « Sécurité de mon compte ».
+- **Rôles** : gérant, bureau, terrain. Le serveur les vérifie à chaque demande (`app/roles.ts`, D-080). Aucun écran n'invite encore quelqu'un : c'est la fondation du travail à plusieurs.
+- **Isolation** : l'entreprise vient toujours de la session, jamais du navigateur. Les nouvelles tables suivent la même règle, et un test essaie de lire celles d'un voisin.
+- **Pages** : seuls les programmes d'Arwetova s'exécutent, marqués d'un numéro neuf à chaque réponse. Rien ne peut partir vers un autre site (D-083).
+- **Écritures en rafale** : mille par minute et par entreprise, puis le serveur demande d'attendre.
+- **Copies de secours** : les nouvelles tables en font partie, et une ancienne copie se relit toujours.
+- Textes, registre et annexe du contrat mis à jour le même jour. Le README dit quoi faire pour un « Téléphone perdu ».
+
+Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'essai `npm run essai:connexion` a besoin de `challenges.cloudflare.com`, que cet environnement ne laisse pas joindre. La règle autorise le script et le cadre de cette adresse ; l'essai est à relancer ailleurs avant la mise en ligne.

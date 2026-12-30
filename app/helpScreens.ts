@@ -190,10 +190,16 @@ export const screens:Record<ScreenId,ScreenHelp>={
  closing:{title:'Fermer ton compte',about:'Ton compte se ferme tout de suite, et tu as 30 jours pour changer d’avis. Ensuite, tes fiches sont effacées.',asks:['closing.open','handover.open','settings.signout'],acts:['closing.save'],kind:'choice',
   fix:'Rien n’est fermé tant que tu n’as pas touché « Fermer mon compte », en bas. Après, tu as 30 jours pour le rouvrir.',next:'Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore.'},
 
+ security:{title:'La sécurité de ton compte',about:'Qui s’est connecté, et comment demander un second code à chaque connexion.',asks:['security.start','security.log','security.spares'],acts:['security.start'],kind:'choice',
+  fix:'Rien ne change tant que tu n’as pas tapé un premier bon code.',next:({work})=>work?'Vérifie que tu reconnais chaque ligne de l’activité.':'Lis l’activité de ton compte.'},
+
  // Avant d'entrer dans son espace, ou quand il est fermé.
  login:{title:'La connexion',about:'Écris ton adresse e-mail : tu reçois un code à 8 chiffres. Il n’y a aucun mot de passe à retenir.',asks:['login.send','ask.phone','ask.session'],acts:['login.send'],kind:'form',next:'Écris ton adresse e-mail, puis touche « Recevoir mon code ».'},
- code:{title:'Ton code de connexion',about:'Si ton adresse est invitée, le code est dans ta boîte e-mail. Il vaut 10 minutes, là où tu l’as demandé.',asks:['login.code','login.again','ask.phone'],kind:'form',
-  fix:'Mauvaise adresse ? Touche « Demander un nouveau code », puis écris la bonne.',next:'Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ».'},
+ code:{title:({facts})=>facts.second?'Ton second code':'Ton code de connexion',
+  about:'Si ton adresse est invitée, le code est dans ta boîte e-mail. Il vaut 10 minutes, là où tu l’as demandé. Avec la double vérification, ton téléphone en donne un second.',
+  asks:['login.code','login.again','login.second','ask.phone'],kind:'form',
+  fix:({facts})=>facts.second?'Téléphone perdu ? Tape un de tes codes de secours.':'Mauvaise adresse ? Touche « Demander un nouveau code », puis écris la bonne.',
+  next:({facts})=>facts.second?'Ouvre ton application de codes, recopie les 6 chiffres, puis touche « Se connecter ».':'Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ».'},
  welcome:{title:'Tes premiers réglages',about:'Trois étapes : ton métier, les parties à montrer dans ton menu, puis ton entreprise. Tout se change plus tard.',asks:['trade.search','modules.pick','company.name','agreement.box'],acts:['welcome.open'],kind:'form',
   fix:'« Revenir à l’étape précédente » garde ce que tu as déjà choisi.',next:'Réponds à la question affichée, puis touche le bouton du bas.'},
  offline:{title:'Un espace qui ne s’ouvre pas',about:'Arwetova n’arrive pas à lire tes fiches. Ce qui était enregistré n’est pas perdu.',asks:['offline.retry','ask.offline','ask.session'],kind:'choice',next:'Vérifie ton réseau, puis touche « Réessayer ».'},

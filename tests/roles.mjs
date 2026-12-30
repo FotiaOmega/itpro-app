@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newPerson,newTask} from '../app/model.ts';
+import {newExpense,newPerson,newTask} from '../app/model.ts';
 import {newQuote} from '../app/quotes.ts';
 import {may,mayRead,mayWrite} from '../app/roles.ts';
 import {day,firm,seller,shop,take,work} from './support/shop.mjs';
@@ -24,7 +24,7 @@ test('Celui qui crée l’entreprise en est le gérant, et peut tout faire',asyn
 
 test('Sur le terrain : le planning et les clients, jamais l’argent, ni à la lecture ni à l’écriture',async()=>{
   const me=await shop(),{row:job}=await me.write(work()),{space}=await me.read();
-  await me.write({id:crypto.randomUUID(),rev:0,kind:'expense',label:'Fournitures',date:day,category:'Fournitures',amount:4200,notes:''});
+  assert.equal((await me.write({...newExpense(day),label:'Fournitures',amount:4200})).status,200);
   assert.equal((await me.write({...newQuote(firm,day,job.clientId,null),label:'Devis secret',lines:[{label:'Déplacement',qty:1,unit:2500,rate:0}]})).status,200);
   assert.equal((await me.pay(take(job,{rate:2000}))).status,200);
   role(me,'terrain');
@@ -39,7 +39,7 @@ test('Sur le terrain : le planning et les clients, jamais l’argent, ni à la l
   await refused(me.send({backup:true}),'sauvegarde');
   await refused(me.write({...newPerson(),name:'Nouveau'}),'client');
   await refused(me.write(job,true),'suppression');
-  await refused(me.write({id:crypto.randomUUID(),rev:0,kind:'expense',label:'x',date:day,category:'Fournitures',amount:1,notes:''}),'dépense');
+  await refused(me.write({...newExpense(day),label:'x',amount:1}),'dépense');
   for(const [label,answer] of [['profil',await me.user.company({...firm,rev:1},space)],['fermeture',await me.user.closing(true,space)],['accord',await me.user.agree(space)]]){
     assert.equal(answer.status,422,label);assert.match((await answer.json()).message,denied,label);
   }

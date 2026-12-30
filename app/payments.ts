@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 import {csvCell,modes,pretty,today,total,type Quote,type Store,type Visit} from './model';
 import {amounts,lineSchema,quantity,rateText,rates,required,sums,text,type Line} from './lines';
 import {billTotal,visitLines,type Bill} from './invoicing';

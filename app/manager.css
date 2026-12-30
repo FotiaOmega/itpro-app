@@ -477,3 +477,12 @@ dialog.help-panel::backdrop{background:#0b1c3766;backdrop-filter:none}
 @media (max-width:540px){dialog.help-panel{max-height:84dvh}}
 @media (max-width:370px){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
 @media print{.help-dock,.help-bar,.help-glass,.practice,.help-panel{display:none!important}}
+
+/* Double vérification : le dessin reste noir sur blanc, même en thème sombre, sinon un téléphone ne le lit pas. */
+.scan{display:grid;justify-items:center;gap:10px;text-align:center}
+.scan [role=img]{width:208px;height:208px;border-radius:12px;background:#fff center/contain no-repeat;border:1px solid var(--stroke)}
+.secret{font-family:ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}
+.spare-codes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-family:ui-monospace,monospace;font-size:1.05rem}
+.spare-codes li{padding:10px;border:1px solid var(--stroke);border-radius:10px;text-align:center}
+.trace>span{text-align:left!important}
+.trace>svg{flex:none;color:var(--muted)}

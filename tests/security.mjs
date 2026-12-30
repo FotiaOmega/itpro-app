@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {newPerson} from '../app/model.ts';
 import {deviceName,traces} from '../app/traces.ts';
 import {base32,lock,matching,totp,unlock,vaultKey} from '../lib/totp.ts';
@@ -134,6 +135,18 @@ test('Arrêter demande un code juste, et la connexion redevient simple',async()=
   assert.equal(me.site.count('factors'),0);
   const visit=await mailed();
   assert.deepEqual(visit.first,{status:200});assert.equal(await visit.inside(),200);
+});
+
+// Cette commande se tape à la main, sur la vraie base.
+test('La commande du README, « Téléphone perdu », ne retire que la protection de cet artisan',async()=>{
+  const part=readFileSync('README.md','utf8').split('\n## Téléphone perdu\n')[1]?.split('\n## ')[0]??'',typed=part.match(/npx wrangler d1 execute DB --remote --command "([^"]+)"/)?.[1];
+  assert.ok(typed?.includes('artisan@exemple.fr'));
+  const {site,mailed}=await guarded();
+  site.sqlite.exec(typed);
+  assert.equal((await mailed()).first.second,true,'une autre adresse ne change rien');
+  site.sqlite.exec(typed.replace('artisan@exemple.fr',lea));
+  const visit=await mailed();
+  assert.equal(visit.first.second,undefined);assert.equal(await visit.inside(),200);
 });
 
 test('L’activité garde l’action, l’heure et l’appareil, et rien d’autre',async()=>{

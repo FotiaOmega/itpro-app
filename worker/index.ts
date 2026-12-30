@@ -5,7 +5,7 @@ import {respond} from '../lib/private-response';
 
 export default {
   fetch(request,env,ctx){
-    return respond(request,async()=>handler.fetch(request,env,ctx));
+    return respond(request,async asked=>handler.fetch(asked,env,ctx));
   },
   // Chaque nuit, à l'heure écrite dans wrangler.jsonc.
   async scheduled(_controller,env){

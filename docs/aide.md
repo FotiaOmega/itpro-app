@@ -104,13 +104,13 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**58 écrans**, **404 explications** (386 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
+**59 écrans**, **420 explications** (402 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **58 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **59 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 473 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 449 boutons, liens et cases dans 32 fichiers, tous reliés.
-- **Vu dans le navigateur** : 564 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 386 explications attachées, et il entoure la bonne commande.
-- **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 485 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 461 boutons, liens et cases dans 33 fichiers, tous reliés.
+- **Vu dans le navigateur** : 581 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 402 explications attachées, et il entoure la bonne commande.
+- **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
-| Tes réglages | 13 | 13 | `backup`, `install` | `masque` | vérifié |
+| Tes réglages | 14 | 14 | `backup`, `install` | `masque` | vérifié |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
@@ -165,8 +165,9 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Retrouver des fiches | 4 | 8 |  | `reglages` | vérifié |
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
+| La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
-| Ton code de connexion | 0 | 3 |  | `connexion` | vérifié |
+| Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
 | Ta journée sans réseau | 11 | 11 |  | `reglages` | vérifié |
@@ -275,8 +276,9 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Retrouver des fiches** | Comment retrouver mes fiches avec une sauvegarde ?<br>Quelle phrase secrète écrire ?<br>Qu’y a-t-il dans ce fichier ? | Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ». |
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
+| **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
-| **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>J’ai changé de téléphone. Que faire ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
+| **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>Où trouver mon second code ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
 | **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
 | **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Arwetova marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
 | **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Mon espace ne s’ouvre pas. Que faire ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |

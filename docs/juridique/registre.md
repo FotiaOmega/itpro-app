@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetova garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 29 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetova garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 30 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -33,6 +33,18 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Qui les reçoit | Cloudflare |
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
 | Durée | Compteurs de la connexion : 15 minutes. Compteur des fermetures : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
+
+### Activité du compte et double vérification
+
+| Point | Réponse |
+| --- | --- |
+| But | Permettre à l'artisan de repérer une connexion qui n'est pas la sienne. Demander un second code, s'il le choisit |
+| Personnes | Les artisans invités |
+| Données | Activité : date, heure, geste (connexion, second code refusé, double vérification activée ou arrêtée, tous les appareils déconnectés, informations légales changées, fiche supprimée, archive prise, compte fermé ou rouvert) et type d'appareil, comme « iPhone, Safari ». Ni adresse IP, ni lieu, ni nom de client. Double vérification : la clé, chiffrée, et l'empreinte de chaque code de secours |
+| Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes. La double vérification est facultative : le contrat (article 6.1.b) |
+| Qui les reçoit | Cloudflare (hébergement) |
+| Hors de l'Union européenne | Comme pour les comptes |
+| Durée | Activité : douze mois, puis effacée la nuit suivante. Double vérification : jusqu'à son arrêt. Tout s'efface aussi avec le compte |
 
 ### Journal des pannes
 

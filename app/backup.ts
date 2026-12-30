@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 import {companySchema,type Company} from './company';
 import {bookSchema,reversedBills,type Book} from './invoicing';
 import {logosSchema,type Logos} from './logo';

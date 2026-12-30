@@ -9,6 +9,7 @@ import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
+import {SecuritySheet} from './SecurityView';
 import {ImportSheet} from './ImportView';
 import {ServiceForm,PriceList,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
@@ -72,6 +73,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'restore':return <BackupRestore/>;
   case 'handover':return <HandoverSheet closing={panel.closing}/>;
   case 'closing':return <ClosingSheet/>;
+  case 'security':return <SecuritySheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>

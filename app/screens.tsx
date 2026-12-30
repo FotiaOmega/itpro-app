@@ -262,6 +262,7 @@ function Settings(){
  <button className="btn outline full" data-help="settings.modules" onClick={()=>show({type:'modules'})}><SlidersHorizontal/>Métier et modules</button>
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  <button className="btn outline full" data-help="nav.sync" onClick={reload}><RefreshCw/>Actualiser les données</button>
+ <button className="btn outline full" data-help="security.open" onClick={()=>show({type:'security'})}><ShieldCheck/>Sécurité de mon compte</button>
  <button className="btn outline full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
  <button className="link full" data-help="settings.everywhere" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
  <div className="subsection"><h3>Sauvegardes</h3>

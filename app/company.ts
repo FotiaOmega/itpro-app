@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 import {required,text} from './lines';
 import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
