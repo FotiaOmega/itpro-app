@@ -4,6 +4,7 @@ import {flushSync} from 'react-dom';
 import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
+import type {Op} from './outbox';
 import {routeTo,useInstall} from './device';
 import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
@@ -38,7 +39,7 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'company'|'modules'|'travel'|'prices'|'import';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -65,6 +66,8 @@ export type Work={
  confirmed:Confirmed|null;
  // Les comptes rendus gardés sur cet appareil tant que le serveur ne les a pas. « finish » renvoie vrai quand le travail est enregistré, ou gardé. Absent pendant l'entraînement.
  pocket?:{reports:Report[];draft:(row:Visit,said:Said|null)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
+ // Toutes les fiches gardées sur cet appareil, si l'artisan l'a demandé, et ce qui attend le réseau. « since » : la dernière réponse du serveur. « theirs » : la fiche telle qu'il la connaît.
+ vault?:{on:boolean;asked:boolean;since:number;ops:Op[];theirs:(id:string)=>Entry|undefined;turn:(on:boolean)=>Promise<string>;send:(op:Op)=>void;drop:(op:Op)=>void};
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;

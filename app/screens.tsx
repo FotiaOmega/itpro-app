@@ -6,6 +6,7 @@ import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
 import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
+import {OfflineOffer,OfflineSetting} from './OfflineView';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
 import {Avatar,Badge,Contacts,Empty,Long,Mark,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
@@ -49,6 +50,7 @@ function Home(){
  {!rows.people.length&&<FirstClient/>}
  <div className="now">{next&&<NextJob v={next}/>}<Focus/></div>
  <Shortcuts/>
+ <OfflineOffer/>
  <section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>
  {has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
    <div className="balance">{euros(amount)}</div>
@@ -274,6 +276,7 @@ function Settings(){
   <Choice help="settings.signout" icon={<LogOut/>} off={busy} act={()=>signOut(false)}>Se déconnecter</Choice>
   <Choice help="settings.everywhere" icon={<MonitorX/>} off={busy} act={()=>signOut(true)}>Déconnecter tous mes appareils</Choice>
  </div></div>
+ <OfflineSetting/>
  <div className="subsection"><h3>Sauvegardes</h3>
  <p className="hint">Le fichier chiffré .arwetova inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
@@ -288,8 +291,8 @@ function Settings(){
  </section>
  <section className="card pad"><div className="app-identity"><Mark size={66}/><div><h2>Arwetova sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
- <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil. Elles s’effacent quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
- <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Le reste demande une connexion. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
+ <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre ce que tu as choisi de garder sur cet appareil&nbsp;: ta journée, ou toutes tes fiches. Tout s’efface quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
+ <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Si tu gardes toutes tes fiches ici, tu peux aussi les lire et les modifier. Un accord signé, une facture et un règlement demandent toujours du réseau. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
  <h3>Textes juridiques</h3><LegalLinks/><AgreementLine/>
  <p className="muted">Arwetova · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>

@@ -29,7 +29,7 @@ export function useNewQuote(){
  }
 }
 // Un devis d'entraînement n'a pas de numéro : il est marqué « EXEMPLE » partout.
-const useName=(q?:Quote)=>'Devis '+(useWork().training?'EXEMPLE':q?quoteNumber(q):'');
+const useName=(q?:Quote)=>'Devis '+(useWork().training?'EXEMPLE':q?quoteNumber(q)||'sans numéro':'');
 const looks:Record<QuoteState,{name:string;icon:typeof Check}>={
  waiting:{name:'devis',icon:FileText},expired:{name:'actif',icon:CalendarX2},agreed:{name:'fini',icon:Check},refused:{name:'annule',icon:Ban},dropped:{name:'annule',icon:Ban}
 };
@@ -148,14 +148,15 @@ export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  return <PDFButtons name={'Devis-'+name} title={'Devis '+name} build={build} print={print}/>
 }
 export function QuoteDetail({id}:{id:string}){
- const {rows,getPerson,show,save,busy,day,company,training,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
+ const {rows,getPerson,show,save,busy,day,company,training,vault,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
  const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??''),name=useName(q);
  if(!q||!p)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
  const state=quoteState(q,day),work=jobOf(rows,q),pending=state==='waiting'||state==='expired',{issuer}=parties(q,book.issuer,p);
  // Expiré, le devis a déjà son avertissement.
  const last=lastChase(q),past=pending?[state==='waiting'&&chaseReason(q,day),last&&'Relancé le '+pretty(last)].filter(Boolean).map(line=>line+'.').join(' '):'';
  // Module désactivé : le devis signé reste lisible depuis le travail qui en vient, sans autre action.
- const own=has('estimates'),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
+ // Écrit sans réseau : la base donne le numéro à l'arrivée. Sans lui, ni accord, ni envoi, ni PDF.
+ const own=has('estimates'),numbered=!!q.seq||!vault?.ops.some(o=>o.id===id),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
  // L'acompte passe devant le reste dès que la loi permet de l'encaisser. Sans acompte demandé, il se note en bas de la fiche.
  const due=own?depositDue(rows,q):0,first=due>0&&depositNow(rows,q,day)>0,got=kept(rows,id),more=own&&!due&&depositOpen(rows,q)&&got<quoteTotal(q);
  const deposit=()=>show(depositPanel(company,q,book)),main='btn '+(first?'outline':'primary');
@@ -173,16 +174,16 @@ export function QuoteDetail({id}:{id:string}){
     {due>0&&<button className={'btn '+(first?'primary':'outline')} data-help="quote.collect" onClick={deposit}><CreditCard/>Encaisser l’acompte</button>}
     {work?<button className={main} data-help="quote.job" onClick={()=>show({type:'detail',id:work.id})}><ChevronRight/>{'Voir '+job.the}</button>
      :own&&state==='agreed'&&<button className={main} data-help="quote.plan" onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
-    {own&&pending&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
+    {own&&pending&&numbered&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
     {own&&<div className="tools split">
-     {(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
+     {numbered&&(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
      {(state==='refused'||state==='dropped')&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
      {!pending&&<button className="btn outline" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy/>Dupliquer</button>}
     </div>}
    </div>
   </div>
-  {issuer?<><QuotePaper q={q}/>{training?<p className="hint">Sur un vrai devis, tu trouves ici les boutons pour télécharger, partager ou imprimer le PDF.</p>:<QuotePDF q={q}/>}</>:
+  {!numbered?<p className="info" role="status">Ce devis attend le réseau. Il recevra son numéro en arrivant&nbsp;: tu pourras alors le montrer, l’envoyer et le faire signer.</p>:issuer?<><QuotePaper q={q}/>{training?<p className="hint">Sur un vrai devis, tu trouves ici les boutons pour télécharger, partager ou imprimer le PDF.</p>:<QuotePDF q={q}/>}</>:
    <div className="info"><Building2/><span>Tes informations légales manquent pour afficher et envoyer ce devis. <button className="link" data-help="quote.issuer" onClick={()=>show({type:'issuer',next:{type:'quote',id}})}>Les remplir</button></span></div>}
   {own&&<div className="not-paper stack">
    {pending&&<><button className="link minor" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy size={16}/>Dupliquer</button>

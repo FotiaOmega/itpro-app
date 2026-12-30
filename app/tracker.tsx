@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -29,7 +29,7 @@ export function Shortcuts(){
 }
 // Tout ce qui attend l'artisan, compté à un seul endroit : l'accueil le montre, l'icône de l'application en donne le nombre.
 function useTodo(){
- const {day,rows,marks,pocket}=useWork(),has=useModules(),kept=useKept(),reports=pocket?.reports??[];
+ const {day,rows,marks,pocket,vault}=useWork(),has=useModules(),kept=useKept(),reports=pocket?.reports??[];
  const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
@@ -37,8 +37,9 @@ function useTodo(){
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
- const count=reports.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
- return {reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count};
+ const stuck=vault?.ops.filter(o=>o.problem).length??0;
+ const count=stuck+reports.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ return {stuck,reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count};
 }
 // Le nombre sur l'icône, quand l'application est installée. Rien d'autre ne sort : ni nom, ni montant.
 export function IconCount(){
@@ -47,11 +48,12 @@ export function IconCount(){
  return null;
 }
 export function Focus(){
- const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
+ const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{stuck,reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {stuck>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><CloudUpload/></span><span className="grow"><b>{stuck===1?'Une fiche changée des deux côtés':stuck+' fiches changées des deux côtés'}</b><small>Choisis la version à garder</small></span><ChevronRight size={18}/></button>}
   {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile warm"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
   {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}

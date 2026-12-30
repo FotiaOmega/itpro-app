@@ -12,6 +12,8 @@ const named=({panel}:Scene)=>panel&&'id' in panel?panel.id:undefined;
 const quoteIn=(scene:Scene)=>scene.work?.rows.quotes.find(q=>q.id===named(scene));
 const stateIn=(scene:Scene)=>{const q=quoteIn(scene);return q&&quoteState(q,scene.work!.day)};
 const signed=(scene:Scene)=>stateIn(scene)==='agreed',shelved=(scene:Scene)=>['refused','dropped'].includes(stateIn(scene)??'');
+// Écrit sans réseau : il n'a pas encore son numéro.
+const unnumbered=({panel,work}:Scene)=>panel?.type==='quote'&&work?.rows.quotes.find(q=>q.id===panel.id)?.seq===0;
 // Le travail qui vient déjà de ce devis.
 const planned=(scene:Scene)=>{const q=quoteIn(scene);return !!q&&!!jobOf(scene.work!.rows,q)};
 const masked=({work}:Scene,module:ModuleId)=>moduleState({module},work?.company)!=='on';
@@ -138,7 +140,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
    :signed(scene)?'Pour un autre prix, touche « Dupliquer », corrige le nouveau devis, puis fais-le signer. Ton client ne veut plus ? '+(planned(scene)?'Annule d’abord {the}, puis reviens ici pour classer ce devis.':'Touche « Le client renonce ».')
    :shelved(scene)?'Ce devis est classé. Touche « Rouvrir » pour le reprendre.':'Ce devis est enregistré et se corrige encore. Touche « Modifier », change ce qu’il faut, puis enregistre.',
   fixes:['quote.edit','quote.copy'],next:scene=>planned(scene)?'Touche « Voir {the} » pour ouvrir le travail.':masked(scene,'estimates')?'Relis le devis, puis ferme cette fenêtre.':signed(scene)?'Planifie {the}, ou note l’acompte quand tu l’as reçu.'
-   :shelved(scene)?'Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.':'Relis le devis, puis envoie-le ou fais-le signer.'},
+   :shelved(scene)?'Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.':unnumbered(scene)?'Attends le retour du réseau : ce devis recevra son numéro, puis tu pourras l’envoyer.':'Relis le devis, puis envoie-le ou fais-le signer.'},
  agreement:{title:'L’accord de ton client',about:'Ton client relit le devis, puis signe sur ton écran. Ensuite, le devis ne change plus.',asks:['agree.sign','agree.written','agree.early'],guide:'agree',acts:['agree.save'],kind:'form',
   fix:'Avant d’enregistrer, « Effacer » vide la signature. Après, le devis ne se modifie plus.',next:'Fais signer ton client dans le cadre, puis enregistre l’accord.'},
  deposit:{title:'Encaisser un acompte',about:'Note ici l’argent que ton client t’a versé à l’avance. Aucune carte n’est débitée.',asks:['deposit.amount','quote.deposit','deposit.correct'],guide:'collect',acts:['deposit.save'],kind:'form',
@@ -189,6 +191,9 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Préparer ce dossier n’efface et ne change aucune fiche.',next:'Touche « Préparer le dossier », puis télécharge-le.'},
  closing:{title:'Fermer ton compte',about:'Ton compte se ferme tout de suite, et tu as 30 jours pour changer d’avis. Ensuite, tes fiches sont effacées.',asks:['closing.open','handover.open','settings.signout'],acts:['closing.save'],kind:'choice',
   fix:'Rien n’est fermé tant que tu n’as pas touché « Fermer mon compte », en bas. Après, tu as 30 jours pour le rouvrir.',next:'Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore.'},
+
+ outbox:{title:'Ce qui attend le réseau',about:'Tes changements faits sans réseau, gardés sur cet appareil. Ils partent tout seuls, dans l’ordre.',asks:['outbox.open','outbox.send','ask.offline'],acts:['outbox.send'],kind:'list',
+  fix:'Tu t’es trompé ? Abandonne ton changement : la fiche redevient comme avant.',next:({work})=>work?.vault?.ops.some(o=>o.problem)?'Compare les deux versions, puis choisis celle à garder.':'Rien à faire : garde Arwetova ouvert quand le réseau revient.'},
 
  security:{title:'La sécurité de ton compte',about:'Qui s’est connecté, et comment demander un second code à chaque connexion.',asks:['security.start','security.log','security.spares'],acts:['security.start'],kind:'choice',
   fix:'Rien ne change tant que tu n’as pas tapé un premier bon code.',next:({work})=>work?'Vérifie que tu reconnais chaque ligne de l’activité.':'Lis l’activité de ton compte.'},

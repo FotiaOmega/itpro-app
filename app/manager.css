@@ -494,3 +494,19 @@ dialog.help-panel::backdrop{opacity:.6}
 .spare-codes li{padding:10px;border:1px solid var(--stroke);border-radius:10px;text-align:center}
 .trace>span{text-align:left!important}
 .trace>svg{flex:none;color:var(--muted)}
+/* Sans réseau : l'état en haut de la page, la proposition à l'accueil, puis ce qui attend. */
+.network{display:grid;gap:8px}
+.network>button{display:flex;align-items:flex-start;gap:10px;width:100%;margin:0;text-align:left}
+.network>:last-child{margin-bottom:16px}
+.network svg{flex:none;width:20px;height:20px;margin-top:1px}
+.offline-offer{display:flex;align-items:flex-start;gap:14px}
+.offline-offer h2{font-size:1.1rem}
+.offline-offer p{margin:6px 0 12px;color:var(--ink)}
+.offline-offer .tools{flex-wrap:wrap}
+.outbox-line{display:grid;gap:6px;padding:16px 0}
+.outbox-line+.outbox-line{border-top:1px solid var(--stroke)}
+.outbox-line p{margin:0}
+.outbox-line .tools{flex-wrap:wrap;margin-top:6px}
+.versions{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:4px;font-size:.92rem}
+.versions :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--stroke)}
+.versions :is(th,td):first-child{padding-left:0;color:var(--muted)}

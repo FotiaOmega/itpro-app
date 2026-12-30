@@ -10,7 +10,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | 2 | Architecture et performances | Fait |
 | 3 | Sécurité et fiabilité | Fait |
 | 4 | Design, thème clair et sombre | Fait |
-| 5 | Hors connexion étendu | À faire |
+| 5 | Hors connexion étendu, sans les photos | Fait |
 | 6 | Tests complets et documents | À faire |
 
 ## État de départ, le 30 décembre 2026
@@ -77,3 +77,16 @@ Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'es
 - **Réglages** : deux groupes, « Mon entreprise » et « Mon compte », avec une ligne par geste au lieu d'une pile de boutons.
 - **Listes vides** : chacune dit ce qui viendra s'y ranger et comment commencer.
 - **Icône** : l'application installée affiche le nombre de choses à traiter. Ni nom, ni montant.
+
+## Lot 5 : hors connexion
+
+- **Toutes les fiches sur l'appareil**, au choix de l'artisan et jamais par défaut (D-085). Une carte le propose une seule fois à l'accueil, et le choix se change dans les réglages.
+- **Chiffrées** avec une clé que la page ne peut pas sortir. La copie s'ouvre sept jours sans réseau, puis plus. Elle s'efface à la déconnexion et dès que la session est finie.
+- **Écrire sans réseau** : client, travail, devis, rappel, matériel ou dépense. Tout part dans l'ordre au retour du réseau, une seule fois, même si une réponse s'est perdue ou si deux onglets sont ouverts.
+- **Fiche changée des deux côtés** : rien n'est remplacé. Les deux versions s'affichent côte à côte, et l'artisan choisit.
+- **État visible** : de quand datent les fiches, combien de changements attendent, et ce qui demande une décision. La décision à prendre est aussi dans « À traiter ».
+- **Refusés sans réseau**, avec la raison : accord d'un client, règlement, facture, effacement d'un client. Un devis écrit sans réseau n'a pas de numéro, donc ne s'envoie pas et ne se signe pas avant de l'avoir.
+- **Réseau lent** : les fiches gardées s'ouvrent au bout de quatre secondes, puis se mettent à jour.
+- Aide, page « Confidentialité », annexe du contrat et registre mis à jour le même jour.
+
+Pas fait : les photos en attente. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume. Pas encore essayé sur un vrai téléphone.

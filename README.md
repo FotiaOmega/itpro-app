@@ -39,7 +39,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. L'icône donne le nombre de choses à traiter, là où l'appareil le permet ;
 - thème clair ou sombre, qui suit celui de l'appareil. Un devis, une facture et une signature restent sur fond clair ;
-- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
+- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan ;
+- toutes les fiches sans réseau, au choix, appareil par appareil : lire ses clients, son planning, ses devis et ses factures, ajouter ou corriger un client, un travail, un devis, un rappel, un matériel ou une dépense. Les changements partent tout seuls, une seule fois. Si une fiche a changé des deux côtés, l'artisan compare et choisit. Un accord signé, une facture et un règlement demandent toujours du réseau. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
 - l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetova garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
@@ -53,7 +54,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
-- un devis ou une nouvelle fiche écrits sans réseau. Aujourd'hui, seul un compte rendu s'écrit sans connexion ;
+- les photos de chantier, y compris prises sans réseau. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume ;
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
@@ -82,7 +83,9 @@ L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrom
 - l'entreprise ouverte, sous la forme d'une empreinte, sans son nom : rien ne se garde que pour elle ;
 - les fichiers de l'application, publics et les mêmes pour tous.
 
-Rien d'autre : ni prix, ni note, ni e-mail, ni devis, ni facture. La déconnexion efface tout ce qui parle d'un client, et l'ouverture d'une autre entreprise aussi. Ces fiches ne sont pas chiffrées, car la clé serait dans le même appareil : seul son code de verrouillage les protège.
+Rien d'autre sans l'avoir choisi : ni prix, ni note, ni e-mail, ni devis, ni facture. La déconnexion efface tout ce qui parle d'un client, et l'ouverture d'une autre entreprise aussi. Cette journée n'est pas chiffrée : seul le code de verrouillage de l'appareil la protège.
+
+**Ce qu'il garde en plus, si l'artisan touche « Garder mes fiches sur cet appareil »** : toutes ses fiches, ses règlements, ses factures, son profil et son logo, plus les changements qui attendent le réseau. Tout est chiffré, et un fichier copié du disque ne se lit pas. La clé reste dans l'appareil : elle ne protège pas d'une personne qui le trouve déverrouillé. La copie s'ouvre sept jours sans réseau, et s'efface à la déconnexion ou dès que la session est finie.
 
 ## Les 73 métiers prêts
 

@@ -17,6 +17,7 @@ import {LogoField} from './LogoField';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './PaymentsView';
 import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
+import {OutboxSheet} from './OfflineView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
@@ -74,6 +75,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'handover':return <HandoverSheet closing={panel.closing}/>;
   case 'closing':return <ClosingSheet/>;
   case 'security':return <SecuritySheet/>;
+  case 'outbox':return <OutboxSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile"><CalendarPlus/></span>{cap(job.name)}</button>

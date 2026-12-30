@@ -90,7 +90,7 @@ const cases=[
   ['calendar',[(_,page)=>page.context().setOffline(false),...page('calendar'),another]],['calendar',[...page('calendar'),'calendar.view|Mois']]
 ];
 // Les écrans qui ne se touchent pas : la connexion, l'ouverture, une panne, un texte à accepter, un compte fermé.
-const rare=['login','code','welcome','offline','pocket','asked','closed'];
+const rare=['login','code','welcome','offline','pocket','outbox','asked','closed'];
 const seats=[['plombier','Plombier'],['coiffeur','Coiffeur à domicile'],['graphiste','Graphiste'],['cas','Plombier']],seen={},shown=new Set();
 const known=Object.keys(topics);
 // Des appuis faits dans la page même, car le tour en fait des milliers. Ceux du doigt et du clavier sont essayés dans « aide.mjs ».
@@ -289,6 +289,16 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company),client={...newPerson(),name:'Mme Essai',phone:'06 00 00 00 03',street:'2 rue du Test',city:'68000 Colmar'};await post(page,'/api/records',{row:client,remove:false});await post(page,'/api/records',{row:{...newQuote(firm,today(),client.id,null),label:'Offre sans identité',lines:[{label:'Pose',qty:1,unit:30000,rate:0}]},remove:false});
       await page.reload();await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.estimates"]').click();await zone('quote.line').click();await reach('quote',zone('quote.issuer'));
       await post(page,'/api/records',{row:{...newVisit(today(),client.id),label:'Premier rendez-vous',price:20000},remove:false});await page.reload();await reach('home',zone('job.start'));
+      // Toutes les fiches sur l'appareil : un changement attend, puis la fiche change aussi ailleurs, puis tout est parti.
+      const set=async()=>{await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.settings"]').click()},shut=()=>page.locator('dialog[open]:not(.help-panel) [data-help="sheet.close"]').first().click();
+      await set();await zone('vault.keep').click();await reach('settings',zone('vault.stop'));
+      await page.route('**/api/records',route=>route.request().method()==='POST'?route.abort('failed'):route.continue());
+      await zone('page.clients').click();await zone('client.line').click();await zone('contact.edit').click();await page.locator('dialog[open]').getByLabel('Adresse',{exact:true}).fill('5 rue de la Cave');await zone('client.save').click();await zone('contact.edit').waitFor();await shut();
+      await zone('outbox.open').click();await reach('outbox',zone('outbox.drop'));await shut();
+      site.sqlite.prepare("UPDATE records SET revision=revision+1,payload=json_set(payload,'$.rev',revision+1,'$.street','6 rue du Bureau') WHERE id=?").run(client.id);
+      await page.unroute('**/api/records');await page.reload();await page.locator('.network .warning').waitFor();await reach('home',zone('outbox.open'));
+      await zone('outbox.open').click();await reach('outbox',zone('outbox.send'));await zone('outbox.send').click();await reach('outbox',page.getByText('Tout est envoyé'));await shut();
+      await set();await zone('vault.stop').click();await zone('vault.keep').waitFor();await zone('page.home').click();
       // Le réseau manque : la journée gardée sur l'appareil, le compte rendu écrit sur place, puis l'écran sans rien de gardé.
       await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('pocket',zone('pocket.finish'));await zone('pocket.finish').click();await reach('pocket',zone('pocket.save'));await zone('pocket.back').click();
       await page.evaluate(()=>{localStorage.clear();location.reload()});await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');

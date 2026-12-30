@@ -285,8 +285,8 @@ test('Un travail passé dont le compte rendu attend n’est plus « à clôturer
 });
 test('Les réglages disent ce que l’appareil montre sans réseau, et comment l’effacer',()=>{
   const read=trade=>text(render({page:'settings',company:{...firm,trade}}));
-  assert.match(read('plombier'),/Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil\. Elles s’effacent quand tu te déconnectes : fais-le sur un appareil partagé\./);
-  assert.match(read('plombier'),/Sans réseau, tu peux lire ta journée et terminer une intervention\. Le reste demande une connexion\./);
+  assert.match(read('plombier'),/Sans réseau, elle montre ce que tu as choisi de garder sur cet appareil : ta journée, ou toutes tes fiches\. Tout s’efface quand tu te déconnectes : fais-le sur un appareil partagé\./);
+  assert.match(read('plombier'),/Sans réseau, tu peux lire ta journée et terminer une intervention\. Si tu gardes toutes tes fiches ici, tu peux aussi les lire et les modifier\. Un accord signé, une facture et un règlement demandent toujours du réseau\./);
   assert.match(read('coiffeur'),/terminer un rendez-vous\./);
 });
 test('La fiche montre le compte rendu gardé, ce qui le retient, et de quoi l’envoyer ou l’effacer',()=>{

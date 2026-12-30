@@ -53,12 +53,23 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
+}
+// Toutes les fiches gardées sur l'appareil : la question, le choix, ce qui attend, et une fiche changée des deux côtés.
+function safes(firm){
+  const op=(row,more={})=>({id:row.id,kind:row.kind,base:row.rev,rev:row.rev+1,row,remove:false,at:1,tried:'',problem:'',...more});
+  const safe=(on,ops=[],asked=true)=>({on,asked,since:Date.parse(day+'T09:00:00Z'),ops,theirs:id=>id===planned.id?{...planned,label:'Autre',price:1,rev:9}:undefined,turn:async()=>'',send(){},drop(){}});
+  const ops=[op({...newPerson(),name:'Neuf'}),op(planned,{problem:'Changée ailleurs.'}),op(late,{problem:'Changée ailleurs.',remove:true}),op(started,{remove:true})],fresh={...offers(firm)[0],id:crypto.randomUUID(),seq:0};
+  return [
+    render(firm,{vault:safe(false,[],false)}),render(firm,{page:'settings',vault:safe(false)}),render(firm,{page:'settings',vault:safe(true)}),
+    ...[true,false].flatMap(online=>[render(firm,{online,view:Shell,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops),panel:{type:'outbox'}})]),
+    render(firm,{online:false,view:Shell,vault:safe(true,ops.slice(0,1))}),render(firm,{vault:safe(true),panel:{type:'outbox'}}),render(firm,{entries:[client,fresh],panel:{type:'quote',id:fresh.id},vault:safe(true,[op(fresh)])})
+  ];
 }
 // Sans réseau : un compte rendu gardé sur l'appareil, parti, retenu, commencé ou sans fiche, puis l'écran qui remplace l'application.
 const kept=(v,more={})=>({space:'a'.repeat(64),id:v.id,rev:v.rev,ready:true,problem:'',at:Date.parse(day+'T09:00:00Z'),label:v.label,name:client.name,date:v.date,work:'Fait',signer:client.name,signature:'M10,10L30,30L50,20',...more});
@@ -73,6 +84,7 @@ function offline(firm){
   const list=(about,reports,facts,now=day)=>outside(el(PocketView,{about,reports,day:now,trying:false,retry(){},hold(){}}),facts);
   return [
     ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'detail',id:planned.id}}),
+    ...safes(firm),
     render(firm,{reports}),render(firm,{online:false,entries:[client,planned]}),render(firm,{online:false,view:Shell}),
     list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),
     ...[undefined,begun,old].map(begun=>outside(el(PocketReport,{job:{...about.jobs[0],noted:!begun},about,begun,close(){}}),{report:true}))

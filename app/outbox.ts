@@ -1,0 +1,74 @@
+import {euros,pretty,recordSchema,type Entry,type Quote,type Visit} from './model';
+import {quoteTotal} from './quotes';
+import type {Trade} from './trades';
+import {jobFor,stateNames} from './words';
+
+// Les changements faits sans réseau. Un seul par fiche : les suivants le remplacent, et le serveur ne reçoit que le dernier.
+// « base » : la révision que le serveur connaît, 0 pour une fiche nouvelle. « rev » : celle que montre l'écran, plus haute à chaque changement.
+// « tried » : ce qui est parti sans réponse, pour le reconnaître s'il est arrivé. « problem » : ce qui le retient, à l'artisan de décider.
+export type Op={id:string;kind:Entry['kind'];base:number;rev:number;row:Entry;remove:boolean;at:number;tried:string;problem:string};
+
+const moved='Cette fiche a changé dans une autre fenêtre. Ferme ce formulaire et ouvre-la de nouveau.';
+export const elsewhere='Cette fiche a changé sur un autre appareil. Choisis la version à garder.',vanished='Cette fiche n’existe plus dans ton espace. Ton changement ne peut pas partir.',held='Arwetova n’a pas pu l’enregistrer\u00a0: la fiche est protégée, ou liée à un autre dossier. Regarde-la, puis décide.';
+
+// Le contenu d'une fiche, sans sa révision ni le numéro que la base donne à un devis neuf. Deux fiches au même contenu donnent le même texte.
+export function alike(row:Entry):string{
+ const {data=row}=recordSchema.safeParse(row),numbered=data.kind==='quote'&&!data.accepted;
+ return JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>k!=='rev'&&!(numbered&&k==='seq')&&v!==undefined).sort(([a],[b])=>a<b?-1:1)));
+}
+// Ce que l'écran montre : les fiches du serveur, avec les changements en attente par-dessus.
+export function overlay(live:Entry[],ops:Op[]):Entry[]{
+ if(!ops.length)return live;
+ const mine=new Set(ops.map(o=>o.id));
+ return [...live.filter(r=>!mine.has(r.id)),...ops.filter(o=>!o.remove).map(o=>({...o.row,rev:o.rev}))];
+}
+// Range un changement par-dessus celui qui attend déjà. « op » vide : il n'y a plus rien à envoyer.
+export function stash(ops:Op[],live:Entry[],row:Entry,remove:boolean,at:number,tried=''):{op:Op|null;issue?:undefined}|{issue:string}{
+ const old=ops.find(o=>o.id===row.id),known=live.find(r=>r.id===row.id)?.rev??0;
+ if(row.rev!==(old?.rev??known))return {issue:moved};
+ const base=old?.base??known,sent=tried||old?.tried||'';
+ if(remove&&!base&&!sent)return {op:null};
+ return {op:{id:row.id,kind:row.kind,base,rev:row.rev+1,row,remove,at,tried:sent,problem:''}};
+}
+// Que faire d'un changement, devant la fiche que le serveur vient de donner ? L'envoyer, ou dire pourquoi non.
+export function plan(op:Op,now?:Entry):Entry|'done'|'changed'|'gone'{
+ // Une fiche neuve que le serveur n'a pas : son envoi n'est jamais arrivé, elle repart. Un client effacé entre-temps, lui, est refusé par le serveur.
+ if(!now)return op.remove?'done':op.base?'gone':{...op.row,rev:0};
+ const there=alike(now);
+ if(!op.remove&&there===alike(op.row))return 'done';
+ return now.rev===op.base||!!op.tried&&there===op.tried?{...op.row,rev:now.rev}:'changed';
+}
+// Un dossier a besoin de son client, un travail de son devis. Ce qui s'efface part en dernier.
+const rank:Entry['kind'][]=['person','device','quote','visit','task','expense'];
+export const ordered=(ops:Op[])=>[...ops].sort((a,b)=>Number(a.remove)-Number(b.remove)||rank.indexOf(a.kind)-rank.indexOf(b.kind)||a.at-b.at);
+
+// Ce qui engage l'artisan ou son client demande le serveur : son heure, son numéro, sa preuve.
+export function refusal(row:Entry,remove:boolean,old?:Entry):string{
+ if(remove&&row.kind==='person')return 'Un client ne s’efface qu’avec du réseau\u00a0: c’est définitif, pour tous tes appareils.';
+ if(row.kind!=='quote')return '';
+ if((old as Quote|undefined)?.accepted)return 'Un devis accepté ne change qu’avec du réseau.';
+ return row.accepted?'L’accord d’un client s’enregistre avec du réseau\u00a0: Arwetova en garde l’heure et la preuve.':'';
+}
+
+// Les noms des cases, tels que l'écran les écrit. Ce qui n'a pas de nom simple reste sous « Autres détails ».
+const names:Record<string,string>={name:'Nom',plan:'Type de client',phone:'Téléphone',email:'E-mail',street:'Adresse',city:'Ville',notes:'Notes',label:'Intitulé',date:'Date',time:'Heure',minutes:'Durée',state:'Statut',
+ price:'Montant',travel:'Trajet',parts:'Pièces',work:'Compte rendu',amount:'Montant',category:'Catégorie',serial:'Numéro de série',status:'Où il est',warranty:'Garantie jusqu’au',maintenance:'Prochain entretien',important:'Important',completed:'Terminé le',until:'Valable jusqu’au',lines:'Total des lignes',refused:'Refusé le',address:'Adresse'};
+function said(row:Entry,key:string,trade:Trade):string{
+ const value=(row as unknown as Record<string,unknown>)[key];
+ if(key==='lines')return euros(quoteTotal(row as Quote));
+ if(['price','travel','parts','amount'].includes(key))return euros(Number(value));
+ if(key==='minutes')return value+' min';
+ if(key==='state')return stateNames(trade)[value as Visit['state']]??String(value);
+ if(typeof value==='boolean')return value?'Oui':'Non';
+ return /^\d{4}-\d\d-\d\d$/.test(String(value))?pretty(String(value)):String(value??'');
+}
+// Ce qu'un changement fera, avec les mots du métier : « Client à ajouter », « Intervention à modifier ».
+export function actOf({kind,base,remove}:Pick<Op,'kind'|'base'|'remove'>,job:string,follow:string):string{
+ const name={person:'client',device:follow,quote:'devis',visit:job,task:'rappel',expense:'dépense'}[kind];
+ return name[0].toUpperCase()+name.slice(1)+(remove?' à supprimer':base?' à modifier':' à ajouter');
+}
+export function differences(mine:Entry,theirs:Entry,trade:Trade):{name:string;mine:string;theirs:string}[]{
+ const a=mine as unknown as Record<string,unknown>,b=theirs as unknown as Record<string,unknown>,keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['id','rev','kind','seq'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
+ const shown=keys.filter(k=>names[k]).map(k=>({name:k==='parts'?jobFor(trade).parts:names[k],mine:said(mine,k,trade),theirs:said(theirs,k,trade)})).filter(d=>d.mine!==d.theirs);
+ return keys.length>shown.length?[...shown,{name:'Autres détails',mine:'Ta version',theirs:'L’autre version'}]:shown;
+}
