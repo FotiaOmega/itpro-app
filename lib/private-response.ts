@@ -1,6 +1,18 @@
 import { crashPage } from './crash-page';
+import { failed } from './journal';
 
-export function privacyHeaders(api: boolean) {
+const turnstile = 'https://challenges.cloudflare.com';
+// Ce qu'une page a le droit de charger. Un script sans le numéro de cette réponse ne s'exécute pas : un texte
+// piégé qui arriverait jusque dans la page resterait du texte. Rien ne peut partir vers un autre site.
+export const pagePolicy = (nonce?: string) => [
+  "default-src 'self'",
+  // Sans numéro : le serveur de développement, qui ajoute ses propres scripts et en fabrique.
+  "script-src 'self' " + (nonce ? "'nonce-" + nonce + "'" : "'unsafe-inline' 'unsafe-eval'") + ' ' + turnstile,
+  "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'", 'frame-src ' + turnstile,
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+].join('; ');
+
+export function privacyHeaders(api: boolean, policy = pagePolicy()) {
   const headers = new Headers({
     'Cache-Control': 'private, no-store, max-age=0',
     'X-Content-Type-Options': 'nosniff',
@@ -13,7 +25,7 @@ export function privacyHeaders(api: boolean) {
   });
   headers.set('Content-Security-Policy', api
     ? "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    : "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+    : policy);
   return headers;
 }
 
@@ -21,26 +33,38 @@ export function privacyHeaders(api: boolean) {
 const publicFile = /^(text\/(css|javascript)|application\/(javascript|manifest\+json|wasm)|image\/|font\/)/;
 
 // Pages, données de navigation, redirections et refus : rien ne reste dans un cache.
-export function protectPage(response: Response) {
+export function protectPage(response: Response, policy?: string) {
   const type = response.headers.get('content-type')?.toLowerCase() ?? '';
   const page = type.startsWith('text/html');
   if (response.status === 304 || (response.ok && publicFile.test(type))) return response;
   const headers = new Headers(response.headers);
-  privacyHeaders(!page).forEach((value, key) => {
+  privacyHeaders(!page, policy).forEach((value, key) => {
     if (key !== 'content-security-policy' || !headers.has(key)) headers.set(key, value);
     else if (page) headers.append(key, value);
   });
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+// « mark » pose le numéro sur les scripts d'une page déjà prête, la même pour tous : aucune fiche n'y est, elles arrivent par l'API.
 // Dernier recours si le rendu lui-même échoue. Le détail ne sort ni en réponse ni au journal.
-export async function respond(request: Request, run: () => Promise<Response>) {
-  try { return protectPage(await run()); }
+export async function respond(request: Request, run: (request: Request) => Promise<Response>, mark = (page: Response, nonce: string): Response => { void nonce; return page; }) {
+  const api = new URL(request.url).pathname.startsWith('/api/');
+  const nonce = api || process.env.NODE_ENV === 'development' ? undefined : btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  const policy = pagePolicy(nonce);
+  try {
+    if (!nonce) return protectPage(await run(request), policy);
+    // Avec cette règle dans la demande, le rendu refabriquerait la page à chaque visite : l'ouverture prendrait un tiers de temps en plus.
+    const headers = new Headers(request.headers);
+    headers.delete('Content-Security-Policy');
+    headers.delete('Content-Security-Policy-Report-Only');
+    const page = await run(new Request(request, { headers }));
+    return protectPage(page.headers.get('content-type')?.toLowerCase().startsWith('text/html') ? mark(page, nonce) : page, policy);
+  }
   catch (error) {
-    console.error(JSON.stringify({ event: 'render_failed', code: error instanceof Error ? error.name : 'Unknown' }));
-    if (new URL(request.url).pathname.startsWith('/api/')) {
+    failed('render_failed', error);
+    if (api) {
       return Response.json({ message: 'Service momentanément indisponible. Réessaie plus tard.' }, { status: 500, headers: privacyHeaders(true) });
     }
-    return protectPage(new Response(crashPage, { status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    return protectPage(new Response(crashPage, { status: 500, headers: { 'Content-Type': 'text/html; charset=utf-8' } }), policy);
   }
 }

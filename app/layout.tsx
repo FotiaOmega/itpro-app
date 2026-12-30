@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import "./tokens.css";
 import "./globals.css";
 import "./manager.css";
 
 export const metadata: Metadata = {
-  title: "Burodepoche",
+  title: "Arwetowa",
   description: "Clients, planning, devis et factures des artisans et des indépendants.",
   robots: { index:false, follow:false },
   manifest: '/manifest.webmanifest',
-  appleWebApp: {capable:true, title:'Burodepoche', statusBarStyle:'default'},
+  appleWebApp: {capable:true, title:'Arwetowa', statusBarStyle:'default'},
   other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: {
     icon: '/favicon.svg',
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
   }
 };
 export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, viewportFit: 'cover', themeColor:'#f6f8fc'
+  width: "device-width", initialScale: 1, viewportFit: 'cover', 
+  // Le fond de la page, dans les deux thèmes de « tokens.css » : la barre du téléphone se fond avec l'application.
+  themeColor:[{media:'(prefers-color-scheme:light)',color:'#f1f5f4'},{media:'(prefers-color-scheme:dark)',color:'#0d1413'}]
 };
 export default function RootLayout({children}: Readonly<{children:React.ReactNode}>) {
   return <html lang="fr"><body>{children}</body></html>;

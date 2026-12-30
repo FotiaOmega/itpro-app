@@ -4,7 +4,17 @@ type Part={sql:string;params:(string|number|null)[]};
 // Un compte fermé ne reçoit plus rien. La condition est dans chaque écriture : un autre appareil peut fermer le compte au même instant.
 export const stillOpen='EXISTS (SELECT 1 FROM companies WHERE id=? AND closed IS NULL)';
 // Le nom et le logo du profil, lus avec les fiches : le serveur les pose lui-même sur la facture qu'il émet.
-export const nameplate="SELECT json_object('kind','nameplate','name',json_extract(payload,'$.name'),'logo',json_extract(payload,'$.logo')) AS payload FROM companies WHERE id=?";
+export const nameplate="SELECT json_object('kind','nameplate','name',json_extract(payload,'$.name'),'logo',json_extract(payload,'$.logo')) AS payload FROM companies WHERE id=?1";
+// Plusieurs petites lectures en une seule requête, chaque fiche une fois. Chacune suit un index (« by_kind » ou « by_account_client ») :
+// réunies par des « OR », SQLite relirait toutes les fiches de l'entreprise. « ?1 » est toujours l'entreprise, « ?2 » la fiche demandée.
+// D1 refuse plus de cinq SELECT réunis d'un seul tenant : ils vont donc par paquets.
+export function gather(...parts:string[]){
+ const reads=parts.map(where=>'SELECT payload FROM records WHERE owner=?1 AND '+where),packs:string[]=[];
+ for(let i=0;i<reads.length;i+=4)packs.push('SELECT payload FROM ('+reads.slice(i,i+4).join(' UNION ')+')');
+ return packs.join(' UNION ');
+}
+// La fin d'une série numérotée : le dernier règlement, ou la dernière facture.
+export const lastOf=(kind:string)=>"kind='"+kind+"' AND revision=(SELECT MAX(revision) FROM records WHERE owner=?1 AND kind='"+kind+"')";
 // Le travail en cours issu d'un devis. Un travail annulé libère le devis.
 const job="SELECT 1 FROM records job WHERE job.owner=? AND job.kind='visit' AND job.id!=? AND json_extract(job.payload,'$.quote')=? AND json_extract(job.payload,'$.state')!='annule'";
 // Un travail issu d'un devis : le devis est accepté et du même client. Tant que ce travail n'est pas annulé, il est le seul.

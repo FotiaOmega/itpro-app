@@ -9,6 +9,7 @@ import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
+import {SecuritySheet} from './SecurityView';
 import {ImportSheet} from './ImportView';
 import {ServiceForm,PriceList,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
@@ -16,13 +17,14 @@ import {LogoField} from './LogoField';
 import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from './PaymentsView';
 import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
+import {OutboxSheet} from './OfflineView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
-import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX} from 'lucide-react';
+import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
@@ -72,21 +74,23 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'restore':return <BackupRestore/>;
   case 'handover':return <HandoverSheet closing={panel.closing}/>;
   case 'closing':return <ClosingSheet/>;
+  case 'security':return <SecuritySheet/>;
+  case 'outbox':return <OutboxSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
-    <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile lightblue"><CalendarPlus/></span>{cap(job.name)}</button>
-    <button data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><span className="tile mint"><UsersRound/></span>Client</button>
-    {has('estimates')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile purple"><FileText/></span>Devis</button>}
-    {has('tasks')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile lightblue"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&<button data-help="new.device" onClick={()=>show({type:'device',row:newDevice()})}><span className="tile mint"><FollowIcon/></span>{words.name}</button>}
-    {has('finance')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile peach"><Receipt/></span>Dépense</button>}
+    <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile"><CalendarPlus/></span>{cap(job.name)}</button>
+    <button data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><span className="tile"><UsersRound/></span>Client</button>
+    {has('estimates')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile"><FileText/></span>Devis</button>}
+    {has('tasks')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile"><AlarmClock/></span>Rappel</button>}
+    {has('devices')&&<button data-help="new.device" onClick={()=>show({type:'device',row:newDevice()})}><span className="tile"><FollowIcon/></span>{words.name}</button>}
+    {has('finance')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile warm"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company).slice(4).map(({icon:Icon,name,id})=><button key={id} data-help={'page.'+id} onClick={()=>go(id)}><Icon/>{name}</button>)}
-   {!installed&&<button data-help="install.open" onClick={()=>show({type:'install'})}><Download/>Installer Burodepoche</button>}
+   {!installed&&<button data-help="install.open" onClick={()=>show({type:'install'})}><Download/>Installer Arwetowa</button>}
    <button data-help="nav.sync" onClick={()=>{show(null);reload()}}><RefreshCw/>Actualiser</button>
   </div></Sheet>;
-  case 'install':return <Sheet title="Installer Burodepoche"><InstallGuide/></Sheet>
+  case 'install':return <Sheet title="Installer Arwetowa"><InstallGuide/></Sheet>
  }
 }
 function CompanyEditor(){
@@ -112,7 +116,7 @@ function SearchAll(){
  {costs.length>0&&<h3>Dépenses</h3>}{costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
  {devices.length>0&&<h3>{words.module}</h3>}{devices.map(d=><DeviceLine key={d.id} device={d}/>)}
  {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
- {!people.length&&!quotes.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat"/>}</Sheet>
+ {!people.length&&!quotes.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat" icon={SearchX}>Essaie un nom, une ville, un numéro de téléphone ou un seul mot.</Empty>}</Sheet>
 }
 function Contact({id}:{id:string}){
  const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney();const p=getPerson(id);
@@ -133,7 +137,7 @@ function Contact({id}:{id:string}){
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
- <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
+ <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
 }
 function Bill({v}:{v:Visit}){
@@ -142,7 +146,7 @@ function Bill({v}:{v:Visit}){
 }
 function Signature({v}:{v:Pick<Visit,'signature'|'signer'>}){
  if(!v.signature)return null;
- return <div className="signed"><small>Signature · {v.signer}</small><svg viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
+ return <div className="signed"><small>Signature · {v.signer}</small><svg className="paper" viewBox="0 0 500 170"><path d={v.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round"/></svg></div>
 }
 // Un compte rendu que le serveur n'a pas encore : ce qu'il dit, ce qui le retient, et de quoi l'envoyer, le reprendre ou l'effacer.
 function KeptReport({r,resume}:{r:Kept;resume?:()=>void}){
@@ -197,7 +201,7 @@ function Document({row:v}:{row:Visit}){
  const {getPerson,show,company}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
  const finished=v.state==='fini';
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
- <div className="document">
+ <div className="document paper">
  {logo&&<LogoImage image={logo}/>}<h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
  <h2>{finished?job.report:'Estimation de prestation'}</h2>
  <p>{finished?cap(job.name)+' du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>

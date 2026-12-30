@@ -3,6 +3,7 @@ import {CloudCheck,CloudOff,LockKeyhole,Menu,Plus,RefreshCw,Search} from 'lucide
 import {HelpButton} from './assist';
 import {firstName} from './company';
 import {initials} from './model';
+import {NetworkState} from './OfflineView';
 import {Screens} from './screens';
 import {Explorable,HomeButton,Practice,menuFor,useWork} from './ui';
 
@@ -37,7 +38,7 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
       <button className="btn primary" data-help="nav.add" onClick={()=>show({type:'new'})}><Plus/>Ajouter</button>
      </div>
     </div>
-    <div role="alert">{!online&&<button className="errorblock" data-help="nav.offline" onClick={reload}>Connexion interrompue. Touche ce message pour actualiser.</button>}</div>
+    <NetworkState/>
     <Screens key={current.id}/>
   </div></main>
   <nav className="mobile-nav" aria-label="Navigation principale">{entries.slice(0,4).map(({id,icon:Icon,name},i)=><div key={id} className={'slot s'+i}><button data-help={'page.'+id} className={id===current.id?'active':''} onClick={()=>go(id)}><Icon/>{name}</button></div>)}

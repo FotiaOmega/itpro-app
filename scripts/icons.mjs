@@ -15,6 +15,6 @@ for (const [file, size, source = artwork] of [
   ['icon-maskable-512.png', 512, maskable]
 ]) {
   const img = await sharp(source, {density: 1152})
-    .resize(size, size).flatten({background:'#115cef'}).removeAlpha().png().toFile('public/'+file);
+    .resize(size, size).flatten({background:'#0b5c58'}).removeAlpha().png().toFile('public/'+file);
   if (img.channels !== 3 || img.width !== size || img.height !== size) throw Error('Format PNG non valide');
 }

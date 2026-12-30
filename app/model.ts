@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
@@ -107,7 +107,7 @@ export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expens
 export function arrange(rows:Entry[],payments:Payment[]=[]):Store{
   return {people:rows.filter((r):r is Person=>r.kind==='person').sort((a,b)=>a.name.localeCompare(b.name,'fr')),
   visits:rows.filter((r):r is Visit=>r.kind==='visit').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),
-  quotes:rows.filter((r):r is Quote=>r.kind==='quote').sort((a,b)=>b.seq-a.seq),
+  quotes:rows.filter((r):r is Quote=>r.kind==='quote').sort((a,b)=>(b.seq||1e12)-(a.seq||1e12)),
   tasks:rows.filter((r):r is Task=>r.kind==='task').sort((a,b)=>a.date.localeCompare(b.date)||Number(b.important)-Number(a.important)||a.label.localeCompare(b.label,'fr')),
   devices:rows.filter((r):r is Device=>r.kind==='device').sort((a,b)=>a.label.localeCompare(b.label,'fr')),
   expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date)),payments};

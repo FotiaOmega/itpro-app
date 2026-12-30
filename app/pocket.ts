@@ -1,5 +1,5 @@
 import {useState,useSyncExternalStore} from 'react';
-import {z} from 'zod';
+import {z} from './zod';
 import {openVisit,siteOf} from './activity';
 import {places,shift,states,type Store,type Visit} from './model';
 import {tradeIds} from './trades';

@@ -72,7 +72,7 @@ Les textes ont leurs règles, vérifiées aussi : tutoyer, reprendre le nom exac
 
 ## Avant une fonction prévue
 
-Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-ce que Burodepoche ne fait pas encore ? » (`ask.absent`). Le jour où une fonction arrive, elle sort de cette réponse et vient avec sa propre aide. Cette aide répond à six questions, avec des chiffres vérifiés ou pas de chiffre du tout :
+Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-ce qu'Arwetowa ne fait pas encore ? » (`ask.absent`). Le jour où une fonction arrive, elle sort de cette réponse et vient avec sa propre aide. Cette aide répond à six questions, avec des chiffres vérifiés ou pas de chiffre du tout :
 
 1. De quoi j'ai besoin avant de commencer ?
 2. Qui est prévenu, et qui voit quoi ?
@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**58 écrans**, **404 explications** (386 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
+**60 écrans**, **427 explications** (409 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **58 vérifiés**, **0 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **59 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 473 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 449 boutons, liens et cases dans 32 fichiers, tous reliés.
-- **Vu dans le navigateur** : 564 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 386 explications attachées, et il entoure la bonne commande.
-- **Joué jusqu’au bout** : 22 guides, l’entraînement et 15 scènes.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 494 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 464 boutons, liens et cases dans 34 fichiers, tous reliés.
+- **Vu dans le navigateur** : 590 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 409 explications attachées, et il entoure la bonne commande.
+- **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 28 | 31 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| L’accueil | 31 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
 | Tes clients | 5 | 5 | `import` |  | vérifié |
 | Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
@@ -123,11 +123,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
-| Tes réglages | 13 | 13 | `backup`, `install` | `masque` | vérifié |
+| Tes réglages | 16 | 16 | `backup`, `install` | `masque` | vérifié |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
-| Installer Burodepoche | 3 | 4 |  | `quotidien` | vérifié |
+| Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 15 | 15 | `person` | `clavier` | vérifié |
 | Ajouter un client | 10 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | vérifié |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
@@ -165,8 +165,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Retrouver des fiches | 4 | 8 |  | `reglages` | vérifié |
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
+| Ce qui attend le réseau | 4 | 4 |  |  | partiel |
+| La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
-| Ton code de connexion | 0 | 3 |  | `connexion` | vérifié |
+| Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
 | Ta journée sans réseau | 11 | 11 |  | `reglages` | vérifié |
@@ -212,7 +214,7 @@ Un programme lit la consigne affichée et répond à la commande entourée. Il n
 | `diary` | Copier mon planning dans mon agenda | Graphiste | 5 | 2 |
 | `import` | Importer mes clients | Graphiste | 5 | 2 |
 | `backup` | Faire une sauvegarde | Graphiste | 5 | 2 |
-| `install` | Installer Burodepoche | Graphiste | 2 | 1 |
+| `install` | Installer Arwetowa | Graphiste | 2 | 1 |
 
 <!-- fin : guides -->
 
@@ -236,8 +238,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes réglages** | Comment changer mon nom ou mon logo ?<br>Comment afficher ou cacher une page ?<br>Comment sauvegarder mes fiches ? | Touche le réglage à ouvrir. |
 | **Ajouter une fiche** | Comment faire un devis ?<br>Comment noter une intervention ?<br>Comment ajouter un client ? | Touche le nom de la fiche à créer. |
 | **Chercher dans tes fiches** | Comment retrouver une fiche ?<br>Pourquoi ma liste est vide ? | Écris quelques lettres, puis touche une fiche. |
-| **Ton menu** | Comment afficher ou cacher une page ?<br>Comment mettre Burodepoche sur mon écran d’accueil ?<br>Comment voir ce que j’ai changé ailleurs ? | Touche la page que tu cherches. |
-| **Installer Burodepoche** | Comment mettre Burodepoche sur mon écran d’accueil ?<br>Quelles étapes suivre pour l’installer ?<br>J’ai changé de téléphone. Que faire ? | Choisis ton appareil, puis suis les étapes affichées. |
+| **Ton menu** | Comment afficher ou cacher une page ?<br>Comment mettre Arwetowa sur mon écran d’accueil ?<br>Comment voir ce que j’ai changé ailleurs ? | Touche la page que tu cherches. |
+| **Installer Arwetowa** | Comment mettre Arwetowa sur mon écran d’accueil ?<br>Quelles étapes suivre pour l’installer ?<br>J’ai changé de téléphone. Que faire ? | Choisis ton appareil, puis suis les étapes affichées. |
 | **La fiche de ton client** | Comment appeler un client ?<br>Comment aller chez mon client ?<br>Comment faire un devis ? | Appelle, prépare un devis, ou ouvre un travail déjà fait. |
 | **Ajouter un client** | Mon client est-il un particulier ou un professionnel ?<br>Mon client voit-il mes notes ?<br>À quoi sert l’adresse du client ? | Écris le nom, puis enregistre. |
 | **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
@@ -251,7 +253,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
 | **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
 | **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
-| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre. |
+| **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.<br>Attends le retour du réseau : ce devis recevra son numéro, puis tu pourras l’envoyer. |
 | **L’accord de ton client** | Comment signer sur l’écran ?<br>Mon client a déjà signé un papier. Que faire ?<br>Puis-je commencer tout de suite ? | Fais signer ton client dans le cadre, puis enregistre l’accord. |
 | **Encaisser un acompte** | Quelle somme écrire pour l’acompte ?<br>C’est quoi un acompte ?<br>Je dois rendre un acompte. Que faire ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
 | **Corriger un acompte** | Acompte faux ou acompte rendu : que choisir ?<br>Qu’est-ce que j’écris comme motif ?<br>C’est quoi un avoir ? | Dis ce qui s’est passé, écris le motif, puis touche le bouton du bas. |
@@ -275,10 +277,12 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Retrouver des fiches** | Comment retrouver mes fiches avec une sauvegarde ?<br>Quelle phrase secrète écrire ?<br>Qu’y a-t-il dans ce fichier ? | Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ». |
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
+| **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Arwetowa marche-t-il sans réseau ? | Compare les deux versions, puis choisis celle à garder.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient. |
+| **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
-| **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>J’ai changé de téléphone. Que faire ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
+| **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>Où trouver mon second code ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
 | **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
-| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Burodepoche marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
+| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Arwetowa marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
 | **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Mon espace ne s’ouvre pas. Que faire ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |
 | **Ton compte fermé** | Comment rouvrir mon compte ?<br>Comment emporter toutes mes fiches ? | Emporte tes fiches, ou rouvre ton compte. |
 | **Deux textes à accepter** | Qu’est-ce que j’accepte ?<br>Puis-je répondre plus tard ?<br>Comment emporter toutes mes fiches ? | Lis les deux textes, puis choisis. |

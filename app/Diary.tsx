@@ -20,7 +20,7 @@ export function Suggestions(){
  const all=[...sources.apple,...sources.google];
  const conflicts=rows.visits.filter(v=>v.date===date&&openVisit(v)&&all.some(b=>overlaps(b,period(v))));
  return <section className="card pad slot-picker">
-  <div className="section-title"><h2>Créneaux libres</h2><CalendarClock color="var(--blue)"/></div>
+  <div className="section-title"><h2>Créneaux libres</h2><CalendarClock className="tinted"/></div>
   <p className="hint">{pretty(date)} · 8 h à 18 h, heure de Paris</p>
   <div className="bill-filters"><label data-help="slots.duration">Durée<select value={duration} onChange={e=>setDuration(+e.target.value)}>{[30,60,90,120,180].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label>
   <label data-help="slots.margin">Marge avant et après<select value={buffer} onChange={e=>setBuffer(+e.target.value)}>{[0,15,30,45,60].map(n=><option key={n} value={n}>{readable(n)}</option>)}</select></label></div>
@@ -32,6 +32,8 @@ export function Suggestions(){
  </section>
 }
 
+// L'heure de préparation du fichier, lue au moment du geste.
+const stamp=()=>Date.now();
 export function Diary({id}:{id?:string}){
  const {rows,date,day,company,sources=emptySources(),replaceSource,show}=useWork();
  const [details,include]=useState(false),[lead,alarm]=useState(30);
@@ -43,8 +45,8 @@ export function Diary({id}:{id?:string}){
  const google=id&&selected.length?eventLink(selected[0],company.trade):'';
  function exportFile(){
   try{
-   const data=eventFile(selected,rows.people,company.trade,Date.now(),details,lead,rows.quotes);
-   download('Burodepoche-'+(id?selected[0].date+'-'+id.slice(0,6):month)+'.ics',data,'text/calendar;charset=utf-8');
+   const data=eventFile(selected,rows.people,company.trade,stamp(),details,lead,rows.quotes);
+   download('Arwetowa-'+(id?selected[0].date+'-'+id.slice(0,6):month)+'.ics',data,'text/calendar;charset=utf-8');
    notify({text:'Export préparé. Un nouvel import manuel peut créer des doublons.'});
   }catch{fail('Vérifie les heures de tes rendez-vous.')}
  }

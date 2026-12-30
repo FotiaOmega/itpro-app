@@ -6,7 +6,7 @@ import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {arrange} from '../app/model.ts';
 import {newCompany} from '../app/company.ts';
-import {deviceOf,keepShell,watchInstall} from '../app/device.ts';
+import {deviceOf,keepShell,showCount,watchInstall} from '../app/device.ts';
 import {InstallSteps} from '../app/Install.tsx';
 import {Login} from '../app/Login.tsx';
 import {Workspace} from '../app/ui.tsx';
@@ -18,14 +18,14 @@ const script=()=>{assert.ok(existsSync('public/sw.js'),'public/sw.js absent');re
 // Le fichier tourne ici comme dans le navigateur, avec un réseau choisi par le test. « shelf » : ce que la page a rangé, par adresse.
 function worker(network,shelf={}){
   const handlers={},calls=[],timers=[];
-  const self={location:{origin:'https://burodepoche.test'},skipWaiting(){calls.push('skipWaiting')},addEventListener:(name,run)=>{handlers[name]=run}};
+  const self={location:{origin:'https://arwetowa.test'},skipWaiting(){calls.push('skipWaiting')},addEventListener:(name,run)=>{handlers[name]=run}};
   runInNewContext(script(),{self,Response,URL,setTimeout:(run,ms)=>timers.push({run,ms}),caches:{match:async path=>shelf[path]},fetch:async request=>{calls.push(request.url);return network(request)}});
   return {
     calls,handlers,timers,
     // Rend la réponse donnée par le fichier, ou « null » quand il laisse faire le navigateur.
     ask(path,more={}){
       let answer=null;
-      handlers.fetch({request:{url:'https://burodepoche.test'+path,method:'GET',mode:'navigate',...more},respondWith(value){answer=value}});
+      handlers.fetch({request:{url:'https://arwetowa.test'+path,method:'GET',mode:'navigate',...more},respondWith(value){answer=value}});
       return answer;
     }
   };
@@ -40,7 +40,7 @@ test('Sans réseau, l’application s’ouvre sur un message clair, avec de quoi
   assert.match(answer.headers.get('content-security-policy'),/^default-src 'none';/);
   const page=await answer.text();
   assert.match(page,/^<!doctype html><html lang="fr">/);
-  assert.match(page,/<title>Pas de connexion · Burodepoche<\/title>/);
+  assert.match(page,/<title>Pas de connexion · Arwetowa<\/title>/);
   assert.match(page,/<h1>Pas de connexion<\/h1>/);
   assert.match(page,/internet/);
   assert.match(page,/<a href="\/">Réessayer<\/a>/);
@@ -120,7 +120,7 @@ test('Les données ne passent jamais par ce fichier, et il ne range rien lui-mê
 
 // La page range l'application elle-même, une fois ouverte. « served » : ce que le serveur nomme, « used » : ce que cette ouverture a chargé.
 async function shell({served=['a.js','b.css'],used=served,old={},status=200,refuse=false,production=true}={}){
-  const origin='https://burodepoche.test',shelf=new Map(Object.entries(old).map(([path,body])=>[origin+path,body])),asked=[];
+  const origin='https://arwetowa.test',shelf=new Map(Object.entries(old).map(([path,body])=>[origin+path,body])),asked=[];
   const full=path=>new URL(path,origin).href,html='<link href="/_next/static/'+served.join('"><script src="/_next/static/')+'">';
   const view={location:{origin},performance:{getEntriesByType:type=>type==='resource'?[...used.map(f=>origin+'/_next/static/'+f),origin+'/api/records',origin+'/icon-192.png','https://ailleurs.test/_next/static/x.js'].map(name=>({name})):[]},
     fetch:async(path,options)=>{asked.push([path,options.cache,options.credentials]);return new Response(html,{status})},
@@ -215,7 +215,7 @@ const words={
 test('Les étapes sont celles de l’appareil, et les autres restent à un clic',()=>{
   for(const [device,name] of [['ios','iPhone et iPad'],['android','Android'],['mac','Mac'],['windows','Windows']]){
     const markup=steps(device),shown=text(markup);
-    for(const word of ['Ouvre Burodepoche dans '+words[device][0],...words[device]])assert.ok(shown.includes(word),device+' : '+word);
+    for(const word of ['Ouvre Arwetowa dans '+words[device][0],...words[device]])assert.ok(shown.includes(word),device+' : '+word);
     // Un guillemet ne se retrouve jamais seul au bout d'une ligne.
     assert.doesNotMatch(markup,/« | »| :/,device);
     assert.deepEqual([...markup.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]+)</g)].map(m=>m[2]),['iPhone et iPad','Android','Mac','Windows']);
@@ -227,7 +227,7 @@ test('Les étapes sont celles de l’appareil, et les autres restent à un clic'
   }
 });
 test('Une seule chose à la fois : les étapes, ou le bouton du navigateur, ou « c’est fait »',()=>{
-  const button=/<button[^>]*class="btn primary full"[^>]*>.*?Installer Burodepoche sur cet appareil/,done=/Burodepoche est installé sur cet appareil/;
+  const button=/<button[^>]*class="btn primary full"[^>]*>.*?Installer Arwetowa sur cet appareil/,done=/Arwetowa est installé sur cet appareil/;
   for(const [state,list,press,over] of [[{},true,false,false],[{ready:true},false,true,false],[{installed:true},false,false,true],[{installed:true,ready:true},false,false,true]]){
     const markup=steps('windows',state),name=JSON.stringify(state);
     assert.equal(/<li>/.test(markup),list,name+' : étapes');
@@ -244,14 +244,14 @@ test('L’aide est à la connexion, dans les réglages et dans le menu du télé
   const inside=(child,more={})=>html(el(Workspace.Provider,{value:{day:'2026-12-24',date:'2026-12-24',page:'home',rows:arrange([]),company,agreements:[],online:true,getPerson:()=>undefined,...more}},child));
   // Avant la connexion : sur iPhone, l'application installée demande son propre code.
   const login=step=>html(el(Login,{step,go(){},enter(){}}));
-  assert.match(login('email'),/<details[^>]*><summary>Installer Burodepoche sur cet appareil/);
-  assert.doesNotMatch(login('code'),/Installer Burodepoche/);
+  assert.match(login('email'),/<details[^>]*><summary>Installer Arwetowa sur cet appareil/);
+  assert.doesNotMatch(login('code'),/Installer Arwetowa/);
   const settings=inside(el(Screens),{page:'settings'});
-  assert.match(settings,/<h2>Burodepoche sur tes appareils<\/h2>/);
+  assert.match(settings,/<h2>Arwetowa sur tes appareils<\/h2>/);
   assert.match(text(settings),/« Sur l’écran d’accueil »/);
-  assert.match(inside(el(Dialogs,{panel:{type:'more'}})),/<button[^>]*>.*?Installer Burodepoche<\/button>/);
+  assert.match(inside(el(Dialogs,{panel:{type:'more'}})),/<button[^>]*>.*?Installer Arwetowa<\/button>/);
   const sheet=inside(el(Dialogs,{panel:{type:'install'}}));
-  assert.match(sheet,/<h2 id="modal-heading"[^>]*>Installer Burodepoche<\/h2>/);
+  assert.match(sheet,/<h2 id="modal-heading"[^>]*>Installer Arwetowa<\/h2>/);
   assert.match(sheet,/aria-pressed="true"/);
 });
 
@@ -259,4 +259,13 @@ test('L’icône Android a sa propre version, que le téléphone peut découper'
   const {icons}=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));
   assert.deepEqual(icons.map(icon=>[icon.sizes,icon.purpose??'any']),[['192x192','any'],['512x512','any'],['512x512','maskable']]);
   assert.ok(existsSync('public/'+icons[2].src.split('?')[0].slice(1)));
+});
+
+test('L’icône de l’application donne le nombre de choses à traiter, puis l’oublie',async()=>{
+  const said=[],view={setAppBadge:async n=>{said.push(n)},clearAppBadge:async()=>{said.push(0)}};
+  showCount(4,view);showCount(0,view);
+  assert.deepEqual(said,[4,0]);
+  // Un vieux navigateur ne connaît pas ce geste, un iPhone peut le refuser : l'application continue.
+  showCount(2,{});showCount(2,{setAppBadge:async()=>{throw Error('refus')}});
+  await new Promise(done=>setTimeout(done));
 });

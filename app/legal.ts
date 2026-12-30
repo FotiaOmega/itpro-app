@@ -17,9 +17,9 @@ const mail=`[${publisher.email}](mailto:${publisher.email})`,who=`${publisher.na
 const agreed={updated:current.version,from:current.from};
 const cloudflareTerms='https://www.cloudflare.com/cloudflare-customer-dpa/';
 
-const notices:LegalText={updated:'2026-12-25',intro:[],sections:[
+const notices:LegalText={updated:'2026-12-30',intro:[],sections:[
   {title:'Éditeur',level:2,body:[
-    `Burodepoche est édité par ${who}.`,
+    `Arwetowa est édité par ${who}.`,
     [
       `Adresse : ${publisher.address}`,
       `E-mail : ${mail}`,
@@ -33,37 +33,39 @@ const notices:LegalText={updated:'2026-12-25',intro:[],sections:[
     host.name,
     [`Adresse : ${host.address}`,`Téléphone : [${host.phone}](tel:${host.phone.replace(/\s/g,'')})`]]},
   {title:'Logiciels libres',level:2,body:[
-    'Burodepoche utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
+    'Arwetowa utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
 ]};
 
-const privacy:LegalText={updated:'2026-12-29',intro:[
-  'Cette page dit ce que Burodepoche garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
+const privacy:LegalText={updated:'2026-12-30',intro:[
+  'Cette page dit ce qu’Arwetowa garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
     `Pour ton compte et le profil de ton entreprise, c’est ${publisher.name} (${publisher.brand}), ${publisher.address}. Tu peux écrire à ${mail} ou appeler le ${publisher.phone}.`,
-    'Pour les fiches de tes clients, c’est toi. Burodepoche les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.']},
+    'Pour les fiches de tes clients, c’est toi. Arwetowa les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.']},
   {title:'Ce qui est gardé, et combien de temps',level:2,body:[]},
   {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert, puis 30 jours. Si tu ne crées pas d’entreprise, il s’efface quand ta connexion prend fin. Ton adresse est aussi sur la liste des invités : elle en est retirée dans le mois qui suit l’effacement.']},
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
-  {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.']},
-  {title:'La protection contre les abus',level:3,body:['Burodepoche compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
-  {title:'Les pannes',level:3,body:['Quand une page plante ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
+  {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetowa note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
+  {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
+  {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.','Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
+  {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
+  {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
   {title:'Quand tu fermes ton compte',level:3,body:['Dans les réglages, « Fermer mon compte » le ferme tout de suite, sur tous tes appareils. Tu as 30 jours pour emporter tes fiches ou rouvrir ton compte. La nuit suivante, ton compte, ton entreprise et toutes tes fiches sont effacés de la base. Un e-mail te le confirme.']},
   {title:'Les copies de secours',level:3,body:['Une donnée effacée peut encore se trouver 30 jours au plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées. Elles servent seulement à réparer une panne.']},
   {title:'Pourquoi c’est permis',level:2,body:[
     [
       'Ton compte, ton accord, ton entreprise et ta connexion : le contrat que tu acceptes en ouvrant ton espace (article 6.1.b du RGPD).',
-      'La protection contre les abus, le journal des pannes, les copies de secours et tes messages : l’intérêt légitime de protéger le service et de te répondre (article 6.1.f). Tu peux t’y opposer.'
+      'La protection contre les abus, l’activité de ton compte, le journal des pannes, les copies de secours et tes messages : l’intérêt légitime de protéger le service et de te répondre (article 6.1.f). Tu peux t’y opposer.'
     ],
     'Ton adresse e-mail est obligatoire : sans elle, tu ne peux pas te connecter. Le nom et le contact de ton entreprise le sont aussi, car ils signent tes documents. Aucune décision automatique n’est prise à partir de tes données, à part le contrôle anti-robot.']},
   {title:'Qui reçoit ces données',level:2,body:[
     `Elles ne sont ni vendues, ni louées, ni utilisées pour de la publicité. ${publisher.name} est la seule personne à pouvoir ouvrir la base, et seulement pour réparer une panne ou répondre à ta demande écrite. Trois prestataires interviennent :`,
     [
       'Cloudflare (États-Unis) héberge l’application et la base, vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
-      'Brevo (France) envoie les e-mails de Burodepoche : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
+      'Brevo (France) envoie les e-mails d’Arwetowa : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
       'Google (Gmail) reçoit les e-mails d’aide que tu envoies.'
     ]]},
   {title:'Hors de l’Union européenne',level:2,body:[
@@ -72,7 +74,7 @@ const privacy:LegalText={updated:'2026-12-29',intro:[
     'Brevo garde les données dans l’Union européenne. Certains de ses prestataires peuvent y accéder depuis un autre pays, dans les conditions de [son contrat](https://www.brevo.com/fr/legal/termsofuse/).',
     `Pour recevoir une copie de ces garanties, écris à ${mail}.`]},
   {title:'Cookies',level:2,body:[
-    'Burodepoche pose deux cookies, nécessaires à la connexion :',
+    'Arwetowa pose deux cookies, nécessaires à la connexion :',
     [
       '__Host-code relie le code reçu à ton navigateur, pendant 10 minutes ;',
       '__Host-session garde ta connexion ouverte, pendant 30 jours au plus.'
@@ -86,33 +88,33 @@ const privacy:LegalText={updated:'2026-12-29',intro:[
     `Écris à ${mail} depuis l’adresse de ton compte. La réponse est gratuite et arrive en un mois au plus. Si la demande est complexe, ce délai peut être prolongé de deux mois : tu en reçois la raison pendant le premier mois.`,
     'Si la réponse ne te convient pas, tu peux te plaindre à la CNIL : [www.cnil.fr/fr/plaintes](https://www.cnil.fr/fr/plaintes), 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.']},
   // Un client de l'artisan peut arriver ici : il est vouvoyé, comme dans les documents qu'il reçoit.
-  {title:'Vous êtes client d’une entreprise qui utilise Burodepoche ?',level:2,body:[
-    'Cette entreprise tient ses rendez-vous, ses devis et ses factures avec Burodepoche. Elle décide de ce qu’elle note et reste responsable de vos données. Adressez-vous à elle pour les consulter, les corriger ou les faire effacer.',
-    'Quand vous signez un devis sur son appareil, Burodepoche garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
+  {title:'Vous êtes client d’une entreprise qui utilise Arwetowa ?',level:2,body:[
+    'Cette entreprise tient ses rendez-vous, ses devis et ses factures avec Arwetowa. Elle décide de ce qu’elle note et reste responsable de vos données. Adressez-vous à elle pour les consulter, les corriger ou les faire effacer.',
+    'Quand vous signez un devis sur son appareil, Arwetowa garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
     `Si vous écrivez à ${mail}, votre demande est transmise à l’entreprise concernée.`]},
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
 ]};
 
 const terms:LegalText={...agreed,intro:[
-  `Ces conditions lient ton entreprise et ${who}. Elles valent pour la bêta de Burodepoche : une version d’essai, gratuite et sur invitation.`
+  `Ces conditions lient ton entreprise et ${who}. Elles valent pour la bêta d’Arwetowa : une version d’essai, gratuite et sur invitation.`
 ],sections:[
   {title:'Pour qui',level:2,body:[
     [
       'La bêta est réservée aux professionnels invités, installés en France, qui s’en servent pour leur travail.',
-      'Ton entreprise doit être en franchise de TVA. Une entreprise qui facture la TVA à des particuliers doit pouvoir montrer une attestation de l’éditeur de son logiciel, et celle de Burodepoche n’est pas encore signée.',
+      'Ton entreprise doit être en franchise de TVA. Une entreprise qui facture la TVA à des particuliers doit pouvoir montrer une attestation de l’éditeur de son logiciel, et celle d’Arwetowa n’est pas encore signée.',
       'Les métiers de la santé et du droit ne sont pas prévus.',
       'L’invitation vaut pour une seule adresse e-mail. Garde ton accès pour toi.'
     ]]},
   {title:'Ton accord',level:2,body:[
     'Tu donnes ton accord en cochant la case, au moment d’ouvrir ton espace. Il vaut pour ces conditions et pour le [contrat de sous-traitance](/sous-traitance).',
-    `Burodepoche garde la date, l’heure et la version de ces textes. Tu les retrouves dans les réglages. Tu peux aussi imprimer ces pages ou les enregistrer. Pour relire une ancienne version, écris à ${mail}.`]},
+    `Arwetowa garde la date, l’heure et la version de ces textes. Tu les retrouves dans les réglages. Tu peux aussi imprimer ces pages ou les enregistrer. Pour relire une ancienne version, écris à ${mail}.`]},
   {title:'Gratuit pendant la bêta',level:2,body:[
     'Tu ne paies rien et tu ne donnes pas de carte bancaire. La bêta ne devient jamais payante toute seule.',
     'Une version payante est prévue. Tu verras son prix avant, et tu choisiras. L’accès gratuit dure le temps de la bêta : ce n’est pas un accès à vie.']},
   {title:'Une version d’essai',level:2,body:[
-    'Burodepoche peut contenir des erreurs, changer, ou s’arrêter quelque temps. Aucun délai de réparation n’est promis.',
+    'Arwetowa peut contenir des erreurs, changer, ou s’arrêter quelque temps. Aucun délai de réparation n’est promis.',
     'Garde donc tes propres copies de tes devis, de tes factures et de tes règlements.']},
-  {title:'Ce que Burodepoche ne fait pas',level:2,body:[
+  {title:'Ce qu’Arwetowa ne fait pas',level:2,body:[
     [
       'Il n’envoie pas de facture électronique officielle et n’en reçoit pas. Il ne remplace pas ta [plateforme agréée](https://www.impots.gouv.fr/professionnel/je-decouvre-la-facturation-electronique).',
       'Il n’envoie ni tes devis, ni tes factures, ni tes relances. Il prépare le document ou le message, et c’est toi qui l’envoies.',
@@ -123,27 +125,27 @@ const terms:LegalText={...agreed,intro:[
     [
       'Tu vérifies chaque devis et chaque facture avant de les remettre : prix, TVA et mentions.',
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
-      'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Burodepoche.',
+      'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Arwetowa.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
     ]]},
   {title:'Tes données restent à toi',level:2,body:[
-    `${publisher.brand} se sert de tes fiches et de tes documents seulement pour faire marcher Burodepoche. Le [contrat de sous-traitance](/sous-traitance) fait partie de ces conditions. La page [Confidentialité](/confidentialite) dit ce qui est gardé sur toi.`,
-    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Burodepoche. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
-    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, que Burodepoche sait relire.']},
+    `${publisher.brand} se sert de tes fiches et de tes documents seulement pour faire marcher Arwetowa. Le [contrat de sous-traitance](/sous-traitance) fait partie de ces conditions. La page [Confidentialité](/confidentialite) dit ce qui est gardé sur toi.`,
+    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Arwetowa. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
+    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, qu’Arwetowa sait relire.']},
   {title:'Arrêter',level:2,body:[
-    'Tu peux arrêter quand tu veux, sans donner de raison et sans frais : « Fermer mon compte » est dans les réglages. Si tu as noté des règlements, Burodepoche te demande d’abord de télécharger leur archive.',
+    'Tu peux arrêter quand tu veux, sans donner de raison et sans frais : « Fermer mon compte » est dans les réglages. Si tu as noté des règlements, Arwetowa te demande d’abord de télécharger leur archive.',
     `${publisher.brand} peut arrêter la bêta ou fermer ton accès en te prévenant par e-mail 30 jours avant. En cas de danger pour les données ou d’usage interdit, l’accès peut être coupé tout de suite, et un e-mail te dit pourquoi.`,
     'Après la fermeture, tu as 30 jours pour récupérer tes données. Si c’est toi qui as fermé ton compte, tu peux aussi le rouvrir. La nuit suivante, tout est effacé de la base, et un e-mail te le confirme. Les copies de secours suivent, 90 jours plus tard au plus.']},
   {title:'Responsabilité',level:2,body:[
-    `Burodepoche est prêté gratuitement, pour être essayé. Dans la limite permise par la loi, ${publisher.brand} ne répond pas des pertes indirectes : un client perdu, une vente manquée, une amende due à un document non vérifié.`,
+    `Arwetowa est prêté gratuitement, pour être essayé. Dans la limite permise par la loi, ${publisher.brand} ne répond pas des pertes indirectes : un client perdu, une vente manquée, une amende due à un document non vérifié.`,
     'Rien dans ces conditions ne limite la responsabilité en cas de fraude ou de faute lourde, ni les obligations sur les données personnelles.',
     '[À CONFIRMER PAR L’AVOCAT : ce paragraphe et un éventuel plafond.]']},
   {title:'Le nom et le code',level:2,body:[
-    `Le nom, les écrans et le code de Burodepoche restent à ${publisher.name}. L’invitation te permet de t’en servir pendant la bêta.`]},
+    `Le nom, les écrans et le code d’Arwetowa restent à ${publisher.name}. L’invitation te permet de t’en servir pendant la bêta.`]},
   {title:'Si ces conditions changent',level:2,body:[
-    'Tu reçois un e-mail 30 jours avant. Burodepoche te montre aussi ce qui change et te redemande ton accord. La même règle vaut pour le contrat de sous-traitance.',
+    'Tu reçois un e-mail 30 jours avant. Arwetowa te montre aussi ce qui change et te redemande ton accord. La même règle vaut pour le contrat de sous-traitance.',
     'Jusqu’à la date annoncée, l’ancienne version reste valable et tu peux répondre plus tard. Ensuite, il faut accepter la nouvelle pour continuer.',
     'Si le changement ne te convient pas, tu peux emporter tes fiches et fermer ton compte, avant ou après cette date.']},
   {title:'En cas de désaccord',level:2,body:[
@@ -151,13 +153,13 @@ const terms:LegalText={...agreed,intro:[
     '[À CONFIRMER PAR L’AVOCAT : le tribunal compétent.]']}
 ]};
 
-// Annexes des clauses types. Elles décrivent ce que Burodepoche fait vraiment : une promesse sans code n'a rien à faire ici.
+// Annexes des clauses types. Elles décrivent ce qu'Arwetowa fait vraiment : une promesse sans code n'a rien à faire ici.
 const annexes:readonly Section[]=[
   {title:'ANNEXE I. Liste des parties',level:2,body:[]},
   {title:'Responsable du traitement',level:3,body:[
     [
-      'Nom, adresse et contact : ceux de l’entreprise qui a ouvert l’espace, inscrits dans son profil Burodepoche.',
-      'Signature et date d’adhésion : l’accord donné dans Burodepoche en cochant la case, à l’ouverture de l’espace, puis redemandé à chaque nouvelle version. Burodepoche garde la date, l’heure et la version de ce texte.'
+      'Nom, adresse et contact : ceux de l’entreprise qui a ouvert l’espace, inscrits dans son profil Arwetowa.',
+      'Signature et date d’adhésion : l’accord donné dans Arwetowa en cochant la case, à l’ouverture de l’espace, puis redemandé à chaque nouvelle version. Arwetowa garde la date, l’heure et la version de ce texte.'
     ]]},
   {title:'Sous-traitant',level:3,body:[
     [
@@ -197,6 +199,7 @@ const annexes:readonly Section[]=[
       'Chaque entreprise a ses propres données. Le serveur reconnaît l’entreprise à sa connexion, jamais à ce que l’appareil demande. Des tests automatiques le vérifient à chaque changement.',
       'L’accès se fait sur invitation. Elle est revérifiée à chaque demande : la retirer coupe l’accès aussitôt.',
       'La connexion demande un code à 8 chiffres envoyé par e-mail. Il dure 10 minutes, sert une seule fois et accepte 5 essais. Un contrôle anti-robot précède l’envoi.',
+      'L’artisan peut ajouter une double vérification : un code de son téléphone, en plus de celui reçu par e-mail.',
       'Les abus sont freinés : 4 codes par adresse e-mail et 12 demandes par connexion internet, en 15 minutes.',
       'Une connexion dure 30 jours au plus. Elle peut être fermée à distance sur tous les appareils.',
       `${publisher.name} est la seule personne à pouvoir ouvrir la base. Aucun écran d’administration ne montre les fiches d’une entreprise.`,
@@ -206,13 +209,15 @@ const annexes:readonly Section[]=[
     [
       'Les échanges sont chiffrés (HTTPS). Les navigateurs ont la consigne de ne jamais revenir à une connexion ouverte.',
       'Cloudflare chiffre la base sur ses disques (AES-256).',
-      'La base ne contient ni code ni clé de connexion, seulement leur empreinte.',
-      'Les copies de secours sont chiffrées avant d’être rangées. La clé qui les ouvre est gardée à part.'
+      'La base ne contient ni code ni clé de connexion, seulement leur empreinte. La clé d’une double vérification y est chiffrée, et le secret qui l’ouvre est gardé hors de la base.',
+      'Les copies de secours sont chiffrées avant d’être rangées. La clé qui les ouvre est gardée à part.',
+      'À la demande de l’artisan, son appareil garde une copie de ses fiches, chiffrée. Elle s’ouvre 7 jours sans réseau et s’efface à la déconnexion. Elle ne protège pas d’une personne qui trouve l’appareil déverrouillé.'
     ]]},
   {title:'Exactitude et traces',level:3,body:[
     [
       'Une facture émise, un avoir et un règlement ne peuvent être ni modifiés ni effacés : la base elle-même le refuse.',
       'Chaque règlement est lié au précédent par une empreinte. Un devis signé garde l’empreinte de son contenu.',
+      'Les connexions et les gestes sensibles sont notés pendant 12 mois, avec l’heure et le type d’appareil. L’artisan les lit dans ses réglages.',
       'Quand une fiche a changé sur un autre appareil, l’ancienne version ne peut pas l’écraser.',
       'Le journal des pannes ne contient ni fiche, ni nom, ni adresse e-mail. Il est gardé 7 jours au plus.'
     ]]},
@@ -249,8 +254,8 @@ const annexes:readonly Section[]=[
 ];
 
 const contract:LegalText={...agreed,intro:[
-  `Ce contrat lie l’entreprise qui utilise Burodepoche (le responsable du traitement) et ${publisher.brand} (le sous-traitant). Il protège les données des clients de l’entreprise, comme le demande l’article 28 du RGPD.`,
-  'Le texte des clauses est celui de la Commission européenne, sans aucun changement : [décision (UE) 2021/915 du 4 juin 2021](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32021D0915). Quand il laisse un choix, seul le choix retenu apparaît. La clause 5, facultative, n’est pas retenue. Les annexes décrivent Burodepoche.'
+  `Ce contrat lie l’entreprise qui utilise Arwetowa (le responsable du traitement) et ${publisher.brand} (le sous-traitant). Il protège les données des clients de l’entreprise, comme le demande l’article 28 du RGPD.`,
+  'Le texte des clauses est celui de la Commission européenne, sans aucun changement : [décision (UE) 2021/915 du 4 juin 2021](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32021D0915). Quand il laisse un choix, seul le choix retenu apparaît. La clause 5, facultative, n’est pas retenue. Les annexes décrivent Arwetowa.'
 ],sections:[...clauses,...annexes]};
 
 export const legalTexts:Record<LegalPath,LegalText>={'/mentions-legales':notices,'/confidentialite':privacy,'/conditions':terms,'/sous-traitance':contract};

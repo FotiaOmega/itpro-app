@@ -1,9 +1,10 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
+import type {Op} from './outbox';
 import {routeTo,useInstall} from './device';
 import {device,modules,trades,type ModuleId} from './trades';
 import {jobFor,placeName,stateNames} from './words';
@@ -38,7 +39,7 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'company'|'modules'|'travel'|'prices'|'import';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -65,6 +66,8 @@ export type Work={
  confirmed:Confirmed|null;
  // Les comptes rendus gardés sur cet appareil tant que le serveur ne les a pas. « finish » renvoie vrai quand le travail est enregistré, ou gardé. Absent pendant l'entraînement.
  pocket?:{reports:Report[];draft:(row:Visit,said:Said|null)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
+ // Toutes les fiches gardées sur cet appareil, si l'artisan l'a demandé, et ce qui attend le réseau. « since » : la dernière réponse du serveur. « theirs » : la fiche telle qu'il la connaît.
+ vault?:{on:boolean;asked:boolean;since:number;ops:Op[];theirs:(id:string)=>Entry|undefined;turn:(on:boolean)=>Promise<string>;send:(op:Op)=>void;drop:(op:Op)=>void};
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
@@ -113,12 +116,20 @@ export const PlaceOptions=()=>{
  return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
-export function Brand(){return <div className="brand"><img src="/favicon.svg" height="37" width="37" alt=""/><span>Buro<span>depoche</span></span></div>}
+// Le même dessin que « public/favicon.svg », dans la page : il s'affiche avec elle, sans demande de plus.
+export const Mark=({size=37}:{size?:number})=><svg className="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;
+export function Brand(){return <div className="brand"><Mark/><span>Arwetowa</span></div>}
 // eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
 export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
+// Une longue liste s'affiche par morceaux : l'écran s'ouvre aussi vite avec deux mille clients qu'avec dix.
+export function Long<T>({items,children,step=40}:{items:T[];children:(item:T)=>ReactNode;step?:number}){
+ const [limit,more]=useState(step);
+ return <>{items.slice(0,limit).map(children)}
+  {items.length>limit&&<button type="button" className="link full" data-help="list.more" onClick={()=>more(limit+step)}>Voir la suite</button>}</>
+}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
- return <button className={className} data-help="nav.home" aria-label="Burodepoche, accueil" onClick={()=>go('home')}><Brand/></button>
+ return <button className={className} data-help="nav.home" aria-label="Arwetowa, accueil" onClick={()=>go('home')}><Brand/></button>
 }
 // Une erreur est annoncée tout de suite, une confirmation attend la fin de la lecture en cours.
 export type Message={text:string,error?:boolean};
@@ -148,8 +159,13 @@ export function Badge({v}:{v:Visit}){
  const Icon={devis:FileText,plan:CalendarCheck2,actif:Play,fini:Check,annule:Ban}[v.state];
  return <span className={'badge '+v.state}><Icon size={13} strokeWidth={2.2}/>{stateNames(company.trade)[v.state]}</span>
 }
-export function Empty({title,children}:{title:string;children?:ReactNode}){
- return <div className="empty"><Inbox size={27} strokeWidth={1.6}/><strong>{title}</strong>{children}</div>
+// Une liste vide dit ce qui viendra s'y ranger, et comment commencer.
+export function Empty({title,icon:Icon=Inbox,children}:{title:string;icon?:LucideIcon;children?:ReactNode}){
+ return <div className="empty"><span className="tile"><Icon/></span><strong>{title}</strong>{typeof children==='string'?<p>{children}</p>:children}</div>
+}
+// Des lignes grises à la place de ce qui arrive. Le lecteur d'écran lit la phrase.
+export function Waiting({children,lines=3}:{children:string;lines?:number}){
+ return <div className="waiting"><p role="status">{children}</p>{Array.from({length:lines},(_,i)=><span key={i} aria-hidden="true"/>)}</div>
 }
 // Une page qui s'explore. Pendant l'exploration, elle ne répond à aucun appui.
 export function Explorable({as:Tag='div',className,at,children}:{as?:'div'|'main';className:string;at:'page'|'access';children:ReactNode}){
@@ -194,7 +210,7 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
  // L'aide demande avant de quitter une fiche à moitié remplie.
  useEffect(()=>watch?.(()=>changed.current),[watch]);
  return <dialog aria-labelledby="modal-heading" data-frame="" ref={ref} className={wide?'wide':''} onCancel={e=>{e.preventDefault();if(exploring)help!.set({exploring:false});else if(leaving)setLeaving(null);else leave('close')}} onClick={e=>{if(e.target===ref.current&&!exploring)leave('close')}}
-  onInputCapture={e=>{if((e.target as Element).closest('form,[data-draft]'))changed.current=true}}
+  onInputCapture={e=>{if((e.target as Element).closest('form:not([data-passing]),[data-draft]'))changed.current=true}}
   onPointerDownCapture={e=>{if((e.target as Element).closest('.pad-sign'))changed.current=true}}>
   <section className="sheet"><div className="sheet-sticky" inert={exploring}><Practice/><div className="sheet-head"><div className="grow"><h2 id="modal-heading">{title}</h2></div>
   {back&&<button className="link" data-help="sheet.back" onClick={()=>leave('back')} disabled={busy||blocked}>Retour</button>}<button className="iconbtn" data-help="sheet.close" aria-label="Fermer" disabled={busy||blocked} onClick={()=>leave('close')}><X/></button></div>

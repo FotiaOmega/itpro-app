@@ -4,20 +4,20 @@ import {depositBill,depositCommand,makeDeposit,maxDeposits} from '../app/deposit
 import {held,kept,paymentSchema,seal,type Payment} from '../app/payments';
 import {quoteTotal} from '../app/quotes';
 import {branded} from '../app/seller';
-import {nameplate,stillOpen} from '../db/queries';
+import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // L'acompte d'un devis accepté, avec sa facture. Une correction écrit la ligne inverse et l'avoir.
 // Les deux lignes sont dans la même écriture SQL, avec tout ce qui a été lu : elles entrent ensemble, ou aucune.
-const jobs="SELECT id FROM records job WHERE job.owner=? AND job.kind='visit' AND job.client=(SELECT client FROM records WHERE owner=? AND id=? AND kind='quote') AND json_extract(job.payload,'$.quote')=?";
+const jobs=(owner:string,quote:string)=>`SELECT id FROM records job WHERE job.owner=${owner} AND job.kind='visit' AND job.client=(SELECT client FROM records WHERE owner=${owner} AND id=${quote} AND kind='quote') AND json_extract(job.payload,'$.quote')=${quote}`;
 const lastEntry="SELECT MAX(revision) FROM records WHERE owner=? AND kind='payment'",lastBill="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
 export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment;item:Bill|null}|Refusal>{
  const parsed=depositCommand.safeParse(command);
  if(!parsed.success)return reject('Vérifie le montant, la date, le motif et les champs de la facture.');
- const cmd=parsed.data,job=[owner,owner,cmd.quote,cmd.quote];
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?) OR id IN ("+jobs+") OR (kind IN ('invoice','credit','payment') AND (client=? OR client IN ("+jobs+
-   "))) OR (kind='payment' AND revision=("+lastEntry+")) OR (kind IN ('invoice','credit') AND revision=("+lastBill+"))) UNION ALL "+nameplate)
-   .bind(owner,cmd.quote,...job,cmd.quote,...job,owner,owner,owner).all<{payload:string}>();
+ const cmd=parsed.data;
+ const theirs="kind IN ('invoice','credit','payment')",from=jobs('?1','?2');
+ const {results}=await db.prepare(gather("id IN ('issuer',?2)",'id IN ('+from+')','client=?2 AND '+theirs,'client IN ('+from+') AND '+theirs,lastOf('payment'),lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
+   .bind(owner,cmd.quote).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const found=recordSchema.safeParse(records.find(r=>r.id===cmd.quote));
  if(!found.success||found.data.kind!=='quote')return stale;
@@ -46,7 +46,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'>,owner:string,co
    if(problem)return reject(problem);
   }
   entry=await seal({kind:'payment',action:'take',target:quote.id,doc:item?.number??'',day:cmd.day,method:cmd.method,amount:cmd.amount,total:quoteTotal(quote),lines:quote.lines,original:0,reason:''},previous,at);
-  where.push('NOT EXISTS ('+jobs+" AND json_extract(job.payload,'$.state')='fini')");checks.push(...job);
+  where.push('NOT EXISTS ('+jobs('?','?')+" AND json_extract(job.payload,'$.state')='fini')");checks.push(owner,owner,cmd.quote,cmd.quote);
  }else{
   const original=own.find(p=>p.seq===cmd.original),final=work&&currentBills(book).get(work.id);
   if(!original)return reject('Cette ligne n’est pas un acompte de ce devis.');

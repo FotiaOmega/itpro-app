@@ -51,7 +51,9 @@ await journey({accounts},async site=>{
     check(await boxes.count()===4&&await dialog.getByRole('checkbox',{checked:true}).count()===4,about+'les clients d’un tableau sont cochés');
     for(const width of small?[390,360,320]:[1280]){
       await page.setViewportSize({width,height:844});
-      check(await dialog.evaluate(d=>{
+      // La fenêtre finit de monter avant la mesure.
+      check(await dialog.evaluate(async d=>{
+        await Promise.all(d.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));
         const add=[...d.querySelectorAll('button')].at(-1).getBoundingClientRect(),lines=[...d.querySelectorAll('.options label')];
         return d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth&&add.bottom<=innerHeight&&add.height>=44&&lines.every(e=>e.scrollWidth<=e.clientWidth&&e.getBoundingClientRect().height>=44);
       }),about+'l’aperçu tient en largeur, « Ajouter » reste visible, écran de '+width+' px');

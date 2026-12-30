@@ -13,7 +13,7 @@ test('Le code part par Brevo, à la bonne adresse, sans apparaître dans l’obj
   assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(method,'POST');
   assert.equal(new Headers(headers).get('api-key'),'cle-de-test');
   assert.deepEqual(message.to,[{email:'paul@exemple.fr'}]);
-  assert.deepEqual(message.sender,{name:'Burodepoche',email:'connexion@exemple.fr'});
+  assert.deepEqual(message.sender,{name:'Arwetowa',email:'connexion@exemple.fr'});
   assert.match(message.textContent,/01234567/);assert.match(message.textContent,/10 minutes/);
   // L'objet s'affiche sur un téléphone verrouillé.
   assert.doesNotMatch(message.subject,/\d/);
@@ -44,7 +44,7 @@ test('Les autres e-mails partent aussi par Brevo, et ne montrent jamais l’adre
   const calls=[],log=t.mock.method(console,'log',()=>{}),letter={subject:'Objet',text:'Première ligne\n\nSuite'};
   t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push(options.body);return new Response('{}',{status:201})});
   assert.equal(await letterSender(ready,false)('paul@exemple.fr',letter),true);
-  assert.deepEqual(JSON.parse(calls[0]),{sender:{name:'Burodepoche',email:'connexion@exemple.fr'},to:[{email:'paul@exemple.fr'}],subject:'Objet',textContent:'Première ligne\n\nSuite'});
+  assert.deepEqual(JSON.parse(calls[0]),{sender:{name:'Arwetowa',email:'connexion@exemple.fr'},to:[{email:'paul@exemple.fr'}],subject:'Objet',textContent:'Première ligne\n\nSuite'});
   // Sans clé : rien en production, le texte seul dans le terminal en développement.
   assert.equal(letterSender({},false),null);
   assert.equal(await letterSender({},true)('paul@exemple.fr',letter),true);

@@ -2,7 +2,7 @@
 // Rien ne touche ta base de développement. Plusieurs essais peuvent tourner en même temps.
 // Playwright n'est pas une dépendance du projet : il doit être installé sur la machine.
 import {execFile,spawn} from 'node:child_process';
-import {createHash,randomBytes,randomInt,randomUUID} from 'node:crypto';
+import {createHash,createHmac,randomBytes,randomInt,randomUUID} from 'node:crypto';
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
@@ -52,6 +52,9 @@ function localBase(folder){
   return new DatabaseSync(join(place,file),{timeout:5000});
 }
 // Une base vide et les deux comptes d'essai invités, dans un dossier temporaire.
+// Une clé d'essai, connue de tous. Elle ouvre la double vérification de cette base jetable, et rien d'autre.
+// En local, Wrangler ne lit dans « .dev.vars » que les clés obligatoires : celle-ci passe donc par « --var ».
+export const key=Buffer.alloc(32,7).toString('base64');
 async function builtApp(folder,accounts){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
   cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
@@ -61,7 +64,7 @@ async function builtApp(folder,accounts){
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
   const [port,inspector]=[await freePort(),await freePort()];
-  return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false']]};
+  return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false','--var','CLE_DOUBLE_VERIFICATION:'+key]]};
 }
 // Le serveur de développement, avec ta base locale. Ses réglages sont propres à l'essai : ton fichier .dev.vars n'est ni lu ni changé.
 async function devApp(folder,accounts,vars){
@@ -271,4 +274,11 @@ export async function journey(options,steps){
   try{await steps(site)}
   catch(error){site.problems.push(String(error.message).split('\n').slice(0,5).join(' '))}
   finally{await site.close()}
+}
+// Le code qu'une application de codes afficherait sur le téléphone. « shift » : trente secondes plus tôt ou plus tard.
+export function phoneCode(secret,shift=0){
+  let bits='';for(const c of secret)bits+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0');
+  const step=Buffer.alloc(8);step.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30_000)+shift));
+  const mac=createHmac('sha1',Buffer.from(bits.match(/.{8}/g).map(b=>parseInt(b,2)))).update(step).digest();
+  return String((mac.readUInt32BE(mac.at(-1)&15)&0x7fffffff)%1e6).padStart(6,'0');
 }

@@ -318,7 +318,7 @@ test('Quoi que contienne le fichier, chaque fiche proposée est acceptée par le
 
 test('L’import se propose là où il sert : au premier client et sur la page Clients',()=>{
   assert.match(text(render({page:'home'})),/Ton premier client .*Ajouter un client .*Importer mes clients/);
-  assert.match(text(render({page:'clients'})),/Aucun client à afficher .*Importer mes clients/);
+  assert.match(text(render({page:'clients'})),/Aucun client pour l’instant .*Importer mes clients/);
   assert.match(text(render({page:'clients',entries:[client]})),/Cliente de contrôle .*Importer des clients/);
   const seen=text(render({panel:{type:'import'}}));
   for(const words of ['Importer des clients','Fichier de contacts (.vcf) ou tableau (.csv)','Rien ne s’enregistre avant ta validation','Où trouver ce fichier'])assert.ok(seen.includes(words),words);
@@ -348,7 +348,7 @@ test('L’aperçu montre chaque contact, coche les nouveaux d’un tableau, et r
   const plainest=text(preview('Type;Nom\nParticulier;Alix'));
   assert.doesNotMatch(plainest,/Relis les notes|Non repris|Doublons|Sans indication|supprimé|sans nom/);
   assert.match(text(preview('Nom;Téléphone\nAlix;\n;0600000001')),/1 ligne sans nom laissée de côté.*Sans indication, un client est : Particulier Professionnel/);
-  // Un client effacé ne revient pas tout seul : le tableau de Burodepoche le reconnaît, un autre fichier ne le peut pas.
+  // Un client effacé ne revient pas tout seul : le tableau d'Arwetowa le reconnaît, un autre fichier ne le peut pas.
   const gone={erased:['11111111-1111-4111-8111-111111111111'],erasedAt:'2026-12-20T10:00:00.000Z',backupAt:''};
   assert.match(text(preview('Nom;Identifiant\nAlix;\nParti Loin;'+gone.erased[0],gone)),/1 fiche d’un client supprimé est écartée/);
   assert.match(text(preview('Nom\nAlix',gone)),/Tu as déjà supprimé un client.*ne le reprends pas/);

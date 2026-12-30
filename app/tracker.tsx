@@ -1,9 +1,10 @@
 'use client';
-import {useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {useEffect,useState,type FormEvent} from 'react';
+import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
-import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
+import {showCount} from './device';
+import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {cap,custody,euros,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
@@ -20,14 +21,15 @@ export function Shortcuts(){
  const quotes=rows.quotes.filter(q=>!q.accepted&&!q.refused).length+rows.visits.filter(v=>v.state==='devis').length;
  if(!(['tasks','devices','estimates','finance'] as const).some(has))return null;
  return <div className="card shortcuts">
-  {has('tasks')&&<button data-help="page.tasks" onClick={()=>go('tasks')}><span className="tile lightblue"><ListChecks/>{overdue>0&&<b>{overdue}</b>}</span>Rappels</button>}
-  {has('devices')&&<button data-help="page.devices" onClick={()=>go('devices')}><span className="tile mint"><FollowIcon/>{servicing>0&&<b>{servicing}</b>}</span>{words.module}</button>}
-  {has('estimates')&&<button data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>}
-  {has('finance')&&<button data-help="finance.year" onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile peach"><Wallet/></span>Bilan</button>}
+  {has('tasks')&&<button data-help="page.tasks" onClick={()=>go('tasks')}><span className="tile"><ListChecks/>{overdue>0&&<b className="late">{overdue}</b>}</span>Rappels</button>}
+  {has('devices')&&<button data-help="page.devices" onClick={()=>go('devices')}><span className="tile"><FollowIcon/>{servicing>0&&<b>{servicing}</b>}</span>{words.module}</button>}
+  {has('estimates')&&<button data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile"><FileText/>{quotes>0&&<b>{quotes}</b>}</span>Devis</button>}
+  {has('finance')&&<button data-help="finance.year" onClick={()=>show({type:'year',year:day.slice(0,4)})}><span className="tile warm"><Wallet/></span>Bilan</button>}
  </div>
 }
-export function Focus(){
- const {day,rows,go,show,marks,getPerson,pocket}=useWork(),has=useModules(),words=useWords(),job=useJob(),kept=useKept(),reports=pocket?.reports??[];
+// Tout ce qui attend l'artisan, compté à un seul endroit : l'accueil le montre, l'icône de l'application en donne le nombre.
+function useTodo(){
+ const {day,rows,marks,pocket,vault}=useWork(),has=useModules(),kept=useKept(),reports=pocket?.reports??[];
  const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
@@ -35,21 +37,33 @@ export function Focus(){
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
- const count=reports.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ const stuck=vault?.ops.filter(o=>o.problem).length??0;
+ const count=stuck+reports.length+pending.length+chase.length+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ return {stuck,reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count};
+}
+// Le nombre sur l'icône, quand l'application est installée. Rien d'autre ne sort : ni nom, ni montant.
+export function IconCount(){
+ const {count}=useTodo();
+ useEffect(()=>{showCount(count)},[count]);
+ return null;
+}
+export function Focus(){
+ const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{stuck,reports,pending,chase,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
-  {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile peach"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}
+  {stuck>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><CloudUpload/></span><span className="grow"><b>{stuck===1?'Une fiche changée des deux côtés':stuck+' fiches changées des deux côtés'}</b><small>Choisis la version à garder</small></span><ChevronRight size={18}/></button>}
+  {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile warm"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}
   {pending.slice(0,3).map(t=><TaskLine key={t.id} item={t}/>)}
-  {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile purple"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
-  {chase.length>3&&<button className="clientline" data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile purple"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
-  {missed.length>0&&<button className="clientline" data-help="focus.missed" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile peach"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
-  {agreed.length>0&&<button className="clientline" data-help="focus.plan" onClick={()=>go('estimates',{tab:1})}><span className="tile purple"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
-  {unpaid.length>0&&<button className="clientline" data-help="focus.deposit" onClick={()=>go('estimates',{tab:1})}><span className="tile mint"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
-  {alerts.length>0&&<button className="clientline" data-help="focus.care" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile mint"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
-  {backup&&<button className="clientline" data-help="focus.backup" onClick={()=>show({type:'backup'})}><span className="tile lightblue"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
-  {years.length>0&&<button className="clientline" data-help="focus.archive" onClick={()=>show({type:'journal'})}><span className="tile lightblue"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
+  {chase.slice(0,3).map(q=><button className="clientline" key={q.id} data-help="focus.chase" onClick={()=>show({type:'message',id:q.id})}><span className="tile"><Mail/></span><span className="grow"><b>Relancer {getPerson(q.clientId)?.name||'ton client'}</b><small>{q.label} · {chaseReason(q,day)}</small></span><strong>{euros(quoteTotal(q))}</strong></button>)}
+  {chase.length>3&&<button className="clientline" data-help="page.estimates" onClick={()=>go('estimates')}><span className="tile"><Mail/></span><span className="grow">Autres devis à relancer</span><strong>{chase.length-3}</strong></button>}
+  {missed.length>0&&<button className="clientline" data-help="focus.missed" onClick={()=>go(has('tasks')?'tasks':'calendar')}><span className="tile warm"><Clock3/></span><span className="grow">{cap(job.many)} passé{job.e}s à clôturer</span><strong>{missed.length}</strong></button>}
+  {agreed.length>0&&<button className="clientline" data-help="focus.plan" onClick={()=>go('estimates',{tab:1})}><span className="tile"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
+  {unpaid.length>0&&<button className="clientline" data-help="focus.deposit" onClick={()=>go('estimates',{tab:1})}><span className="tile"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
+  {alerts.length>0&&<button className="clientline" data-help="focus.care" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
+  {backup&&<button className="clientline" data-help="focus.backup" onClick={()=>show({type:'backup'})}><span className="tile"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
+  {years.length>0&&<button className="clientline" data-help="focus.archive" onClick={()=>show({type:'journal'})}><span className="tile"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
  </section>
 }
 
@@ -81,13 +95,13 @@ export function TaskList(){
   <div className="section-title"><h2>Mes rappels <span className="count">{active.length}</span></h2><button className="btn primary compact" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}><Plus/>Rappel</button></div>
   <SearchBox value={q} set={setQ} placeholder="Tâche, client, note…"/>
   <div className="tabs tracker-tabs" data-help="task.tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
-  {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3>{g.list.map(t=><TaskLine item={t} key={t.id}/>)}</div>)}
+  {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3><Long items={g.list}>{t=><TaskLine item={t} key={t.id}/>}</Long></div>)}
   {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
   <p className="hint">Les rappels apparaissent ici et sur l’accueil à l’échéance. Le site n’envoie pas de notification.</p>
  </section>
  <div className="stack followup">
   <section className="card pad" data-help="focus.missed"><div className="section-title"><h2>{cap(job.many)} à clôturer</h2><span className="count">{missed.length}</span></div>
-   {missed.map(v=><button key={v.id} className="clientline" onClick={()=>show({type:'detail',id:v.id})}><span className="tile peach"><Clock3/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.date)} · {v.label}</small></span><ChevronRight size={17}/></button>)}
+   {missed.map(v=><button key={v.id} className="clientline" onClick={()=>show({type:'detail',id:v.id})}><span className="tile warm"><Clock3/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b><small>{shortDate(v.date)} · {v.label}</small></span><ChevronRight size={17}/></button>)}
    {!missed.length&&<p className="muted">Aucun rendez-vous passé encore ouvert.</p>}</section>
   {has('devices')&&<section className="card pad" data-help="focus.care"><div className="section-title"><h2>{words.due}</h2><span className="count">{maintenance.length}</span></div>
    <p className="muted">Échéances passées et des 30 prochains jours.</p>
@@ -127,7 +141,7 @@ const custodyName=(status:Device['status'],trade:Trade)=>status==='À l’atelie
 export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenance?:boolean}){
  const {day,getPerson,show,company}=useWork(),words=useWords();
  return <button className="clientline device-line" data-help="device.line" onClick={()=>show({type:'device',row:d})}>
-  <span className="tile lightblue"><FollowIcon/></span>
+  <span className="tile"><FollowIcon/></span>
   <span className="grow"><b>{d.label}</b><small>{getPerson(d.clientId)?.name} · {d.family}</small>
    {!maintenance&&d.serial&&<small>{words.mark+d.serial}</small>}
    {d.maintenance&&<small className={needsService(d,day)?'amber-text':''}>{words.care} · {relative(d.maintenance,day)}</small>}
@@ -149,14 +163,14 @@ export function Devices(){
  if(by)list.sort((a,b)=>a[by].localeCompare(b[by]));
  const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
  function exportList(){
-  download('Burodepoche-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
+  download('Arwetowa-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
  }
  return <section className="card pad">
   <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2><button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button></div>
   <SearchBox value={q} set={setQ} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>
   <div className="choices filter-chips" data-help="device.filter">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
   {hint&&<p className="muted">{hint}</p>}
-  {list.map(d=><DeviceLine key={d.id} device={d}/>)}
+  <Long items={list}>{d=><DeviceLine key={d.id} device={d}/>}</Long>
   {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&<button className="link" data-help={rows.people.length?'new.device':'new.person'} onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
   {list.length>0&&<button className="link full" data-help="device.csv" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
  </section>

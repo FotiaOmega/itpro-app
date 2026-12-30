@@ -3,6 +3,7 @@ import {askCode,checkCode,currentAccount,signOut} from '../../lib/login.ts';
 import {agreementRequest} from '../../lib/agreement-service.ts';
 import {companyRequest} from '../../lib/company-service.ts';
 import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
+import {securityRequest} from '../../lib/security-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
 import {current} from '../../app/agreement.ts';
 
@@ -16,19 +17,20 @@ export function openSite(allowed){
     night:now=>eraseClosed({db,post:site.post,now})};
   const identity=request=>()=>currentAccount(request,{db,allowed});
   const routes={
-    '/api/login/code':request=>askCode(request,{db,allowed,guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
-    '/api/login/verify':request=>checkCode(request,{db,allowed}),
+    '/api/login/code':request=>askCode(request,{db,allowed,now:site.now?.(),guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
+    '/api/login/verify':request=>checkCode(request,{db,allowed,key:site.key,now:site.now?.()}),
+    '/api/security':request=>securityRequest(request,identity(request),db,{key:site.key,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
-    '/api/records':request=>recordsRequest(request,identity(request),db)
+    '/api/records':request=>recordsRequest(request,identity(request),db,site.pace)
   };
   // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.
   function browser(){
     const cookies=new Map();
     return async(path,{headers,...options}={})=>{
-      const url=new URL(path,'https://burodepoche.test');
+      const url=new URL(path,'https://arwetowa.test');
       const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
       for(const line of response.headers.getSetCookie()){
@@ -46,6 +48,7 @@ export function openSite(allowed){
     const inSpace=space=>space?{'X-App-Space':space}:{};
     return {
       call,
+      security:async body=>{const r=await call('/api/security',post(body));return {status:r.status,...await r.json()}},
       records:()=>call('/api/records'),
       read:async()=>(await call('/api/records')).json(),
       // Une entreprise neuve part avec l'accord de l'artisan, comme la case cochée à l'écran.

@@ -14,6 +14,7 @@ import {Screens} from '../../app/screens.tsx';
 import {Dialogs} from '../../app/dialogs.tsx';
 import {ClosedAccount} from '../../app/ClosingView.tsx';
 import {AgreementAsked} from '../../app/AgreementView.tsx';
+import {Pairing,SecurityState,SpareList} from '../../app/SecurityView.tsx';
 import {Welcome} from '../../app/Welcome.tsx';
 import {MonthCalendar} from '../../app/operations.tsx';
 import {ModuleChoice} from '../../app/Setup.tsx';
@@ -52,12 +53,23 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
-  if(!view||view===Shell)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
+  if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
+}
+// Toutes les fiches gardées sur l'appareil : la question, le choix, ce qui attend, et une fiche changée des deux côtés.
+function safes(firm){
+  const op=(row,more={})=>({id:row.id,kind:row.kind,base:row.rev,rev:row.rev+1,row,remove:false,at:1,tried:'',problem:'',...more});
+  const safe=(on,ops=[],asked=true)=>({on,asked,since:Date.parse(day+'T09:00:00Z'),ops,theirs:id=>id===planned.id?{...planned,label:'Autre',price:1,rev:9}:undefined,turn:async()=>'',send(){},drop(){}});
+  const ops=[op({...newPerson(),name:'Neuf'}),op(planned,{problem:'Changée ailleurs.'}),op(late,{problem:'Changée ailleurs.',remove:true}),op(started,{remove:true})],fresh={...offers(firm)[0],id:crypto.randomUUID(),seq:0};
+  return [
+    render(firm,{vault:safe(false,[],false)}),render(firm,{page:'settings',vault:safe(false)}),render(firm,{page:'settings',vault:safe(true)}),
+    ...[true,false].flatMap(online=>[render(firm,{online,view:Shell,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops),panel:{type:'outbox'}})]),
+    render(firm,{online:false,view:Shell,vault:safe(true,ops.slice(0,1))}),render(firm,{vault:safe(true),panel:{type:'outbox'}}),render(firm,{entries:[client,fresh],panel:{type:'quote',id:fresh.id},vault:safe(true,[op(fresh)])})
+  ];
 }
 // Sans réseau : un compte rendu gardé sur l'appareil, parti, retenu, commencé ou sans fiche, puis l'écran qui remplace l'application.
 const kept=(v,more={})=>({space:'a'.repeat(64),id:v.id,rev:v.rev,ready:true,problem:'',at:Date.parse(day+'T09:00:00Z'),label:v.label,name:client.name,date:v.date,work:'Fait',signer:client.name,signature:'M10,10L30,30L50,20',...more});
@@ -72,6 +84,7 @@ function offline(firm){
   const list=(about,reports,facts,now=day)=>outside(el(PocketView,{about,reports,day:now,trying:false,retry(){},hold(){}}),facts);
   return [
     ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'detail',id:planned.id}}),
+    ...safes(firm),
     render(firm,{reports}),render(firm,{online:false,entries:[client,planned]}),render(firm,{online:false,view:Shell}),
     list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),
     ...[undefined,begun,old].map(begun=>outside(el(PocketReport,{job:{...about.jobs[0],noted:!begun},about,begun,close(){}}),{report:true}))
@@ -130,11 +143,18 @@ function lesson(trade){
   const {company:firm,client:person,issuer}=practice(trade),row={...newQuote(firm,day,person.id,issuer),label:'Essai',deposit:30,lines:[{label:firm.services[0].label,qty:4,unit:25000,rate:0}]};
   return render(firm,{entries:[person],payments:[],book:{...emptyBook(),issuer},training:{quit(){},note:''},panel:{type:'estimate',row}});
 }
+// La fenêtre « Sécurité » se remplit avec la réponse du serveur : chaque état se dessine à part.
+function security(firm){
+  const at=Date.parse(day+'T09:00:00Z'),events=[{at,action:'login',device:'iPhone, Safari'}],state={events,available:true,since:null,spares:0},read=async()=>{};
+  const setting={secret:'A'.repeat(32),link:'otpauth://totp/Arwetowa:lea%40exemple.fr?secret=AAAA',image:'data:image/svg+xml;utf8,'};
+  return [state,{...state,available:false,events:[]},{...state,since:at,spares:8},{...state,since:at,spares:1},{...state,since:at}].map(state=>()=>el(SecurityState,{state,read}))
+    .concat(()=>el(Pairing,{setting,cancel(){}},null),()=>el(SpareList,{spares:['ABCDEFGHIJ','KLMNOPQRST'],close(){}})).map(view=>render(firm,{view,panel:{type:'security'}}));
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 export function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
-  const panels=[...['new','more','search','install','import','modules','company','travel','prices','backup','restore','handover','closing','diary'].map(type=>({type})),
+  const panels=[...['new','more','search','install','import','modules','company','travel','prices','backup','restore','handover','closing','security','diary'].map(type=>({type})),
     ...visits.flatMap(v=>[{type:'detail',id:v.id},{type:'message',id:v.id},{type:'visit',row:v}]),
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
@@ -150,7 +170,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

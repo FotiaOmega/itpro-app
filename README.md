@@ -1,8 +1,8 @@
-# Burodepoche
+# Arwetowa
 
 Un outil de gestion tout-en-un pour artisans et indépendants. On choisit son métier, puis les modules utiles.
 
-Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'ITPRO68 (commit `d4fbe24` du 22 décembre 2026). Les deux projets avancent maintenant séparément. L'application s'est appelée ITPRO jusqu'au 25 décembre 2026. Le dépôt GitHub garde cet ancien nom, `itpro-app` : il ne se voit pas dans l'application.
+Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'ITPRO68 (commit `d4fbe24` du 22 décembre 2026). Les deux projets avancent maintenant séparément. L'application s'est appelée ITPRO jusqu'au 25 décembre 2026, puis Burodepoche jusqu'au 30. Le programme chez Cloudflare et sa base gardent le nom technique `burodepoche` (D-078). Le dépôt GitHub garde cet ancien nom, `itpro-app` : il ne se voit pas dans l'application.
 
 ## Où on en est
 
@@ -33,26 +33,28 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
-- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Burodepoche. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
+- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetowa. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
-- installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur ;
-- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan. Le reste demande une connexion. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
+- sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
+- installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. L'icône donne le nombre de choses à traiter, là où l'appareil le permet ;
+- thème clair ou sombre, qui suit celui de l'appareil. Un devis, une facture et une signature restent sur fond clair ;
+- sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan ;
+- toutes les fiches sans réseau, au choix, appareil par appareil : lire ses clients, son planning, ses devis et ses factures, ajouter ou corriger un client, un travail, un devis, un rappel, un matériel ou une dépense. Les changements partent tout seuls, une seule fois. Si une fiche a changé des deux côtés, l'artisan compare et choisit. Un accord signé, une facture et un règlement demandent toujours du réseau. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
-- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Burodepoche garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
 **En cours** :
 
-- l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA ;
-- le design.
+- l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA.
 
 **Prévu**, pas encore commencé :
 
 - la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
-- plusieurs personnes dans la même entreprise ;
+- plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
-- un devis ou une nouvelle fiche écrits sans réseau. Aujourd'hui, seul un compte rendu s'écrit sans connexion ;
+- les photos de chantier, y compris prises sans réseau. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume ;
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
@@ -67,9 +69,9 @@ C'est la même application partout. Elle s'installe depuis le navigateur, avec s
 | Appareil | Installation | Essai |
 | --- | --- | --- |
 | iPhone et iPad | Safari, puis « Sur l'écran d'accueil » | À faire sur un vrai appareil |
-| Android | Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai téléphone |
+| Android | Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai téléphone |
 | Mac | Safari sur macOS Sonoma ou plus récent, ou Chrome | À faire sur un vrai Mac |
-| Windows | Edge ou Chrome, avec le bouton « Installer Burodepoche » | À faire sur un vrai PC |
+| Windows | Edge ou Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai PC |
 | Navigateur | Rien à installer | Fait dans Chromium, aux tailles d'un ordinateur et d'un téléphone |
 
 L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrome et d'Edge. Elle demande une adresse sécurisée : sur un vrai appareil, elle s'essaie avec la version d'essai.
@@ -81,7 +83,9 @@ L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrom
 - l'entreprise ouverte, sous la forme d'une empreinte, sans son nom : rien ne se garde que pour elle ;
 - les fichiers de l'application, publics et les mêmes pour tous.
 
-Rien d'autre : ni prix, ni note, ni e-mail, ni devis, ni facture. La déconnexion efface tout ce qui parle d'un client, et l'ouverture d'une autre entreprise aussi. Ces fiches ne sont pas chiffrées, car la clé serait dans le même appareil : seul son code de verrouillage les protège.
+Rien d'autre sans l'avoir choisi : ni prix, ni note, ni e-mail, ni devis, ni facture. La déconnexion efface tout ce qui parle d'un client, et l'ouverture d'une autre entreprise aussi. Cette journée n'est pas chiffrée : seul le code de verrouillage de l'appareil la protège.
+
+**Ce qu'il garde en plus, si l'artisan touche « Garder mes fiches sur cet appareil »** : toutes ses fiches, ses règlements, ses factures, son profil et son logo, plus les changements qui attendent le réseau. Tout est chiffré, et un fichier copié du disque ne se lit pas. La clé reste dans l'appareil : elle ne protège pas d'une personne qui le trouve déverrouillé. La copie s'ouvre sept jours sans réseau, et s'efface à la déconnexion ou dès que la session est finie.
 
 ## Les 73 métiers prêts
 
@@ -141,17 +145,19 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de chaque texte, active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
 Ces deux essais notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
 
+Pour mesurer la vitesse avec beaucoup de fiches : `node --import tsx tests/support/mesures.mjs` pour la base, et `node tests/navigateur/poids.mjs` après `npx vinext build` pour l'écran. Les résultats sont dans `PROGRESS.md` et `TEST_REPORT.md`.
+
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 
 ## La version d'essai
 
-Elle sert à essayer Burodepoche sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
+Elle sert à essayer Arwetowa sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
 
 **Elle se met à jour seule.** À chaque envoi sur `main`, Cloudflare la construit, puis la met en ligne. Un envoi sur une autre branche ne change rien. Cette liaison se règle chez Cloudflare, dans le programme « burodepoche-essai », « Settings », puis « Build » :
 
@@ -169,7 +175,7 @@ Elle sert à essayer Burodepoche sur de vrais téléphones, à l'adresse essai.i
 | `COMPTES_AUTORISES` | Les adresses e-mail qui ont le droit d'entrer, séparées par des virgules |
 | `BREVO_API_KEY` | Une clé Brevo créée pour l'essai. Celle du site reste à part : on peut couper l'une sans l'autre |
 | `EMAIL_EXPEDITEUR` | `contact@itpro68.com`, déjà autorisée chez Brevo pour le site |
-| `TURNSTILE_CLE_SITE` et `TURNSTILE_CLE_SECRETE` | Les deux clés de la case Turnstile « Burodepoche essai » |
+| `TURNSTILE_CLE_SITE` et `TURNSTILE_CLE_SECRETE` | Les deux clés de la case Turnstile « Burodepoche essai », son nom chez Cloudflare |
 
 **Quand un envoi change la base** (un nouveau fichier dans `drizzle`), la migration passe d'abord, sinon la nouvelle version chercherait une table qui n'existe pas :
 
@@ -219,6 +225,13 @@ Avant de commencer, active la double authentification sur les comptes Cloudflare
    npx wrangler secret put EMAIL_EXPEDITEUR
    npx wrangler secret put TURNSTILE_CLE_SITE
    npx wrangler secret put TURNSTILE_CLE_SECRETE
+   ```
+
+   Un sixième secret est facultatif : il ouvre la double vérification. La première commande fabrique la clé et l'affiche, la seconde la demande. Garde cette clé dans ta note privée : si elle change, les artisans qui ont activé la double vérification ne peuvent plus entrer qu'avec ton aide.
+
+   ```sh
+   openssl rand -base64 32
+   npx wrangler secret put CLE_DOUBLE_VERIFICATION
    ```
 
 5. Lance `npm run build`, puis `npx wrangler deploy`. N'annonce l'adresse à personne avant d'avoir vu la page s'ouvrir : un appareil qui l'a cherchée trop tôt peut la croire absente pendant une demi-heure.
@@ -287,6 +300,18 @@ npx wrangler d1 execute DB --remote --command "UPDATE companies SET closed=unixe
 Elle n'envoie aucun e-mail et ne vérifie pas qu'il a l'archive de ses règlements. Écris-lui la date, et rappelle-lui de garder ses factures 10 ans et cette archive 6 ans.
 
 **La tâche de nuit** passe vers 3 h 17 en hiver et 4 h 17 en été. Pour voir ses derniers passages chez Cloudflare : « Workers & Pages », `burodepoche`, « Settings », « Trigger Events », puis « View events ». Une nuit ratée n'efface rien, et la suivante recommence. La copie de secours le signale aussi, si un compte aurait dû disparaître.
+
+## Téléphone perdu
+
+Un artisan a activé la double vérification, et il n'a plus ni son téléphone, ni ses codes de secours. Vérifie d'abord que c'est bien lui, par un autre moyen que l'e-mail : c'est justement sa boîte e-mail que ce second code protège. Appelle-le au numéro public de son entreprise.
+
+Retire ensuite sa double vérification. Il se reconnecte avec le seul code reçu par e-mail, et peut la relancer dans les réglages :
+
+```sh
+npx wrangler d1 execute DB --remote --command "DELETE FROM factors WHERE account=(SELECT id FROM accounts WHERE email='artisan@exemple.fr')"
+```
+
+Ajoute `--env essai` pour la version d'essai.
 
 ## Copies de secours
 

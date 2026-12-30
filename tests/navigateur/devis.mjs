@@ -233,7 +233,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(await wide()&&await dialog.locator('.warning').count()===0,'le dossier est prêt, aucun document ne manque');
     await capture('dossier-pret');
     const [parcel]=await Promise.all([page.waitForEvent('download'),folder.click()]),inside=unzip(readFileSync(await parcel.path()));
-    check(/^Burodepoche-fiches-\d{4}-\d\d-\d\d\.zip$/.test(parcel.suggestedFilename()),'le dossier porte la date du jour');
+    check(/^Arwetowa-fiches-\d{4}-\d\d-\d\d\.zip$/.test(parcel.suggestedFilename()),'le dossier porte la date du jour');
     check(['devis/Devis-D-000001.pdf','factures/Facture-acompte-F-000001.pdf','factures/Avoir-F-000002.pdf','factures/Facture-acompte-F-000003.pdf','factures/Facture-F-000004.pdf','signatures/devis-D-000001.svg','LISEZ-MOI.txt'].every(name=>inside.has(name)),
       'le devis, les factures, l’avoir et la signature sont dans le dossier');
     check(cells(inside.get('factures.csv')).length===5&&cells(inside.get('reglements.csv')).length===5&&JSON.parse(inside.get('tout.json')).quotes[0].id===stored('quote')[0].id,'les tableaux et le fichier complet disent la même chose que la base');

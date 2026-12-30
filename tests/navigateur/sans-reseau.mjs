@@ -205,7 +205,7 @@ await journey({accounts:[...people.map(p=>p.email),'suivant@exemple.fr']},async 
     await press('Fermer',dialog.locator('.sheet-head'));await press('Abandonner',dialog);
     await press('Se déconnecter',main);await warned.waitFor();await press('Se déconnecter',main);
     await page.getByRole('heading',{name:/Bienvenue|Connexion|Ouvre/}).first().waitFor();
-    check(await kept()==='{"autre":"à garder"}','second appui sur « Se déconnecter » : l’appareil ne garde plus rien de Burodepoche');
+    check(await kept()==='{"autre":"à garder"}','second appui sur « Se déconnecter » : l’appareil ne garde plus rien d’Arwetowa');
     await context.setOffline(true);await page.goto(site.base+'/');
     await page.getByRole('heading',{name:'Connexion indisponible'}).waitFor();
     check(!(await says()).includes('Suivant'),'rouverte sans réseau après la déconnexion : aucune fiche');

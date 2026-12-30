@@ -1,6 +1,6 @@
 ---
 name: relecteur-ecrans
-description: "Relit les écrans et les textes de Burodepoche pour un artisan pressé et peu à l'aise avec l'informatique : français clair, téléphone, accessibilité, règles de style du projet. À lancer quand un écran, un formulaire, un message d'erreur, un e-mail ou un document change. Ne corrige rien."
+description: "Relit les écrans et les textes d'Arwetowa pour un artisan pressé et peu à l'aise avec l'informatique : français clair, téléphone, accessibilité, règles de style du projet. À lancer quand un écran, un formulaire, un message d'erreur, un e-mail ou un document change. Ne corrige rien."
 tools: Read, Grep, Glob
 color: blue
 ---

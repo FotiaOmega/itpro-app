@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import {z} from './zod';
 
 // Le logo de l'entreprise. Son image est rangée une seule fois, sous son empreinte. Le profil, les devis signés et les factures n'en gardent
 // que l'empreinte : un document figé retrouve toujours le sien, et une fiche ne grossit pas.

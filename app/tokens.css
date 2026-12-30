@@ -1,0 +1,49 @@
+/* Les couleurs, les arrondis et les ombres de toute l'application. Les autres feuilles n'écrivent jamais une couleur :
+   elles prennent un nom d'ici, et « tests/design.mjs » vérifie les contrastes des deux thèmes.
+   « -tint » : le fond pâle d'un message ou d'une pastille. « -fill » : un aplat, une barre. Sans rien : le texte, lisible sur ce fond pâle. */
+@font-face{font-family:Bricolage;src:url('./fonts/bricolage-grotesque.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:optional}
+
+/* Le papier reste clair dans les deux thèmes : un devis, une signature ou un logo se lisent comme ils s'impriment. */
+:root,.paper{
+ --bg:#f1f5f4;--surface:#ffffff;--raised:#ffffff;--soft:#f4f7f6;
+ --text:#13211f;--ink:#384a47;--muted:#546662;--stroke:#dae3e0;--field:#7d8f8a;
+ --primary:#0b5c58;--primary-strong:#084643;--on-primary:#ffffff;--on-primary-mark:#ffc58f;--tint:#e0eeec;--tint-line:#aeccc7;
+ --accent:#9c481d;--accent-fill:#b4592b;--on-accent:#ffffff;--accent-tint:#fbede3;
+ --plan:#285c8e;--plan-fill:#4a8bc9;--plan-tint:#e5eff8;
+ --ok:#1c6841;--ok-fill:#2f9a63;--ok-tint:#e1f2e8;
+ --warn:#824d08;--warn-fill:#d98f22;--warn-tint:#fdf1d9;
+ --bad:#ae2a3d;--bad-fill:#c0364a;--on-bad:#ffffff;--bad-tint:#fcebed;
+ --offer:#674690;--offer-fill:#9069bd;--offer-tint:#f0e9f7;
+ --quiet:#52625e;--quiet-fill:#9fadaa;--quiet-tint:#e9efed;
+ --deck:#0a3c3a;--deck-raised:#ffffff1c;--deck-line:#ffffff2e;--on-deck:#f1f8f6;--on-deck-soft:#b5d3ce;--deck-mark:#f2a765;--deck-good:#93e2bb;--deck-bad:#ffcfa3;
+ --toast:#17302d;--on-toast:#ffffff;--veil:#0a1c1a99;
+ --shadow:0 1px 2px #0a2b280a,0 4px 14px #0a2b2808;--shadow-up:0 3px 12px #0a2b2826;--shadow-sheet:0 20px 60px #0a2b2838;
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20' stroke='%23546662' stroke-width='1.8'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+ color-scheme:light;
+}
+:root{
+ --side:236px;--g:22px;--pad:24px;--radius:18px;
+ --titles:Bricolage,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+}
+/* Le thème suit celui de l'appareil. « screen » : une impression reste toujours noire sur blanc. */
+@media screen and (prefers-color-scheme:dark){
+:root{
+ --bg:#0d1413;--surface:#151f1d;--raised:#2b3b38;--soft:#1b2725;
+ --text:#e7efed;--ink:#c5d2cf;--muted:#9fb1ad;--stroke:#2b3a37;--field:#6d817c;
+ --primary:#63c8bd;--primary-strong:#86dad1;--on-primary:#06201e;--on-primary-mark:#7a3410;--tint:#183734;--tint-line:#34625d;
+ --accent:#f1ae82;--accent-fill:#e0905c;--on-accent:#2a1206;--accent-tint:#3a2619;
+ --plan:#a1cbf1;--plan-fill:#5c9ad4;--plan-tint:#182a3b;
+ --ok:#86d6a7;--ok-fill:#3fae74;--ok-tint:#17331f;
+ --warn:#f1c478;--warn-fill:#d9952f;--warn-tint:#362a13;
+ --bad:#ff9fab;--bad-fill:#c23f52;--on-bad:#ffffff;--bad-tint:#3d1b21;
+ --offer:#cfb5ee;--offer-fill:#9c78c9;--offer-tint:#2c2139;
+ --quiet:#afbdba;--quiet-fill:#6d7b78;--quiet-tint:#222e2c;
+ --deck:#102a28;--deck-raised:#ffffff17;--deck-line:#ffffff24;--on-deck:#eaf4f2;--on-deck-soft:#a3c2bd;
+ --toast:#e7efed;--on-toast:#13211f;--veil:#000000a6;
+ --shadow:none;--shadow-up:0 3px 14px #00000066;--shadow-sheet:0 20px 60px #00000080;
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20' stroke='%239fb1ad' stroke-width='1.8'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+ color-scheme:dark;
+}
+.paper{color:var(--text);background:var(--surface);border-radius:12px}
+:is(.bill-paper,.document).paper{padding:18px}
+}

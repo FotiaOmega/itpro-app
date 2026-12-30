@@ -6,9 +6,11 @@ import {useDay} from './pocket';
 import {readSpace,SessionChanged,type Step} from './session';
 
 // Au retour dans l'application, cache tout jusqu'à ce que le serveur confirme la session. S'il ne répond pas, la journée gardée sur l'appareil s'affiche à la place.
-export function SessionGuard({space,day,expire,hold}:{space:string;day:string;expire:(step:Step)=>void;hold:(on:boolean)=>void}){
+// « kept » : toutes les fiches sont gardées sur l'appareil, et pas trop vieilles. L'application se découvre alors, et « alone » lui dit que le serveur manque.
+export function SessionGuard({space,day,expire,hold,kept,alone}:{space:string;day:string;expire:(step:Step)=>void;hold:(on:boolean)=>void;kept:()=>boolean;alone:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
-  const retry=useRef(()=>{}),held=useRef(false);
+  const retry=useRef(()=>{}),held=useRef(false),reach=useRef({kept,alone});
+  useEffect(()=>{reach.current={kept,alone}});
   const [failed,setFailed]=useState(false),[trying,setTrying]=useState(false),[silent,setSilent]=useState(false);
   const {about:known,reports,hold:keep}=useDay(day,space),about=silent?known:null;
   useEffect(()=>{
@@ -24,15 +26,18 @@ export function SessionGuard({space,day,expire,hold}:{space:string;day:string;ex
       // Au retour, la journée n'apparaît que si le serveur ne répond pas de nouveau. Un compte rendu qui s'écrit reste à l'écran.
       if(!held.current)setSilent(false);
     }
-    // « alone » : la page redemande sans qu'on le lui dise, l'écran ne bouge pas.
-    async function resume(alone=false){
+    const show=()=>{root.removeAttribute('data-private-cover');cover.close();setSilent(false)};
+    // Sans réponse : l'application, si ses fiches sont gardées. Sinon, la journée.
+    const lost=()=>{if(!reach.current.kept())return setSilent(true);show();reach.current.alone()};
+    // « again » : la page redemande sans qu'on le lui dise, l'écran ne bouge pas.
+    async function resume(again=false){
       if(document.hidden||held.current||!root.hasAttribute('data-private-cover'))return;
       if(!cover.open)cover.showModal();
       stop();
       const attempt=generation;
       asking=true;
-      if(!alone){setFailed(false);setTrying(true)}
-      patience=window.setTimeout(()=>setSilent(true),4000);
+      if(!again){setFailed(false);setTrying(true)}
+      patience=window.setTimeout(lost,4000);
       let refusal:Step|undefined,heard=false;
       try{await readSpace(space,true);heard=true}
       catch(error){if(error instanceof SessionChanged)refusal=error.step}
@@ -41,8 +46,8 @@ export function SessionGuard({space,day,expire,hold}:{space:string;day:string;ex
       // Un compte rendu s'écrit : cet écran reste, la session se vérifie quand il est terminé.
       if(document.hidden||held.current)return;
       if(refusal)expire(refusal);
-      else if(!heard){setFailed(true);setSilent(true)}
-      else{root.removeAttribute('data-private-cover');cover.close();setSilent(false)}
+      else if(!heard){setFailed(true);lost()}
+      else show();
     }
     const wake=()=>void resume();
     function visibility(){if(document.hidden)hide();else wake()}

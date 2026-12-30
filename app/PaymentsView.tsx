@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
-import {Avatar,Empty,Notice,Sheet,useMoney,useWork,type Message} from './ui';
+import {Avatar,Empty,Long,Notice,Sheet,useMoney,useWork,type Message} from './ui';
 import {centsText} from './forms';
 import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,kept,lastTake,mendable,moment,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
@@ -11,7 +11,7 @@ import {depositBill} from './deposits';
 import {cap,euros,modes,parseMoney,pretty,quoteNumber,shortDate,today,total,type Quote,type Visit} from './model';
 import {download} from './activity';
 
-const looks={take:{tile:'mint',icon:Check},refund:{tile:'peach',icon:Undo2},cancel:{tile:'purple',icon:Ban},archive:{tile:'lightblue',icon:Archive}} as const;
+const looks={take:{tile:'',icon:Check},refund:{tile:'warm',icon:Undo2},cancel:{tile:'warm',icon:Ban},archive:{tile:'',icon:Archive}} as const;
 export const signed=(cents:number)=>cents<0?'−\u00a0'+euros(-cents):euros(cents);
 const scope=(period:string)=>period?'Année '+period:'Depuis le début';
 const plural=(n:number,word:string)=>n+' '+word+(n>1?'s':'');
@@ -109,8 +109,8 @@ export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolea
  const pick=(next:boolean)=>{choose(next);warn('')};
  return <Sheet title={giving?'Noter l’argent rendu':'Corriger '+number} back={()=>show(giving?{type:'detail',id:target}:{type:'entry',seq})}><form className="form" onSubmit={submit}>
   {p.action==='take'&&!giving&&<><strong>Que s’est-il passé&nbsp;?</strong><div className="choices" data-help="correct.kind">{['Erreur de saisie','J’ai rendu de l’argent'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div></>}
-  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. Burodepoche ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
-  {refund&&bill&&<div className="info"><Info/><span>{last?'Il reste '+euros(over)+' à rendre à ton client, d’après l’avoir '+last.number+'.':'La facture '+bill.number+' ne change pas. Il faut un avoir du même montant\u00a0: Burodepoche te le propose juste après.'}</span></div>}
+  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu. Arwetowa ne rembourse pas le client à ta place, et ne lui réclame plus cette somme.':'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
+  {refund&&bill&&<div className="info"><Info/><span>{last?'Il reste '+euros(over)+' à rendre à ton client, d’après l’avoir '+last.number+'.':'La facture '+bill.number+' ne change pas. Il faut un avoir du même montant\u00a0: Arwetowa te le propose juste après.'}</span></div>}
   {refund&&<><div className="pair"><label data-help="correct.amount">Montant rendu (€)<input name="amount" required inputMode="decimal" defaultValue={centsText(last?over:Math.min(p.amount,given))}/></label>
   <label data-help="correct.day">Rendu le<input name="day" type="date" required min="2000-01-01" max={day} defaultValue={day}/></label></div><ModeField/></>}
   <label data-help="correct.reason">Motif<input name="reason" key={String(refund)} required maxLength={300} defaultValue={refund&&last?'Avoir '+last.number:''} placeholder={refund?'Ex. geste commercial':'Ex. mauvais montant'}/></label>
@@ -119,11 +119,10 @@ export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolea
  </form></Sheet>
 }
 
-const step=40;
 // Toutes les lignes, les clôtures et l'archive. La suite entière est vérifiée à chaque ouverture.
 export function Journal(){
  const {rows:{payments:list},day,book=emptyBook(),company,payAction,busy}=useWork(),years=archiveMissing(list,day);
- const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0),[limit,more]=useState(step);
+ const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0);
  const [period,choose]=useState(''),[made,tell]=useState<Message|null>(null),[checked,report]=useState<Message|null>(null);
  useEffect(()=>{let current=true;void brokenAt(list).then(n=>{if(current)setBroken(n)});return ()=>{current=false}},[list]);
  const periods=tab?closures(list,(['day','month','year'] as const)[tab-1]):[];
@@ -134,13 +133,13 @@ export function Journal(){
   const trace=await payAction({action:'archive',seq:nextEntry({payments:list}),period,last:list.at(-1)!.seq});
   if(!trace)return;
   const me={name:book.issuer?legalName(book.issuer):company.name,siren:book.issuer?.siren??'',period,at:trace.at};
-  download('Burodepoche-reglements-'+(period||'complet')+'-'+today(new Date(trace.at))+'.csv',archiveCsv(list,me),'text/csv;charset=utf-8');
+  download('Arwetowa-reglements-'+(period||'complet')+'-'+today(new Date(trace.at))+'.csv',archiveCsv(list,me),'text/csv;charset=utf-8');
   tell({text:'Archive téléchargée. Le journal en garde la trace\u00a0: '+paymentNumber(trace)+'.'});
  }
  async function verify(file?:File){
   report(null);if(!file)return;
   const found=readArchive(await file.text().catch(()=>'')),from=found[0]?.seq;
-  if(!found.length){report({text:'Ce fichier n’est pas une archive des règlements de Burodepoche.',error:true});return}
+  if(!found.length){report({text:'Ce fichier n’est pas une archive des règlements d’Arwetowa.',error:true});return}
   const wrong=await brokenAt(found,from);
   if(wrong)report({text:'Archive modifiée ou abîmée\u00a0: la ligne '+paymentNumber({seq:wrong})+' ne correspond plus à son empreinte.',error:true});
   else if(!found.every(p=>list[p.seq-1]?.hash===p.hash))report({text:'Ce fichier n’est pas abîmé, mais il ne vient pas de ce journal.',error:true});
@@ -152,10 +151,9 @@ export function Journal(){
    {broken===null?<div className="info" role="status">Vérification du journal…</div>:broken?<p className="errorblock" role="alert">{'Le journal ne correspond plus à ses empreintes à partir de la ligne '+paymentNumber({seq:broken})+'. Fais une sauvegarde avant toute autre action.'}</p>
     :<div className="info ok" role="status"><ShieldCheck/>{'Journal intact, '+plural(list.length,'ligne')+' vérifiée'+(list.length>1?'s':'')+'.'}</div>}
    <div className="billtotal" data-help="journal.total"><span>Total depuis le début</span><b>{signed(list.at(-1)!.totals.ever)}</b></div>
-   <div className="tabs journal-tabs" data-help="journal.tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>{setTab(i);more(step)}}>{name}</button>)}</div>
-   {!tab&&<div data-help="journal.lines">{[...list].reverse().slice(0,limit).map(p=><EntryLine key={p.seq} p={p} full/>)}</div>}
-   {periods.slice(0,limit).map(c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>)}
-   {limit<(tab?periods:list).length&&<button className="link full" data-help="list.more" onClick={()=>more(limit+step)}>Voir la suite</button>}
+   <div className="tabs journal-tabs" data-help="journal.tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</div>
+   {!tab&&<div data-help="journal.lines"><Long items={[...list].reverse()}>{p=><EntryLine key={p.seq} p={p} full/>}</Long></div>}
+   <Long key={tab} items={periods}>{c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>}</Long>
    <div className="subsection form"><h3>Archive</h3>
     <p className="hint">Le fichier à garder et à montrer en cas de contrôle. Fais-en un au moins une fois par an et garde-le six ans.</p>
     {years.length>0&&<p className="warning">Il manque l’archive de {yearList(years)}.</p>}

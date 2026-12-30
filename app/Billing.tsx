@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {LineEditor,PDFButtons,PaperHead} from './paper';
@@ -57,21 +57,21 @@ export function Billing(){
     {open.map(v=>{
      const draft=book.drafts.find(d=>d.visitId===v.id);
      return <button className="bill-row" data-help="bill.prepare" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
-      <span className="tile lightblue"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
+      <span className="tile"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
       <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':money(v).settled?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
     })}
    </section></div>
    <section id="ledger" className="card pad" data-help="billing.ledger">
-    <div className="section-title"><h2>Registre</h2><button className="link" data-help="bill.csv" disabled={!found.length} onClick={()=>download('Burodepoche-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
+    <div className="section-title"><h2>Registre</h2><button className="link" data-help="bill.csv" disabled={!found.length} onClick={()=>download('Arwetowa-registre-'+(period||day)+'.csv',bookCsv(found,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''}),'text/csv;charset=utf-8')}><Download/>CSV</button></div>
     <SearchBox placeholder="Numéro, client, bon de commande…" value={query} set={search}/>
     <div className="bill-filters"><select data-help="bill.filter" aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select data-help="bill.period" aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
-    {!found.length&&<Empty title="Aucun document">Seules les factures émises et les avoirs apparaissent ici.</Empty>}
-    {found.map(b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
+    {!found.length&&<Empty title="Aucun document" icon={ReceiptText}>Seules les factures émises et les avoirs apparaissent ici.</Empty>}
+    <Long items={found}>{b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
      <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
      <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
-    </button>)}
+    </button>}</Long>
    </section>
   </div>
  </div>
@@ -167,7 +167,7 @@ export function DraftForm({id}:{id:string}){
 // « logo » : l'image d'une copie d'archive, lue dans la sauvegarde.
 function Paper({bill:b,draft=false,logo}:{bill:Bill;draft?:boolean;logo?:string}){
  const known=useLogo(b.issuer.logo),d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
- return <article className="bill-paper" data-help="bill.paper">
+ return <article className="bill-paper paper" data-help="bill.paper">
   <PaperHead issuer={s} image={logo??known} title={draft?'BROUILLON':billName(b)+' '+b.number}/>
   <div className="bill-parties">
    <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>

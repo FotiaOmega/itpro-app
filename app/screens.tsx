@@ -1,14 +1,15 @@
 'use client';
-import {useState,useMemo,useEffect} from 'react';
-import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
+import {useState,useMemo,type ReactNode} from 'react';
+import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
 import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
+import {OfflineOffer,OfflineSetting} from './OfflineView';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
+import {Avatar,Badge,Contacts,Empty,Long,Mark,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
 import {journalVersion,live} from './payments';
@@ -49,6 +50,7 @@ function Home(){
  {!rows.people.length&&<FirstClient/>}
  <div className="now">{next&&<NextJob v={next}/>}<Focus/></div>
  <Shortcuts/>
+ <OfflineOffer/>
  <section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>
  {has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
    <div className="balance">{euros(amount)}</div>
@@ -60,9 +62,9 @@ function Home(){
  <section className="card monthly" data-help="home.month">
   <h2>Ce mois-ci</h2>
   <div className="measures">
-    <button onClick={()=>go('calendar')}><span className="tile lightblue"><CalendarCheck2/></span><span className="measure-title">{cap(job.many)}<span className="desk-only"> terminé{job.e}s</span></span><b>{stats.count}</b></button>
-    <button onClick={()=>go('finance',{month,tab:2})}><span className="tile purple"><Receipt/></span><span className="measure-title">Dépenses</span><b>{euros(stats.spend)}</b></button>
-    <button onClick={()=>go('finance',{month,tab:1})}><span className="tile mint"><Wallet/></span><span className="measure-title">Solde<span className="desk-only"> du mois</span></span><b>{euros(stats.net)}</b></button>
+    <button onClick={()=>go('calendar')}><span className="tile"><CalendarCheck2/></span><span className="measure-title">{cap(job.many)}<span className="desk-only"> terminé{job.e}s</span></span><b>{stats.count}</b></button>
+    <button onClick={()=>go('finance',{month,tab:2})}><span className="tile"><Receipt/></span><span className="measure-title">Dépenses</span><b>{euros(stats.spend)}</b></button>
+    <button onClick={()=>go('finance',{month,tab:1})}><span className="tile"><Wallet/></span><span className="measure-title">Solde<span className="desk-only"> du mois</span></span><b>{euros(stats.net)}</b></button>
   </div>
  </section></>}
  </div>
@@ -73,7 +75,7 @@ function FirstClient(){
   <p>Crée ta première fiche client pour {has('estimates')&&'préparer un devis ou '}planifier {job.a}.</p>
   <div className="tools"><button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Ajouter un client</button>
   <button className="btn outline" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>Importer mes clients</button></div>
-  {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Burodepoche&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
+  {help?.train&&!help.aid.quiet&&<div className="first-try"><p>Tu découvres Arwetowa&nbsp;? Fais d’abord un devis d’essai, avec une cliente inventée. Rien n’est envoyé ni enregistré.</p>
    <div className="tools"><button className="btn outline" data-help="home.try" onClick={help.train}>Découvrir avec un exemple</button>
    <button className="link" data-help="home.direct" onClick={()=>help.set({quiet:true})}>Commencer directement</button></div></div>}</section>
 }
@@ -119,10 +121,9 @@ function Revenue(){
   </div>
   <div className="graph" data-help="chart.month" onPointerLeave={()=>setPreview('')}>
    <svg viewBox="0 0 600 119" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="tint" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#46dcff" stopOpacity=".4"/><stop offset="1" stopColor="#40bcf4" stopOpacity=".015"/></linearGradient></defs>
-    {[14,52,90].map(y=><path key={y} d={'M0 '+y+'H600'} stroke="#ffffff" opacity=".14" strokeDasharray="4 5"/>)}
-    <path d={curve+' L592 119 L8 119 Z'} fill="url(#tint)"/>
-    <path d={curve} strokeWidth="3" vectorEffect="non-scaling-stroke" stroke="#52e2fa" strokeLinecap="round" fill="none"/>
+    {[14,52,90].map(y=><path key={y} className="rule" d={'M0 '+y+'H600'}/>)}
+    <path className="under" d={curve+' L592 119 L8 119 Z'}/>
+    <path className="curve" d={curve} vectorEffect="non-scaling-stroke"/>
    </svg>
    {coords.map((p,i)=><button type="button" className={'tick '+(i===pick?'selected':'')+(range===12&&!(i%2)?' skipped':'')} key={i} style={{left:p.x/6+'%',width:95/range+'%'}} aria-label={monthName(months[i])+' · '+euros(series[i].y)} aria-pressed={i===kept} onPointerEnter={e=>{if(e.pointerType==='mouse')setPreview(months[i])}} onFocus={()=>setPreview(months[i])} onBlur={()=>setPreview('')} onClick={()=>choose(months[i])}>
     <i style={{top:p.y/119*100+'%'}}/><span>{miniMonth(series[i].m)}</span>
@@ -177,8 +178,8 @@ function Schedule(){
  <section className="card pad"><div className="section-title"><h2>{cap(job.many)}</h2><select className="select-small" data-help="calendar.filter" value={group} aria-label={'Filtrer les '+job.many} onChange={e=>setGroup(Number(e.target.value))}>{groups.map(([name],i)=><option key={name} value={i}>{name}</option>)}</select></div>
  <SearchBox value={q} set={setQ} placeholder={'Client, ville, '+job.name+'…'}/>
  {matches.some(v=>v.date<day&&openVisit(v))&&<p className="hint">Les rendez-vous passés encore ouverts restent à traiter.</p>}
- {matches.map(v=><VisitLine key={v.id} v={v} withDate/>)}
- {!matches.length&&<Empty title={job.none+' correspondant'+job.e}/>}</section></div>
+ <Long items={matches}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>
+ {!matches.length&&<Empty title={job.none+' correspondant'+job.e} icon={SearchX}>Essaie le nom du client, ou un seul mot.</Empty>}</section></div>
 }
 export function filterPeople(rows:Store,q:string){return rows.people.filter(p=>normalized([p.name,p.city,p.phone,p.email,p.plan].join(' ')).includes(normalized(q)))}
 export function filterVisits(rows:Store,q:string){
@@ -195,7 +196,7 @@ function Clients(){
  const clients=filterPeople(rows,q).filter(p=>!plan||plan===p.plan);
  return <section className="card pad"><div className="section-title"><h2>Tes clients <span className="count">{clients.length}</span></h2><button className="btn primary compact" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" data-help="clients.filter" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
- {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}
+ <Long items={clients}>{p=><ClientLine key={p.id} p={p}/>}</Long>{!clients.length&&<Empty title={rows.people.length?'Aucun client trouvé':'Aucun client pour l’instant'} icon={UsersRound}>{rows.people.length?'Essaie un autre nom, une ville ou un numéro.':'Une fiche garde le téléphone, l’adresse et tout ce que tu as fait pour ce client.'}</Empty>}
  <button className="btn outline full import-link" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>{rows.people.length?'Importer des clients':'Importer mes clients'}</button></section>
 }
 // Ce qui attend une réponse, ce qui est à planifier, puis ce qui est classé. Les estimations d'avant restent dans la première liste.
@@ -210,31 +211,34 @@ function Estimates(){
  <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>
  <div className="tabs quote-tabs" data-help="quote.tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
  {tab<2&&sum>0&&<p className="hint">{'Total\u00a0: '+euros(sum)}</p>}
- {quotes.map(x=><QuoteLine key={x.id} q={x}/>)}{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
- {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]}/>}</section>
+ <Long key={tab} items={quotes}>{x=><QuoteLine key={x.id} q={x}/>}</Long>{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
+ {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]} icon={FileText}>
+  {q?'Essaie le nom du client, ou un seul mot.':['Un devis reste ici jusqu’à la réponse de ton client.','Quand un client donne son accord, son devis arrive ici. Tu peux alors planifier.','Un devis refusé se garde ici. Tu peux le dupliquer pour en proposer un autre.'][tab]}</Empty>}</section>
 }
 function MonthSelect({m,select}:{m:string;select:(m:string)=>void}){
  return <div className="monthselect" data-help="finance.month"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>select(slide(m,-1))}><ChevronLeft/></button><b>{monthName(m)}</b><button aria-label="Mois suivant" className="iconbtn" onClick={()=>select(slide(m,1))}><ChevronRight/></button></div>
 }
 export function ExpenseLine({e}:{e:Expense}){
  const {show}=useWork();
- return <button className="clientline" data-help="expense.line" onClick={()=>show({type:'expense',row:e})}><span className="tile purple"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
+ return <button className="clientline" data-help="expense.line" onClick={()=>show({type:'expense',row:e})}><span className="tile"><Receipt/></span><span className="grow"><b>{e.label}</b><small>{shortDate(e.date)}<em>·</em>{e.category}</small></span><strong>− {euros(e.amount)}</strong></button>
 }
 function Finance(){
  const {rows,day,show,view,go}=useWork(),has=useModules(),job=useJob(),money=useMoney();
  const [m,select]=useState(view?.month||day.slice(0,7)),[tab,setTab]=useState(view?.tab??0);
  const [older,setOlder]=useState(false);
- useEffect(()=>{if(view){if(view.month)select(view.month);setTab(view.tab)}},[view]);
+ // Un raccourci vers un autre mois ou un autre onglet s'applique même quand la page est déjà ouverte.
+ const [seen,see]=useState(view);
+ if(view!==seen){see(view);if(view){if(view.month)select(view.month);setTab(view.tab)}}
  const stats=monthStats(rows,m);
  const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+money(v).owed,0);
  const options=['En attente','Recettes','Dépenses'];
- const exportCSV=()=>download('Burodepoche-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
+ const exportCSV=()=>download('Arwetowa-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
  return <div className="finances">
  <section className="card pad"><div className="section-title" data-help="finance.month"><MonthSelect m={m} select={select}/>{m!==day.slice(0,7)&&<button className="link" onClick={()=>select(day.slice(0,7))}>Ce mois</button>}</div>
  <div className="totals" data-help="finance.totals">{['Encaissé','Dépensé','Solde'].map((l,i)=><div key={l}><small>{l}</small><b>{euros([stats.income,stats.spend,stats.net][i])}</b></div>)}</div>
  <p className="muted">Solde des mouvements saisis, avant cotisations et impôts.</p>
- <button className="annual-link" data-help="finance.year" onClick={()=>show({type:'year',year:m.slice(0,4)})}><span className="tile lightblue"><Wallet/></span><span className="grow">Bilan de {m.slice(0,4)}<small>Solde mensuel et répartition des dépenses</small></span><ChevronRight size={17}/></button>
+ <button className="annual-link" data-help="finance.year" onClick={()=>show({type:'year',year:m.slice(0,4)})}><span className="tile"><Wallet/></span><span className="grow">Bilan de {m.slice(0,4)}<small>Solde mensuel et répartition des dépenses</small></span><ChevronRight size={17}/></button>
  <div className="tools split"><button className="btn primary" data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><Plus/>Dépense</button><button className="btn outline" data-help="finance.csv" onClick={exportCSV}><Download/>Export CSV</button></div>
  {has('billing')&&<button className="btn outline full" data-help="page.billing" onClick={()=>go('billing')}><FileText/>Facturation et avoirs</button>}
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
@@ -243,42 +247,53 @@ function Finance(){
  <div className="section-title"><h2>{tab===0?'À encaisser':tab===1?'Règlements':'Dépenses'}</h2><b>{euros([netPending,stats.income,stats.spend][tab])}</b></div>
  <p className="hint">{tab===0?'Toutes périodes, '+job.many+' terminé'+job.e+'s uniquement.':monthName(m)+' · Date du mouvement'}</p>
  {tab===0&&<div className="choices aging" data-help="finance.older"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>{job.all}</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
- {tab===0&&unpaid.map(v=><DueLine v={v} key={v.id}/>)}
- {tab===1&&payments.map(p=><EntryLine key={p.seq} p={p} full/>)}
- {tab===2&&costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
- {![unpaid,payments,costs][tab].length&&<Empty title={tab===0&&older?job.none+' en attente depuis 30 jours':'Aucun mouvement'}/>}
+ {tab===0&&<Long items={unpaid}>{v=><DueLine v={v} key={v.id}/>}</Long>}
+ {tab===1&&<Long items={payments}>{p=><EntryLine key={p.seq} p={p} full/>}</Long>}
+ {tab===2&&<Long items={costs}>{e=><ExpenseLine key={e.id} e={e}/>}</Long>}
+ {![unpaid,payments,costs][tab].length&&<Empty title={[older?job.none+' en attente depuis 30 jours':'Rien à encaisser','Aucune recette ce mois-ci','Aucune dépense ce mois-ci'][tab]} icon={Wallet}>
+  {['Un travail terminé et pas encore réglé s’affiche ici.','Chaque règlement que tu notes s’ajoute ici.','Note un achat avec « Dépense » : ton solde en tient compte.'][tab]}</Empty>}
  </section></div>
 }
+// Une ligne des réglages : son dessin, son nom, et tout le reste de la ligne à toucher.
+const Choice=({help,icon,act,off=false,children}:{help:string;icon:ReactNode;act:()=>void;off?:boolean;children:string})=>
+ <button data-help={help} disabled={off} onClick={act}><span className="tile">{icon}</span><span className="grow">{children}</span><ChevronRight size={18}/></button>;
 function Settings(){
  const {show,reload,marks,rows,day,company,signOut,busy}=useWork(),job=useJob();
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
- <div className="info"><ShieldCheck/><span>Espace privé. Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur.</span></div>
- <button className="btn outline full" data-help="settings.company" onClick={()=>show({type:'company'})}><Building2/>Modifier mon entreprise</button>
- <button className="btn outline full" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><IdCard/>Mes informations légales</button>
- <button className="btn outline full" data-help="settings.modules" onClick={()=>show({type:'modules'})}><SlidersHorizontal/>Métier et modules</button>
- <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
- <button className="btn outline full" data-help="nav.sync" onClick={reload}><RefreshCw/>Actualiser les données</button>
- <button className="btn outline full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut/>Se déconnecter</button>
- <button className="link full" data-help="settings.everywhere" disabled={busy} onClick={()=>signOut(true)}><MonitorX size={17}/>Déconnecter tous mes appareils</button>
+ <div className="subsection"><h3>Mon entreprise</h3><div className="actionrows">
+  <Choice help="settings.company" icon={<Building2/>} act={()=>show({type:'company'})}>Modifier mon entreprise</Choice>
+  <Choice help="issuer.open" icon={<IdCard/>} act={()=>show({type:'issuer'})}>Mes informations légales</Choice>
+  <Choice help="settings.modules" icon={<SlidersHorizontal/>} act={()=>show({type:'modules'})}>Métier et modules</Choice>
+  <Choice help="journal.open" icon={<ListOrdered/>} act={()=>show({type:'journal'})}>Journal des règlements</Choice>
+ </div></div>
+ <div className="subsection"><h3>Mon compte</h3>
+  <p className="hint">Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur&nbsp;: tu y retrouves les mêmes fiches.</p>
+  <div className="actionrows">
+  <Choice help="security.open" icon={<ShieldCheck/>} act={()=>show({type:'security'})}>Sécurité de mon compte</Choice>
+  <Choice help="nav.sync" icon={<RefreshCw/>} act={reload}>Actualiser les données</Choice>
+  <Choice help="settings.signout" icon={<LogOut/>} off={busy} act={()=>signOut(false)}>Se déconnecter</Choice>
+  <Choice help="settings.everywhere" icon={<MonitorX/>} off={busy} act={()=>signOut(true)}>Déconnecter tous mes appareils</Choice>
+ </div></div>
+ <OfflineSetting/>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .burodepoche inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .arwetowa inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" data-help="backup.open" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" data-help="restore.open" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  <div className="subsection"><h3>Emporter mes fiches</h3>
- <p className="hint">Un dossier qui s’ouvre sans Burodepoche&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
+ <p className="hint">Un dossier qui s’ouvre sans Arwetowa&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
  <button className="btn outline full" data-help="handover.open" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
- <div className="subsection"><h3>Quitter Burodepoche</h3>
+ <div className="subsection"><h3>Quitter Arwetowa</h3>
  <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tes fiches sont effacées.</p>
  <button className="btn outline full" data-help="closing.open" onClick={()=>show({type:'closing'})}><UserX/>Fermer mon compte</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Burodepoche sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
+ <section className="card pad"><div className="app-identity"><Mark size={66}/><div><h2>Arwetowa sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
- <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil. Elles s’effacent quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
- <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Le reste demande une connexion. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
+ <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre ce que tu as choisi de garder sur cet appareil&nbsp;: ta journée, ou toutes tes fiches. Tout s’efface quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
+ <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Si tu gardes toutes tes fiches ici, tu peux aussi les lire et les modifier. Un accord signé, une facture et un règlement demandent toujours du réseau. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  <p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>
  <h3>Textes juridiques</h3><LegalLinks/><AgreementLine/>
- <p className="muted">Burodepoche · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
+ <p className="muted">Arwetowa · Version 0.1, en construction<br/>{'Journal des règlements · Version '+journalVersion}</p></section></div>
 }

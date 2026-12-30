@@ -1,7 +1,7 @@
 // Le tour de l'application : chaque écran s'ouvre dans un vrai navigateur, puis « Explique-moi cet écran » dit à quoi sert chaque commande.
 // Un écran nouveau sans chemin, une commande sans explication ou une explication vide fait échouer le tour.
 // Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
-import {inSight,journey,legal,observe,post,startCompany} from './outils.mjs';
+import {inSight,journey,legal,observe,phoneCode,post,startCompany} from './outils.mjs';
 import {current} from '../../app/agreement.ts';
 import {suggestions} from '../../app/company.ts';
 import {fill} from '../../app/help.ts';
@@ -42,12 +42,12 @@ const ways={
   payment:[[...job('Essai fini'),'pay.new']],correct:[[...line('Essai réglé'),'entry.correct']],journal:[[...page('finance'),'journal.open']],
   expense:[['nav.add','new.expense']],year:[[...page('finance'),'finance.year']],service:[[...page('rates'),'rate.new']],prices:[[...page('rates'),'rate.prices']],travel:[[...page('rates'),'rate.travel']],
   company:[[...page('settings'),'settings.company']],modules:[[...page('settings'),'settings.modules']],backup:[[...page('settings'),'backup.open']],
-  restore:[[...page('settings'),'restore.open']],handover:[[...page('settings'),'handover.open']],closing:[[...page('settings'),'closing.open']]
+  restore:[[...page('settings'),'restore.open']],handover:[[...page('settings'),'handover.open']],closing:[[...page('settings'),'closing.open']],security:[[...page('settings'),'security.open']]
 };
 // Ce qui n'apparaît qu'après un geste, ou dans un dossier particulier : la TVA, un fichier choisi, un agenda en conflit, une saisie en cours…
 const write=(label,text)=>dialog=>dialog.getByLabel(label,{exact:true}).fill(text),choose=(name,value)=>dialog=>dialog.getByRole('combobox',{name,exact:true}).selectOption(value),tick=mark=>dialog=>dialog.locator('[data-help="'+mark+'"]').getByRole('checkbox').check();
 const who=text=>dialog=>dialog.getByPlaceholder('Nom, ou début du nom').fill(text),give=(name,buffer,mimeType)=>dialog=>dialog.locator('input[type=file]').first().setInputFiles({name,buffer:Buffer.from(buffer),mimeType}),wait=mark=>(_,page)=>page.locator('[data-help="'+mark+'"]').first().waitFor();
-const phrase='quatre mots pour ce contrôle',secret=async dialog=>{for(const field of await dialog.locator('input[type=password]').all())await field.fill(phrase)};let copy;
+const phrase='quatre mots pour ce contrôle',secret=async dialog=>{for(const field of await dialog.locator('input[type=password]').all())await field.fill(phrase)};let copy,secretKey;
 const on=at=>async(_,page)=>{await page.clock.setFixedTime(at?new Date(at):new Date());await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor()};
 const another=(_,page)=>page.locator('[data-help="calendar.day"] button[aria-pressed=false]').first().click();
 const quote=['nav.add','new.quote'],set=mark=>[...page('settings'),mark],contacts='Nom;Téléphone\nMme Essai;06 00 00 00 01\n'+Array.from({length:60},(_,i)=>'Client '+(i+1)+';06 11 00 00 '+String(i).padStart(2,'0')).join('\n')+'\n';
@@ -72,8 +72,14 @@ const cases=[
   ['restore',[async(_,page)=>{
     const {rows,company}=await page.evaluate(async()=>(await fetch('/api/records')).json());
     const one=kind=>rows.find(row=>row.kind===kind);await post(page,'/api/records',{row:one('task'),remove:true});await post(page,'/api/records',{row:{...one('expense'),label:'Achat changé'},remove:false});await post(page,'/api/company',{company:{...company,name:'Martin Dépannage'}});await page.reload();await wait('nav.more')(_,page);
-  },...set('restore.open'),dialog=>give('essai.burodepoche',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
-  ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],
+  },...set('restore.open'),dialog=>give('essai.arwetowa',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
+  ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],['security',[...set('security.open'),wait('security.start')]],['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link')]],
+  // Le code se calcule ici comme sur un téléphone. « -1 » : le même ne sert pas deux fois, le suivant arrête la protection.
+  ['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link'),async dialog=>{secretKey=(await dialog.locator('.secret').textContent()).replaceAll(' ','');await write('Code à 6 chiffres affiché par l’application',await phoneCode(secretKey,-1))(dialog)},'security.confirm',wait('security.done')]],
+  ['security',[...set('security.open'),wait('security.stop')]],
+  ['security',[...set('security.open'),wait('security.stop'),'security.stop',wait('security.end')]],
+  ['settings',[...set('security.open'),wait('security.stop'),'security.stop',async dialog=>write('Code de ton application, ou code de secours',await phoneCode(secretKey,1))(dialog),'security.end',wait('security.start'),'sheet.close']],
+  ['security',[(_,page)=>page.route('**/api/security',route=>route.abort('failed')),...set('security.open'),wait('security.retry'),(_,page)=>page.unroute('**/api/security')]],
   ['import',[...page('clients'),'clients.import',give('clients.csv',contacts,'text/csv'),wait('import.add'),(_,page)=>page.route('**/api/records',route=>route.abort('failed')),'import.add',wait('import.again')]],
   // Le téléphone s'éteint pendant un compte rendu, et l'application se ferme : le début est gardé, l'accueil le rappelle.
   ['home',[(_,page)=>page.unroute('**/api/records'),...job('Essai en cours'),'job.finish',write('Travail réalisé','Presque fini'),(_,page)=>page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));location.reload()}),wait('focus.report')]],
@@ -84,7 +90,7 @@ const cases=[
   ['calendar',[(_,page)=>page.context().setOffline(false),...page('calendar'),another]],['calendar',[...page('calendar'),'calendar.view|Mois']]
 ];
 // Les écrans qui ne se touchent pas : la connexion, l'ouverture, une panne, un texte à accepter, un compte fermé.
-const rare=['login','code','welcome','offline','pocket','asked','closed'];
+const rare=['login','code','welcome','offline','pocket','outbox','asked','closed'];
 const seats=[['plombier','Plombier'],['coiffeur','Coiffeur à domicile'],['graphiste','Graphiste'],['cas','Plombier']],seen={},shown=new Set();
 const known=Object.keys(topics);
 // Des appuis faits dans la page même, car le tour en fait des milliers. Ceux du doigt et du clavier sont essayés dans « aide.mjs ».
@@ -267,7 +273,9 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const session=await context.cookies();await context.clearCookies();
       await page.goto(site.base+'/');await reach('login',page.getByLabel(/adresse e-mail/i).first());
       await page.route('**/api/records',route=>route.fulfill({status:401,json:{message:'Connexion requise.',code:true}}));
-      await page.reload();await reach('code',page.getByLabel(/Code à 8 chiffres/));await page.unroute('**/api/records');
+      await page.reload();await reach('code',page.getByLabel(/Code à 8 chiffres/));
+      await page.route('**/api/login/verify',route=>route.fulfill({json:{second:true}}));await page.getByLabel(/Code à 8 chiffres/).fill('12345678');await press('Se connecter');
+      await reach('code',zone('login.second'));await page.unroute('**/api/login/verify');await page.unroute('**/api/records');
       await context.addCookies(session);await page.reload();await reach('welcome',page.getByRole('searchbox',{name:/Chercher un métier/}));
       await page.getByRole('searchbox',{name:/Chercher un métier/}).fill('Plombier');await page.getByRole('radio',{name:'Plombier',exact:true}).check();await press('Continuer');await reach('welcome',page.getByRole('heading',{name:/Quels modules/}));
       await press('Continuer');await reach('welcome',zone('agreement.box'));
@@ -281,6 +289,16 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       const firm=await page.evaluate(async()=>(await (await fetch('/api/records')).json()).company),client={...newPerson(),name:'Mme Essai',phone:'06 00 00 00 03',street:'2 rue du Test',city:'68000 Colmar'};await post(page,'/api/records',{row:client,remove:false});await post(page,'/api/records',{row:{...newQuote(firm,today(),client.id,null),label:'Offre sans identité',lines:[{label:'Pose',qty:1,unit:30000,rate:0}]},remove:false});
       await page.reload();await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.estimates"]').click();await zone('quote.line').click();await reach('quote',zone('quote.issuer'));
       await post(page,'/api/records',{row:{...newVisit(today(),client.id),label:'Premier rendez-vous',price:20000},remove:false});await page.reload();await reach('home',zone('job.start'));
+      // Toutes les fiches sur l'appareil : un changement attend, puis la fiche change aussi ailleurs, puis tout est parti.
+      const set=async()=>{await zone('nav.more').click();await page.locator('dialog[open] [data-help="page.settings"]').click()},shut=()=>page.locator('dialog[open]:not(.help-panel) [data-help="sheet.close"]').first().click();
+      await set();await zone('vault.keep').click();await reach('settings',zone('vault.stop'));
+      await page.route('**/api/records',route=>route.request().method()==='POST'?route.abort('failed'):route.continue());
+      await zone('page.clients').click();await zone('client.line').click();await zone('contact.edit').click();await page.locator('dialog[open]').getByLabel('Adresse',{exact:true}).fill('5 rue de la Cave');await zone('client.save').click();await zone('contact.edit').waitFor();await shut();
+      await zone('outbox.open').click();await reach('outbox',zone('outbox.drop'));await shut();
+      site.sqlite.prepare("UPDATE records SET revision=revision+1,payload=json_set(payload,'$.rev',revision+1,'$.street','6 rue du Bureau') WHERE id=?").run(client.id);
+      await page.unroute('**/api/records');await page.reload();await page.locator('.network .warning').waitFor();await reach('home',zone('outbox.open'));
+      await zone('outbox.open').click();await reach('outbox',zone('outbox.send'));await zone('outbox.send').click();await reach('outbox',page.getByText('Tout est envoyé'));await shut();
+      await set();await zone('vault.stop').click();await zone('vault.keep').waitFor();await zone('page.home').click();
       // Le réseau manque : la journée gardée sur l'appareil, le compte rendu écrit sur place, puis l'écran sans rien de gardé.
       await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('pocket',zone('pocket.finish'));await zone('pocket.finish').click();await reach('pocket',zone('pocket.save'));await zone('pocket.back').click();
       await page.evaluate(()=>{localStorage.clear();location.reload()});await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');

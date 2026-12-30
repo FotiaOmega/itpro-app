@@ -1,0 +1,114 @@
+# Architecture d'Arwetowa
+
+Ce document donne la vue d'ensemble. Les règles de chaque partie sont dans `CLAUDE.md`, les commandes dans `README.md`, et le pourquoi de chaque choix dans `docs/decisions.md`.
+
+## En une phrase
+
+Une seule application web, installée depuis le navigateur, servie par un programme Cloudflare Workers, avec une base D1 (SQLite) dans l'Union européenne.
+
+```mermaid
+flowchart LR
+  subgraph appareil["Appareil de l'artisan"]
+    page["Application, une seule page"]
+    poche["Journée et comptes rendus"]
+    coffre["Coffre chiffré, au choix"]
+    page --- poche
+    page --- coffre
+  end
+  subgraph cf["Cloudflare"]
+    worker["Workers : routes et services"]
+    base[("Base D1")]
+    nuit["Tâche de nuit"]
+    worker --- base
+    nuit --- base
+  end
+  page -- "demandes, avec la session" --> worker
+  worker -- "codes de connexion" --> brevo["Brevo"]
+  page -- "contrôle anti-robot" --> turnstile["Turnstile"]
+```
+
+## Les dossiers
+
+| Dossier | Ce qu'il contient |
+| --- | --- |
+| `app/*.ts` | Les règles de chaque sujet, sans écran : devis, règlements, acomptes, avoirs, file d'attente… |
+| `app/*.tsx` | Les écrans |
+| `app/api/` | Les routes. Chacune passe la demande à un service, sans aucune règle à elle |
+| `lib/` | Les services du serveur : connexion, écriture des fiches, factures, règlements, fermeture |
+| `db/` | Le schéma et les lectures de la base |
+| `drizzle/` | Les migrations, écrites une fois et jamais modifiées ensuite |
+| `worker/` | L'entrée du programme et la tâche de nuit |
+| `scripts/` | Copies de secours, icônes et licences. Rien n'en est livré avec l'application |
+| `tests/` | Tests du code, et `tests/navigateur` pour les parcours dans un vrai navigateur |
+
+## Le chemin d'une demande
+
+1. `lib/gate.ts` vérifie la session, la page d'où vient la demande, puis la taille et la forme du contenu.
+2. L'entreprise vient de la session, jamais de ce que le navigateur envoie. L'en-tête `X-App-Space` sert seulement à repérer un changement de compte.
+3. `app/roles.ts` dit si ce rôle a le droit de faire ce geste.
+4. Le service relit le contenu avec zod, recalcule les montants, puis écrit.
+5. Les contrôles de révision et de liens sont dans la même requête SQL que l'écriture : deux appareils ne peuvent pas passer ensemble.
+6. Une panne est notée par `lib/journal.ts`, sans nom ni contenu, et la réponse est la même pour toutes.
+
+## Les données
+
+| Table | Rôle |
+| --- | --- |
+| `companies`, `members`, `accounts` | L'entreprise, ses membres et leur rôle, les adresses de connexion |
+| `records` | Toutes les fiches, les règlements et les factures, en JSON. Clé : entreprise et identifiant |
+| `versions` | Un repère par entreprise, changé par la base à chaque écriture |
+| `sessions`, `login_codes`, `factors` | La connexion. Aucun code ni clé n'y est en clair |
+| `events`, `agreements` | L'activité du compte pendant douze mois, les accords donnés |
+| `limits` | Les compteurs qui freinent les abus |
+
+L'« organization_id » de la demande de départ existe : c'est `owner` dans `records`, et `company` dans les autres tables.
+
+Ce que la base refuse elle-même, avec des verrous SQL : modifier ou effacer un règlement, une facture ou un avoir.
+
+## Sans réseau
+
+| Où | Quoi | Chiffré | Durée |
+| --- | --- | --- | --- |
+| `app/pocket.ts`, toujours | La journée, le lendemain et les comptes rendus pas encore partis | Non | Jusqu'au lendemain. Un compte rendu attend son envoi |
+| `app/vault.ts`, au choix | Toutes les fiches, et les changements qui attendent | Oui, AES-GCM | Sept jours sans réseau |
+| `public/sw.js` | Les fichiers de l'application, publics | Sans objet | Jusqu'à la version suivante |
+
+Une écriture faite sans réseau suit ce chemin :
+
+```mermaid
+flowchart TD
+  ecrire["L'artisan enregistre"] --> choix{"Ce geste engage-t-il quelqu'un ?"}
+  choix -- "accord, facture, règlement" --> non["Refusé, avec la raison"]
+  choix -- "non" --> file["Gardé dans le coffre, un changement par fiche"]
+  file --> retour["Le réseau revient : lecture des fiches"]
+  retour --> compare{"La fiche a-t-elle changé ailleurs ?"}
+  compare -- "non" --> envoi["Envoyé, une seule fois"]
+  compare -- "déjà arrivé" --> fin["Retiré de la file"]
+  compare -- "oui" --> decide["L'artisan compare et choisit"]
+```
+
+## Services Cloudflare
+
+| Service | Utilisé | Pourquoi |
+| --- | --- | --- |
+| Workers | Oui | Le programme et ses fichiers |
+| D1 | Oui | La base, avec ses transactions et ses verrous |
+| Limite de débit, Turnstile | Oui | Freiner les abus à la connexion |
+| Tâche planifiée | Oui | Effacer la nuit ce qui doit l'être |
+| R2 | Non | Il servira aux photos. À décider avec Guillaume (`ROADMAP.md`) |
+| KV | Non | Sa lecture peut avoir une minute de retard : mauvais pour une session ou un droit retiré |
+| Queues, Durable Objects | Non | Aucun travail ne dure assez pour en avoir besoin |
+
+## Ce qui protège les données
+
+- Une entreprise par session, vérifiée à chaque demande et par des tests qui essaient de lire celles d'un voisin.
+- Des pages qui n'exécutent que les programmes d'Arwetowa, avec un numéro neuf à chaque réponse.
+- Une double vérification facultative, et la liste des connexions dans les réglages.
+- Des copies de secours chiffrées, hors de Cloudflare, dont la restauration est essayée par les tests.
+- Aucune réponse privée dans un cache, aucun nom dans les journaux.
+
+## Limites connues
+
+- Toutes les fiches d'une entreprise se chargent à l'ouverture : 844 Ko avant compression pour 3 000 fiches. Au-delà d'une dizaine de milliers, il faudra charger les anciennes années à la demande.
+- Une base D1 s'arrête à 10 Go, pour toutes les entreprises ensemble. Les photos n'y entreront pas.
+- La recherche se fait sur l'appareil, dans les fiches déjà chargées.

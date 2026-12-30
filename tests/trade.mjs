@@ -163,8 +163,8 @@ test('Un module désactivé disparaît de tous les écrans, les autres restent',
 });
 
 test('Une entreprise enregistrée avant les métiers s’ouvre encore',async()=>{
-  const request=new Request('https://burodepoche.test/api/records',{headers:{'Sec-Fetch-Site':'same-origin'}});
-  const answer=await recordsRequest(request,async()=>({company:'ancienne'}),asD1(openBase('ancienne')));
+  const request=new Request('https://arwetowa.test/api/records',{headers:{'Sec-Fetch-Site':'same-origin'}});
+  const answer=await recordsRequest(request,async()=>({account:'a',company:'ancienne',role:'gerant'}),asD1(openBase('ancienne')));
   assert.deepEqual((await answer.json()).company,newCompany());
 });
 

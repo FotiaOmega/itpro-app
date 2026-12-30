@@ -57,7 +57,7 @@ const allowed=(scene:Scene,topic?:Pick<Topic,'module'>)=>!topic||moduleState(top
 
 // Une ligne qui mène à une autre réponse.
 function Row({icon,children,note,act,help}:{icon:ReactNode;children:ReactNode;note?:string;act:()=>void;help?:string}){
- return <button type="button" onClick={act} data-help={help}><span className="tile lightblue">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
+ return <button type="button" onClick={act} data-help={help}><span className="tile">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
 }
 const Rows=({ids}:{ids:readonly string[]})=>{
  const {say,push}=useAid();
@@ -172,12 +172,12 @@ function Stuck(){
  const {say,follow,push,scene}=useAid(),{wrong,said,off}=obstacles(),{work}=scene,named=wrong.filter((w,i)=>known(w.id)&&wrong.findIndex(o=>o.id===w.id)===i);
  return <>
   {work?.busy&&<p>Un enregistrement est en cours. Attends quelques secondes.</p>}
-  {work&&!work.online&&<p>La connexion est coupée. Sans elle, Burodepoche garde seulement un compte rendu, sur cet appareil.</p>}
+  {work&&!work.online&&<p>{work.vault?.on?'La connexion est coupée. Tes changements sont gardés sur cet appareil et partiront tout seuls. Un accord signé, une facture ou un règlement attendent le réseau.':'La connexion est coupée. Sans elle, Arwetowa garde seulement un compte rendu, sur cet appareil.'}</p>}
   {said.map(text=><p key={text} className="info">{'Le message affiché\u00a0: '+text}</p>)}
   {named.map(({id,empty})=>{const {title,lack,fix}=list[id],name='«\u00a0'+say(title)+'\u00a0»';return <div key={id} className="help-lack"><p>{empty?say(lack??'Il manque une réponse dans')+(lack?'':' '+name+'.'):name+' n’est pas bien rempli. '+say(fix??'')}</p>
    <div className="tools"><button type="button" className="btn primary compact" onClick={()=>follow({show:id})}>{'Aller à '+name}</button><button type="button" className="link" onClick={()=>push({view:'topic',id})}>C’est quoi&nbsp;?</button></div></div>})}
   {!said.length&&!named.length&&off.filter(known).length>0&&<><p>Ces boutons attendent quelque chose. Touche un nom pour savoir quoi.</p><Rows ids={off.filter(known)}/></>}
-  {!said.length&&!named.length&&!off.length&&!work?.busy&&(!work||work.online)&&<p>Je ne vois rien qui bloque. Ferme l’aide et réessaie. Sinon, note ce que tu as écrit, puis ferme et rouvre Burodepoche.</p>}
+  {!said.length&&!named.length&&!off.length&&!work?.busy&&(!work||work.online)&&<p>Je ne vois rien qui bloque. Ferme l’aide et réessaie. Sinon, note ce que tu as écrit, puis ferme et rouvre Arwetowa.</p>}
  </>
 }
 function Mistake(){

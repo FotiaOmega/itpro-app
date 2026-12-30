@@ -18,6 +18,7 @@ import {newCompany} from '../app/company.ts';
 import {current} from '../app/agreement.ts';
 import {arrange,newPerson,newVisit,pretty} from '../app/model.ts';
 import {jobsFor,written} from '../app/pocket.ts';
+import {keptDays as copyDays} from '../app/vault.ts';
 import {keptDays} from '../scripts/offsite/save.ts';
 import * as closing from '../app/closing.ts';
 import {openSite,post} from './support/site.mjs';
@@ -131,6 +132,9 @@ test('La page « Confidentialité » dit ce que l’appareil garde pour travaill
   assert.deepEqual(Object.keys(report).sort(),['at','date','id','label','name','problem','ready','rev','signature','signer','space','work']);
   const privacy=said('/confidentialite');
   assert.match(privacy,/Sur ton appareil\s+Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature\./);
+  // La copie de toutes les fiches : choisie, chiffrée, et sa durée est celle du code.
+  assert.match(privacy,new RegExp('Tu peux aussi choisir d’y garder toutes tes fiches.*rien n’est coché d’avance.*chiffrée, s’ouvre pendant '+copyDays+' jours sans réseau','s'));
+  assert.match(readFileSync('docs/juridique/registre.md','utf8'),new RegExp('AES-GCM[^|]*\\|[\\s\\S]*'+copyDays+' jours'));
   assert.match(privacy,/Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes\./);
 });
 

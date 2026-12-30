@@ -1,7 +1,9 @@
 import {z} from 'zod';
 import {current,type Given} from '../app/agreement';
 import type {Account} from './login';
-import {closedAccount,error,fromApp,readBody,reply,spaceFor} from './requests';
+import {admit,guarded,moved,sameSpace,type Identity} from './gate';
+import {may} from '../app/roles';
+import {closedAccount,error,notAllowed,reply} from './requests';
 
 type Db=Pick<D1Database,'prepare'|'batch'>;
 const envelope=z.object({version:z.literal(current.version)}).strict();
@@ -13,18 +15,16 @@ export const agree=(db:Pick<Db,'prepare'>,company:string)=>db.prepare('INSERT IN
 export const given=(db:Pick<Db,'prepare'>,company:string)=>db.prepare('SELECT version,at FROM agreements WHERE company=? ORDER BY version').bind(company);
 
 // L'accord d'une entreprise déjà ouverte, quand les textes changent. Le premier accord part avec sa création (« company-service »).
-export async function agreementRequest(request:Request,identity:()=>Promise<Pick<Account,'company'|'closed'>|null>,db:Db){
-  try{
-    const user=await identity();
-    if(!user)return error('Connexion requise.',401);
-    if(!fromApp(request))return error('Requête refusée.',403);
-    const data=await readBody(request,2_000,'Demande trop longue.');
-    if(data instanceof Response)return data;
-    const {company}=user;
-    if(!company||request.headers.get('x-app-space')!==await spaceFor(company))return error('Espace modifié. Rouvre l’application.',412);
-    if(!envelope.safeParse(data.value).success)return notAgreed();
+export function agreementRequest(request:Request,identity:Identity<Pick<Account,'company'|'closed'|'role'>>,db:Db){
+  return guarded('agreement_failed','Accord non confirmé. Réessaie dans un instant.',async()=>{
+    const asked=await admit(request,identity);
+    if(asked instanceof Response)return asked;
+    const {company,role}=asked.user;
+    if(!company||!await sameSpace(request,company))return moved();
+    if(!may(role,'agree'))return notAllowed();
+    if(!envelope.safeParse(asked.value).success)return notAgreed();
     const [,{results}]=await db.batch<Given>([agree(db,company),given(db,company)]);
     // Rien n'est entré : le compte vient de fermer.
     return results.some(({version})=>version===current.version)?reply({agreements:results}):closedAccount();
-  }catch{return error('Accord non confirmé. Réessaie dans un instant.',503)}
+  });
 }

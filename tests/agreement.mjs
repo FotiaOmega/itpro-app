@@ -86,8 +86,8 @@ test('Un compte fermé n’accepte rien, même si la fermeture arrive au même i
   assert.equal((await me.user.closing(true,own)).status,200);
   assert.equal((await accept(me)).status,412);
   // Le serveur a lu un compte encore ouvert. La base, elle, sait qu'il vient de fermer.
-  const asked=new Request('https://burodepoche.test/api/agreement',post({version:current.version},{'X-App-Space':own,'Sec-Fetch-Site':'same-origin'}));
-  assert.equal((await agreementRequest(asked,async()=>({company:id,closed:null}),db)).status,412);
+  const asked=new Request('https://arwetowa.test/api/agreement',post({version:current.version},{'X-App-Space':own,'Sec-Fetch-Site':'same-origin'}));
+  assert.equal((await agreementRequest(asked,async()=>({company:id,closed:null,role:'gerant'}),db)).status,412);
   assert.deepEqual(kept(sqlite).map(row=>row.version),['2020-01-01']);
   assert.equal((await me.user.closing(false,own)).status,200);
   assert.equal((await accept(me)).status,200);
@@ -97,8 +97,8 @@ test('Une base en panne n’enregistre pas un accord à moitié',async()=>{
   const site=bench(),me=await site.enter('artisan@exemple.fr'),{account}=site.sqlite.prepare('SELECT account FROM sessions').get();
   // L'écriture de l'accord échoue : l'entreprise ne doit pas exister sans lui.
   site.sqlite.exec("CREATE TRIGGER panne BEFORE INSERT ON agreements BEGIN SELECT RAISE(ABORT,'panne'); END");
-  const asked=new Request('https://burodepoche.test/api/company',post({company,agreed:current.version},{'Sec-Fetch-Site':'same-origin'}));
-  assert.equal((await companyRequest(asked,async()=>({account,company:null,closed:null}),site.db)).status,503);
+  const asked=new Request('https://arwetowa.test/api/company',post({company,agreed:current.version},{'Sec-Fetch-Site':'same-origin'}));
+  assert.equal((await companyRequest(asked,async()=>({account,company:null,closed:null,role:''}),site.db)).status,503);
   for(const table of ['companies','members','agreements'])assert.equal(site.count(table),0,table);
   site.sqlite.exec('DROP TRIGGER panne');
   assert.equal((await me.company(company)).status,200);
@@ -127,7 +127,7 @@ test('Chaque nouvelle version se demande une fois, et peut attendre jusqu’à s
 });
 
 // L'empreinte des deux textes, pour chaque version. Le texte entier se retrouve dans git, à la date de la version.
-const prints={'2026-12-25':'55f1222415c5f81dcd68ff99524fd90f5ed225a3e09df818e62899d9ca1298bb'};
+const prints={'2026-12-30':'1570ea9d895baa07c6c3cf63d8a81dadc9315f95f9e8072c6aeebb41b3b82ff4'};
 test('Un texte ne change pas sans nouvelle version, annoncée trente jours avant',()=>{
   const now=createHash('sha256').update(JSON.stringify(both.map(path=>{const {intro,sections}=legalTexts[path];return [intro,sections]}))).digest('hex');
   assert.equal(now,prints[current.version],'Les conditions ou le contrat ont changé. La marche à suivre est dans le README, « Changer les conditions ou le contrat ». Nouvelle empreinte : '+now);

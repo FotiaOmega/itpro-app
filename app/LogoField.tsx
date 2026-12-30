@@ -32,7 +32,7 @@ export function LogoField({image,choose}:{image:string;choose:(image:string)=>vo
  }
  return <div className="logo-field">
   <label data-help="logo.pick">Logo<input key={turn} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>pick(e.target.files?.[0])}/></label>
-  {image&&<div className="logo-shown"><LogoImage image={image} alt="Ton logo"/><button type="button" className="link" data-help="logo.remove" onClick={()=>{choose('');renew(turn+1)}}><Trash2 size={16}/>Enlever le logo</button></div>}
+  {image&&<div className="logo-shown paper"><LogoImage image={image} alt="Ton logo"/><button type="button" className="link" data-help="logo.remove" onClick={()=>{choose('');renew(turn+1)}}><Trash2 size={16}/>Enlever le logo</button></div>}
   <small>Facultatif. Il se place au-dessus du nom de l’entreprise, sur tes devis, factures et rapports. Un devis accepté ou une facture émise garde le sien.</small>
   {error&&<p className="errorblock" role="alert">{error}</p>}
  </div>

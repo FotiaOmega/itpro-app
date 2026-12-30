@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles que Burodepoche garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 29 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetowa garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 30 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -34,11 +34,23 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Hors de l'Union européenne | Oui pour Turnstile. Clauses types et cadre de protection des données |
 | Durée | Compteurs de la connexion : 15 minutes. Compteur des fermetures : 24 heures. Code : 10 minutes. Session : 30 jours au plus. Ce qui est périmé s'efface la nuit suivante au plus tard |
 
+### Activité du compte et double vérification
+
+| Point | Réponse |
+| --- | --- |
+| But | Permettre à l'artisan de repérer une connexion qui n'est pas la sienne. Demander un second code, s'il le choisit |
+| Personnes | Les artisans invités |
+| Données | Activité : date, heure, geste (connexion, second code refusé, double vérification activée ou arrêtée, tous les appareils déconnectés, informations légales changées, fiche supprimée, archive prise, compte fermé ou rouvert) et type d'appareil, comme « iPhone, Safari ». Ni adresse IP, ni lieu, ni nom de client. Double vérification : la clé, chiffrée, et l'empreinte de chaque code de secours |
+| Base légale | L'intérêt légitime (article 6.1.f) : protéger les comptes. La double vérification est facultative : le contrat (article 6.1.b) |
+| Qui les reçoit | Cloudflare (hébergement) |
+| Hors de l'Union européenne | Comme pour les comptes |
+| Durée | Activité : douze mois, puis effacée la nuit suivante. Double vérification : jusqu'à son arrêt. Tout s'efface aussi avec le compte |
+
 ### Journal des pannes
 
 | Point | Réponse |
 | --- | --- |
-| But | Voir qu'une page plante ou qu'un e-mail ne part pas |
+| But | Voir qu'une page plante, qu'un enregistrement échoue ou qu'un e-mail ne part pas |
 | Personnes | Aucune directement : ni fiche, ni nom, ni adresse e-mail |
 | Base légale | L'intérêt légitime (article 6.1.f) |
 | Qui les reçoit | Cloudflare |
@@ -62,7 +74,7 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Point | Réponse |
 | --- | --- |
 | Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
-| Ce que fait Burodepoche | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
+| Ce que fait Arwetowa | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
 | Prestataire | Cloudflare, annexe IV du contrat |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
@@ -80,6 +92,9 @@ Pour travailler sans réseau, l'application garde quelques fiches sur l'appareil
 | Durée d'un compte rendu | Jusqu'à son enregistrement dans la base, ou jusqu'à ce que l'artisan l'efface. La déconnexion l'efface, après un avertissement. Si la session finit d'elle-même, il attend la reconnexion de la même entreprise. Se tromper d'adresse, puis se déconnecter, ne l'efface pas |
 | Durée de l'empreinte | Jusqu'à la déconnexion, ou jusqu'à ce qu'une autre entreprise s'ouvre sur cet appareil. Tout ce qui restait de la première est alors effacé |
 | Sécurité | Non chiffrées : la clé serait dans le même appareil. Seul le code de verrouillage les protège. L'appareil n'écrit rien pour une entreprise qui n'y est pas ouverte : une réponse arrivée après la déconnexion n'y remet aucun client. Au retour dans l'application, rien ne s'affiche avant la réponse du serveur, sauf cette journée s'il ne répond pas |
+| Copie complète, au choix | L'artisan peut garder toutes ses fiches sur un appareil : clients, travaux, devis, factures, règlements, profil et logo, avec les changements pas encore envoyés. Éteint au départ, à choisir sur chaque appareil. Le code est dans `app/vault.ts` et `app/outbox.ts` |
+| Sécurité de la copie | Chiffrée en AES-GCM, avec une clé faite par le navigateur et que la page ne peut pas lire. Un fichier copié du disque ne se lit pas. La clé reste dans l'appareil : elle ne protège pas d'une personne qui le trouve déverrouillé, l'application ouverte |
+| Durée de la copie | 7 jours sans réponse du serveur, puis elle ne s'ouvre plus. Effacée à la déconnexion, à la fermeture du compte, dès que la session est finie, ou quand l'artisan change d'avis. Les changements pas encore envoyés restent, chiffrés, jusqu'à la reconnexion de la même entreprise |
 | Limite | Un appareil perdu garde ces fiches tant qu'il n'a pas de réseau. « Déconnecter tous mes appareils » n'y efface la journée qu'au retour du réseau, et un compte rendu pas encore envoyé y reste |
 
 ## Quand le mettre à jour

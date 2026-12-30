@@ -29,7 +29,7 @@ const payload=JSON.stringify({row:fresh,remove:false});
 function fixture(){
   const db=asD1(openBase('a','b','proprietaire'));
   const call=(userId,options={},path='',store=db)=>recordsRequest(
-    new Request('https://manager.test/api/records'+path,options),async()=>userId?{company:userId}:null,store);
+    new Request('https://manager.test/api/records'+path,options),async()=>userId?{account:'compte-'+userId,company:userId,role:'gerant'}:null,store);
   const read=async userId=>(await call(userId)).json();
   const post=(id,space,body=payload,extra={})=>call(id,{method:'POST',headers:{
     'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,
@@ -117,7 +117,7 @@ test('Sauvegarde chiffrée v1 sans registre, restauration des cinq types de fich
 test('Refus du mauvais secret, des fichiers incomplets ou altérés et des jeux incohérents',async()=>{
   const a=await sealBackup(snapshot,pass);
   const json=JSON.stringify({format:1,day:date,...snapshot.rows});
-  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.burodepoche valide/);
+  await assert.rejects(openBackup(new TextEncoder().encode(json),pass),/\.arwetowa valide/);
   await assert.rejects(openBackup(a,pass+' faux'),/incorrecte/);
   await assert.rejects(openBackup(a.slice(0,30),pass),/valide/);
   const b=a.slice();b[b.length-1]^=1;
@@ -192,7 +192,7 @@ test('Réglages et confidentialité, sauvegarde chiffrée uniquement',()=>{
   const panel=type=>render(el(Dialogs,{panel:{type}}));
   const backup=panel('backup');
   assert.equal(backup.match(/type="password"/g).length,2);
-  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.burodepoche\b/);
+  assert.match(backup,/Chiffrer la sauvegarde/);assert.match(backup,/\.arwetowa\b/);
   assert.doesNotMatch(backup,/JSON|Note strictement privée/);
   assert.equal(panel('clearExport'),'');
   assert.match(panel('restore'),/Vérifier le fichier/);

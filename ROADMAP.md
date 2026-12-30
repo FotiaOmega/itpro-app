@@ -1,0 +1,47 @@
+# Feuille de route
+
+Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 à 6 ; ce document lui donne de quoi choisir.
+
+## Avant d'envoyer la phase 1 sur `main`
+
+Un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
+
+1. Appliquer les migrations `0004_versions` et `0005_securite` à la base d'essai (README, « La version d'essai »). Sans elles, la nouvelle version ne marche pas.
+2. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
+3. Relancer `npm run essai:connexion` depuis un réseau qui joint `challenges.cloudflare.com` : la case Turnstile n'a pas pu être essayée avec la nouvelle règle des pages.
+4. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône.
+
+## Prêt à construire, un accord suffit
+
+| Sujet | Ce qu'il apporte | Ce qu'il demande |
+| --- | --- | --- |
+| Photos de chantier | Avant et après dans la fiche, y compris prises sans réseau | Un espace R2, donc un nouveau service. Puis les copies de secours, la fermeture d'un compte, le dossier à emporter et les textes juridiques. Préparé dans `docs/prochains-lots.md`, lot 6 |
+| Inviter un salarié | Un compte par personne, avec le rôle bureau ou terrain | Les rôles sont déjà vérifiés par le serveur (D-080). Il manque l'invitation, le retrait, « qui a fait quoi » et ce que « terrain » a le droit de voir |
+| Copies de secours automatiques | Plus aucune commande à taper | Choisir où elles vont, et créer la clé privée (`docs/lancement.md`, A4) |
+
+## Demande d'abord un avis ou un contrat
+
+| Sujet | Ce qui bloque |
+| --- | --- |
+| Devis signé à distance | L'avis d'un avocat sur la rétractation en ligne et sur la preuve |
+| Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
+| SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
+| Estimation des cotisations | Un risque élevé de chiffre faux. Un simple rappel de date serait plus sûr |
+| Offre payante | Le prix, l'engagement, les conditions de vente, l'assurance |
+| Magasins d'applications | Des comptes développeur payants |
+
+## À faire relire par un professionnel
+
+Les questions précises sont dans `docs/juridique/questions.md`.
+
+- **Avocat** : confidentialité, conditions, contrat de sous-traitance, preuve d'un devis signé, copie des fiches sur l'appareil, durée de l'activité du compte.
+- **Expert-comptable** : un devis, une facture d'acompte, une facture finale et un avoir partiel, en franchise et avec la TVA. L'attestation des règlements aussi.
+- **Conseil en propriété industrielle** : le nom « Arwetowa » à l'INPI et à l'EUIPO, classes 9 et 42, avant d'acheter l'adresse.
+- **Assureur** : responsabilité civile professionnelle et cyber.
+
+## Améliorations techniques, sans urgence
+
+- Charger les anciennes années à la demande, quand une entreprise dépasse une dizaine de milliers de fiches.
+- Alléger le JavaScript de l'ouverture (294 Ko compressés). Séparer l'écran de connexion a été essayé et ralentissait l'artisan déjà connecté.
+- Un essai avec un vrai lecteur d'écran, VoiceOver et TalkBack.
+- Trois métiers relus par des artisans : les prestations proposées n'ont encore été relues par aucun.

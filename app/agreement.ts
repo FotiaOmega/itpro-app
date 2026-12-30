@@ -5,7 +5,7 @@
 //  changes : ce qui change, pour l'écran qui redemande l'accord.
 export type Version={version:string;from:string;changes:string};
 export const versions:Version[]=[
-  {version:'2026-12-25',from:'2026-12-25',changes:''}
+  {version:'2026-12-30',from:'2026-12-30',changes:''}
 ];
 export const current=versions[versions.length-1];
 

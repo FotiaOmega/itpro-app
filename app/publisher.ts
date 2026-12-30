@@ -1,4 +1,4 @@
-// Qui édite Burodepoche, et qui l'héberge. Les pages juridiques lisent ces lignes : elles ne sont écrites nulle part ailleurs.
+// Qui édite Arwetowa, et qui l'héberge. Les pages juridiques lisent ces lignes : elles ne sont écrites nulle part ailleurs.
 // Identité reprise de https://itpro68.com/confidentialite, où Guillaume la publie déjà.
 export const publisher = {
   name: 'Guillaume Kienlen',

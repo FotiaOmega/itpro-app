@@ -1,4 +1,4 @@
-// Quitter Burodepoche : Léa ferme son compte, emporte ses fiches, change d'avis, puis le ferme pour de bon.
+// Quitter Arwetowa : Léa ferme son compte, emporte ses fiches, change d'avis, puis le ferme pour de bon.
 // La nuit de l'effacement passe sur la vraie application construite. Paul, son voisin, garde tout.
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';

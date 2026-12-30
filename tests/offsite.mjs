@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createKey,keyFile,seal,unseal} from '../scripts/offsite/vault.ts';
-import {compose,inspect,left,open,rows,tables} from '../scripts/offsite/archive.ts';
+import {compose,inspect,left,madeAt,open,remade,rows,tables} from '../scripts/offsite/archive.ts';
 import {restore} from '../scripts/offsite/restore.ts';
 import {save} from '../scripts/offsite/save.ts';
 import {launch} from '../scripts/offsite/wrangler.ts';
@@ -84,7 +84,7 @@ const all=(sqlite,table)=>sqlite.prepare('SELECT * FROM '+table).all();
 
 test('chaque table de la base est copiée, ou écartée exprès',()=>{
   const real=openBase().prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
-  assert.deepEqual([...tables,...left].sort(),real.sort());
+  assert.deepEqual([...tables,...left,...remade].sort(),real.sort());
 });
 test('la copie recrée toute la base, avec ses verrous, et rien pour se connecter',async()=>{
   const real=await filled(),text=archive(real),copy=open(text);
@@ -101,6 +101,12 @@ test('l’ordre des tables dans l’export ne compte pas',async()=>{
   // Une migration qui recrée la table des entreprises la placerait après les fiches qui en dépendent.
   const real=await filled(),[defer,...list]=exported(real,[...tables,'d1_migrations']).split('\n');
   assert.equal(rows(open(archive(real,[defer,...list.reverse()].join('\n')))),rows(real));
+});
+test('une copie faite sous l’ancien nom se reconnaît toujours',async()=>{
+  const text=archive(await filled()),old=text.replace('d’Arwetowa','de Burodepoche');
+  assert.ok(text.startsWith('-- Copie de secours d’Arwetowa, faite le '));assert.notEqual(old,text);
+  assert.equal(madeAt(text),at);assert.equal(madeAt(old),at);
+  assert.equal(madeAt(text.replace('Copie','Autre')),undefined);
 });
 test('une copie coupée ou incohérente ne s’ouvre pas',async()=>{
   const real=await filled(),text=archive(real);
@@ -291,13 +297,15 @@ async function copied(t,bases={DB:emptyBase()},options){
   const here=await ready(t),{file}=await here.save(),cloud=online(bases,options);
   return {...here,file,...cloud,bases,restore:more=>restore({wrangler:cloud.wrangler,file,identity:here.identity,project:here.project,...more})};
 }
+// Les trois verrous des écritures comptables, et les repères de version que la base change elle-même.
+const guards=['kept_delete','kept_insert','kept_update','version_agreement','version_company','version_delete','version_insert','version_member','version_profile','version_update'];
 const locks=sqlite=>sqlite.prepare("SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name").all().map(row=>row.name);
 
 test('relire une copie recrée toute la base dans une base jetable',async t=>{
   const here=await copied(t),done=await here.restore();
   assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:''});
   assert.equal(rows(here.bases.DB),rows(here.base));
-  assert.deepEqual(locks(here.bases.DB),['kept_delete','kept_insert','kept_update']);
+  assert.deepEqual(locks(here.bases.DB),guards);
   assert.equal(all(here.bases.DB,'sessions').length,0);
   // Ni la base en ligne, ni celle de l'ordinateur : une configuration à part, effacée ensuite avec tout le reste.
   assert.ok(here.calls.every(call=>!call.includes('--remote')));
@@ -309,7 +317,7 @@ test('la copie d’une base encore vide se relit aussi',async t=>{
   assert.deepEqual(problems,[]);
   const done=await restore({wrangler:online(target).wrangler,file,identity:here.identity,project:here.project});
   assert.deepEqual([done.counts,done.problems],[{companies:0,records:0,bills:0,payments:0},[]]);
-  assert.deepEqual(locks(target.DB),['kept_delete','kept_insert','kept_update']);
+  assert.deepEqual(locks(target.DB),guards);
 });
 test('une mauvaise clé ou une copie abîmée s’arrête avant de toucher une base',async t=>{
   const here=await copied(t),other=await keys(t);
@@ -333,7 +341,7 @@ test('restaurer en ligne demande une base neuve et vide, dans l’Union europée
   const here=await copied(t,{[name]:emptyBase()}),done=await here.restore({base:name});
   assert.deepEqual([done.id,done.problems],[newId,[]]);
   assert.equal(rows(here.bases[name]),rows(here.base));
-  assert.equal(locks(here.bases[name]).length,3);
+  assert.deepEqual(locks(here.bases[name]),guards);
   // Chaque commande vise cette base en ligne, jamais celle du projet.
   for(const call of here.calls)assert.ok(call.includes(' '+name+' ')&&!call.includes('--local'),call);
 });
@@ -359,7 +367,7 @@ test('une vieille copie revient avec ses migrations à elle',async t=>{
 test('une copie d’avant l’ajout d’une table se relit encore, et une base en retard se copie',async t=>{
   // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
   const before=await filled();
-  before.exec("DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  before.exec("DROP TRIGGER version_member;DROP TABLE events;DROP TABLE factors;ALTER TABLE members DROP COLUMN role;ALTER TABLE login_codes DROP COLUMN passed;DROP TRIGGER version_company;DROP TRIGGER version_profile;DROP TRIGGER version_insert;DROP TRIGGER version_update;DROP TRIGGER version_delete;DROP TABLE versions;DROP INDEX by_kind;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
   const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
   assert.deepEqual(problems,[]);
   assert.ok(!here.calls.some(call=>call.includes('agreements')));

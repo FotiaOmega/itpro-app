@@ -105,8 +105,8 @@ test('Une écriture partie juste avant la fermeture n’entre pas après elle',a
   assert.equal((await archive(me)).status,200);
   assert.equal((await shut(me)).status,200);
   // Le serveur a lu un compte encore ouvert. La base, elle, sait qu'il vient de fermer.
-  const id=me.site.sqlite.prepare('SELECT id FROM companies').get().id,late=async()=>({account:'a',company:id,closed:null}),before=content(me.site.sqlite);
-  const request=(body)=>new Request('https://burodepoche.test/api/records',post(body,{'X-App-Space':own,'Sec-Fetch-Site':'same-origin'}));
+  const id=me.site.sqlite.prepare('SELECT id FROM companies').get().id,late=async()=>({account:'a',company:id,closed:null,role:'gerant'}),before=content(me.site.sqlite);
+  const request=(body)=>new Request('https://arwetowa.test/api/records',post(body,{'X-App-Space':own,'Sec-Fetch-Site':'same-origin'}));
   for(const body of list){
     if(body.payment||body.deposit)(body.payment??body.deposit).seq++;
     await recordsRequest(request(body),late,db);
@@ -140,9 +140,9 @@ test('Le journal des règlements part d’abord : sans archive complète, le com
 test('Un règlement noté au même instant arrête la fermeture, et une fermeture au même instant arrête le règlement',async()=>{
   const me=await shop(),{row:job}=await me.write(work()),{row:next}=await me.write(work({label:'Suite'}));
   const db=asD1(me.site.sqlite),company=me.site.sqlite.prepare('SELECT id FROM companies').get().id;
-  const asked=new Request('https://burodepoche.test/api/closing',post({close:true},{'X-App-Space':await space(me),'Sec-Fetch-Site':'same-origin'}));
+  const asked=new Request('https://arwetowa.test/api/closing',post({close:true},{'X-App-Space':await space(me),'Sec-Fetch-Site':'same-origin'}));
   const busyDb={prepare:sql=>db.prepare(sql),batch:async list=>{assert.equal((await me.pay(take(job))).status,200);return db.batch(list)}};
-  const refused=await closingRequest(asked,async()=>({account:'a',email:'artisan@exemple.fr',company,closed:null}),busyDb,{post:null,background:()=>{}});
+  const refused=await closingRequest(asked,async()=>({account:'a',email:'artisan@exemple.fr',company,closed:null,role:'gerant'}),busyDb,{post:null,background:()=>{}});
   assert.equal(refused.status,422);assert.equal(closedAt(me.site.sqlite),null);
   assert.equal((await archive(me)).status,200);
   const answer=await writePayment(interrupted(db,()=>shut(me)),company,{...take(next),seq:3});
@@ -157,11 +157,15 @@ test('Rouvrir rend le compte tel qu’il était',async()=>{
   await shut(me);
   const answer=await shut(me,false);
   assert.equal(answer.status,200);assert.equal(answer.closed,null);assert.equal((await me.read()).closed,null);
-  assert.deepEqual(content(me.site.sqlite,row=>row.expires===undefined),archived);
+  // Le repère de version change à chaque écriture, et l'activité garde la fermeture puis la réouverture : eux seuls diffèrent.
+  const now=content(me.site.sqlite,row=>row.expires===undefined);
+  assert.deepEqual({...now,versions:archived.versions,events:archived.events},archived);
+  assert.deepEqual(now.events.slice(archived.events.length).map(({action})=>action),['closed','reopened']);
   assert.equal(archived.records.length,before.records.length+1);
   assert.equal((await me.write({...newPerson(),name:'Nouvelle cliente'})).status,200);
   // Rouvrir un compte ouvert ne fait rien.
   assert.equal((await shut(me,false)).status,200);
+  assert.equal(me.site.count('events'),now.events.length);
 });
 
 test('Le dernier jour annoncé compte en entier, puis tout part la nuit suivante',async()=>{
@@ -315,7 +319,7 @@ test('Une base en panne ne laisse rien à moitié fait',async()=>{
 test('La fenêtre de fermeture dit la date, ce qui part, et ce qu’il faut garder',async()=>{
   const me=await busy(),read=await me.read(),at=today(),show=payments=>render({panel:{type:'closing'},entries:read.rows,payments,book:read.book,at});
   const settings=text(render({page:'settings',entries:read.rows,payments:read.payments,book:read.book}));
-  assert.match(settings,/Quitter Burodepoche.*Fermer mon compte/);
+  assert.match(settings,/Quitter Arwetowa.*Fermer mon compte/);
   // Avec un règlement hors de l'archive : la seule suite possible est le dossier.
   const waiting=show(read.payments);
   assert.match(text(waiting),/Prépare d’abord ton dossier/);assert.match(waiting,/<button[^>]*>(?:<svg.*?<\/svg>)?Préparer mon dossier/);

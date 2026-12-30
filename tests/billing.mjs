@@ -16,11 +16,11 @@ const prep={action:'draft',value:draft,visitRev:1,issuerRev:1};
 const issue={action:'issue',visitId:visit.id,visitRev:1,issuerRev:1,draftRev:1,day,seq:43,confirmed:true};
 async function setup(){
  const db=asD1(openBase('test','autre'));
- const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({company:id}),db)).json();
+ const read=async(id='test')=> (await recordsRequest(new Request('https://test.invalid/api/records'),async()=>({account:'a',company:id,role:'gerant'}),db)).json();
  const post=async(input,id='test')=>{
   const {space}=await read(id);
   const req=new Request('https://test.invalid/api/records',{method:'POST',headers:{'x-app-request':'manager','x-app-space':space,'Content-Type':'application/json'},body:JSON.stringify(input)});
-  const res=await recordsRequest(req,async()=>({company:id}),db);
+  const res=await recordsRequest(req,async()=>({account:'a',company:id,role:'gerant'}),db);
   return {status:res.status,...await res.json()};
  };
  const save=(row,remove=false)=>post({row,remove});
@@ -187,6 +187,6 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  const invoice=(await bill(issue)).item;
  value.book=(await read()).book;
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
- assert.doesNotMatch(view({type:'document',bill:invoice}),/Burodepoche/);
+ assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetowa/);
  assert.match(view(),/F-000043/);
 });

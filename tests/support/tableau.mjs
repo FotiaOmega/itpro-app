@@ -34,7 +34,7 @@ const several=(n,word)=>'**'+n+' '+word+(n>1?'s':'')+'**',names=(all,most=4)=>(a
 const table=(head,rows)=>['| '+head.join(' | ')+' |','|'+head.map(()=>' --- |').join(''),...rows.map(row=>'| '+row.join(' | ')+' |')].join('\n');
 
 function tables(){
-  const tour=read('tour'),played=read('guides'),scenes={...read('situations'),...read('connexion')};
+  const tour=read('tour'),played=read('guides'),scenes={...read('situations'),...read('connexion'),...read('securite')};
   // Ce que les tests lisent seuls, sans navigateur, et chaque état où ils ont vu l'écran.
   for(const one of ['plombier','coiffeur','graphiste'])everything(one);
   const alone={},states={};
