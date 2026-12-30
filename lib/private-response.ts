@@ -1,4 +1,5 @@
 import { crashPage } from './crash-page';
+import { failed } from './journal';
 
 export function privacyHeaders(api: boolean) {
   const headers = new Headers({
@@ -37,7 +38,7 @@ export function protectPage(response: Response) {
 export async function respond(request: Request, run: () => Promise<Response>) {
   try { return protectPage(await run()); }
   catch (error) {
-    console.error(JSON.stringify({ event: 'render_failed', code: error instanceof Error ? error.name : 'Unknown' }));
+    failed('render_failed', error);
     if (new URL(request.url).pathname.startsWith('/api/')) {
       return Response.json({ message: 'Service momentanément indisponible. Réessaie plus tard.' }, { status: 500, headers: privacyHeaders(true) });
     }

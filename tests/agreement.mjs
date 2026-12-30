@@ -87,7 +87,7 @@ test('Un compte fermé n’accepte rien, même si la fermeture arrive au même i
   assert.equal((await accept(me)).status,412);
   // Le serveur a lu un compte encore ouvert. La base, elle, sait qu'il vient de fermer.
   const asked=new Request('https://arwetova.test/api/agreement',post({version:current.version},{'X-App-Space':own,'Sec-Fetch-Site':'same-origin'}));
-  assert.equal((await agreementRequest(asked,async()=>({company:id,closed:null}),db)).status,412);
+  assert.equal((await agreementRequest(asked,async()=>({company:id,closed:null,role:'gerant'}),db)).status,412);
   assert.deepEqual(kept(sqlite).map(row=>row.version),['2020-01-01']);
   assert.equal((await me.user.closing(false,own)).status,200);
   assert.equal((await accept(me)).status,200);
@@ -98,7 +98,7 @@ test('Une base en panne n’enregistre pas un accord à moitié',async()=>{
   // L'écriture de l'accord échoue : l'entreprise ne doit pas exister sans lui.
   site.sqlite.exec("CREATE TRIGGER panne BEFORE INSERT ON agreements BEGIN SELECT RAISE(ABORT,'panne'); END");
   const asked=new Request('https://arwetova.test/api/company',post({company,agreed:current.version},{'Sec-Fetch-Site':'same-origin'}));
-  assert.equal((await companyRequest(asked,async()=>({account,company:null,closed:null}),site.db)).status,503);
+  assert.equal((await companyRequest(asked,async()=>({account,company:null,closed:null,role:''}),site.db)).status,503);
   for(const table of ['companies','members','agreements'])assert.equal(site.count(table),0,table);
   site.sqlite.exec('DROP TRIGGER panne');
   assert.equal((await me.company(company)).status,200);

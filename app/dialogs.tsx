@@ -22,7 +22,7 @@ import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
 import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight} from 'lucide-react';
-import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
@@ -133,7 +133,7 @@ function Contact({id}:{id:string}){
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
- <h3>Historique</h3>{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
+ <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
 }
 function Bill({v}:{v:Visit}){

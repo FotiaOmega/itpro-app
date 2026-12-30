@@ -7,7 +7,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | Lot | Contenu | État |
 | --- | --- | --- |
 | 1 | Nom Arwetova, logo et icônes | Fait |
-| 2 | Architecture et performances | À faire |
+| 2 | Architecture et performances | Fait |
 | 3 | Sécurité et fiabilité | À faire |
 | 4 | Design, thème clair et sombre | À faire |
 | 5 | Hors connexion étendu | À faire |
@@ -24,3 +24,32 @@ Commit `2dd9fb9`. 573 tests sur 573, 19 essais dans le navigateur sur 19, types 
 - Gardés exprès, car les changer perdrait des données : le programme et la base chez Cloudflare, les clés de l'appareil, les repères d'agenda, l'en-tête des sauvegardes et le nom des copies de secours (D-078). `tests/name.mjs` tient la liste et refuse toute autre trace.
 - Un ancien fichier `.burodepoche` et une ancienne copie de secours se relisent toujours.
 - Les conditions et le contrat changent de date : l'accord est redemandé une fois sur la version d'essai.
+
+## Lot 2 : architecture et performances
+
+- `lib/gate.ts` tient à un seul endroit les contrôles de chaque route (qui, depuis quelle page, quel contenu, quelle entreprise). `lib/journal.ts` est le seul endroit où le serveur note une panne : son type, jamais son message.
+- Table `versions` : un repère par entreprise, changé par la base à chaque écriture. Tant qu'il n'a pas bougé, la relecture de chaque minute lit une ligne au lieu de toutes les fiches (D-079).
+- Index `by_kind`, et lectures par index pour les séries et les dossiers.
+- Les longues listes s'affichent 40 lignes à la fois, avec « Voir la suite » (`Long`, dans `app/ui.tsx`).
+- `npm run lint` ne signale plus rien.
+
+Mesures sur la base locale, avec 3 000 fiches (`node --import tsx tests/support/mesures.mjs`) :
+
+| Geste | Avant | Après |
+| --- | --- | --- |
+| Relire sans changement, chaque minute | 3 001 lignes lues, 844 Ko, 59 ms | 1 ligne lue, 0,1 Ko, 8 ms |
+| Noter un règlement | 3 042 lignes lues, 20 ms | 56 lignes lues, 15 ms |
+| Ajouter un client | 2 lues, 3 écrites | 3 lues, 5 écrites |
+| Tout lire | 844 Ko, 67 ms | 844 Ko, 64 ms |
+
+Mesures dans Chromium, téléphone ralenti quatre fois, 2 600 fiches (`node tests/navigateur/poids.mjs`) :
+
+| Geste | Avant | Après |
+| --- | --- | --- |
+| Ouvrir l'application | 774 ms | 568 ms |
+| Ouvrir Finances | 2 768 ms | 176 ms |
+| Ouvrir Clients | 524 ms | 201 ms |
+| Ouvrir Planning | 319 ms | 144 ms |
+| JavaScript au démarrage, compressé | 283 Ko | 284 Ko |
+
+Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été essayé puis retiré : 59 Ko de moins à la connexion, mais 71 Ko de plus et une ouverture deux fois plus lente pour un artisan déjà connecté. Les PDF, l'aide, l'import d'agenda et le dossier à emporter se chargent déjà à la demande.

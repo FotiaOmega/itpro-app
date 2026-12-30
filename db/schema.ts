@@ -20,7 +20,9 @@ export const companies = sqliteTable('companies', {
 // Le compte est la clé : une personne n'appartient qu'à une entreprise.
 export const members = sqliteTable('members', {
   account: text('account').primaryKey().references(() => accounts.id),
-  company: text('company').notNull().references(() => companies.id)
+  company: text('company').notNull().references(() => companies.id),
+  // Ce que cette personne peut faire (« app/roles.ts »). Personne n'invite encore : chacun est gérant de son entreprise.
+  role: text('role').notNull().default('gerant')
 });
 
 // L'accord de l'artisan sur les conditions et le contrat : quelle version, et quand. Une ligne par version acceptée, jamais modifiée.
@@ -43,8 +45,30 @@ export const loginCodes = sqliteTable('login_codes', {
   email: text('email').notNull(),
   proof: text('proof').notNull(),
   tries: integer('tries').notNull(),
-  expires: integer('expires').notNull()
+  expires: integer('expires').notNull(),
+  // 1 : le code reçu par e-mail était bon, il manque celui de l'application de codes.
+  passed: integer('passed').notNull().default(0)
 });
+
+// La double vérification d'une personne. « secret » est chiffré avec une clé qui n'est pas dans la base.
+// « since » est vide tant que le premier code n'a pas été tapé. « step » : le dernier code qui a servi. « spares » : les empreintes des codes de secours.
+export const factors = sqliteTable('factors', {
+  account: text('account').primaryKey().references(() => accounts.id),
+  secret: text('secret').notNull(),
+  step: integer('step').notNull(),
+  since: integer('since'),
+  spares: text('spares').notNull()
+});
+
+// Les actions sensibles, pour l'artisan (« app/traces.ts »). Ni adresse IP, ni nom, ni contenu. Effacées après douze mois.
+export const events = sqliteTable('events', {
+  id: integer('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  account: text('account').notNull(),
+  at: integer('at').notNull(),
+  action: text('action').notNull(),
+  device: text('device').notNull()
+}, table => [index('events_by_company').on(table.company, table.at)]);
 
 // Compteurs contre les abus. « id » contient une empreinte, jamais l'adresse.
 export const limits = sqliteTable('limits', {
@@ -64,5 +88,14 @@ export const records = sqliteTable('records', {
   payload: text('payload').notNull()
 }, table => [
   primaryKey({columns: [table.owner, table.id]}),
-  index('by_account_client').on(table.owner, table.client)
+  index('by_account_client').on(table.owner, table.client),
+  // Le dernier règlement, la dernière facture ou le dernier devis se trouvent sans relire toutes les fiches.
+  index('by_kind').on(table.owner, table.kind, table.revision)
 ]);
+
+// Un repère tiré au hasard, changé par la base à chaque écriture d'une entreprise (« version_… », dans drizzle/0004).
+// L'appareil qui a déjà ce repère n'a rien à relire. Il ne compte rien et ne dit rien des fiches.
+export const versions = sqliteTable('versions', {
+  company: text('company').primaryKey().references(() => companies.id),
+  mark: text('mark').notNull()
+});

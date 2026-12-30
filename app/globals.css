@@ -418,7 +418,7 @@ dialog,dialog.wide{margin:auto 0 0;min-width:100vw;max-height:94dvh;border-radiu
 .legal-page .legal-links{margin:44px 0 16px;padding-top:18px;border-top:1px solid var(--stroke)}
 .legal-actions{display:flex;flex-wrap:wrap;gap:10px}
 .app-identity{display:flex;align-items:center;gap:14px}
-.app-identity img{border-radius:16px}
+.app-identity .mark{border-radius:16px;flex:none}
 .app-identity small{margin-top:5px}
 .installation{padding-left:22px;line-height:1.5}
 .installation li{margin:10px 0}

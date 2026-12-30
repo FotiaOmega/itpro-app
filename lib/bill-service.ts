@@ -4,21 +4,22 @@ import {deducted} from '../app/deposits';
 import {kept,type Payment} from '../app/payments';
 import {lowered,makeRebate,rebateProblem} from '../app/rebate';
 import {branded} from '../app/seller';
-import {nameplate,stillOpen} from '../db/queries';
+import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
-const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=? AND id=? AND kind='visit'";
-export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,command:unknown):Promise<{item:BillingRow}|Refusal>{
+const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
+// « note » : la trace d'une identité légale changée, écrite avec elle.
+export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,note?:()=>D1PreparedStatement):Promise<{item:BillingRow}|Refusal>{
  const parsed=commandSchema.safeParse(command);
  if(!parsed.success)return reject('Vérifie les champs et les montants de facturation.');
  const cmd=parsed.data;
  const vid=cmd.action==='seller'?'':cmd.action==='draft'?cmd.value.visitId:cmd.visitId;
  const draftId='draft:'+vid;
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
- const {results}=await db.prepare("SELECT payload FROM records WHERE owner=? AND (id IN ('issuer',?,?) OR (kind IN ('invoice','credit','payment') AND client=?) OR (kind='payment' AND client=("+quoteOf+")) OR (kind IN ('invoice','credit') AND revision=("+last+"))) UNION ALL "+nameplate)
-   .bind(owner,vid,draftId,vid,owner,vid,owner,owner).all<{payload:string}>();
+ const {results}=await db.prepare(gather("id IN ('issuer',?2,'draft:'||?2)","client=?2 AND kind IN ('invoice','credit','payment')","client=("+quoteOf+") AND kind='payment'",lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
+   .bind(owner,vid).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const book=bookOf(records);
  const issuer=book.issuer,front=records.find(r=>r.kind==='nameplate')??{};
@@ -89,6 +90,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'>,owner:string,comma
  const mutable=item.kind==='issuer'||item.kind==='billDraft';
  const sql='INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,?,? WHERE '+where.join(' AND ')+
   ' ON CONFLICT(owner,id) DO '+(mutable?'UPDATE SET revision=excluded.revision,payload=excluded.payload WHERE records.kind=excluded.kind AND records.revision=excluded.revision-1':'NOTHING');
- const change=await db.prepare(sql).bind(owner,key,item.kind,link,revision,JSON.stringify(item),...checks).run();
+ const entry=db.prepare(sql).bind(owner,key,item.kind,link,revision,JSON.stringify(item),...checks);
+ const change=item.kind==='issuer'&&note?(await db.batch([entry,note()]))[0]:await entry.run();
  return change.meta.changes?{item}:stale;
 }

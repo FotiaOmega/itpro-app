@@ -32,6 +32,8 @@ export function Suggestions(){
  </section>
 }
 
+// L'heure de préparation du fichier, lue au moment du geste.
+const stamp=()=>Date.now();
 export function Diary({id}:{id?:string}){
  const {rows,date,day,company,sources=emptySources(),replaceSource,show}=useWork();
  const [details,include]=useState(false),[lead,alarm]=useState(30);
@@ -43,7 +45,7 @@ export function Diary({id}:{id?:string}){
  const google=id&&selected.length?eventLink(selected[0],company.trade):'';
  function exportFile(){
   try{
-   const data=eventFile(selected,rows.people,company.trade,Date.now(),details,lead,rows.quotes);
+   const data=eventFile(selected,rows.people,company.trade,stamp(),details,lead,rows.quotes);
    download('Arwetova-'+(id?selected[0].date+'-'+id.slice(0,6):month)+'.ics',data,'text/calendar;charset=utf-8');
    notify({text:'Export préparé. Un nouvel import manuel peut créer des doublons.'});
   }catch{fail('Vérifie les heures de tes rendez-vous.')}

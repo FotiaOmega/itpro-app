@@ -38,7 +38,7 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 
 | Point | Réponse |
 | --- | --- |
-| But | Voir qu'une page plante ou qu'un e-mail ne part pas |
+| But | Voir qu'une page plante, qu'un enregistrement échoue ou qu'un e-mail ne part pas |
 | Personnes | Aucune directement : ni fiche, ni nom, ni adresse e-mail |
 | Base légale | L'intérêt légitime (article 6.1.f) |
 | Qui les reçoit | Cloudflare |

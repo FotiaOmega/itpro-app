@@ -5,7 +5,11 @@ import {parisStart} from '../app/paris';
 import {publisher} from '../app/publisher';
 import type {Account} from './login';
 import type {Letter,Post} from './mail';
-import {error,fromApp,readBody,reply,spaceFor} from './requests';
+import {admit,guarded,moved,sameSpace,type Identity} from './gate';
+import {failed} from './journal';
+import {may} from '../app/roles';
+import {error,notAllowed,reply,spaceFor} from './requests';
+import {oldTraces,trace} from './trace';
 
 const oneDay=86_400_000,perDay=3;
 const envelope=z.object({close:z.boolean()}).strict();
@@ -29,37 +33,37 @@ const erasedLetter:Letter={subject:'Ton compte Arwetova est effacé',text:[
 ].join('\n\n')};
 // Un envoi raté se note sans l'adresse. Il ne garde jamais un compte ouvert.
 const send=(post:Post|null,to:string,letter:Letter)=>(post?post(to,letter):Promise.resolve(false)).catch(()=>false).then(sent=>{
-  if(!sent)console.error(JSON.stringify({event:'closing_mail_failed'}));
+  if(!sent)failed('closing_mail_failed');
 });
 
 // Le journal des règlements est vide, ou sa dernière ligne est l'archive de tout ce qui précède (voir « archivedAll »).
 const archived="COALESCE((SELECT COALESCE(json_extract(payload,'$.action')='archive' AND json_extract(payload,'$.reason')='' AND json_extract(payload,'$.original')=revision-1,0) FROM records WHERE owner=? AND kind='payment' ORDER BY revision DESC LIMIT 1),1)";
 
 // Ferme ou rouvre le compte de l'entreprise connectée. Rien n'est effacé ici : c'est le travail de la nuit, trente jours plus tard.
-export async function closingRequest(request:Request,identity:()=>Promise<Account|null>,db:Db,{post,background,now=Date.now()}:{
+export function closingRequest(request:Request,identity:Identity<Account>,db:Db,{post,background,now=Date.now()}:{
   post:Post|null;background:(work:Promise<unknown>)=>void;now?:number
 }){
-  try{
-    const user=await identity();
-    if(!user)return error('Connexion requise.',401);
-    if(!fromApp(request))return error('Requête refusée.',403);
-    const data=await readBody(request,2_000,'Demande trop longue.');
-    if(data instanceof Response)return data;
-    const asked=envelope.safeParse(data.value);
+  return guarded('closing_failed','Demande non confirmée. Réessaie dans un instant.',async()=>{
+    const admitted=await admit(request,identity);
+    if(admitted instanceof Response)return admitted;
+    const asked=envelope.safeParse(admitted.value);
     if(!asked.success)return error('Demande incomprise. Actualise la page.',422);
-    const {company,email}=user,moved=()=>error('Espace modifié. Rouvre l’application.',412);
-    if(!company)return moved();
-    const space=await spaceFor(company);
-    if(request.headers.get('x-app-space')!==space)return moved();
+    const {company,email,role}=admitted.user;
+    if(!company||!await sameSpace(request,company))return moved();
+    if(!may(role,'close'))return notAllowed();
     if(!asked.data.close){
-      const opened=await db.prepare('UPDATE companies SET closed=NULL WHERE id=?').bind(company).run();
-      return opened.meta.changes?reply({closed:null}):moved();
+      const [,,{results}]=await db.batch([
+        db.prepare('UPDATE companies SET closed=NULL WHERE id=? AND closed IS NOT NULL').bind(company),trace(db,request,admitted.user,'reopened'),
+        db.prepare('SELECT id FROM companies WHERE id=?').bind(company)
+      ]);
+      return results.length?reply({closed:null}):moved();
     }
     // Trois fermetures par jour au plus : chacune envoie des e-mails, et leur nombre est compté chez Brevo.
-    const counter='fermetures:'+space,used='COALESCE((SELECT count FROM limits WHERE id=?),0)';
-    const [,shut,,state]=await db.batch<{closed:number|null;archived:number}>([
+    const counter='fermetures:'+await spaceFor(company),used='COALESCE((SELECT count FROM limits WHERE id=?),0)';
+    const [,shut,,,state]=await db.batch<{closed:number|null;archived:number}>([
       db.prepare('DELETE FROM limits WHERE expires<=?').bind(now),
       db.prepare('UPDATE companies SET closed=? WHERE id=? AND closed IS NULL AND '+archived+' AND '+used+'<?').bind(now,company,company,counter,perDay),
+      trace(db,request,admitted.user,'closed',now),
       db.prepare('INSERT INTO limits (id,count,expires) SELECT ?,1,? WHERE EXISTS (SELECT 1 FROM companies WHERE id=? AND closed=?) ON CONFLICT(id) DO UPDATE SET count=count+1').bind(counter,now+oneDay,company,now),
       db.prepare('SELECT closed,'+archived+' AS archived FROM companies WHERE id=?').bind(company,company)
     ]);
@@ -74,7 +78,7 @@ export async function closingRequest(request:Request,identity:()=>Promise<Accoun
       background(Promise.all([send(post,email,closedLetter(last)),send(post,publisher.email,noticeLetter(last))]));
     }
     return reply({closed:row.closed});
-  }catch{return error('Demande non confirmée. Réessaie dans un instant.',503)}
+  });
 }
 
 // La tâche de nuit : une entreprise fermée depuis plus de trente jours disparaît de toutes les tables, en une seule fois.
@@ -90,16 +94,20 @@ export async function eraseClosed({db,post,now=Date.now()}:{db:Db;post:Post|null
       run('DELETE FROM login_codes WHERE expires<=? OR email IN (SELECT email FROM accounts WHERE id IN '+theirs+')',now,limit),
       run('DELETE FROM sessions WHERE expires<=? OR account IN '+theirs,now,limit),
       run('DELETE FROM limits WHERE expires<=?',now),
+      run('DELETE FROM events WHERE at<=? OR company IN '+gone,oldTraces(now),limit),
+      run('DELETE FROM factors WHERE account IN '+theirs,limit),
       run('DELETE FROM records WHERE owner IN '+gone,limit),
       run('DELETE FROM members WHERE company IN '+gone,limit),
       run('DELETE FROM agreements WHERE company IN '+gone,limit),
+      run('DELETE FROM versions WHERE company IN '+gone,limit),
       run('DELETE FROM companies WHERE closed<?',limit),
       // Un compte sans entreprise ni connexion : il vient de tout perdre, ou il n'a jamais rien créé.
+      run('DELETE FROM factors WHERE account NOT IN (SELECT account FROM members) AND account NOT IN (SELECT account FROM sessions)'),
       run('DELETE FROM accounts WHERE id NOT IN (SELECT account FROM members) AND id NOT IN (SELECT account FROM sessions)')
     ]);
     erased=found.results.map(row=>row.email);
   }catch(cause){
-    console.error(JSON.stringify({event:'erase_failed',code:/SQLITE_[A-Z_]+/.exec(String(cause))?.[0]??'Unknown'}));
+    failed('erase_failed',cause);
     // Cloudflare marque alors cette nuit en échec. Rien n'a été effacé : la nuit suivante recommence.
     throw Error('erase_failed');
   }

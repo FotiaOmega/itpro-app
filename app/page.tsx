@@ -15,6 +15,7 @@ import {Shell} from './Shell';
 import {Dialogs} from './dialogs';
 import {readSpace,send,SessionChanged,type Step} from './session';
 import {emptySources} from './agenda';
+import {useToday} from './useToday';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
@@ -26,8 +27,12 @@ import {already,delivery,finished,jobsFor,pocket,reportsOf,resumed,snag,stale,us
 
 const waits='Un compte rendu attend encore sur cet appareil. ';
 
+const Opening=()=><div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
+
 export default function App(){
- const [day,setDay]=useState(''),[date,selectDate]=useState(''),[page,setPage]=useState<Page>('home');
+ // « picked » : le jour choisi dans le planning, vide quand c'est aujourd'hui. Il suit alors le jour, même après minuit.
+ const day=useToday(),[picked,pick]=useState(''),date=picked||day,selectDate=(next:string)=>pick(next===today()?'':next);
+ const [page,setPage]=useState<Page>('home');
  const [view,setView]=useState<View|undefined>();
  const [sources,setSources]=useState(emptySources);
  const [book,setBook]=useState(emptyBook);
@@ -47,6 +52,8 @@ export default function App(){
  const sequence=useRef(0),editing=useRef(false),writing=useRef(false);
  // Ce que l'appareil garde. « holding » : un compte rendu s'écrit hors de l'application, rien ne remplace cet écran. « heard » : la dernière réponse du serveur.
  const kept=usePocket(),mine=reportsOf(kept,activeSpace),{about,reports:left,hold:keepShown}=useDay(day),holding=useRef(false),asking=useRef(0),heard=useRef(0);
+ // Le repère des fiches affichées, donné par le serveur. Tant qu'il ne change pas, la relecture de chaque minute ne recharge rien.
+ const version=useRef('');
  // Le brouillon tel qu'il était quand son compte rendu s'est ouvert : « Abandonner » ne perd que ce qui a été écrit depuis.
  const before=useRef<Report|undefined>(undefined);
  const [reads,count]=useState(0),[slow,late]=useState(false);
@@ -64,7 +71,7 @@ export default function App(){
  // Efface toutes les données de la page, puis ouvre l'écran demandé par le serveur.
  const leave=useCallback((step:Step)=>{
   ++sequence.current;
-  space.current='';activate('');
+  space.current='';activate('');version.current='';
   editing.current=false;holding.current=false;
   setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
@@ -76,8 +83,10 @@ export default function App(){
  },[]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
-  heard.current=Date.now();
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);setOnline(true);setDoubt('');
+  heard.current=Date.now();setOnline(true);setDoubt('');
+  if(data.same)return;
+  version.current=data.version;
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
  }
  async function snapshot(){
   const expected=activeSpace;
@@ -97,7 +106,8 @@ export default function App(){
   if(explicit)spin(true);
   ++asking.current;
   try{
-   const data=await readSpace(expected,false);
+   // « Actualiser » relit tout, même sans changement.
+   const data=await readSpace(expected,false,explicit?'':version.current);
    if(n!==sequence.current||holding.current)return;
    // Un autre onglet s'est déconnecté pendant la demande : cette réponse ne vaut plus rien.
    if(opened&&!pocket.opened())return void load(explicit);
@@ -116,29 +126,27 @@ export default function App(){
  // Les textes ont changé : leur page remplace l'application, sauf si l'artisan a choisi de répondre plus tard et que leur date n'est pas passée.
  const missing=pending(agreements,day),asked=missing?.later&&waiting?null:missing;
  // Un compte fermé, un accord à donner ou l'entraînement n'ont que leur propre page : la recherche au clavier ne s'y ouvre pas.
- const shut=useRef(false),alone=!!closed||!!asked||training;
- useEffect(()=>{shut.current=alone},[alone]);
+ const alone=!!closed||!!asked||training;
+ // Une fiche ouverte garde sa saisie : on vérifie seulement que la session est toujours la même.
+ const sameSession=()=>{
+  const expected=space.current;
+  if(expected)void readSpace(expected,true).catch(e=>{
+   if(e instanceof SessionChanged&&space.current===expected&&!holding.current)leave(e.step);
+  });
+ };
+ const check=useEffectEvent(()=>{if(!document.hidden&&!holding.current){pocket.expire(today());if(editing.current)sameSession();else void load()}});
+ const keys=useEffectEvent((e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!alone&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}});
+ const start=useEffectEvent(()=>{keepOfflinePage();pocket.expire(today());void load()}),stop=useEffectEvent(()=>{++sequence.current});
  useEffect(()=>{
-  const now=today();setDay(now);selectDate(now);
-  keepOfflinePage();pocket.expire(now);
-  void load();
+  start();
   // Un réseau qui ne répond pas ne fait pas attendre : la journée gardée s'affiche, la demande continue.
   const patience=window.setTimeout(()=>late(true),4000);
-  let previous=now;
-  // Une fiche ouverte garde sa saisie : on vérifie seulement que la session est toujours la même.
-  const sameSession=()=>{
-   const expected=space.current;
-   if(expected)void readSpace(expected,true).catch(e=>{
-    if(e instanceof SessionChanged&&space.current===expected&&!holding.current)leave(e.step);
-   });
-  };
-  const check=()=>{if(!document.hidden&&!holding.current){const d=today();if(previous!==d){const old=previous;previous=d;selectDate(selected=>selected===old?d:selected)}setDay(d);pocket.expire(d);if(editing.current)sameSession();else void load()}};
-  function keys(e:KeyboardEvent){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(space.current&&!editing.current&&!shut.current&&!document.documentElement.hasAttribute('data-private-cover'))show({type:'search'})}}
-  document.addEventListener('visibilitychange',check);window.addEventListener('online',check);window.addEventListener('keydown',keys);
+  const back=()=>check(),typed=(e:KeyboardEvent)=>keys(e);
+  document.addEventListener('visibilitychange',back);window.addEventListener('online',back);window.addEventListener('keydown',typed);
   const interval=window.setInterval(()=>{
     if(!writing.current)check();
   },60000);
-  return ()=>{++sequence.current;window.clearTimeout(patience);window.clearInterval(interval);document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);window.removeEventListener('keydown',keys)}
+  return ()=>{stop();window.clearTimeout(patience);window.clearInterval(interval);document.removeEventListener('visibilitychange',back);window.removeEventListener('online',back);window.removeEventListener('keydown',typed)}
  },[]);
  // 412 : un autre compte a été ouvert dans ce navigateur depuis l'affichage de cette page.
  function refused(status:number){
@@ -346,7 +354,7 @@ export default function App(){
   const at=heard.current,day=today(new Date(at));
   if(closed)pocket.forgetDay();
   else pocket.keepDay({space:activeSpace,trade:company.trade,day,at,jobs:jobsFor(rows,day)});
- },[access,activeSpace,closed,rows,company.trade]);
+ },[access,activeSpace,closed,rows,company.trade,reads]);
  useEffect(()=>{if(access!=='ready')return;const timer=window.setTimeout(keepShell,4000);return ()=>window.clearTimeout(timer)},[access]);
  // Un compte rendu s'écrit hors de l'application. Ensuite, la page relit ses fiches, et un formulaire resté ouvert dessous laisse sa place à la fiche du travail.
  function hold(on:boolean){
@@ -355,7 +363,7 @@ export default function App(){
   if(panel?.type==='report')open({type:'detail',id:panel.row.id});
   void load();
  }
- if(!day||loading&&!(slow&&about))return <div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
+ if(!day||loading&&!(slow&&about))return <Opening/>;
  if(access!=='ready')return <Assist scene={{access,panel:null,asked:false,trade:about?.trade}}><Explorable as="main" className="access-page" at="access">
    <section className="card access-card">
      <Brand/>

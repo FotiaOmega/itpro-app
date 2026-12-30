@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {LineEditor,PDFButtons,PaperHead} from './paper';
@@ -68,10 +68,10 @@ export function Billing(){
     <div className="bill-filters"><select data-help="bill.filter" aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select data-help="bill.period" aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
     {!found.length&&<Empty title="Aucun document">Seules les factures émises et les avoirs apparaissent ici.</Empty>}
-    {found.map(b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
+    <Long items={found}>{b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
      <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
      <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
-    </button>)}
+    </button>}</Long>
    </section>
   </div>
  </div>

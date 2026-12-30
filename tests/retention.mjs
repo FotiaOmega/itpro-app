@@ -23,10 +23,10 @@ const errand={...newTask(day,'','Acheter un câble')};
 function bench(){
   const local=openBase('a','b'),db=asD1(local);
   const link='https://manager.test/api/records';
-  const read=async(owner,path='')=>(await recordsRequest(new Request(link+path),async()=>({company:owner}),db)).json();
+  const read=async(owner,path='')=>(await recordsRequest(new Request(link+path),async()=>({account:'compte-'+owner,company:owner,role:'gerant'}),db)).json();
   const post=async(owner,body)=>{
     const {space}=await read(owner,'?session=1');
-    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({company:owner}),db);
+    return recordsRequest(new Request(link,{method:'POST',headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,'Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)}),async()=>({account:'compte-'+owner,company:owner,role:'gerant'}),db);
   };
   const write=async(owner,row,remove=false)=>(await post(owner,{row,remove})).status;
   return {local,read,post,write,dump:()=>JSON.stringify(local.prepare('SELECT * FROM records').all())};

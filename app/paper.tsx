@@ -78,16 +78,17 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
  </div>
 }
 export function PDFButtons({name,title,build,print=true}:{name:string;title:string;build:()=>Promise<Uint8Array>;print?:boolean}){
- const [file,set]=useState<{url:string;file:File}|null>(null),[failed,fail]=useState(false);
+ // Le PDF prêt, ou un échec, avec le document dont il vient : celui d'avant ne s'affiche jamais à la place du nouveau.
+ const [made,set]=useState<{build:unknown;name:string;ready:{url:string;file:File}|null}|null>(null);
  const [message,notify]=useState('');
+ const mine=made&&made.build===build&&made.name===name?made:null,file=mine?.ready??null,failed=!!mine&&!file;
  useEffect(()=>{
   let stopped=false,url='';
-  set(null);fail(false);
   void build().then(bytes=>{
    if(stopped)return;
    const file=new File([new Uint8Array(bytes)],name+'.pdf',{type:'application/pdf'});
-   url=URL.createObjectURL(file);set({url,file});
-  }).catch(()=>{if(!stopped)fail(true)});
+   url=URL.createObjectURL(file);set({build,name,ready:{url,file}});
+  }).catch(()=>{if(!stopped)set({build,name,ready:null})});
   return ()=>{stopped=true;if(url)URL.revokeObjectURL(url)};
  },[build,name]);
  async function share(){

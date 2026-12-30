@@ -99,7 +99,7 @@ test('Une fiche, un catalogue ou une sauvegarde d’avant « à l’atelier » s
   const base=openBase('ancienne'),add=base.prepare('INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,?,?,?,?)');
   base.prepare('UPDATE companies SET payload=?').run(JSON.stringify({...company,services:services.map(former)}));
   for(const row of [{...client,rev:1},...visits.map(former)])add.run('ancienne',row.id,row.kind,row.clientId??null,1,JSON.stringify(row));
-  const answer=await recordsRequest(new Request('https://arwetova.test/api/records',{headers:{'Sec-Fetch-Site':'same-origin'}}),async()=>({company:'ancienne'}),asD1(base));
+  const answer=await recordsRequest(new Request('https://arwetova.test/api/records',{headers:{'Sec-Fetch-Site':'same-origin'}}),async()=>({account:'a',company:'ancienne',role:'gerant'}),asD1(base));
   const data=await answer.json();
   assert.deepEqual(data.company,company);
   assert.deepEqual(data.rows.filter(r=>r.kind==='visit'),visits);

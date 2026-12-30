@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Building2,Download,FileCheck2,LockKeyhole,ShieldCheck,Upload} from 'lucide-react';
-import {Notice,Sheet,useWork,type Message} from './ui';
+import {Long,Notice,Sheet,useWork,type Message} from './ui';
 import {cap,pretty,type Entry} from './model';
 import {device,trades,type Trade} from './trades';
 import {jobFor} from './words';
@@ -71,15 +71,13 @@ export function BackupExport(){
 export const kindNames=(trade:Trade)=>({person:'Client',quote:'Devis',expense:'Dépense',visit:cap(jobFor(trade).name),device:trades[trade].follow?.name??device.module,task:'Rappel',payment:'Règlement'});
 function Details({rows,label}:{rows:(Entry|Payment)[];label:string}){
   const kinds=kindNames(useWork().company.trade);
-  const [limit,more]=useState(40);
   if(!rows.length)return null;
   return <details className="restore-list" data-help="restore.list">
     <summary>{label} ({rows.length})</summary>
-    <div className="import-preview">{rows.slice(0,limit).map(r=>{
+    <div className="import-preview"><Long items={rows}>{r=>{
       const [name,day]=r.kind==='payment'?[paymentNumber(r)+(r.action==='archive'?'':' · '+signed(r.amount)),r.day]:[r.kind==='person'?r.name:r.label,'date' in r?r.date:''];
       return <div key={r.kind==='payment'?r.seq:r.id}><b>{name}</b><small>{r.kind==='payment'?actions[r.action]:kinds[r.kind]}{day&&' · '+pretty(day)}</small></div>
-    })}</div>
-    {limit<rows.length&&<button className="link full" data-help="list.more" onClick={()=>more(limit+40)}>Voir la suite</button>}
+    }}</Long></div>
   </details>
 }
 

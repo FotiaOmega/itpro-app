@@ -2,14 +2,19 @@ import {digest} from '../app/seal';
 import {privacyHeaders} from './private-response';
 
 // Outils communs à toutes les routes : origine, taille, format et réponses sans cache.
-export function reply(data:unknown,status=200,cookies:string[]=[]) {
+// Un texte est déjà du JSON : il part tel quel.
+export function reply(data:object|string,status=200,cookies:string[]=[]) {
   const headers=privacyHeaders(true);
+  headers.set('Content-Type','application/json');
   for(const cookie of cookies) headers.append('Set-Cookie',cookie);
-  return Response.json(data,{status,headers});
+  return new Response(typeof data==='string'?data:JSON.stringify(data),{status,headers});
 }
 export const error = (message:string,status:number) => reply({message},status);
 // 412 : l'appareil recharge la page et montre l'écran d'un compte fermé.
 export const closedAccount = () => error('Ton compte est fermé. Rouvre-le pour continuer.',412);
+
+// Un droit qui manque n'est pas une connexion perdue : l'écran affiche ce message et reste ouvert.
+export const notAllowed = () => error('Ton rôle dans cette entreprise ne permet pas ce geste. Demande au gérant.',422);
 
 // Repère de l'entreprise ouverte dans l'onglet. Il détecte un changement de compte entre lecture et écriture.
 // Il ne donne aucun droit : seule la session désigne l'entreprise dans les requêtes SQL.

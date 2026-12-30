@@ -29,7 +29,7 @@ const payload=JSON.stringify({row:fresh,remove:false});
 function fixture(){
   const db=asD1(openBase('a','b','proprietaire'));
   const call=(userId,options={},path='',store=db)=>recordsRequest(
-    new Request('https://manager.test/api/records'+path,options),async()=>userId?{company:userId}:null,store);
+    new Request('https://manager.test/api/records'+path,options),async()=>userId?{account:'compte-'+userId,company:userId,role:'gerant'}:null,store);
   const read=async userId=>(await call(userId)).json();
   const post=(id,space,body=payload,extra={})=>call(id,{method:'POST',headers:{
     'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,

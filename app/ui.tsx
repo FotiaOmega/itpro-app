@@ -114,10 +114,16 @@ export const PlaceOptions=()=>{
 }
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
 // Le même dessin que « public/favicon.svg », dans la page : il s'affiche avec elle, sans demande de plus.
-const Mark=()=><svg className="mark" viewBox="0 0 64 64" width="37" height="37" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;
+export const Mark=({size=37}:{size?:number})=><svg className="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;
 export function Brand(){return <div className="brand"><Mark/><span>Arwetova</span></div>}
 // eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
 export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
+// Une longue liste s'affiche par morceaux : l'écran s'ouvre aussi vite avec deux mille clients qu'avec dix.
+export function Long<T>({items,children,step=40}:{items:T[];children:(item:T)=>ReactNode;step?:number}){
+ const [limit,more]=useState(step);
+ return <>{items.slice(0,limit).map(children)}
+  {items.length>limit&&<button type="button" className="link full" data-help="list.more" onClick={()=>more(limit+step)}>Voir la suite</button>}</>
+}
 export function HomeButton({className}:{className?:string}){
  const {go}=useWork();
  return <button className={className} data-help="nav.home" aria-label="Arwetova, accueil" onClick={()=>go('home')}><Brand/></button>

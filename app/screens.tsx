@@ -1,5 +1,5 @@
 'use client';
-import {useState,useMemo,useEffect} from 'react';
+import {useState,useMemo} from 'react';
 import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -8,7 +8,7 @@ import {backupNotice,markDay} from './retention';
 import {Billing} from './Billing';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Contacts,Empty,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
+import {Avatar,Badge,Contacts,Empty,Long,Mark,SearchBox,useJob,useKept,useModules,useMoney,useWork} from './ui';
 import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
 import {journalVersion,live} from './payments';
@@ -177,7 +177,7 @@ function Schedule(){
  <section className="card pad"><div className="section-title"><h2>{cap(job.many)}</h2><select className="select-small" data-help="calendar.filter" value={group} aria-label={'Filtrer les '+job.many} onChange={e=>setGroup(Number(e.target.value))}>{groups.map(([name],i)=><option key={name} value={i}>{name}</option>)}</select></div>
  <SearchBox value={q} set={setQ} placeholder={'Client, ville, '+job.name+'…'}/>
  {matches.some(v=>v.date<day&&openVisit(v))&&<p className="hint">Les rendez-vous passés encore ouverts restent à traiter.</p>}
- {matches.map(v=><VisitLine key={v.id} v={v} withDate/>)}
+ <Long items={matches}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>
  {!matches.length&&<Empty title={job.none+' correspondant'+job.e}/>}</section></div>
 }
 export function filterPeople(rows:Store,q:string){return rows.people.filter(p=>normalized([p.name,p.city,p.phone,p.email,p.plan].join(' ')).includes(normalized(q)))}
@@ -195,7 +195,7 @@ function Clients(){
  const clients=filterPeople(rows,q).filter(p=>!plan||plan===p.plan);
  return <section className="card pad"><div className="section-title"><h2>Tes clients <span className="count">{clients.length}</span></h2><button className="btn primary compact" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" data-help="clients.filter" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
- {clients.map(p=><ClientLine key={p.id} p={p}/>)}{!clients.length&&<Empty title="Aucun client à afficher"/>}
+ <Long items={clients}>{p=><ClientLine key={p.id} p={p}/>}</Long>{!clients.length&&<Empty title="Aucun client à afficher"/>}
  <button className="btn outline full import-link" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>{rows.people.length?'Importer des clients':'Importer mes clients'}</button></section>
 }
 // Ce qui attend une réponse, ce qui est à planifier, puis ce qui est classé. Les estimations d'avant restent dans la première liste.
@@ -210,7 +210,7 @@ function Estimates(){
  <SearchBox value={q} set={setQ} placeholder="Client, prestation, numéro…"/>
  <div className="tabs quote-tabs" data-help="quote.tabs">{['En attente','Acceptés','Refusés'].map((l,i)=><button key={l} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{l+' · '+(lists[i].length+(i?0:former.length))}</button>)}</div>
  {tab<2&&sum>0&&<p className="hint">{'Total\u00a0: '+euros(sum)}</p>}
- {quotes.map(x=><QuoteLine key={x.id} q={x}/>)}{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
+ <Long key={tab} items={quotes}>{x=><QuoteLine key={x.id} q={x}/>}</Long>{older.map(v=><VisitLine key={v.id} v={v} withDate finance/>)}
  {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]}/>}</section>
 }
 function MonthSelect({m,select}:{m:string;select:(m:string)=>void}){
@@ -224,7 +224,9 @@ function Finance(){
  const {rows,day,show,view,go}=useWork(),has=useModules(),job=useJob(),money=useMoney();
  const [m,select]=useState(view?.month||day.slice(0,7)),[tab,setTab]=useState(view?.tab??0);
  const [older,setOlder]=useState(false);
- useEffect(()=>{if(view){if(view.month)select(view.month);setTab(view.tab)}},[view]);
+ // Un raccourci vers un autre mois ou un autre onglet s'applique même quand la page est déjà ouverte.
+ const [seen,see]=useState(view);
+ if(view!==seen){see(view);if(view){if(view.month)select(view.month);setTab(view.tab)}}
  const stats=monthStats(rows,m);
  const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+money(v).owed,0);
@@ -243,9 +245,9 @@ function Finance(){
  <div className="section-title"><h2>{tab===0?'À encaisser':tab===1?'Règlements':'Dépenses'}</h2><b>{euros([netPending,stats.income,stats.spend][tab])}</b></div>
  <p className="hint">{tab===0?'Toutes périodes, '+job.many+' terminé'+job.e+'s uniquement.':monthName(m)+' · Date du mouvement'}</p>
  {tab===0&&<div className="choices aging" data-help="finance.older"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>{job.all}</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
- {tab===0&&unpaid.map(v=><DueLine v={v} key={v.id}/>)}
- {tab===1&&payments.map(p=><EntryLine key={p.seq} p={p} full/>)}
- {tab===2&&costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
+ {tab===0&&<Long items={unpaid}>{v=><DueLine v={v} key={v.id}/>}</Long>}
+ {tab===1&&<Long items={payments}>{p=><EntryLine key={p.seq} p={p} full/>}</Long>}
+ {tab===2&&<Long items={costs}>{e=><ExpenseLine key={e.id} e={e}/>}</Long>}
  {![unpaid,payments,costs][tab].length&&<Empty title={tab===0&&older?job.none+' en attente depuis 30 jours':'Aucun mouvement'}/>}
  </section></div>
 }
@@ -274,7 +276,7 @@ function Settings(){
  <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tes fiches sont effacées.</p>
  <button className="btn outline full" data-help="closing.open" onClick={()=>show({type:'closing'})}><UserX/>Fermer mon compte</button></div>
  </section>
- <section className="card pad"><div className="app-identity"><img width="66" height="66" alt="" src="/apple-touch-icon.png"/><div><h2>Arwetova sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
+ <section className="card pad"><div className="app-identity"><Mark size={66}/><div><h2>Arwetova sur tes appareils</h2><small>Avec son icône et sa propre fenêtre</small></div></div>
  <InstallGuide/>
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre seulement ta journée et celle de demain, gardées sur cet appareil. Elles s’effacent quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Le reste demande une connexion. L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>

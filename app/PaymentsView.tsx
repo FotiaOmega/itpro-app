@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
-import {Avatar,Empty,Notice,Sheet,useMoney,useWork,type Message} from './ui';
+import {Avatar,Empty,Long,Notice,Sheet,useMoney,useWork,type Message} from './ui';
 import {centsText} from './forms';
 import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,kept,lastTake,mendable,moment,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
@@ -119,11 +119,10 @@ export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolea
  </form></Sheet>
 }
 
-const step=40;
 // Toutes les lignes, les clôtures et l'archive. La suite entière est vérifiée à chaque ouverture.
 export function Journal(){
  const {rows:{payments:list},day,book=emptyBook(),company,payAction,busy}=useWork(),years=archiveMissing(list,day);
- const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0),[limit,more]=useState(step);
+ const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0);
  const [period,choose]=useState(''),[made,tell]=useState<Message|null>(null),[checked,report]=useState<Message|null>(null);
  useEffect(()=>{let current=true;void brokenAt(list).then(n=>{if(current)setBroken(n)});return ()=>{current=false}},[list]);
  const periods=tab?closures(list,(['day','month','year'] as const)[tab-1]):[];
@@ -152,10 +151,9 @@ export function Journal(){
    {broken===null?<div className="info" role="status">Vérification du journal…</div>:broken?<p className="errorblock" role="alert">{'Le journal ne correspond plus à ses empreintes à partir de la ligne '+paymentNumber({seq:broken})+'. Fais une sauvegarde avant toute autre action.'}</p>
     :<div className="info ok" role="status"><ShieldCheck/>{'Journal intact, '+plural(list.length,'ligne')+' vérifiée'+(list.length>1?'s':'')+'.'}</div>}
    <div className="billtotal" data-help="journal.total"><span>Total depuis le début</span><b>{signed(list.at(-1)!.totals.ever)}</b></div>
-   <div className="tabs journal-tabs" data-help="journal.tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>{setTab(i);more(step)}}>{name}</button>)}</div>
-   {!tab&&<div data-help="journal.lines">{[...list].reverse().slice(0,limit).map(p=><EntryLine key={p.seq} p={p} full/>)}</div>}
-   {periods.slice(0,limit).map(c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>)}
-   {limit<(tab?periods:list).length&&<button className="link full" data-help="list.more" onClick={()=>more(limit+step)}>Voir la suite</button>}
+   <div className="tabs journal-tabs" data-help="journal.tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</div>
+   {!tab&&<div data-help="journal.lines"><Long items={[...list].reverse()}>{p=><EntryLine key={p.seq} p={p} full/>}</Long></div>}
+   <Long key={tab} items={periods}>{c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>}</Long>
    <div className="subsection form"><h3>Archive</h3>
     <p className="hint">Le fichier à garder et à montrer en cas de contrôle. Fais-en un au moins une fois par an et garde-le six ans.</p>
     {years.length>0&&<p className="warning">Il manque l’archive de {yearList(years)}.</p>}

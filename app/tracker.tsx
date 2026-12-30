@@ -3,7 +3,7 @@ import {useState,type FormEvent} from 'react';
 import {AlarmClock,Archive,CalendarPlus,Check,ChevronRight,Circle,Clock3,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
-import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,SearchBox,Sheet} from './ui';
+import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {cap,custody,euros,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
@@ -81,7 +81,7 @@ export function TaskList(){
   <div className="section-title"><h2>Mes rappels <span className="count">{active.length}</span></h2><button className="btn primary compact" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}><Plus/>Rappel</button></div>
   <SearchBox value={q} set={setQ} placeholder="Tâche, client, note…"/>
   <div className="tabs tracker-tabs" data-help="task.tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
-  {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3>{g.list.map(t=><TaskLine item={t} key={t.id}/>)}</div>)}
+  {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3><Long items={g.list}>{t=><TaskLine item={t} key={t.id}/>}</Long></div>)}
   {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
   <p className="hint">Les rappels apparaissent ici et sur l’accueil à l’échéance. Le site n’envoie pas de notification.</p>
  </section>
@@ -156,7 +156,7 @@ export function Devices(){
   <SearchBox value={q} set={setQ} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>
   <div className="choices filter-chips" data-help="device.filter">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
   {hint&&<p className="muted">{hint}</p>}
-  {list.map(d=><DeviceLine key={d.id} device={d}/>)}
+  <Long items={list}>{d=><DeviceLine key={d.id} device={d}/>}</Long>
   {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&<button className="link" data-help={rows.people.length?'new.device':'new.person'} onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
   {list.length>0&&<button className="link full" data-help="device.csv" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
  </section>

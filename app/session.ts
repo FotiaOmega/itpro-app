@@ -14,12 +14,14 @@ export class SessionChanged extends Error {
   constructor(step:Step){super();this.step=step}
 }
 
-export async function readSpace(expected:string,sessionOnly:boolean) {
+// « known » : le repère des fiches déjà affichées. S'il n'a pas changé, le serveur répond « same » et n'envoie rien.
+export async function readSpace(expected:string,sessionOnly:boolean,known='') {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),12000);
   try {
     const r=await fetch(sessionOnly?'/api/records?session=1':'/api/records',{
-      cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal
+      cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
+      headers:expected&&known?{'X-App-Version':known}:undefined
     });
     if([401,403,409].includes(r.status)){
       const {code,setup}=await r.json().catch(()=>({})) as {code?:boolean,setup?:boolean};
@@ -27,11 +29,12 @@ export async function readSpace(expected:string,sessionOnly:boolean) {
       if(setup) throw new SessionChanged('company');
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos};
+    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
-    if(!sessionOnly && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],logos:data.logos??{}};
+    const same=!!known&&data.same===true;
+    if(!sessionOnly && !same && (!Array.isArray(data.rows) || !data.company)) throw Error();
+    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],logos:data.logos??{}};
   } finally {clearTimeout(timer)}
 }
 
