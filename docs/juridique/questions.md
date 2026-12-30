@@ -22,7 +22,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 14 | Pour travailler sans réseau, l'appareil de l'artisan garde les travaux de deux jours (nom, téléphone et adresse des clients) et les comptes rendus signés pas encore envoyés. Suffit-il de l'écrire dans la page « Confidentialité », ou faut-il aussi l'ajouter à l'annexe III du contrat ? Et ce stockage, nécessaire au service, se passe-t-il bien d'un bandeau ? | Écrit dans la page « Confidentialité » et dans le registre. Le contrat n'a pas changé : y toucher redemanderait l'accord de chaque artisan. Aucun bandeau |
 | 15 | L'artisan peut garder toutes ses fiches, chiffrées, sur son téléphone, avec les noms et adresses de ses clients (D-085). La page « Confidentialité » et le registre le disent-ils assez ? Faut-il le conseiller ou le déconseiller dans le contrat de sous-traitance ? | Choix par appareil, jamais coché d'avance, sept jours, effacé à la déconnexion |
 | 16 | L'activité du compte est gardée douze mois, avec le type d'appareil et sans adresse IP (D-082). Durée et information suffisantes ? | Douze mois |
-| 17 | Quand plusieurs personnes travailleront dans la même entreprise : quelles informations l'artisan doit-il donner à ses salariés sur ce qu'Arwetova note de leurs gestes ? | Rien encore : aucun écran n'invite quelqu'un |
+| 17 | Quand plusieurs personnes travailleront dans la même entreprise : quelles informations l'artisan doit-il donner à ses salariés sur ce qu'Arwetowa note de leurs gestes ? | Rien encore : aucun écran n'invite quelqu'un |
 
 ## Pour l'expert-comptable
 
@@ -32,7 +32,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 2 | L'attestation des règlements : ce brouillon convient-il, et qui peut la signer (`docs/attestation-reglements.md`) ? |
 | 3 | Une bêta gratuite a-t-elle une conséquence sur les déclarations ? |
 | 4 | Pour la version payante : franchise de TVA, seuils, et mentions à écrire sur les factures d'abonnement |
-| 5 | Un artisan ferme son compte. Arwetova exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
+| 5 | Un artisan ferme son compte. Arwetowa exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
 | 6 | Une remise après une facture part avec un avoir partiel : la facture d'origine, le motif, la somme enlevée hors taxes, sa TVA et le nouveau total ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/142-PGP.html)). Convient-il, même quand un acompte est déjà déduit de la facture ? |
 
 ## Pour l'assureur

@@ -43,7 +43,7 @@ Réponds par écrit à ces questions. « Je ne sais pas encore » est une répon
 
 **Les artisans touchés, dans les 48 heures.** C'est l'artisan qui prévient la CNIL et ses clients pour ses fiches. Ton message doit lui donner de quoi le faire. Envoie-le même incomplet : la suite partira dans un second e-mail.
 
-> Objet : Arwetova, incident sur tes données
+> Objet : Arwetowa, incident sur tes données
 >
 > Bonjour [PRÉNOM],
 >

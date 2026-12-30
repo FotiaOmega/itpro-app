@@ -79,7 +79,7 @@ test('Si l’appareil refuse de garder, l’application le sait et ne dit pas «
 });
 test('Déconnexion, fin de session, autre entreprise : ce qui doit s’effacer s’efface',()=>{
   const fill=()=>{const device=box(),pocket=opened(device);device.setItem('autre','à garder');pocket.keepDay(today(visit('Fuite')));pocket.keepReport(report(visit('Fuite')));return [device,pocket]};
-  // Il se déconnecte : plus rien, sauf ce qui n'est pas à Arwetova.
+  // Il se déconnecte : plus rien, sauf ce qui n'est pas à Arwetowa.
   const [device,pocket]=fill();pocket.clear();
   assert.deepEqual([...device.map.keys()],['autre']);assert.deepEqual(pocket.read(),{day:null,reports:[]});
   // La session s'est finie seule : la journée part, le compte rendu attend sa reconnexion.

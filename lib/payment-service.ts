@@ -8,7 +8,7 @@ const unclear=reject('Vérifie le montant, la date et le motif.');
 
 // Le devis dont vient le travail : ses lignes, et ses acomptes qui comptent dans l'argent reçu.
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
-// Ajoute une ligne au journal des règlements. Aucune fonction d'Arwetova ne modifie ni n'efface une ligne, et la base le refuse aussi.
+// Ajoute une ligne au journal des règlements. Aucune fonction d'Arwetowa ne modifie ni n'efface une ligne, et la base le refuse aussi.
 // Comme pour une facture, tout ce qui a été lu est revérifié dans la même écriture SQL.
 export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment}|Refusal>{
  const parsed=paymentCommand.safeParse(command);

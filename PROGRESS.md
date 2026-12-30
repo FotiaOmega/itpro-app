@@ -6,7 +6,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| 1 | Nom Arwetova, logo et icônes | Fait |
+| 1 | Nom Arwetowa, logo et icônes | Fait |
 | 2 | Architecture et performances | Fait |
 | 3 | Sécurité et fiabilité | Fait |
 | 4 | Design, thème clair et sombre | Fait |
@@ -19,7 +19,7 @@ Commit `2dd9fb9`. 573 tests sur 573, 19 essais dans le navigateur sur 19, types 
 
 ## Lot 1 : le nom
 
-- « Arwetova » remplace « Burodepoche » dans les écrans, l'aide, les documents, les e-mails, les textes juridiques et la documentation, avec ses accords (« d'Arwetova », « qu'Arwetova »).
+- « Arwetowa » remplace « Burodepoche » dans les écrans, l'aide, les documents, les e-mails, les textes juridiques et la documentation, avec ses accords (« d'Arwetowa », « qu'Arwetowa »). Le lot avait d'abord écrit le nom avec un v : Guillaume a confirmé le w le 30 décembre 2026, tout est corrigé, et un test refuse le retour de la faute.
 - Nouveau logo : un « A » en forme de toit, avec sa traverse cuivre. Toutes les icônes en sortent.
 - Gardés exprès, car les changer perdrait des données : le programme et la base chez Cloudflare, les clés de l'appareil, les repères d'agenda, l'en-tête des sauvegardes et le nom des copies de secours (D-078). `tests/name.mjs` tient la liste et refuse toute autre trace.
 - Un ancien fichier `.burodepoche` et une ancienne copie de secours se relisent toujours.
@@ -62,7 +62,7 @@ Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été e
 - **Activité du compte** : connexions et gestes sensibles des douze derniers mois, avec le type d'appareil, sans adresse IP ni nom (D-082). Dans les réglages, « Sécurité de mon compte ».
 - **Rôles** : gérant, bureau, terrain. Le serveur les vérifie à chaque demande (`app/roles.ts`, D-080). Aucun écran n'invite encore quelqu'un : c'est la fondation du travail à plusieurs.
 - **Isolation** : l'entreprise vient toujours de la session, jamais du navigateur. Les nouvelles tables suivent la même règle, et un test essaie de lire celles d'un voisin.
-- **Pages** : seuls les programmes d'Arwetova s'exécutent, marqués d'un numéro neuf à chaque réponse. Rien ne peut partir vers un autre site (D-083).
+- **Pages** : seuls les programmes d'Arwetowa s'exécutent, marqués d'un numéro neuf à chaque réponse. Rien ne peut partir vers un autre site (D-083).
 - **Écritures en rafale** : mille par minute et par entreprise, puis le serveur demande d'attendre.
 - **Copies de secours** : les nouvelles tables en font partie, et une ancienne copie se relit toujours.
 - Textes, registre et annexe du contrat mis à jour le même jour. Le README dit quoi faire pour un « Téléphone perdu ».
@@ -74,7 +74,7 @@ Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'es
 - **Un seul fichier de couleurs**, `app/tokens.css` : pétrole et cuivre, en clair et en sombre (D-084). Les autres feuilles n'écrivent plus aucune couleur, et `tests/design.mjs` le vérifie.
 - **Thème automatique** : il suit l'appareil, y compris la barre du téléphone et la page « Pas de connexion ». Le papier reste clair.
 - **Lisibilité** : chaque texte tient le contraste de 4,5 pour 1 dans les deux thèmes. Calculé dans les tests, puis mesuré dans Chromium sur 18 écrans, téléphone et ordinateur (`tests/navigateur/apparence.mjs`).
-- **Titres** en Bricolage Grotesque, servie par Arwetova : 45 Ko, gardée avec l'application, sans demande à un autre site.
+- **Titres** en Bricolage Grotesque, servie par Arwetowa : 45 Ko, gardée avec l'application, sans demande à un autre site.
 - **Accueil** : les raccourcis remplissent la place sous le prochain travail, et la barre de gauche est sombre sur ordinateur.
 - **Réglages** : deux groupes, « Mon entreprise » et « Mon compte », avec une ligne par geste au lieu d'une pile de boutons.
 - **Listes vides** : chacune dit ce qui viendra s'y ranger et comment commencer.

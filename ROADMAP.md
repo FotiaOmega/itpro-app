@@ -36,7 +36,7 @@ Les questions précises sont dans `docs/juridique/questions.md`.
 
 - **Avocat** : confidentialité, conditions, contrat de sous-traitance, preuve d'un devis signé, copie des fiches sur l'appareil, durée de l'activité du compte.
 - **Expert-comptable** : un devis, une facture d'acompte, une facture finale et un avoir partiel, en franchise et avec la TVA. L'attestation des règlements aussi.
-- **Conseil en propriété industrielle** : le nom « Arwetova » à l'INPI et à l'EUIPO, classes 9 et 42, avant d'acheter l'adresse.
+- **Conseil en propriété industrielle** : le nom « Arwetowa » à l'INPI et à l'EUIPO, classes 9 et 42, avant d'acheter l'adresse.
 - **Assureur** : responsabilité civile professionnelle et cyber.
 
 ## Améliorations techniques, sans urgence

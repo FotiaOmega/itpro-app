@@ -26,7 +26,7 @@ await journey({},async site=>{
     // Un vrai iPad annonce cinq points de contact. Chromium n'en simule qu'un.
     if(options.hasTouch)await (await context.newCDPSession(page)).send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
     await page.goto(base+'/');
-    const fold=page.locator('details').filter({hasText:'Installer Arwetova sur cet appareil'});
+    const fold=page.locator('details').filter({hasText:'Installer Arwetowa sur cet appareil'});
     await fold.locator('summary').click();
     const chosen=await fold.locator('[aria-pressed="true"]').textContent();
     check(chosen===label,name+' : ses étapes sont affichées ('+chosen+')');
@@ -39,7 +39,7 @@ await journey({},async site=>{
     if(name==='Android'){
       await page.setViewportSize({width:320,height:640});
       await propose(page);
-      const button=fold.getByRole('button',{name:'Installer Arwetova sur cet appareil'});
+      const button=fold.getByRole('button',{name:'Installer Arwetowa sur cet appareil'});
       check(await button.evaluate(e=>e.scrollWidth<=e.clientWidth),'petit écran de 320 px : le bouton contient toute sa phrase');
     }
     await context.close();
@@ -49,17 +49,17 @@ await journey({},async site=>{
   const full=await site.fullBrowser(),tab=full.pages()[0],cdp=await full.newCDPSession(tab),app={manifestId:base+'/'};
   await tab.goto(base+'/');
   await tab.locator('summary').click();
-  await tab.getByRole('button',{name:'Installer Arwetova sur cet appareil'}).waitFor();
+  await tab.getByRole('button',{name:'Installer Arwetowa sur cet appareil'}).waitFor();
   const {installabilityErrors}=await cdp.send('Page.getInstallabilityErrors');
-  check(!installabilityErrors.length,'Chromium propose l’installation et Arwetova affiche son bouton '+installabilityErrors.map(e=>e.errorId).join(', '));
+  check(!installabilityErrors.length,'Chromium propose l’installation et Arwetowa affiche son bouton '+installabilityErrors.map(e=>e.errorId).join(', '));
   await cdp.send('PWA.install',{...app,installUrlOrBundleUrl:base+'/'});
   await cdp.send('PWA.changeAppUserSettings',{...app,displayMode:'standalone'});
   const [own]=await Promise.all([full.waitForEvent('page'),cdp.send('PWA.launch',app)]);
   await own.getByLabel('Adresse e-mail').waitFor();
-  check(await own.evaluate(()=>matchMedia('(display-mode: standalone)').matches)&&!await own.locator('details').count(),'Arwetova installé s’ouvre dans sa propre fenêtre et ne propose plus de s’installer');
+  check(await own.evaluate(()=>matchMedia('(display-mode: standalone)').matches)&&!await own.locator('details').count(),'Arwetowa installé s’ouvre dans sa propre fenêtre et ne propose plus de s’installer');
   await full.setOffline(true);
   await own.reload();
-  check(await own.getByRole('heading',{name:'Pas de connexion'}).isVisible(),'Arwetova installé, sans réseau : le message clair');
+  check(await own.getByRole('heading',{name:'Pas de connexion'}).isVisible(),'Arwetowa installé, sans réseau : le message clair');
   await full.close();
 
   // La page « Pas de connexion » porte le code 503. Ici, ce n'est pas une panne.
@@ -82,7 +82,7 @@ await journey({},async site=>{
   const kept=await page.evaluate(async()=>[...await caches.keys(),...(await indexedDB.databases()).map(d=>d.name),...Object.keys(localStorage)]);
   check(!kept.length,'rien n’est gardé sur l’appareil '+kept.join(', '));
 
-  // Paul ouvre son entreprise, puis installe Arwetova depuis le menu du téléphone.
+  // Paul ouvre son entreprise, puis installe Arwetowa depuis le menu du téléphone.
   const press=name=>page.getByRole('button',{name,exact:true}).click(),dialog=page.getByRole('dialog');
   await page.getByRole('searchbox',{name:/Chercher un métier/}).fill('plombier');
   await page.getByRole('radio').first().check();
@@ -95,9 +95,9 @@ await journey({},async site=>{
   await press('Ouvrir mon espace');
   await page.getByRole('heading',{name:'Bonjour Paul'}).waitFor();
   await press('Plus d’options');
-  await press('Installer Arwetova');
-  await dialog.getByRole('heading',{name:'Installer Arwetova'}).waitFor();
-  const button=page.getByRole('button',{name:'Installer Arwetova sur cet appareil'}),done=page.getByText('Arwetova est installé sur cet appareil.');
+  await press('Installer Arwetowa');
+  await dialog.getByRole('heading',{name:'Installer Arwetowa'}).waitFor();
+  const button=page.getByRole('button',{name:'Installer Arwetowa sur cet appareil'}),done=page.getByText('Arwetowa est installé sur cet appareil.');
   check(await dialog.getByRole('listitem').count()===3&&!await button.count(),'menu du téléphone : les étapes, sans bouton tant que le navigateur ne propose rien');
   await capture('menu');
 
@@ -106,7 +106,7 @@ await journey({},async site=>{
   check(await page.evaluate(()=>window.asked)===1&&!await button.count(),'le bouton ouvre la fenêtre du navigateur, une seule fois');
   await press('Fermer');
   await open('Réglages');
-  await page.getByRole('heading',{name:'Arwetova sur tes appareils'}).waitFor();
+  await page.getByRole('heading',{name:'Arwetowa sur tes appareils'}).waitFor();
   await propose(page);
   await button.scrollIntoViewIfNeeded();
   await capture('reglages');
@@ -114,14 +114,14 @@ await journey({},async site=>{
   const [icon,choices]=await Promise.all([page.locator('.app-identity .mark').boundingBox(),page.getByRole('group',{name:'Appareil à équiper'}).boundingBox()]);
   check(choices.y-icon.y-icon.height>=12,'réglages : le choix de l’appareil ne touche pas l’icône');
   await page.getByRole('button',{name:'Mac',exact:true}).click();
-  check(await page.getByText('Ouvre Arwetova dans Safari.').isVisible()&&!await button.count(),'les étapes d’un autre appareil sont à un clic, sans le bouton de celui-ci');
+  check(await page.getByText('Ouvre Arwetowa dans Safari.').isVisible()&&!await button.count(),'les étapes d’un autre appareil sont à un clic, sans le bouton de celui-ci');
   await page.getByRole('button',{name:'Windows',exact:true}).click();
   check(await button.isVisible(),'retour à cet appareil : le bouton revient');
   await page.evaluate(()=>dispatchEvent(new Event('appinstalled')));
   await done.waitFor();
   check(!await button.count(),'une fois installée, l’application le dit et retire le bouton');
   await page.getByRole('button',{name:'iPhone et iPad'}).click();
-  check(await page.getByText('Ouvre Arwetova dans Safari.').isVisible()&&!await done.count(),'il reste à l’installer sur les autres appareils : leurs étapes sont là');
+  check(await page.getByText('Ouvre Arwetowa dans Safari.').isVisible()&&!await done.count(),'il reste à l’installer sur les autres appareils : leurs étapes sont là');
   await press('Plus d’options');
-  check(await dialog.getByRole('button',{name:'Actualiser'}).isVisible()&&!await dialog.getByRole('button',{name:'Installer Arwetova'}).count(),'le menu ne propose plus l’installation');
+  check(await dialog.getByRole('button',{name:'Actualiser'}).isVisible()&&!await dialog.getByRole('button',{name:'Installer Arwetowa'}).count(),'le menu ne propose plus l’installation');
 });

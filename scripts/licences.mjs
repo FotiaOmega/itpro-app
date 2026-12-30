@@ -17,5 +17,5 @@ const parts = names.map(name => {
 // La police des titres est rangée dans le projet, avec sa licence.
 parts.push([line, 'Bricolage Grotesque (police)', 'Code source : https://github.com/ateliertriay/bricolage', line, '', readFileSync(new URL('../app/fonts/OFL.txt', import.meta.url), 'utf8').trim(), ''].join('\n'));
 writeFileSync(new URL('../public/licences.txt', import.meta.url),
-  'Logiciels libres utilisés par Arwetova\n\n' + parts.join('\n') + '\n');
+  'Logiciels libres utilisés par Arwetowa\n\n' + parts.join('\n') + '\n');
 console.log(parts.length + ' licences dans public/licences.txt');

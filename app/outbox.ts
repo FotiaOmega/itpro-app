@@ -9,7 +9,7 @@ import {jobFor,stateNames} from './words';
 export type Op={id:string;kind:Entry['kind'];base:number;rev:number;row:Entry;remove:boolean;at:number;tried:string;problem:string};
 
 const moved='Cette fiche a changé dans une autre fenêtre. Ferme ce formulaire et ouvre-la de nouveau.';
-export const elsewhere='Cette fiche a changé sur un autre appareil. Choisis la version à garder.',vanished='Cette fiche n’existe plus dans ton espace. Ton changement ne peut pas partir.',held='Arwetova n’a pas pu l’enregistrer\u00a0: la fiche est protégée, ou liée à un autre dossier. Regarde-la, puis décide.';
+export const elsewhere='Cette fiche a changé sur un autre appareil. Choisis la version à garder.',vanished='Cette fiche n’existe plus dans ton espace. Ton changement ne peut pas partir.',held='Arwetowa n’a pas pu l’enregistrer\u00a0: la fiche est protégée, ou liée à un autre dossier. Regarde-la, puis décide.';
 
 // Le contenu d'une fiche, sans sa révision ni le numéro que la base donne à un devis neuf. Deux fiches au même contenu donnent le même texte.
 export function alike(row:Entry):string{
@@ -47,7 +47,7 @@ export function refusal(row:Entry,remove:boolean,old?:Entry):string{
  if(remove&&row.kind==='person')return 'Un client ne s’efface qu’avec du réseau\u00a0: c’est définitif, pour tous tes appareils.';
  if(row.kind!=='quote')return '';
  if((old as Quote|undefined)?.accepted)return 'Un devis accepté ne change qu’avec du réseau.';
- return row.accepted?'L’accord d’un client s’enregistre avec du réseau\u00a0: Arwetova en garde l’heure et la preuve.':'';
+ return row.accepted?'L’accord d’un client s’enregistre avec du réseau\u00a0: Arwetowa en garde l’heure et la preuve.':'';
 }
 
 // Les noms des cases, tels que l'écran les écrit. Ce qui n'a pas de nom simple reste sous « Autres détails ».

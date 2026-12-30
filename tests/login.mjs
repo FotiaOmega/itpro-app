@@ -4,7 +4,7 @@ import {openBase,asD1} from './support/base.mjs';
 import {askCode,loginScreen,checkCode,signOut,currentAccount} from '../lib/login.ts';
 
 const minute=60_000,day=24*60*minute;
-const link='https://arwetova.test/api/login';
+const link='https://arwetowa.test/api/login';
 const paul='paul@exemple.fr',lea='lea@exemple.fr',stranger='inconnu@exemple.fr';
 
 // Un navigateur garde ses cookies. Le courrier part dans « mails » au lieu de Brevo.

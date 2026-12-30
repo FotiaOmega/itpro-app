@@ -52,7 +52,7 @@ test('Activer : le secret ne se lit plus ensuite, et rien n’est actif avant le
   const site=openSite(lea);site.key=key;site.now=()=>start;
   const me=await shop(seller,site,lea),{secret,link}=await me.user.security({start:true});
   assert.match(secret,/^[A-Z2-7]{32}$/);
-  assert.equal(link,'otpauth://totp/Arwetova:lea%40exemple.fr?secret='+secret+'&issuer=Arwetova');
+  assert.equal(link,'otpauth://totp/Arwetowa:lea%40exemple.fr?secret='+secret+'&issuer=Arwetowa');
   assert.equal((await me.user.security({confirm:'000000'})).status,422);
   assert.equal((await me.user.security({read:true})).since,null);
   // Pas encore confirmée : une nouvelle connexion ne demande rien de plus.

@@ -44,7 +44,7 @@ export function Login({step,go,enter}:{step:LoginStep;go:(step:LoginStep)=>void;
  }
  return <>
   <h1>{asking?'Connexion':second?'Un second code':'Entre ton code'}</h1>
-  <p>{asking?'Reçois un code par e-mail, sans mot de passe à retenir.':second?'Ouvre ton application de codes et recopie les 6 chiffres affichés pour Arwetova. Téléphone perdu\u00a0? Tape un code de secours.':'Si cette adresse a un accès, le code arrive dans une minute. Il est valable 10 minutes.'}</p>
+  <p>{asking?'Reçois un code par e-mail, sans mot de passe à retenir.':second?'Ouvre ton application de codes et recopie les 6 chiffres affichés pour Arwetowa. Téléphone perdu\u00a0? Tape un code de secours.':'Si cette adresse a un accès, le code arrive dans une minute. Il est valable 10 minutes.'}</p>
   <form className="form" onSubmit={submit}>
   {asking?<label key="email" data-help="login.mail">Adresse e-mail<input type="email" required maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
    :second?<label key="second" data-help="login.second">Code de ton application, ou code de secours<input required maxLength={16} autoComplete="one-time-code" autoFocus value={code} onChange={e=>setCode(e.target.value)}/></label>
@@ -52,7 +52,7 @@ export function Login({step,go,enter}:{step:LoginStep;go:(step:LoginStep)=>void;
   {asking&&<div className="human-check" data-help="login.human"><div ref={place}/><small role="status">{mustTick&&'Coche la case pour recevoir ton code.'}</small></div>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" data-help={asking?'login.send':'login.enter'} disabled={busy}>{asking?<><Mail/>Recevoir mon code</>:<><KeyRound/>Se connecter</>}</button>
-  {asking?<small>Arwetova est en construction. L’accès se fait sur invitation.</small>
+  {asking?<small>Arwetowa est en construction. L’accès se fait sur invitation.</small>
    :<button type="button" className="link full" data-help="login.again" onClick={()=>move('email')}>Demander un nouveau code</button>}
  </form>
  {asking&&<><InstallFold/><LegalLinks/></>}</>

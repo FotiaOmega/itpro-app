@@ -32,7 +32,7 @@ export function securityRequest(request:Request,identity:Identity<Account>,db:Db
         .bind(account,await lock(vault,account,secret),'').run();
       if(!meta.changes)return error('La double vérification est déjà active.',409);
       const text=base32(secret);
-      return reply({secret:text,link:'otpauth://totp/Arwetova:'+encodeURIComponent(user.email)+'?secret='+text+'&issuer=Arwetova'});
+      return reply({secret:text,link:'otpauth://totp/Arwetowa:'+encodeURIComponent(user.email)+'?secret='+text+'&issuer=Arwetowa'});
     }
     const stopping='stop' in command;
     if(!factor||!!factor.since!==stopping)return error('Demande dépassée. Ferme cette fenêtre et recommence.',409);

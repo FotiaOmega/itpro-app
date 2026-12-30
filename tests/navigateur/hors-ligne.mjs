@@ -8,8 +8,8 @@ const press=(name,place)=>place.getByRole('button',{name,exact:true}).first().cl
 const later=(page,n)=>page.addInitScript(n=>{const Real=Date,ahead=n*864e5;window.Date=class extends Real{constructor(...a){if(a.length)super(...a);else super(Real.now()+ahead)}static now(){return Real.now()+ahead}}},n);
 // Tout ce que le coffre contient, tel qu'un curieux le lirait sur le disque.
 const vaulted=page=>page.evaluate(async()=>{
-  if(!(await indexedDB.databases()).some(d=>d.name==='arwetova'))return {names:[],text:'',locked:true};
-  const db=await new Promise((done,fail)=>{const ask=indexedDB.open('arwetova');ask.onsuccess=()=>done(ask.result);ask.onerror=()=>fail(ask.error)});
+  if(!(await indexedDB.databases()).some(d=>d.name==='arwetowa'))return {names:[],text:'',locked:true};
+  const db=await new Promise((done,fail)=>{const ask=indexedDB.open('arwetowa');ask.onsuccess=()=>done(ask.result);ask.onerror=()=>fail(ask.error)});
   if(!db.objectStoreNames.length)return {names:[],text:'',locked:true};
   const store=db.transaction('coffre').objectStore('coffre'),all=ask=>new Promise(done=>{ask.onsuccess=()=>done(ask.result)}),[names,values]=await Promise.all([all(store.getAllKeys()),all(store.getAll())]);
   let text='',locked=true;

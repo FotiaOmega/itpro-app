@@ -110,7 +110,7 @@ const urgent=', sauf pour une réparation urgente qu’il t’a demandée.';
 export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
  if(!q.accepted||q.refused||!q.withdrawal)return '';
  const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=firstPayment(q),unpaid=day<free;
- // Avec du matériel, le délai part de sa livraison. Arwetova ne connaît pas ce jour : il attend la fin du travail.
+ // Avec du matériel, le délai part de sa livraison. Arwetowa ne connaît pas ce jour : il attend la fin du travail.
  if(goods?job?.state==='fini'&&day>shift(job.date,14):day>last)return '';
  const wait=!goods&&!q.early;
  return [
@@ -131,7 +131,7 @@ export function agreementText(q:Quote){
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
   !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
-  proof&&'Accord enregistré par Arwetova le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
+  proof&&'Accord enregistré par Arwetowa le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
   proof&&'Empreinte\u00a0: '+proof.hash
  ].filter((t):t is string=>!!t);
 }

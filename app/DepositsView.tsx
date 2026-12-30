@@ -50,7 +50,7 @@ export function DepositForm({id}:{id:string}){
   <label data-help="deposit.day">Reçu le<input name="day" type="date" required min={q.accepted} max={day} defaultValue={day}/></label></div>
   <ModeField/>
   {issuer&&<><h3>Facture d’acompte</h3><BuyerFields d={buyer} strict/></>}
-  <div className="info"><Info/><span>{issuer?'Arwetova enregistre l’acompte et crée la facture '+reference(issuer,nextSeq(book))+' en même temps. Vérifie bien\u00a0: ni l’un ni l’autre ne se modifie ensuite.'
+  <div className="info"><Info/><span>{issuer?'Arwetowa enregistre l’acompte et crée la facture '+reference(issuer,nextSeq(book))+' en même temps. Vérifie bien\u00a0: ni l’un ni l’autre ne se modifie ensuite.'
    :'Vérifie bien\u00a0: un acompte enregistré ne se modifie plus. Il demande une facture d’acompte\u00a0: fais-la avec ton outil de facturation.'}</span></div>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary" data-help="deposit.save" disabled={busy}><Check/>Enregistrer l’acompte</button>
@@ -77,7 +77,7 @@ export function UndoForm({seq}:{seq:number}){
  const pick=(next:boolean)=>{choose(next);warn('')};
  return <Sheet title={'Corriger '+number} back={back}><form className="form" onSubmit={submit}>
   <strong>Que s’est-il passé&nbsp;?</strong><div className="choices" data-help="undo.kind">{['Erreur de saisie','J’ai rendu l’acompte'].map((name,i)=><button type="button" key={name} aria-pressed={refund===!!i} className={refund===!!i?'selected':''} onClick={()=>pick(!!i)}>{name}</button>)}</div>
-  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu, et rendu en entier. Arwetova ne rembourse pas le client à ta place. Pour n’en rendre qu’une partie, vois avec ton comptable.'
+  <p className="hint">{refund?'À noter une fois l’argent vraiment rendu, et rendu en entier. Arwetowa ne rembourse pas le client à ta place. Pour n’en rendre qu’une partie, vois avec ton comptable.'
    :'Une ligne inverse annule '+number+', au même jour. Les deux restent dans le journal. Fais pareil pour un chèque refusé par la banque.'}</p>
   {bill&&<div className="info"><Info/><span>{'En même temps, l’avoir '+reference(book.issuer??bill.issuer,credit!)+' annule la facture '+bill.number+'.'}</span></div>}
   {refund&&<><div className="billtotal"><span>Montant rendu</span><b>{euros(p.amount)}</b></div><div className="pair"><label data-help="correct.day">Rendu le<input name="day" type="date" required min={p.day} max={day} defaultValue={day}/></label><ModeField/></div></>}

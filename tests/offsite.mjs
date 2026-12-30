@@ -103,8 +103,8 @@ test('l’ordre des tables dans l’export ne compte pas',async()=>{
   assert.equal(rows(open(archive(real,[defer,...list.reverse()].join('\n')))),rows(real));
 });
 test('une copie faite sous l’ancien nom se reconnaît toujours',async()=>{
-  const text=archive(await filled()),old=text.replace('d’Arwetova','de Burodepoche');
-  assert.ok(text.startsWith('-- Copie de secours d’Arwetova, faite le '));assert.notEqual(old,text);
+  const text=archive(await filled()),old=text.replace('d’Arwetowa','de Burodepoche');
+  assert.ok(text.startsWith('-- Copie de secours d’Arwetowa, faite le '));assert.notEqual(old,text);
   assert.equal(madeAt(text),at);assert.equal(madeAt(old),at);
   assert.equal(madeAt(text.replace('Copie','Autre')),undefined);
 });

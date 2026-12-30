@@ -16,7 +16,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await capture('connexion',{fullPage:true});
     await links.getByRole('link',{name:'Confidentialité',exact:true}).click();
     await title('Confidentialité');
-    check(await page.title()==='Confidentialité · Arwetova','l’onglet porte le nom du texte');
+    check(await page.title()==='Confidentialité · Arwetowa','l’onglet porte le nom du texte');
     asked.length=0;
 
     for(const [path,name] of pages){
@@ -35,13 +35,13 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     check(asked.length===0,'lire un texte n’interroge ni la connexion ni les fiches');
     check((await context.cookies()).length===0&&await page.evaluate(()=>localStorage.length+sessionStorage.length)===0,'lire un texte ne pose aucun cookie et n’écrit rien dans le navigateur');
 
-    await page.getByRole('link',{name:'Revenir à Arwetova'}).click();
+    await page.getByRole('link',{name:'Revenir à Arwetowa'}).click();
     await title('Connexion');
     await page.goto(site.base+'/mentions-legales');
     const [file]=await Promise.all([context.waitForEvent('page'),page.getByRole('link',{name:'ce fichier'}).click()]);
     await file.waitForLoadState();
     const text=await file.evaluate(()=>document.body.innerText);
-    check(/utilisés par Arwetova/.test(text)&&/Mozilla Public License/.test(text),'les licences s’ouvrent à part, avec leurs accents');
+    check(/utilisés par Arwetowa/.test(text)&&/Mozilla Public License/.test(text),'les licences s’ouvrent à part, avec leurs accents');
 
     await page.emulateMedia({media:'print'});
     check(await links.isHidden()&&await page.getByRole('button').count()===0&&await page.getByRole('heading',{level:1}).isVisible(),'à l’impression, il ne reste que le texte');

@@ -102,7 +102,7 @@ export const guides:Record<string,Guide>={
   {part:'Le bon devis',at:free,target:'quote.line',say:'Touche le devis à envoyer.',done:on('quote','message')},
   {part:'Le PDF',at:on('quote'),target:['pdf.share','pdf.download'],say:'Commence par le PDF : partage-le avec ta messagerie, ou télécharge-le. Touche « Suite » quand c’est fait.',topic:'pdf.download'},
   {part:'Le message',at:on('quote'),target:'quote.send',say:'Le message est déjà écrit. Touche ce bouton pour le relire.',done:on('message')},
-  {part:'Le message',at:on('message'),target:['message.mail','message.copy'],say:'Relis, ouvre ton e-mail, ajoute le PDF, puis envoie. Arwetova n’envoie rien à ta place.'}
+  {part:'Le message',at:on('message'),target:['message.mail','message.copy'],say:'Relis, ouvre ton e-mail, ajoute le PDF, puis envoie. Arwetowa n’envoie rien à ta place.'}
  ],end:{say:'Quand ton client te répond, note sa réponse sur la fiche du devis.',next:[{label:'Le faire signer',guide:'agree'}]}},
 
  agree:{title:'Faire signer un devis',module:'estimates',start:{page:'estimates'},steps:[
@@ -234,14 +234,14 @@ export const guides:Record<string,Guide>={
   {part:'La dépense',at:on('expense'),target:'expense.date',say:'Vérifie le jour où tu as payé.'},
   {part:'La dépense',at:on('expense'),target:'expense.category',say:'Choisis la catégorie. Rien ne va ? Laisse « Autre ».'},
   {part:keep,at:on('expense'),target:'expense.save',say:'Enregistre la dépense.',saves:'expense'}
- ],end:{say:'La dépense est notée. Garde le ticket de ton côté : Arwetova ne le range pas.'}},
+ ],end:{say:'La dépense est notée. Garde le ticket de ton côté : Arwetowa ne le range pas.'}},
 
  task:{title:'Noter un rappel',module:'tasks',start:{page:'tasks'},steps:[
   ...opening(open,'tasks','new.task','Touche « Rappel », en haut de la liste.','new.task','Choisis « Rappel ».',anywhere,'task'),
   write(on('task'),'Le rappel','task.label','Écris ce que tu ne veux pas oublier.'),
   {part:'Le rappel',at:on('task'),target:'task.date',say:'Choisis le jour. Les boutons dessous vont plus vite.'},
   {part:keep,at:on('task'),target:'task.save',say:'Enregistre le rappel.',saves:'task'}
- ],end:{say:'Le rappel est noté. Il sera sur l’accueil ce jour-là : Arwetova n’envoie pas de notification.'}},
+ ],end:{say:'Le rappel est noté. Il sera sur l’accueil ce jour-là : Arwetowa n’envoie pas de notification.'}},
 
  prices:{title:'Régler tes prix',module:'rates',start:{page:'rates'},steps:[
   {part:'Ouvrir la liste',at:page('rates'),target:'rate.prices',say:'Touche « Régler mes prix ».',done:on('prices')},
@@ -275,10 +275,10 @@ export const guides:Record<string,Guide>={
   {part:'Le fichier',at:on('backup'),target:'backup.download',say:'Touche « Télécharger le fichier ».',saves:'backup',stays:true}
  ],end:{say:'Le fichier est dans tes téléchargements. Copie-le ailleurs que sur cet appareil.'}},
 
- install:{title:'Installer Arwetova',start:{panel:'install'},steps:[
+ install:{title:'Installer Arwetowa',start:{panel:'install'},steps:[
   {part:'Ton appareil',at:scene=>!scene.work||on('install')(scene)||page('settings')(scene),target:'install.device',say:'Vérifie que ton appareil est bien celui qui est choisi.'},
   {part:'Les étapes',at:scene=>!scene.work||on('install')(scene)||page('settings')(scene),target:['install.button','install.steps'],say:'Suis ce qui est écrit ici. Touche « Suite » quand c’est fait.'}
- ],end:{say:'Tu peux maintenant ouvrir Arwetova depuis ton écran d’accueil. Il peut te demander un nouveau code.'}},
+ ],end:{say:'Tu peux maintenant ouvrir Arwetowa depuis ton écran d’accueil. Il peut te demander un nouveau code.'}},
 
  training:{title:'Je fais mon premier devis',start:{page:'home'},steps:[
   {part:'Retrouver la création d’un devis',at:free,target:'nav.add',say:'Ceci est un essai : rien n’est envoyé. Touche « Ajouter », le bouton avec un plus.',done:on('new','estimate','quote')},
@@ -287,7 +287,7 @@ export const guides:Record<string,Guide>={
   {part:'Ajouter le travail',open:fixing,at:paper,target:'line.label',write:true,say:'Écris un travail. Par exemple : « {service} ». Tu peux aussi le prendre dans « Catalogue ».',done:({facts})=>!!facts.named,missing:'Écris le nom d’un travail, ou choisis-le dans « Catalogue ».'},
   {part:'Ajouter le travail',open:fixing,at:paper,target:'line.price',write:true,say:'Écris 250 dans la case du prix. C’est un prix inventé, pour compter sans effort.',done:({facts})=>facts.unit===25000,missing:'Pour l’exercice, écris 250 dans la case du prix.'},
   {part:'Ajouter le travail',open:fixing,at:paper,target:'line.qty',write:true,say:'Écris 4 dans « Quantité ».',done:({facts})=>facts.qty===4,missing:'Pour l’exercice, écris 4 dans « Quantité ».'},
-  {part:'Ajouter le travail',open:fixing,at:paper,target:'line.total',say:'Le total est de 1 000 € : 4 fois 250 €. Arwetova le calcule tout seul.'},
+  {part:'Ajouter le travail',open:fixing,at:paper,target:'line.total',say:'Le total est de 1 000 € : 4 fois 250 €. Arwetowa le calcule tout seul.'},
   {part:'Retrouver une partie repliée',open:fixing,at:paper,target:'quote.fold',say:'Touche « Lieu, dates, acompte, note » pour ouvrir cette partie.',done:shown('quote.deposit')},
   {part:'Demander un acompte',open:fixing,at:paper,target:'quote.deposit',write:true,say:'Écris 30 : tu demandes 30 % du prix à l’avance.',done:({facts})=>facts.deposit===30,missing:'Pour l’exercice, écris 30.'},
   {part:'Demander un acompte',open:fixing,at:paper,target:'quote.deposit',say:'« Soit 300 € » : c’est la somme que tu demandes. Personne n’a encore payé, et aucun paiement n’est enregistré.'},

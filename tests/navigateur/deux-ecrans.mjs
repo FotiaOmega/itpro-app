@@ -23,7 +23,7 @@ await journey({accounts:[...names.map(mail),'neuf@exemple.fr']},async site=>{
     const here=parts(page);await here.card.waitFor();
     // L'application se range d'elle-même quelques secondes après l'ouverture.
     await until(()=>page.evaluate(async()=>!!await caches.match('/')&&!!(await navigator.serviceWorker.getRegistration())?.active),'application rangée sur l’appareil');
-    // Tout ce que l'appareil garde d'Arwetova, et le compte rendu de ce travail.
+    // Tout ce que l'appareil garde d'Arwetowa, et le compte rendu de ce travail.
     const kept=async()=>JSON.stringify(await page.evaluate(()=>Object.entries(localStorage))),report=async()=>JSON.parse(await page.evaluate(id=>localStorage.getItem('burodepoche.compte-rendu.'+id),one.id));
     return {page,context,capture,id:one.id,...here,kept,report,
       async tab(){const page=await context.newPage();page.setDefaultTimeout(15_000);page.on('pageerror',error=>site.problems.push(name+' : second onglet, '+error.message));await page.goto(site.base+'/');const there=parts(page);await there.card.waitFor();return {page,...there}},

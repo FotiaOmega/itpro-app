@@ -30,7 +30,7 @@ export function openSite(allowed){
   function browser(){
     const cookies=new Map();
     return async(path,{headers,...options}={})=>{
-      const url=new URL(path,'https://arwetova.test');
+      const url=new URL(path,'https://arwetowa.test');
       const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
       for(const line of response.headers.getSetCookie()){

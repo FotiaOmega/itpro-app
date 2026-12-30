@@ -5,7 +5,7 @@ export type Letter={subject:string;text:string};
 export type Post=(to:string,letter:Letter)=>Promise<boolean>;
 
 const text=(code:string)=>[
-  'Ton code de connexion à Arwetova : '+code,
+  'Ton code de connexion à Arwetowa : '+code,
   'Il est valable 10 minutes, dans le navigateur où tu l’as demandé.',
   'Ne le donne à personne, même par téléphone. Si tu n’as rien demandé, ignore cet e-mail.'
 ].join('\n\n');
@@ -18,7 +18,7 @@ export function letterSender({BREVO_API_KEY:key,EMAIL_EXPEDITEUR:from}:MailEnv,d
     try{
       const answer=await fetch('https://api.brevo.com/v3/smtp/email',{
         method:'POST',headers:{'api-key':key,'Content-Type':'application/json',Accept:'application/json'},
-        body:JSON.stringify({sender:{name:'Arwetova',email:from},to:[{email:to}],subject,textContent:text}),
+        body:JSON.stringify({sender:{name:'Arwetowa',email:from},to:[{email:to}],subject,textContent:text}),
         signal:AbortSignal.timeout(10_000)
       });
       return answer.ok;
@@ -30,6 +30,6 @@ export function letterSender({BREVO_API_KEY:key,EMAIL_EXPEDITEUR:from}:MailEnv,d
 // Sur l'ordinateur de développement, le code s'affiche dans le terminal.
 export function codeSender(env:MailEnv,development:boolean):Send|null{
   const post=letterSender(env,false);
-  if(post)return(to,code)=>post(to,{subject:'Ton code de connexion Arwetova',text:text(code)});
+  if(post)return(to,code)=>post(to,{subject:'Ton code de connexion Arwetowa',text:text(code)});
   return development?async(to,code)=>{console.log('Code de connexion pour '+to+' : '+code);return true}:null;
 }

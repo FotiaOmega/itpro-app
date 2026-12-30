@@ -146,7 +146,7 @@ function lesson(trade){
 // La fenêtre « Sécurité » se remplit avec la réponse du serveur : chaque état se dessine à part.
 function security(firm){
   const at=Date.parse(day+'T09:00:00Z'),events=[{at,action:'login',device:'iPhone, Safari'}],state={events,available:true,since:null,spares:0},read=async()=>{};
-  const setting={secret:'A'.repeat(32),link:'otpauth://totp/Arwetova:lea%40exemple.fr?secret=AAAA',image:'data:image/svg+xml;utf8,'};
+  const setting={secret:'A'.repeat(32),link:'otpauth://totp/Arwetowa:lea%40exemple.fr?secret=AAAA',image:'data:image/svg+xml;utf8,'};
   return [state,{...state,available:false,events:[]},{...state,since:at,spares:8},{...state,since:at,spares:1},{...state,since:at}].map(state=>()=>el(SecurityState,{state,read}))
     .concat(()=>el(Pairing,{setting,cancel(){}},null),()=>el(SpareList,{spares:['ABCDEFGHIJ','KLMNOPQRST'],close(){}})).map(view=>render(firm,{view,panel:{type:'security'}}));
 }

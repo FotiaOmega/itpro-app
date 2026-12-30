@@ -1,4 +1,4 @@
-# Arwetova
+# Arwetowa
 
 Un outil de gestion tout-en-un pour artisans et indépendants. On choisit son métier, puis les modules utiles.
 
@@ -33,7 +33,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
 - export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
-- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetova. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
+- « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetowa. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
 - copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
 - sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
@@ -42,7 +42,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan ;
 - toutes les fiches sans réseau, au choix, appareil par appareil : lire ses clients, son planning, ses devis et ses factures, ajouter ou corriger un client, un travail, un devis, un rappel, un matériel ou une dépense. Les changements partent tout seuls, une seule fois. Si une fiche a changé des deux côtés, l'artisan compare et choisit. Un accord signé, une facture et un règlement demandent toujours du réseau. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
-- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetova garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
 **En cours** :
 
@@ -69,9 +69,9 @@ C'est la même application partout. Elle s'installe depuis le navigateur, avec s
 | Appareil | Installation | Essai |
 | --- | --- | --- |
 | iPhone et iPad | Safari, puis « Sur l'écran d'accueil » | À faire sur un vrai appareil |
-| Android | Chrome, avec le bouton « Installer Arwetova » | À faire sur un vrai téléphone |
+| Android | Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai téléphone |
 | Mac | Safari sur macOS Sonoma ou plus récent, ou Chrome | À faire sur un vrai Mac |
-| Windows | Edge ou Chrome, avec le bouton « Installer Arwetova » | À faire sur un vrai PC |
+| Windows | Edge ou Chrome, avec le bouton « Installer Arwetowa » | À faire sur un vrai PC |
 | Navigateur | Rien à installer | Fait dans Chromium, aux tailles d'un ordinateur et d'un téléphone |
 
 L'installation est aussi essayée pour de vrai dans Chromium, le moteur de Chrome et d'Edge. Elle demande une adresse sécurisée : sur un vrai appareil, elle s'essaie avec la version d'essai.
@@ -157,7 +157,7 @@ La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler rempl
 
 ## La version d'essai
 
-Elle sert à essayer Arwetova sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
+Elle sert à essayer Arwetowa sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.
 
 **Elle se met à jour seule.** À chaque envoi sur `main`, Cloudflare la construit, puis la met en ligne. Un envoi sur une autre branche ne change rien. Cette liaison se règle chez Cloudflare, dans le programme « burodepoche-essai », « Settings », puis « Build » :
 
@@ -175,7 +175,7 @@ Elle sert à essayer Arwetova sur de vrais téléphones, à l'adresse essai.itpr
 | `COMPTES_AUTORISES` | Les adresses e-mail qui ont le droit d'entrer, séparées par des virgules |
 | `BREVO_API_KEY` | Une clé Brevo créée pour l'essai. Celle du site reste à part : on peut couper l'une sans l'autre |
 | `EMAIL_EXPEDITEUR` | `contact@itpro68.com`, déjà autorisée chez Brevo pour le site |
-| `TURNSTILE_CLE_SITE` et `TURNSTILE_CLE_SECRETE` | Les deux clés de la case Turnstile « Arwetova essai » |
+| `TURNSTILE_CLE_SITE` et `TURNSTILE_CLE_SECRETE` | Les deux clés de la case Turnstile « Burodepoche essai », son nom chez Cloudflare |
 
 **Quand un envoi change la base** (un nouveau fichier dans `drizzle`), la migration passe d'abord, sinon la nouvelle version chercherait une table qui n'existe pas :
 

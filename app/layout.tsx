@@ -4,11 +4,11 @@ import "./globals.css";
 import "./manager.css";
 
 export const metadata: Metadata = {
-  title: "Arwetova",
+  title: "Arwetowa",
   description: "Clients, planning, devis et factures des artisans et des indépendants.",
   robots: { index:false, follow:false },
   manifest: '/manifest.webmanifest',
-  appleWebApp: {capable:true, title:'Arwetova', statusBarStyle:'default'},
+  appleWebApp: {capable:true, title:'Arwetowa', statusBarStyle:'default'},
   other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: {
     icon: '/favicon.svg',

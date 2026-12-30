@@ -10,7 +10,7 @@ import {unseal} from './vault';
 export async function restore({wrangler,file,identity,project,base}:{wrangler:Wrangler;file:string;identity:string;project:string;base?:string}){
   if(!existsSync(file))throw new Error(`La copie ${file} n’existe pas.`);
   const box=readFileSync(file),text=await unseal(box,identity),at=madeAt(text);
-  if(!at)throw new Error('Ce fichier s’ouvre, mais ce n’est pas une copie d’Arwetova.');
+  if(!at)throw new Error('Ce fichier s’ouvre, mais ce n’est pas une copie d’Arwetowa.');
   const source=fresh(text),{counts,problems}=await inspect(source);
   const migrations=migrationsOf(source.prepare('SELECT name FROM d1_migrations ORDER BY id').all() as {name:string}[],join(project,'drizzle'));
   return inTemp(async temp=>{

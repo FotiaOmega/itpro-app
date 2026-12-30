@@ -76,7 +76,7 @@ export function Pairing({setting,cancel,children}:{setting:Setting;cancel:()=>vo
  const [info,tell]=useState<Message|null>(null);
  const copy=async()=>{try{await navigator.clipboard.writeText(setting.secret);tell({text:'Clé copiée.'})}catch{tell({text:'Copie impossible ici. Recopie la clé à la main.',error:true})}};
  return <div className="form">
-  <h3>Ajoute Arwetova à ton application de codes</h3>
+  <h3>Ajoute Arwetowa à ton application de codes</h3>
   <p>Sur iPhone, c’est l’application «&nbsp;Mots de passe&nbsp;». Sur Android, installe par exemple «&nbsp;Google Authenticator&nbsp;».</p>
   <a className="btn primary full" data-help="security.link" href={setting.link}><Smartphone/>Ouvrir mon application de codes</a>
   <div className="scan" data-help="security.scan"><span role="img" className="paper" aria-label="Dessin à scanner avec ton application de codes" style={{backgroundImage:'url("'+setting.image+'")'}}/>
@@ -94,7 +94,7 @@ export function SpareList({spares,close}:{spares:string[];close:()=>void}){
   <p>La double vérification est active. Si tu perds ton téléphone, un de ces codes ouvre ton compte à sa place. Chacun sert une seule fois.</p>
   <ul className="spare-codes" data-help="security.spares">{list.map(spare=><li key={spare}>{spare}</li>)}</ul>
   <p className="warning">Ils ne s’affichent qu’une fois. Range-les ailleurs que dans ton téléphone.</p>
-  <button type="button" className="btn primary full" data-help="security.download" onClick={()=>download('Arwetova-codes-de-secours.txt','Codes de secours Arwetova\nChaque code sert une seule fois.\n\n'+list.join('\n')+'\n','text/plain;charset=utf-8')}><Download/>Télécharger mes codes</button>
+  <button type="button" className="btn primary full" data-help="security.download" onClick={()=>download('Arwetowa-codes-de-secours.txt','Codes de secours Arwetowa\nChaque code sert une seule fois.\n\n'+list.join('\n')+'\n','text/plain;charset=utf-8')}><Download/>Télécharger mes codes</button>
   <button type="button" className="btn outline full" data-help="security.done" onClick={close}>Mes codes sont rangés</button>
  </div>
 }

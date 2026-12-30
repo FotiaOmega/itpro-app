@@ -1,4 +1,4 @@
-# Architecture d'Arwetova
+# Architecture d'Arwetowa
 
 Ce document donne la vue d'ensemble. Les règles de chaque partie sont dans `CLAUDE.md`, les commandes dans `README.md`, et le pourquoi de chaque choix dans `docs/decisions.md`.
 
@@ -102,7 +102,7 @@ flowchart TD
 ## Ce qui protège les données
 
 - Une entreprise par session, vérifiée à chaque demande et par des tests qui essaient de lire celles d'un voisin.
-- Des pages qui n'exécutent que les programmes d'Arwetova, avec un numéro neuf à chaque réponse.
+- Des pages qui n'exécutent que les programmes d'Arwetowa, avec un numéro neuf à chaque réponse.
 - Une double vérification facultative, et la liste des connexions dans les réglages.
 - Des copies de secours chiffrées, hors de Cloudflare, dont la restauration est essayée par les tests.
 - Aucune réponse privée dans un cache, aucun nom dans les journaux.

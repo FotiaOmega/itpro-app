@@ -34,7 +34,7 @@ try{
   const wrap=statement=>({inner:statement,bind:(...values)=>wrap(statement.bind(...values)),all:async()=>note(await statement.all()),run:async()=>note(await statement.run()),first:async()=>note(await statement.all()).results[0]??null});
   const db={prepare:sql=>wrap(real.prepare(sql)),batch:async list=>note(await real.batch(list.map(({inner})=>inner)))};
   const space=await spaceFor(own),who={account:'a',email:'',company:own,closed:null,role:'gerant'};
-  const ask=(body,headers={})=>recordsRequest(new Request('https://arwetova.test/api/records',{method:body?'POST':'GET',body:body&&JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,'Sec-Fetch-Site':'same-origin',...headers}}),async()=>who,db);
+  const ask=(body,headers={})=>recordsRequest(new Request('https://arwetowa.test/api/records',{method:body?'POST':'GET',body:body&&JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space,'Sec-Fetch-Site':'same-origin',...headers}}),async()=>who,db);
   async function measure(label,run,times=12){
     let bytes=0,status=0;const spent=[];
     await run();

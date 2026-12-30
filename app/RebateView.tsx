@@ -28,13 +28,13 @@ export function RebateForm({id,amount=0}:{id:string;amount?:number}){
     if(item?.kind==='credit')show({type:'document',bill:item});
   }
   return <Sheet title="Baisser le montant" back={()=>show({type:'document',bill})}><form className="form" onSubmit={submit}>
-    <p className="hint">{'La facture '+bill.number+' ne change plus. Arwetova fait un avoir\u00a0: un document pour ton client, qui enlève une somme de cette facture.'}</p>
+    <p className="hint">{'La facture '+bill.number+' ne change plus. Arwetowa fait un avoir\u00a0: un document pour ton client, qui enlève une somme de cette facture.'}</p>
     {amount>0&&left.length>1&&<div className="info"><Info/><span>{'Tu as rendu '+euros(amount)+' à ton client\u00a0: répartis cette somme entre les taux.'}</span></div>}
     {left.map(({rate,amount:most})=><label data-help="rebate.amount" key={rate}>{'Somme à enlever'+(rate?' TTC':'')+(several?', taux de '+rateText(rate):'')+' (€)'}
       <input inputMode="decimal" required={!several} value={typed[rate]??''} onChange={e=>{type({...typed,[rate]:e.target.value});confirm(false);warn('')}}/><small>{'Au plus '+euros(most)+'.'}</small></label>)}
     <label data-help="rebate.reason">Motif, écrit sur l’avoir<input name="reason" required maxLength={300} placeholder="Ex. geste commercial, heure comptée en trop"/></label>
     {!problem&&<><div className="billtotal" role="status"><span>{'La facture passe de '+euros(asked)+' à'}</span><b>{euros(asked-sum)}</b></div>
-      {back>0&&<div className="info"><Info/><span>{'Ton client a déjà payé '+euros(paid)+'\u00a0: il faudra lui rendre '+euros(back)+', puis le noter. Arwetova ne rembourse pas à ta place.'}</span></div>}</>}
+      {back>0&&<div className="info"><Info/><span>{'Ton client a déjà payé '+euros(paid)+'\u00a0: il faudra lui rendre '+euros(back)+', puis le noter. Arwetowa ne rembourse pas à ta place.'}</span></div>}</>}
     <label className="check" data-help="rebate.check"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>J’ai vérifié la somme et le motif. Cet avoir ne pourra plus changer.</label>
     {error&&<p className="errorblock" role="alert">{error}</p>}
     <button className="btn primary" data-help="rebate.save" disabled={!checked||busy}>{'Émettre l’avoir '+number}</button>

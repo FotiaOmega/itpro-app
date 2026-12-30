@@ -61,7 +61,7 @@ test('Lancement autonome avec des icônes opaques',()=>{
  const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8'));
  assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'/');
- assert.equal(manifest.short_name,'Arwetova');
+ assert.equal(manifest.short_name,'Arwetowa');
  for (const [filename,size] of [['apple-touch-icon.png',180],...manifest.icons.map(icon=>[icon.src.split('?')[0].slice(1),parseInt(icon.sizes)])]){
   const bytes=fs.readFileSync('public/'+filename);
   assert.equal(bytes.toString('ascii',1,4),'PNG');

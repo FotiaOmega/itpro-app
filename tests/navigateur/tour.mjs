@@ -72,7 +72,7 @@ const cases=[
   ['restore',[async(_,page)=>{
     const {rows,company}=await page.evaluate(async()=>(await fetch('/api/records')).json());
     const one=kind=>rows.find(row=>row.kind===kind);await post(page,'/api/records',{row:one('task'),remove:true});await post(page,'/api/records',{row:{...one('expense'),label:'Achat changé'},remove:false});await post(page,'/api/company',{company:{...company,name:'Martin Dépannage'}});await page.reload();await wait('nav.more')(_,page);
-  },...set('restore.open'),dialog=>give('essai.arwetova',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
+  },...set('restore.open'),dialog=>give('essai.arwetowa',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
   ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],['security',[...set('security.open'),wait('security.start')]],['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link')]],
   // Le code se calcule ici comme sur un téléphone. « -1 » : le même ne sert pas deux fois, le suivant arrête la protection.
   ['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link'),async dialog=>{secretKey=(await dialog.locator('.secret').textContent()).replaceAll(' ','');await write('Code à 6 chiffres affiché par l’application',await phoneCode(secretKey,-1))(dialog)},'security.confirm',wait('security.done')]],

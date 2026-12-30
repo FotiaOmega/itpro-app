@@ -419,7 +419,7 @@ export default function App(){
   // Un seul onglet envoie. Les changements d'abord : un compte rendu se pose sur la fiche à jour.
   if(vaulted||ops.length){
    const relay=async(lock?:Lock|null)=>lock!==null&&await drain();
-   if(await (navigator.locks?navigator.locks.request('arwetova-envoi',{ifAvailable:true},relay):relay()))return void load();
+   if(await (navigator.locks?navigator.locks.request('arwetowa-envoi',{ifAvailable:true},relay):relay()))return void load();
   }
   let again=false;
   for(const {id} of mine){

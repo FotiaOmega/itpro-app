@@ -68,7 +68,7 @@ test('Lire une série ou un dossier suit un index, sans relire toutes les fiches
 
 test('Une panne se note avec son type, jamais avec son message',async t=>{
   const log=t.mock.method(console,'error',()=>{}),boom=()=>{throw Error('UNIQUE constraint failed: accounts.email lea@exemple.fr: SQLITE_CONSTRAINT')};
-  const ask=method=>recordsRequest(new Request('https://arwetova.test/api/records',{method,headers:{'Sec-Fetch-Site':'same-origin','X-App-Request':'manager'}}),async()=>({account:'a',company:'a',closed:null,role:'gerant'}),{prepare:boom,batch:boom});
+  const ask=method=>recordsRequest(new Request('https://arwetowa.test/api/records',{method,headers:{'Sec-Fetch-Site':'same-origin','X-App-Request':'manager'}}),async()=>({account:'a',company:'a',closed:null,role:'gerant'}),{prepare:boom,batch:boom});
   const answer=await ask('GET');
   assert.equal(answer.status,503);assert.deepEqual(await answer.json(),{message:'La lecture des données a échoué.'});
   assert.deepEqual(log.mock.calls.map(call=>call.arguments),[[JSON.stringify({event:'records_failed',code:'SQLITE_CONSTRAINT'})]]);

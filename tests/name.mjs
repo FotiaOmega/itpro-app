@@ -6,8 +6,8 @@ import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {Brand} from '../app/ui.tsx';
 
-// Nom choisi par Guillaume le 30 décembre 2026 (D-078). ITPRO68 reste celui de son entreprise de dépannage.
-const name='Arwetova';
+// Nom choisi par Guillaume et confirmé le 30 décembre 2026, avec un w (D-078). ITPRO68 reste celui de son entreprise de dépannage.
+const name='Arwetowa';
 const files=['app','lib','db','public','worker','scripts','drizzle'].flatMap(folder=>readdirSync(folder,{recursive:true,withFileTypes:true})
   .filter(entry=>entry.isFile()&&!/\.(png|woff2)$/.test(entry.name)).map(entry=>join(entry.parentPath,entry.name)));
 const lines=[...files,'package.json','package-lock.json','wrangler.jsonc'].flatMap(file=>readFileSync(file,'utf8').split('\n').map((text,i)=>[file+':'+(i+1),text]));
@@ -16,6 +16,8 @@ const found=pattern=>lines.filter(([,text])=>pattern.test(text)).map(([place])=>
 test('Les anciens noms ne restent que là où un changement perdrait des données',()=>{
   assert.ok(lines.length>5000);
   assert.deepEqual(found(/itpro(?!68)/i),[]);
+  // La même faute de frappe, partout : le nom prend un w, pas un v.
+  assert.deepEqual(found(/arweto(?!wa)/i),[]);
   // Écrits dans une base, un fichier ou un appareil qui existe déjà : ils ne changent plus (D-078).
   const kept={
     'wrangler.jsonc':/"(database_)?name": "burodepoche(-essai)?"|« burodepoche-essai »/,
@@ -24,10 +26,10 @@ test('Les anciens noms ne restent que là où un changement perdrait des donnée
     [join('app','activity.ts')]:/calendarMark='@burodepoche'/,
     [join('app','backup.ts')]:/const magic=encoder\.encode\('BURODEPOCHE\\x01'\)/,
     // Quelqu'un peut encore taper l'ancien nom dans la recherche de l'aide.
-    [join('app','help.ts')]:/arwetova burodepoche/,
+    [join('app','help.ts')]:/arwetowa burodepoche/,
     [join('scripts','offsite','save.ts')]:/family='burodepoche-'/,
     [join('scripts','offsite','base.ts')]:/tmpdir\(\),'burodepoche-'/,
-    [join('scripts','offsite','archive.ts')]:/\(\?:d’Arwetova\|de Burodepoche\)/
+    [join('scripts','offsite','archive.ts')]:/\(\?:d’Arwetowa\|de Burodepoche\)/
   };
   const old=lines.filter(([,text])=>/burodepoche/i.test(text));
   assert.deepEqual(old.filter(([place,text])=>!kept[place.replace(/:\d+$/,'')]?.test(text)).map(([place])=>place),[]);

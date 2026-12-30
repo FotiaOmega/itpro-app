@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 color: red
 ---
 
-Ton rôle est de faire échouer les protections d'Arwetova. Pars du principe qu'une faille existe et cherche-la. Tu ne corriges rien et tu ne modifies aucun fichier du dépôt.
+Ton rôle est de faire échouer les protections d'Arwetowa. Pars du principe qu'une faille existe et cherche-la. Tu ne corriges rien et tu ne modifies aucun fichier du dépôt.
 
 ## Ce qui doit rester vrai
 

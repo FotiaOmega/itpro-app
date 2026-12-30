@@ -83,7 +83,7 @@ export async function sealBackup({space,day,rows,company,book,logos}:Snapshot,pa
 
 export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):Promise<Snapshot>{
   if(file.length>fileLimit || file.length<=headerSize+16 || !magic.every((b,i)=>b===file[i]))
-    throw new BackupError('Sélectionne un fichier .arwetova valide de 32 Mo maximum.');
+    throw new BackupError('Sélectionne un fichier .arwetowa valide de 32 Mo maximum.');
   const header=file.slice(0,headerSize);
   const key=await derive(password,header.subarray(magic.length,magic.length+16),'decrypt');
   try{

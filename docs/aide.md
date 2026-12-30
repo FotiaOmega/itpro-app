@@ -72,7 +72,7 @@ Les textes ont leurs règles, vérifiées aussi : tutoyer, reprendre le nom exac
 
 ## Avant une fonction prévue
 
-Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-ce qu'Arwetova ne fait pas encore ? » (`ask.absent`). Le jour où une fonction arrive, elle sort de cette réponse et vient avec sa propre aide. Cette aide répond à six questions, avec des chiffres vérifiés ou pas de chiffre du tout :
+Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-ce qu'Arwetowa ne fait pas encore ? » (`ask.absent`). Le jour où une fonction arrive, elle sort de cette réponse et vient avec sa propre aide. Cette aide répond à six questions, avec des chiffres vérifiés ou pas de chiffre du tout :
 
 1. De quoi j'ai besoin avant de commencer ?
 2. Qui est prévenu, et qui voit quoi ?
@@ -127,7 +127,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
-| Installer Arwetova | 3 | 4 |  | `quotidien` | vérifié |
+| Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 15 | 15 | `person` | `clavier` | vérifié |
 | Ajouter un client | 10 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | vérifié |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
@@ -214,7 +214,7 @@ Un programme lit la consigne affichée et répond à la commande entourée. Il n
 | `diary` | Copier mon planning dans mon agenda | Graphiste | 5 | 2 |
 | `import` | Importer mes clients | Graphiste | 5 | 2 |
 | `backup` | Faire une sauvegarde | Graphiste | 5 | 2 |
-| `install` | Installer Arwetova | Graphiste | 2 | 1 |
+| `install` | Installer Arwetowa | Graphiste | 2 | 1 |
 
 <!-- fin : guides -->
 
@@ -238,8 +238,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes réglages** | Comment changer mon nom ou mon logo ?<br>Comment afficher ou cacher une page ?<br>Comment sauvegarder mes fiches ? | Touche le réglage à ouvrir. |
 | **Ajouter une fiche** | Comment faire un devis ?<br>Comment noter une intervention ?<br>Comment ajouter un client ? | Touche le nom de la fiche à créer. |
 | **Chercher dans tes fiches** | Comment retrouver une fiche ?<br>Pourquoi ma liste est vide ? | Écris quelques lettres, puis touche une fiche. |
-| **Ton menu** | Comment afficher ou cacher une page ?<br>Comment mettre Arwetova sur mon écran d’accueil ?<br>Comment voir ce que j’ai changé ailleurs ? | Touche la page que tu cherches. |
-| **Installer Arwetova** | Comment mettre Arwetova sur mon écran d’accueil ?<br>Quelles étapes suivre pour l’installer ?<br>J’ai changé de téléphone. Que faire ? | Choisis ton appareil, puis suis les étapes affichées. |
+| **Ton menu** | Comment afficher ou cacher une page ?<br>Comment mettre Arwetowa sur mon écran d’accueil ?<br>Comment voir ce que j’ai changé ailleurs ? | Touche la page que tu cherches. |
+| **Installer Arwetowa** | Comment mettre Arwetowa sur mon écran d’accueil ?<br>Quelles étapes suivre pour l’installer ?<br>J’ai changé de téléphone. Que faire ? | Choisis ton appareil, puis suis les étapes affichées. |
 | **La fiche de ton client** | Comment appeler un client ?<br>Comment aller chez mon client ?<br>Comment faire un devis ? | Appelle, prépare un devis, ou ouvre un travail déjà fait. |
 | **Ajouter un client** | Mon client est-il un particulier ou un professionnel ?<br>Mon client voit-il mes notes ?<br>À quoi sert l’adresse du client ? | Écris le nom, puis enregistre. |
 | **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
@@ -277,12 +277,12 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Retrouver des fiches** | Comment retrouver mes fiches avec une sauvegarde ?<br>Quelle phrase secrète écrire ?<br>Qu’y a-t-il dans ce fichier ? | Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ». |
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
-| **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Arwetova marche-t-il sans réseau ? | Compare les deux versions, puis choisis celle à garder.<br>Rien à faire : garde Arwetova ouvert quand le réseau revient. |
+| **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Arwetowa marche-t-il sans réseau ? | Compare les deux versions, puis choisis celle à garder.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient. |
 | **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
 | **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>Où trouver mon second code ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
 | **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
-| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Arwetova marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
+| **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Arwetowa marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
 | **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Mon espace ne s’ouvre pas. Que faire ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |
 | **Ton compte fermé** | Comment rouvrir mon compte ?<br>Comment emporter toutes mes fiches ? | Emporte tes fiches, ou rouvre ton compte. |
 | **Deux textes à accepter** | Qu’est-ce que j’accepte ?<br>Puis-je répondre plus tard ?<br>Comment emporter toutes mes fiches ? | Lis les deux textes, puis choisis. |

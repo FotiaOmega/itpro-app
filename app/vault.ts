@@ -53,7 +53,7 @@ export function openVault(shelf:Shelf|null,opened:()=>string){
  // Sans verrou de navigateur, une file dans cet onglet suffit : c'est le cas des vieux appareils et des tests.
  let last:Promise<unknown>=Promise.resolve();
  const alone=<T>(run:()=>Promise<T>):Promise<T>=>{
-  if(globalThis.navigator?.locks)return navigator.locks.request('arwetova-coffre',run) as Promise<T>;
+  if(globalThis.navigator?.locks)return navigator.locks.request('arwetowa-coffre',run) as Promise<T>;
   const next=last.then(run);last=next.catch(()=>{});return next;
  };
  // Effacer attend son tour, lui aussi : une copie commencée juste avant ne se pose pas après.
@@ -104,7 +104,7 @@ export function openVault(shelf:Shelf|null,opened:()=>string){
 }
 // « oui » : garder toutes les fiches de cette entreprise sur cet appareil. « non » : la question a été posée. Vide : pas encore.
 // Le choix part avec la déconnexion : le suivant décide pour lui.
-const wish='arwetova.fiches';
+const wish='arwetowa.fiches';
 export function wished(owner:string):''|'oui'|'non'{try{const [who,said]=(localStorage.getItem(wish)??'').split(' ');return who===owner&&(said==='oui'||said==='non')?said:''}catch{return ''}}
 export function wishFor(owner:string,said:''|'oui'|'non'){try{if(said)localStorage.setItem(wish,owner+' '+said);else localStorage.removeItem(wish)}catch{}}
 // L'étagère du navigateur. Une navigation privée ou un disque plein la refuse : tout ce qui précède répond alors « non ».
@@ -113,7 +113,7 @@ export function browserShelf():Shelf|null{
  let base:Promise<IDBDatabase|null>|undefined;
  // Lire ne crée rien : l'appareil d'un artisan qui n'a pas fait ce choix reste vide. « null » : il n'y a pas de coffre.
  const open=(make:boolean)=>base??=new Promise<IDBDatabase|null>((done,fail)=>{
-  const asked=indexedDB.open('arwetova',1);let absent=false;
+  const asked=indexedDB.open('arwetowa',1);let absent=false;
   asked.onupgradeneeded=()=>{if(make)asked.result.createObjectStore('coffre');else{absent=true;asked.transaction!.abort()}};
   asked.onsuccess=()=>{asked.result.onclose=()=>{base=undefined};done(asked.result)};
   asked.onerror=()=>{base=undefined;if(absent)done(null);else fail(asked.error)};asked.onblocked=()=>{base=undefined;fail(Error('blocked'))};
@@ -130,7 +130,7 @@ export function browserShelf():Shelf|null{
   keys:async()=>(await run('readonly',false,s=>s.getAllKeys())??[]).map(String),
   write:async(set,gone=[])=>{await run('readwrite',!!set.length,s=>{for(const k of gone)s.delete(k);for(const [k,v] of set)s.put(v,k)})},
   // Un coffre abîmé, qui ne se vide pas, s'enlève en entier.
-  clear:async()=>{try{await run('readwrite',false,s=>{s.clear()})}catch{indexedDB.deleteDatabase('arwetova')}}
+  clear:async()=>{try{await run('readwrite',false,s=>{s.clear()})}catch{indexedDB.deleteDatabase('arwetowa')}}
  };
 }
 export const vault=openVault(typeof window==='undefined'?null:browserShelf(),()=>pocket.opened());

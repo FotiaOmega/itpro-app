@@ -166,7 +166,7 @@ test('Les textes tutoient, restent courts et n’ont aucun signe seul à la lign
 // Le texte lu sur un écran, sans ses balises, avec les noms donnés aux boutons sans texte et les exemples des cases vides.
 const flat=text=>text.replace(/[\u00a0\u202f]/g,' ').replaceAll('&#x27;','’').replace(/\s+/g,' ');
 const reading=html=>flat([...html.matchAll(/ (?:aria-label|placeholder|title)="([^"]*)"/g)].map(m=>m[1]).join(' | ')+' | '+html.replace(/<[^>]*>/g,' | '));
-// Ce que l'aide cite sans que ce soit un bouton d'Arwetova : ce que l'artisan écrit, le bouton de son téléphone, un mot expliqué.
+// Ce que l'aide cite sans que ce soit un bouton d'Arwetowa : ce que l'artisan écrit, le bouton de son téléphone, un mot expliqué.
 const cited=new Set(['Mul','Entrée par la cour','Coller','Facturé']);
 test('Un bouton cité entre guillemets existe, avec le même nom qu’à l’écran',()=>{
   const helped=new Set(files),other=flat(readdirSync('app').filter(f=>/\.tsx?$/.test(f)&&!helped.has(f)).flatMap(f=>textsIn('app/'+f)).concat(textsIn('lib/mail.ts')).join(' | ')),own=flat(textsIn('app/HelpView.tsx').join(' | ')+textsIn('app/assist.tsx').join(' | ')),absent=new Set();
