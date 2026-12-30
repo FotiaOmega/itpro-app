@@ -28,7 +28,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 
 | N° | Question |
 | --- | --- |
-| 1 | L'activité déclarée (62.02A, conseil informatique, en BNC) couvre-t-elle la vente d'un accès à un logiciel ? |
+| 1 | L'activité déclarée (62.01Z, programmation informatique, artisanale, en micro-BIC) couvre-t-elle la vente d'un accès à un logiciel, et ces recettes restent-elles en BIC ? |
 | 2 | L'attestation des règlements : ce brouillon convient-il, et qui peut la signer (`docs/attestation-reglements.md`) ? |
 | 3 | Une bêta gratuite a-t-elle une conséquence sur les déclarations ? |
 | 4 | Pour la version payante : franchise de TVA, seuils, et mentions à écrire sur les factures d'abonnement |
