@@ -186,7 +186,7 @@ test('Renoncer au contrat en ligne : reçu daté au client, l’artisan prévenu
   const job=await boss.save({...newVisit(shift(day,20),q.clientId),label:'Pose',quote:q.id});
   assert.equal((await quit({mail:'pas une adresse'})).status,422);const before=site.letters.length,done=await quit();assert.equal(done.status,200,done.message);
   const [receipt,news]=site.letters.slice(before);assert.deepEqual([receipt.to,news.to],['autre@client.fr','patron@exemple.fr']);
-  for(const part of ['Alice Muller',quoteNumber(row(q.id)),'rétractation'])assert.ok(receipt.text.includes(part),part);assert.match(receipt.text,/le \d+ .* à \d\d:\d\d/);
+  for(const part of ['Alice Muller',quoteNumber(row(q.id)),'rétractation'])assert.ok(receipt.text.includes(part),part);assert.match(receipt.text,/le \d+(er)? .* à \d\d:\d\d/);
   assert.equal(row(q.id).refused,'');assert.equal(row(job.id).state,'plan');
   const told=asks().at(-1);assert.deepEqual([told.about,told.quoteId,told.done],['retractation',q.id,'']);
   const mails=site.letters.length;assert.equal((await quit()).status,200);assert.deepEqual([asks().filter(a=>a.about==='retractation').length,site.letters.length],[1,mails],'une deuxième demande ne recommence rien');

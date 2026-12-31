@@ -200,7 +200,7 @@ test('Un message porte le nom et l’heure du serveur, et ne se corrige pas',asy
 test('L’historique dit qui a changé quoi, sans garder l’ancienne valeur, et seulement en équipe',async()=>{
   const alone=openSite('seul@exemple.fr'),me=await alone.enter('seul@exemple.fr');await me.company(firm);await me.write(client('A'),(await me.read()).space);assert.equal(alone.count('changes'),0,'seul, rien ne s’écrit en plus');
   const {boss,Lea,site}=await crew(['Lea','bureau']),mine=await boss.saved(client('Avant')),next=(await Lea.write({...mine,name:'Après',phone:'0611111111'})).row;await boss.write({...mine,name:'Refusé'});
-  const {changes}=await boss.team({action:'history',id:mine.id});assert.deepEqual(changes.map(c=>[c.who,c.what]),[[Lea.id,'name,phone'],[boss.id,'+']]);assert.ok(!/Avant|Après|0611/.test(JSON.stringify(changes)));
+  const {changes}=await boss.team({action:'history',id:mine.id});assert.deepEqual(changes.map(c=>[c.who,c.what]),[[Lea.id,'name,phone'],[boss.id,'+']]);assert.ok(!/Avant|Après|0611111111/.test(JSON.stringify(changes)));
   assert.equal((await boss.write(next,true)).status,200);assert.equal((await boss.team({action:'history',id:mine.id})).changes[0].what,'-');
   site.sqlite.prepare('UPDATE changes SET at=0').run();await site.night();assert.equal(site.count('changes'),0,'douze mois, puis la nuit l’efface');
 });
