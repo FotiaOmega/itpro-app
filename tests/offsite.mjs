@@ -516,20 +516,31 @@ test('chaque photo est copiée une seule fois, fermée, puis remise en ligne',as
   writeFileSync(join(here.project,'wrangler.jsonc'),'{}');
   assert.match((await restore({wrangler:online({neuve:emptyBase()}).wrangler,...back,base:'neuve'})).problems.join(),/photos ne sont pas remises/);
 });
+test('un document déposé est copié, fermé et remis comme une photo, avec son format',async t=>{
+  const here=await pictured(t),bytes=Buffer.from('%PDF-1.7 attestation'),hash=createHash('sha256').update(bytes).digest('hex'),id='33333333-0000-4000-8000-000000000003',path=`photos-test/${here.owner}/${id}-${hash}`;
+  const row=(id,more)=>here.base.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,'doc',NULL,1,?)").run(here.owner,id,JSON.stringify({kind:'doc',id,rev:1,label:'Décennale',size:bytes.length,type:'pdf',hash,...more}));
+  row(id);row('44444444-0000-4000-8000-000000000004',{size:0,type:'',hash:''});here.photos.set(path,bytes);
+  const {photos,problems,file}=await here.save();
+  assert.deepEqual([photos,problems],[{kept:3,added:3},[]],'un document sans fichier ne manque à personne');
+  assert.ok(existsSync(join(here.album,here.owner+'.'+id+'-'+hash+'.pdf.age')));
+  const cloud=online({neuve:emptyBase()}),done=await restore({wrangler:cloud.wrangler,project:here.project,file,identity:here.identity,base:'neuve'});
+  assert.deepEqual([done.photos,done.problems],[3,[]]);assert.deepEqual(cloud.photos.get(path),bytes);
+  assert.ok(cloud.calls.some(call=>/ put .*application\/pdf/.test(call)));
+});
 test('une photo absente ou abîmée se voit, à la copie comme à la relecture',async t=>{
   const here=await pictured(t),[first,second]=[...here.photos.keys()].sort();
   here.photos.set(second,Buffer.from('autre chose'));
   const {photos,problems,file}=await here.save();
-  assert.deepEqual(photos,{kept:1,added:1});assert.match(problems.join(),/Photos absentes.*1/);
+  assert.deepEqual(photos,{kept:1,added:1});assert.match(problems.join(),/absents de leur rangement, ou abîmés : 1/);
   rmSync(join(here.album,here.names.find(name=>first.includes(name.slice(37,73)))));
   const {problems:again}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
-  assert.match(again.join(),/absentes de la copie.*2/);
+  assert.match(again.join(),/absents de la copie, ou abîmés : 2/);
 });
 test('deux photos échangées dans le dossier des copies ne passent pas l’une pour l’autre',async t=>{
   const here=await pictured(t),{file}=await here.save(),[one,two]=here.names.map(name=>join(here.album,name)),kept=readFileSync(one);
   writeFileSync(one,readFileSync(two));writeFileSync(two,kept);
   const {problems}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
-  assert.match(problems.join(),/absentes de la copie ou abîmées : 2/);
+  assert.match(problems.join(),/absents de la copie, ou abîmés : 2/);
 });
 test('une photo effacée quitte aussi les copies, 90 jours plus tard',async t=>{
   const here=await pictured(t);await here.save();

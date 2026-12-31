@@ -294,3 +294,12 @@ test('Les photos partent dans le dossier, et une photo illisible est comptée',a
   // Sans photo dans l'espace, le dossier n'en parle pas.
   const plain=await pack(all);assert.ok(!('photos' in JSON.parse(plain.files.get('tout.json'))));assert.doesNotMatch(guide(plain.files),/photo/i);
 });
+test('Les fichiers des documents partent aussi, chacun sous son nom, et un fichier absent est compté',async()=>{
+  const {all,done}=await busy(),hash='a'.repeat(64),doc=(n,more)=>({...newRow('doc',{label:'Plan / cuisine',cat:'plan',size:3,type:'pdf',hash,at:day+'T09:00:00.000Z',...more}),id:n+n.repeat(6)+n+'-0000-4000-8000-000000000001'.replace('1',n),rev:1});
+  const docs=[doc('1',{clientId:done.clientId,visitId:done.id}),doc('2',{label:'Décennale',cat:'decennale'}),doc('3',{label:'Kbis',cat:'kbis',size:0,type:'',hash:''})];
+  const {files,notes}=await pack({...all,rows:{...all.rows,more:{...all.rows.more,doc:docs}}},{file:async id=>{if(id.startsWith('2'))throw Error();return new Uint8Array([37,80,68,70])}});
+  const rows=Object.fromEntries(sheet(files,'documents').map(r=>[r.Nom,r]));
+  assert.equal(rows['Plan / cuisine'].Fichier,'documents/Plan-cuisine-11111111.pdf');assert.deepEqual([...files.get('documents/Plan-cuisine-11111111.pdf')],[37,80,68,70]);
+  assert.ok(!files.has(rows['Décennale'].Fichier));assert.equal(rows.Kbis.Fichier,'','sans fichier déposé, la case reste vide');
+  assert.match(notes.join(),/Documents qui n’ont pas pu être lus.*1/);assert.match(guide(files),/documents : les fichiers de tes documents \(1\)/);
+});

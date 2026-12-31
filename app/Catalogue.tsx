@@ -6,6 +6,7 @@ import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {trades} from './trades';
 import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useRole,useWork} from './ui';
+import {guarantees} from './warranty';
 import {placeName} from './words';
 
 const typed=(cents:number)=>String(cents/100).replace('.',',');
@@ -21,7 +22,8 @@ export function Catalogue(){
   {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'} icon={BookOpen}>{q?'Essaie un seul mot.':'Une prestation garde son nom, sa durée et son prix. Tu la choisis ensuite en un geste dans un devis.'}</Empty>}
   {edits&&missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <div className="subsection"><button className="rate" data-help="rate.travel" disabled={!edits} onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b>{edits&&<ChevronRight size={17}/>}</button></div>
+  <div className="subsection"><button className="rate" data-help="rate.travel" disabled={!edits} onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b>{edits&&<ChevronRight size={17}/>}</button>
+   {guarantees(company.trade)&&<button className="rate" data-help="cover.open" disabled={!edits} onClick={()=>show({type:'cover'})}><span className="grow">Garantie sur mon travail<small>Affichée sur les fiches et chez tes clients</small></span><b>{company.cover?company.cover+' mois':'Aucune'}</b>{edits&&<ChevronRight size={17}/>}</button>}</div>
  </section>
 }
 // Enregistre une modification du catalogue, puis ferme la fenêtre si elle est confirmée.

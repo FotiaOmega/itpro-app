@@ -662,3 +662,18 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .promo-shot i{position:absolute;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
 .promo-board{display:block;width:100%;height:auto;margin:12px 0;border-radius:8px}
 @media print{.card-sheet{grid-template-columns:85mm 85mm;justify-content:center}.card-paper{width:85mm;height:55mm;min-height:0}}
+
+/* La garantie : encore couvert, ou plus. L'icône et les mots le disent, la couleur ne fait que l'appuyer. */
+.cover{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0;padding:10px 12px;border:1px solid var(--stroke);border-radius:12px}
+.cover>svg{flex:none;width:20px}
+.cover.on>svg{color:var(--ok)}
+.cover.off>svg{color:var(--muted)}
+.cover>.grow{min-width:150px}
+.cover button.grow{display:grid;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.cover small{color:var(--muted)}
+.block{display:block}
+.photo-full video{display:block;width:100%;max-height:70dvh;border-radius:12px;background:var(--quiet-tint)}
+/* L'étiquette à coller : le QR code à gauche, de quoi appeler à droite. */
+.device-tag{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;max-width:340px;margin:14px 0;padding:14px}
+.device-tag .logo{width:112px;height:112px;max-width:none;max-height:none;margin:0;image-rendering:pixelated}
+.device-tag>div{display:grid;gap:4px}

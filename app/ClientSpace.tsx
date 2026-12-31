@@ -1,11 +1,14 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2,Star} from 'lucide-react';
+import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2,Star,FileUp} from 'lucide-react';
 import type {ClientWords} from './clientWords';
 import {inkProblem} from './ink';
 import {billFile,billName} from './invoicing';
 import {euros,quoteNumber,shortDate} from './model';
-import type {GuestBill,GuestJob,GuestQuote,GuestView} from './portal';
+import {enclose} from './pieces';
+import {files,sizeText} from './papers';
+import {readFile} from './session';
+import type {GuestBill,GuestJob,GuestPaper,GuestQuote,GuestView} from './portal';
 import {earlyRequest} from './quotes';
 import {ReviewForm} from './ReviewForm';
 import {BillSheet,LogoImage,QuoteSheet} from './sheets';
@@ -17,9 +20,9 @@ export type Reply={problem:string;again?:boolean};
 export type Act=(body:Record<string,unknown>)=>Promise<Reply>;
 type Logos=Record<string,string>;
 type Open={kind:'quote'|'bill';id:string}|null;
-// « photo » : l'adresse d'une photo, qui n'est pas la même pour le client et pour l'artisan.
-type Shared={view:GuestView;logos:Logos;act:Act|null;w:ClientWords;photo?:(id:string,mini?:boolean)=>string};
-const guestPhoto=(id:string,mini=false)=>'/api/client?photo='+id+(mini?'&mini=1':'');
+// « photo » et « file » : l'adresse d'une photo ou d'un document, qui n'est pas la même pour le client et pour l'artisan.
+type Shared={view:GuestView;logos:Logos;act:Act|null;w:ClientWords;photo?:(id:string,mini?:boolean)=>string;file?:(id:string)=>string};
+const guestPhoto=(id:string,mini=false)=>'/api/client?photo='+id+(mini?'&mini=1':''),guestFile=(id:string)=>'/api/client?file='+id;
 
 // Le bouton « Retour » du téléphone ferme le document ouvert, au lieu de quitter la page.
 function useOpen(linked:boolean){
@@ -43,12 +46,12 @@ export function GuestFrame({name,logo,tint,phone='',mail='',w,children,foot,insi
 const Line=({icon:Icon,title,sub,end,state,help,onClick}:{icon:typeof FileText;title:string;sub:string;end?:string;state?:string;help?:string;onClick:()=>void})=>
  <button type="button" className="clientline" data-help={help} onClick={onClick}><span className="tile"><Icon/></span><span className="grow"><b>{title}</b><small>{sub}</small></span>{(end||state)&&<span className="moneyend">{end&&<b>{end}</b>}{state&&<small>{state}</small>}</span>}<ChevronRight size={17}/></button>;
 
-export function ClientSpace({view,logos,act,w,foot,photo=guestPhoto}:Shared&{foot?:ReactNode}){
+export function ClientSpace({view,logos,act,drop,w,foot,photo=guestPhoto,file=guestFile}:Shared&{foot?:ReactNode;drop?:(file:File)=>Promise<Reply>}){
  const {company,person,quotes,bills}=view,{open,go}=useOpen(!!act),top=useRef<HTMLDivElement>(null),moved=useRef(false);
  // Le clavier et la lecture à voix haute suivent le document ouvert.
  useEffect(()=>{if(!moved.current){moved.current=true;return}top.current?.scrollIntoView({block:'start'});top.current?.querySelector<HTMLElement>('h1,h2')?.focus({preventScroll:true})},[open]);
  const quote=open?.kind==='quote'&&quotes.find(q=>q.id===open.id),bill=open?.kind==='bill'&&bills.find(b=>b.bill.id===open.id);
- const waiting=quotes.filter(q=>q.state==='waiting'),deposits=quotes.filter(q=>q.due>0&&q.from<=view.day),due=bills.filter(b=>b.state==='due'),shared={view,logos,act,w,photo};
+ const waiting=quotes.filter(q=>q.state==='waiting'),deposits=quotes.filter(q=>q.due>0&&q.from<=view.day),due=bills.filter(b=>b.state==='due'),shared={view,logos,act,w,photo,file},ours=view.papers.filter(p=>!p.own),theirs=view.papers.filter(p=>p.own);
  return <GuestFrame name={company.name} logo={company.logo} tint={company.tint} phone={company.phone} mail={company.email} w={w} foot={foot} inside={!act}>
   <div ref={top}>{!act&&<p className="info" role="note">{w.preview}</p>}
   {quote?<QuoteView {...shared} q={quote} back={()=>go(null)}/>:bill?<BillView {...shared} b={bill} back={()=>go(null)}/>:<>
@@ -64,10 +67,13 @@ export function ClientSpace({view,logos,act,w,foot,photo=guestPhoto}:Shared&{foo
     {view.jobs.map(job=><Work key={job.id} {...shared} job={job}/>)}{!view.jobs.length&&<p className="hint">{w.noWork}</p>}
    </section>
    <section className="card pad" aria-label={w.papers}><h2>{w.papers}</h2>
-    {!quotes.length&&!bills.length&&<p className="hint">{w.noPaper}</p>}
+    {!quotes.length&&!bills.length&&!view.papers.length&&<p className="hint">{w.noPaper}</p>}
     {quotes.length>0&&<><h3>{w.quotes}</h3>{quotes.map(q=><div key={q.id}><Line icon={FileText} title={q.label} sub={quoteNumber(q)+' · '+shortDate(q.date)} end={euros(q.total)} state={w.states[q.state]} onClick={()=>go({kind:'quote',id:q.id})}/>
      {q.quit==='open'&&<button type="button" className="link minor" onClick={()=>go({kind:'quote',id:q.id})}><Undo2 size={16}/>{w.quit}</button>}</div>)}</>}
     {bills.length>0&&<><h3>{w.bills}</h3>{bills.map(b=><Line key={b.bill.id} icon={ReceiptText} title={billName(b.bill)+' '+b.bill.number} sub={shortDate(b.bill.day)} end={euros(b.total)} state={w.states[b.state]} onClick={()=>go({kind:'bill',id:b.bill.id})}/>)}</>}
+    {ours.length>0&&<><h3>{w.insured(company.name)}</h3>{ours.map(p=><Paper key={p.id} p={p} w={w} href={file(p.id)}/>)}</>}
+    {theirs.length>0&&<><h3>{w.filed}</h3>{theirs.map(p=><Paper key={p.id} p={p} w={w} href={file(p.id)}/>)}</>}
+    {view.deposit&&<Drop drop={drop} w={w}/>}
    </section>
    {view.devices.length>0&&<section className="card pad" aria-label={w.warranties}><h2>{w.warranties}</h2>
     {view.devices.map(d=><div className="clientline" key={d.id}><span className="tile"><ShieldCheck/></span><span className="grow"><b>{d.label}</b><small>{[d.serial&&'N° '+d.serial,d.warranty&&(d.warranty>=view.day?w.covered(d.warranty):w.over(d.warranty))].filter(Boolean).join(' · ')||d.family}</small></span></div>)}
@@ -76,10 +82,19 @@ export function ClientSpace({view,logos,act,w,foot,photo=guestPhoto}:Shared&{foo
   </>}</div>
  </GuestFrame>
 }
+const Paper=({p,w,href}:{p:GuestPaper;w:ClientWords;href:string})=><a className="clientline" href={href} target="_blank" rel="noopener"><span className="tile"><FileText/></span><span className="grow"><b>{p.label}</b><small>{[p.type&&files[p.type].name,sizeText(p.size),p.mine&&w.byYou].filter(Boolean).join(' · ')}</small></span><span className="moneyend"><small>{w.open}</small></span></a>;
+// Un document à lui donner : une facture d'achat, une photo du compteur, une attestation de propriété.
+function Drop({drop,w}:{drop?:(file:File)=>Promise<Reply>;w:ClientWords}){
+ const [state,set]=useState<{text:string;error?:boolean;busy?:boolean}|null>(null);
+ async function pick(input:HTMLInputElement){const [one]=input.files??[];input.value='';if(!one||!drop)return;set({text:w.dropping,busy:true});const {problem}=await drop(one);set(problem?{text:problem,error:true}:{text:w.dropped})}
+ return <><label className={'btn outline full photo-pick'+(state?.busy?' off':'')}><FileUp/>{w.drop}<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={!drop||!!state?.busy} onChange={e=>void pick(e.currentTarget)}/></label>
+  {state?<p className={state.error?'errorblock':'info'} role={state.error?'alert':'status'}>{state.text}</p>:<p className="hint">{w.dropHint}</p>}</>
+}
 function Work({view,job,act,w,photo=guestPhoto}:Shared&{job:GuestJob}){
  const [rating,rate]=useState(false),{review}=job;
  return <article className="guest-job"><div className="section-title"><h3>{job.label}</h3><span className={'badge '+job.state}>{w.job(job.state,view.company.job.e)}</span></div>
   <p className="metainfo"><HardHat/>{w.at(job.date,job.time)}</p>
+  {job.cover&&<p className="metainfo"><ShieldCheck/>{job.cover>=view.day?w.covered(job.cover):w.over(job.cover)}</p>}
   {job.work&&<><h4>{w.report}</h4><p className="notes">{job.work}</p></>}
   {job.feed.length>0&&<><h4>{w.news}</h4><ol className="guest-feed">{job.feed.map(f=><li key={f.id}><small>{shortDate(f.date)}</small><p>{f.text}</p>
    {view.pictures&&f.shots.length>0&&<ul className="photo-grid">{f.shots.map(id=>
@@ -106,7 +121,7 @@ function BillView({view,logos,b,back,w}:Shared&{b:GuestBill;back:()=>void}){
   <BillSheet bill={bill} image={image}/><PdfButton key={bill.id} name={billFile(bill)} w={w} build={async()=>(await import('./billPdf')).makePDF(bill,image)}/>
   <p className="hint not-paper">{view.company.name}</p></>
 }
-function QuoteView({view,logos,act,q,back,w}:Shared&{q:GuestQuote;back:()=>void}){
+function QuoteView({view,logos,act,q,back,w,file=guestFile}:Shared&{q:GuestQuote;back:()=>void}){
  const issuer=q.accepted?q.issuer:view.issuer,image=logos[issuer?.logo??'']??'',buyer=q.accepted?q.buyer:view.person.name,address=q.accepted?q.buyerAddress:view.person.address,number=quoteNumber(q);
  const [mode,set]=useState<''|'refuse'|'quit'>('');
  return <><Back back={back} w={w}/><h1 className="not-paper" tabIndex={-1}>{q.label}</h1>
@@ -114,7 +129,7 @@ function QuoteView({view,logos,act,q,back,w}:Shared&{q:GuestQuote;back:()=>void}
    {q.state==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{q.quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
    {q.quit==='open'&&(mode==='quit'?<Quit view={view} act={act} q={q} w={w} close={()=>set('')}/>:<button type="button" className="btn outline" onClick={()=>set('quit')}><Undo2/>{w.quit}</button>)}</div>
   {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address={address} image={image} where={q.where}/>}
-  {issuer&&<PdfButton key={q.id+q.rev} name={'Devis-'+number} w={w} build={async()=>(await import('./quotePdf')).makeQuotePDF(q,{issuer,buyer,address,place:q.where,logo:image})}/>}
+  {issuer&&<PdfButton key={q.id+q.rev} name={'Devis-'+number} w={w} build={async()=>(await enclose(await (await import('./quotePdf')).makeQuotePDF(q,{issuer,buyer,address,place:q.where,logo:image}),view.papers.filter(p=>!p.own),id=>readFile(id,file(id)))).bytes}/>}
   {q.state==='waiting'&&<div className="not-paper">{mode==='refuse'?<Refuse act={act} q={q} w={w} close={()=>set('')}/>:<><Sign view={view} act={act} q={q} w={w}/><button type="button" className="link minor full" onClick={()=>set('refuse')}>{w.refuse}</button></>}</div>}</>
 }
 // Un nouveau code, demandé quand le premier date de plus d'une demi-heure. « then » : ce qui attendait.

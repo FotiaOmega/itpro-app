@@ -6,8 +6,9 @@ import {logoId} from '../app/logo';
 import {arrange,renewed,today,type Entry,type Person,type Quote} from '../app/model';
 import type {Payment} from '../app/payments';
 import {photoId} from '../app/photos';
-import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
-import {guestView,masked,spelled,visitDays,withdrawable,type About} from '../app/portal';
+import {giga,lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
+import {catOf} from '../app/papers';
+import {guestView,masked,papersFor,spelled,visitDays,withdrawable,type About} from '../app/portal';
 import {accept,jobOf} from '../app/quotes';
 import {branded} from '../app/seller';
 import {inkProblem} from '../app/ink';
@@ -21,6 +22,7 @@ import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast,validEmail} f
 import type {Letter,Post} from './mail';
 import {countUp,passOf,type Pass} from './pass';
 import {firmOf,type Firm} from './firm';
+import {fileReply,sentFile,storeFile,troubled} from './file-service';
 import {imageReply,type Album} from './photo-service';
 import {sealQuote} from './quote-proof';
 import {error,fromApp,readBody,reply,sameApp,spaceFor} from './requests';
@@ -53,7 +55,9 @@ const personOf=async(db:Db,owner:string,client:string)=>{const row=await db.prep
 // Tout ce dont l'espace a besoin, et rien d'autre : le client, ses fiches, puis ce qui dépend d'elles.
 async function rowsOf(db:Db,owner:string,client:string){
   const {results}=await db.prepare("SELECT kind,payload FROM records WHERE owner=?1 AND id=?2 AND kind='person' UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND id='issuer'"+
-    " UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND client=?2 AND kind IN ('visit','quote','device','ask','review')"+
+    " UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND client=?2 AND kind IN ('visit','quote','device','ask','review','doc')"+
+    // Les papiers de l'entreprise : « guestView » ne garde que ceux qui partent avec un devis.
+    " UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND kind='doc' AND client IS NULL"+
     " UNION ALL SELECT c.kind,c.payload FROM records p JOIN records c ON c.owner=p.owner AND c.client=p.id WHERE p.owner=?1 AND p.client=?2 AND p.kind IN ('visit','quote') AND c.kind IN ('feed','invoice','credit','payment')").bind(owner,client).all<{kind:string;payload:string}>();
   const all=results.map(r=>renewed(JSON.parse(r.payload)) as {kind:string});
   return {rows:arrange(all.filter(r=>!isBilling(r)&&r.kind!=='payment') as Entry[],(all.filter(r=>r.kind==='payment') as Payment[]).sort((a,b)=>a.seq-b.seq)),book:bookOf(all.filter(isBilling) as never)};
@@ -66,14 +70,22 @@ async function logosFor(db:Db,owner:string,{company}:Firm,{rows,book}:Found):Pro
   return Object.fromEntries(results.map(r=>[r.id.slice(logoId('').length),r.data]));
 }
 
+// Son espace, tel qu'il s'affiche : composé à l'ouverture, puis après chaque geste.
+async function spaceOf(db:Db,shop:Firm,at:At,{store,offers,now,mail,found}:{store:boolean;offers:Offers;now:number;mail:string;found?:Found}){
+  const {company}=shop,all=found??await rowsOf(db,at.company,at.client),logos=await logosFor(db,at.company,shop,all);
+  const view=guestView({...all,company,logo:logos[company.logo]??'',client:at.client,day:today(new Date(now)),remote:!!all.rows.people[0]?.email,pictures:store,reviews:company.modules.includes('site')&&!lockOf(rightsOf(shop.sub,now,offers),'site'),papers:store&&files(shop,offers,now)});
+  return view&&{view,logos,mail:masked(mail)};
+}
 export function guestRequest(request:Request,db:Db,{post,background,store,pace,offers=usual,now=Date.now()}:{post:Post|null;background:(work:Promise<unknown>)=>void;store?:Album|null;pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number}){
   return guarded('guest_failed','Votre espace est momentanément indisponible. Réessayez dans un instant.',async()=>{
     const known=async():Promise<Guest|null>=>{
       const secret=readCookie(request,visitCookie);
       return secret?db.prepare('SELECT id,company,client,mail,checked FROM guests WHERE id=? AND checked IS NOT NULL AND expires>?').bind(await digest(secret),now).first<Guest>():null;
     };
-    if(request.method==='GET')return sameApp(request)?picture(request,db,store,await known()):error('Requête refusée.',403);
+    const filed=new URL(request.url).searchParams.has('file');
+    if(request.method==='GET')return !sameApp(request)?error('Requête refusée.',403):filed?paper(request,db,store,await known(),offers,now):picture(request,db,store,await known());
     if(!fromApp(request))return error('Requête refusée.',403);
+    if(filed)return deposit(request,db,store,await known(),{post,background,offers,now});
     const data=await readBody(request,30_000,'Demande trop longue.');
     if(data instanceof Response)return data;
     const parsed=orders.safeParse(data.value);
@@ -94,11 +106,7 @@ export function guestRequest(request:Request,db:Db,{post,background,store,pace,o
     const shop=await firmOf(db,at.company);
     if(!shop)return gone();
     const {company}=shop,send=(to:string,letter:Letter)=>(post?post(to,letter):Promise.resolve(false)).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed');return sent});
-    const view=async(mail:string,found?:Found)=>{
-      const all=found??await rowsOf(db,at.company,at.client),person=all.rows.people[0],logos=await logosFor(db,at.company,shop,all);
-      const seen=guestView({...all,company,logo:logos[company.logo]??'',client:at.client,day:today(new Date(now)),remote:!!person?.email,pictures:!!store,reviews:company.modules.includes('site')&&!lockOf(rightsOf(shop.sub,now,offers),'site')});
-      return seen&&{view:seen,logos,mail:masked(mail)};
-    };
+    const view=(mail:string,found?:Found)=>spaceOf(db,shop,at,{store:!!store,offers,now,mail,found});
 
     if(order.action==='open'){
       if(mine){
@@ -118,6 +126,8 @@ export function guestRequest(request:Request,db:Db,{post,background,store,pace,o
     return act(request,db,{order,guest:mine,shop,offers,post,now,send,background,view:found=>view(mine.mail,found)});
   });
 }
+// Les documents se montrent et se déposent tant que leur module est allumé et que la formule les contient.
+const files=({company,sub}:Firm,offers:Offers,now:number)=>company.modules.includes('papers')&&!lockOf(rightsOf(sub,now,offers),'papers');
 const spokenUntil=(pass:Pass)=>pass.proof&&pass.tries>0?Number((JSON.parse(pass.payload) as {spoken?:number}).spoken??0):0;
 
 type At={company:string;client:string};
@@ -243,4 +253,42 @@ async function picture(request:Request,db:Db,store:Album|null|undefined,guest:Gu
   if(!guest||!store||!/^[0-9a-f-]{36}$/.test(photo))return none();
   const shown=await db.prepare("SELECT 1 FROM records v JOIN records f ON f.owner=v.owner AND f.client=v.id,json_each(f.payload,'$.shots') s JOIN records p ON p.owner=v.owner AND p.id=? WHERE v.owner=? AND v.client=? AND v.kind='visit' AND f.kind='feed' AND s.value=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=v.id").bind(photoId(photo),guest.company,guest.client,photo).first();
   return shown&&await imageReply(store,guest.company+'/'+photo,searchParams.has('mini'))||none();
+}
+// Un document que l'artisan lui montre, une attestation de l'entreprise, ou ce qu'il a déposé : la même liste que celle de son écran.
+async function paper(request:Request,db:Db,store:Album|null|undefined,guest:Guest|null,offers:Offers,now:number){
+  const id=new URL(request.url).searchParams.get('file')??'',none=()=>error('Document introuvable.',404);
+  if(!guest||!store)return none();
+  const shop=await firmOf(db,guest.company);
+  if(!shop||!files(shop,offers,now))return none();
+  const {rows}=await rowsOf(db,guest.company,guest.client),doc=papersFor(rows,guest.client,today(new Date(now))).find(d=>d.id===id);
+  return doc&&await fileReply(store,guest.company,doc,request.headers.get('range'))||none();
+}
+// Le nom du fichier vient d'un inconnu : il perd son format et ce qui pourrait le faire passer pour autre chose.
+const labelOf=(sent:string|null)=>{try{return decodeURIComponent(sent??'').normalize('NFC').replace(/[\u0000-\u001f\u007f<>\\/"]+/g,'').replace(/\.[a-z0-9]{2,4}\s*$/i,'').replace(/\s+/g,' ').trim().slice(0,120)}catch{return ''}};
+const filesPerGuest=10;
+// Le client dépose un document. Sa fiche s'écrit d'abord, puis son fichier : si l'un des deux manque, rien ne reste.
+async function deposit(request:Request,db:Db,store:Album|null|undefined,guest:Guest|null,{post,background,offers,now}:{post:Post|null;background:(work:Promise<unknown>)=>void;offers:Offers;now:number}){
+  const {searchParams}=new URL(request.url),asked=sentFile.safeParse({id:searchParams.get('file'),hash:searchParams.get('hash')});
+  if(!guest)return lost();
+  if(!asked.success)return error('Vérifiez ce que vous avez choisi, puis réessayez.',422);
+  const {company:owner,client}=guest,{id,hash}=asked.data,shop=await firmOf(db,owner);
+  if(!shop||!store||!files(shop,offers,now)||!shop.company.modules.includes('portal')||lockOf(rightsOf(shop.sub,now,offers),'portal'))return error((shop?.company.name??'Votre artisan')+' ne reçoit pas de documents ici. Appelez, ou répondez à son dernier message.',402);
+  const at=new Date(now).toISOString(),day=today(new Date(now)),person=await personOf(db,owner,client);
+  if(!person)return lost();
+  const again=async()=>{const seen=await spaceOf(db,shop,{company:owner,client},{store:true,offers,now,mail:guest.mail});return seen?reply(seen):lost()};
+  const known=await db.prepare('SELECT kind,payload FROM records WHERE owner=? AND id=?').bind(owner,id).first<{kind:string;payload:string}>(),old=known?.kind==='doc'?JSON.parse(known.payload) as Row<'doc'>:null;
+  if(known&&(old?.from!=='client'||old.clientId!==client))return troubled('taken',true);
+  // La réponse s'était perdue : le document est déjà là.
+  if(old?.hash===hash)return again();
+  if(!/^(application\/pdf|image\/jpeg)$/i.test(request.headers.get('content-type')??''))return troubled('type',true);
+  if(await countUp(db,'depots-client:'+await digest(owner+client),oneDay,now)>filesPerGuest)return troubled('day',true);
+  const label=labelOf(request.headers.get('x-file-name'))||'Document',row:Row<'doc'>={...newRow('doc',{clientId:client,label,cat:catOf(label,false),from:'client'}),id,rev:1};
+  await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'doc',?,1,? WHERE "+stillOpen+" AND EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind='person') ON CONFLICT(owner,id) DO NOTHING").bind(owner,id,client,JSON.stringify(row),owner,owner,client).run();
+  const bare=()=>db.prepare("DELETE FROM records WHERE owner=? AND id=? AND kind='doc' AND json_extract(payload,'$.hash')=''").bind(owner,id).run();
+  const done=await storeFile(request,db,store,{owner,id,hash,most:rightsOf(shop.sub,now,offers).limits.storage*giga,now,from:'client',types:['pdf','jpg']}).catch(async cause=>{await bare();throw cause});
+  if('trouble' in done){await bare();return troubled(done.trouble,true)}
+  const note:Row<'ask'>={...newRow('ask',{clientId:client,about:'document',from:'client',text:label,date:day,time:parisTime(at),at}),rev:1};
+  await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'ask',?,1,? WHERE "+stillOpen).bind(owner,note.id,client,JSON.stringify(note),owner).run();
+  if(post&&await countUp(db,'nouvelles:'+await spaceFor(owner),oneDay,now)<=newsPerDay)background(Promise.all(shop.bosses.map(to=>post(to,newsLetters.document(person.name,label)).catch(()=>false))));
+  return again();
 }

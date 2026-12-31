@@ -1,12 +1,13 @@
 'use client';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
-import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck} from 'lucide-react';
+import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck,FileUp,FolderOpen} from 'lucide-react';
 import {ClientSpace} from './ClientSpace';
 import {french} from './clientWords';
 import {visitFor} from './company';
 import {Compose} from './Compose';
 import {abouts,newRow,parts,vias,type Row} from './kinds';
 import {pretty,shortDate,type Person,type Quote,type Visit} from './model';
+import {filePath} from './papers';
 import {photoPath,photosFor} from './photos';
 import {doorMessage,guestView,linkDays,linkOf,openAsks,spelled,spokenHours,thread} from './portal';
 import {useShown} from './PhotosView';
@@ -29,8 +30,8 @@ function useDoors(known:Door[]|null=null){
  useEffect(()=>{const timer=window.setTimeout(()=>void ask({action:'see'}));return ()=>window.clearTimeout(timer)},[ask]);
  return {doors,problem,ask};
 }
-const askIcon={message:MessageSquareText,rdv:CalendarPlus,retractation:TriangleAlert,accord:PenLine,refus:FileText,besoin:Inbox};
-const said={message:'a écrit',rdv:'demande un rendez-vous',retractation:'renonce à un contrat',accord:'a signé son devis',refus:'a refusé un devis',besoin:'a besoin de toi'};
+const askIcon={message:MessageSquareText,rdv:CalendarPlus,retractation:TriangleAlert,accord:PenLine,refus:FileText,besoin:Inbox,document:FileUp};
+const said={message:'a écrit',rdv:'demande un rendez-vous',retractation:'renonce à un contrat',accord:'a signé son devis',refus:'a refusé un devis',besoin:'a besoin de toi',document:'a déposé un document'};
 // Ce qui presse se lit avant le texte : une urgence, ou un créneau à confirmer.
 const pressing=(a:Ask)=>[a.urgent&&'Urgent',a.hour&&'Créneau du '+shortDate(a.wish)+' à '+hourText(a.hour)].filter(Boolean);
 export function AskLine({ask:a,help='portal.ask'}:{ask:Ask;help?:string}){
@@ -92,8 +93,8 @@ function PickClient(){
 }
 export function PreviewSheet({id}:{id:string}){
  const {rows,book=emptyBook(),company,logos={},day,getPerson,photos,show}=useWork(),has=useModules(),lock=useLock('site');
- const view=guestView({rows,book,company,logo:logos[company.logo]??'',client:id,day,remote:!!getPerson(id)?.email,pictures:!!photos,reviews:has('site')&&!lock});
- return <Sheet title="Ce que voit ton client" wide back={()=>show({type:'door',id})}>{view?<div className="guest-preview" data-help="door.preview"><ClientSpace view={view} logos={logos} act={null} w={french} photo={photoPath}/></div>:'Actualise les données.'}</Sheet>
+ const view=guestView({rows,book,company,logo:logos[company.logo]??'',client:id,day,remote:!!getPerson(id)?.email,pictures:!!photos,reviews:has('site')&&!lock,papers:!!photos&&has('papers')});
+ return <Sheet title="Ce que voit ton client" wide back={()=>show({type:'door',id})}>{view?<div className="guest-preview" data-help="door.preview"><ClientSpace view={view} logos={logos} act={null} w={french} photo={photoPath} file={filePath}/></div>:'Actualise les données.'}</Sheet>
 }
 // La conversation avec un client : ce qu'il a demandé, ce qui attend, et de quoi lui répondre.
 export function ThreadSheet({id}:{id:string}){
@@ -115,6 +116,7 @@ export function ThreadSheet({id}:{id:string}){
    {open&&<div className="tools">{(a.about==='rdv'||a.about==='besoin')&&can('visit')&&<button className="btn primary compact" data-help="thread.plan" onClick={()=>show({type:'visit',row:{...visitFor(company,a.wish&&a.wish>=day?a.wish:day,id),...(a.about==='besoin'&&{label:a.text.split('\n')[0].slice(0,120)||'Rendez-vous'}),...(a.part&&{time:a.part==='am'?'08:00':'14:00'}),...(a.hour&&{time:a.hour,minutes:a.minutes})}})}>{a.hour?<CalendarCheck/>:<CalendarPlus/>}{a.hour?'Confirmer le créneau':'Planifier'}</button>}
     {a.about==='besoin'&&has('estimates')&&can('quote')&&<button className="btn outline compact" data-help="thread.quote" onClick={()=>draft(id,undefined,a.text.split('\n')[0].slice(0,120))}><FileText/>Préparer un devis</button>}
     {a.about==='besoin'&&has('network')&&can('relay')&&<button className="btn outline compact" data-help="relay.open" onClick={()=>show({type:'relay',id,ask:a.id})}><Handshake/>Passer à un confrère</button>}
+    {a.about==='document'&&has('papers')&&<button className="btn outline compact" data-help="thread.papers" onClick={()=>show({type:'contact',id})}><FolderOpen/>Voir ses documents</button>}
     {a.quoteId&&rows.quotes.some(q=>q.id===a.quoteId)&&<button className="btn outline compact" data-help="job.quote" onClick={()=>show({type:'quote',id:a.quoteId})}><FileText/>Voir le devis</button>}
     <button className="btn outline compact" data-help="thread.done" disabled={busy} onClick={()=>void save({...a,done:day})}><Check/>C’est traité</button></div>}</li>})}</ol>
   {p.phone&&<a className="btn outline full" data-help="contact.call" href={'tel:'+p.phone.replace(/[^+0-9]/g,'')}><Phone/>{'Appeler le '+p.phone}</a>}

@@ -2,17 +2,20 @@
 import {later} from './later';
 import {asksNow} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
+import {AlarmClock,Archive,FolderOpen,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
 import {CrewField} from './CrewField';
 import {mateName,toAnswer,toAssign,unread} from './crew';
-import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long,SearchBox,Sheet,type Page,type Plain} from './ui';
+import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long,Notice,SearchBox,Sheet,type Message,type Page,type Plain} from './ui';
+import {tagIn} from './scan';
+import {ScanButton} from './ScanButton';
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {due,silent} from './deals';
 import {dueIn} from './fleet';
+import {papersDue} from './papers';
 import {loading,loadOf,shortages} from './stock';
 import {dueCharges,dueContracts,toTell} from './recurring';
 import {toCheck} from './tools';
@@ -23,6 +26,8 @@ import {chaseReason,jobOf,quoteState,quoteTotal,toChase} from './quotes';
 import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
 import {reminderFile,reminderLink,ringing} from './reminder';
+
+const CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote));
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -56,7 +61,7 @@ function useTodo(){
  const {asks,waiting}=can('ask')?asksNow(rows,company.away,day):{asks:[],waiting:[]};
  const single:({help:string;icon:LucideIcon;text:string;n:number}&({page:Page}|{panel:Plain}))[]=[{help:'focus.post',page:'team',icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team',icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar',icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
   {help:'focus.fleet',page:'vehicles',icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts',icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts',icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit',icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit':'team',icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools',icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
-  {help:'focus.short',page:'stock',icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0},{help:'focus.silent',panel:'silent',icon:UserX,text:'Prospects oubliés, à effacer',n:can('person',true)?silent(rows,day).length:0}],more=single.filter(m=>m.n);
+  {help:'focus.short',page:'stock',icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0},{help:'focus.papers',page:'papers',icon:FolderOpen,text:'Papiers à renouveler',n:has('papers')&&can('doc')?papersDue(rows,day).length:0},{help:'focus.silent',panel:'silent',icon:UserX,text:'Prospects oubliés, à effacer',n:can('person',true)?silent(rows,day).length:0}],more=single.filter(m=>m.n);
  const count=asks.length+(waiting.length?1:0)+stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  return {asks,waiting,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
 }
@@ -186,8 +191,8 @@ export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenan
   </span><ChevronRight size={18}/></button>
 }
 export function Devices(){
- const {day,rows,show,getPerson,company}=useWork(),words=useWords(),name=words.name.toLowerCase();
- const {can}=useRole(),[q,setQ]=useState(''),[chosen,choose]=useState(0);
+ const {day,rows,show,getPerson,company,act,training}=useWork(),words=useWords(),name=words.name.toLowerCase();
+ const {can}=useRole(),[q,setQ]=useState(''),[chosen,choose]=useState(0),[info,tell]=useState<Message|null>(null);
  const filters:{name:string;test:(d:Device)=>boolean;by?:'maintenance'|'warranty';hint?:string}[]=[{name:'Tous',test:()=>true},{name:words.care,test:d=>needsService(d,day),by:'maintenance',hint:words.soon}];
  if(words.object){
   filters.splice(1,0,{name:jobFor(company.trade).workshop,test:d=>d.status!=='Chez le client'});
@@ -198,12 +203,19 @@ export function Devices(){
  const list=matches.filter(test);
  if(by)list.sort((a,b)=>a[by].localeCompare(b[by]));
  const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
+ // Une étiquette d'Arwetowa, ou le numéro de série du fabricant.
+ async function scanned(code:string){
+  const token=tagIn(code);let id='';
+  if(token){const {data,problem}=await act<{mine:{device:string}|null}>('/api/tag',{action:'see',token},'firm' as never);if(problem)return tell({text:problem,error:true});id=data?.mine?.device??''}
+  const one=token?rows.devices.find(d=>d.id===id):code.trim()?rows.devices.find(d=>d.serial&&normalized(d.serial)===normalized(code)):undefined;
+  if(one)show({type:'device',row:one});else tell({text:token?'Cette étiquette n’est pas à toi, ou sa fiche ne t’est pas ouverte.':code?'Aucune fiche ne porte le numéro '+code+'.':'Aucun code lisible sur cette photo.',error:true});
+ }
  function exportList(){
   download('Arwetowa-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
  }
  return <section className="card pad">
   <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2>{(rows.people.length?can('device'):can('person'))&&<button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button>}</div>
-  <SearchBox value={q} set={setQ} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>
+  <div className="filters"><SearchBox value={q} set={v=>{setQ(v);tell(null)}} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>{!training&&<ScanButton help="device.scan" found={code=>void scanned(code)}/>}</div><Notice message={info}/>
   <div className="choices filter-chips" data-help="device.filter">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
   {hint&&<p className="muted">{hint}</p>}
   <Long items={list}>{d=><DeviceLine key={d.id} device={d}/>}</Long>
@@ -212,7 +224,7 @@ export function Devices(){
  </section>
 }
 export function DeviceEditor({row:d}:{row:Device}){
- const {day,rows,show,save,company}=useWork(),has=useModules(),{can}=useRole(),words=useWords(),job=useJob();
+ const {day,rows,show,save,company,training}=useWork(),has=useModules(),{can}=useRole(),words=useWords(),job=useJob();
  const types=[...new Set([...trades[company.trade].devices,d.family])];
  const [serial,setSerial]=useState(d.serial),[edited,setEdited]=useState(false);
  const [client,setClient]=useState(d.clientId);
@@ -228,7 +240,9 @@ export function DeviceEditor({row:d}:{row:Device}){
  const visit=()=>show({type:'visit',row:{...visitFor(company,d.maintenance>day?d.maintenance:day,d.clientId),label:((words.object?words.care+' · ':'')+d.label).slice(0,120)}});
  return <Sheet title={d.rev?'Fiche '+words.name.toLowerCase():words.fresh} back={d.clientId?()=>show({type:'contact',id:d.clientId}):undefined}>
   {d.rev>0&&!edited&&<div className="tools split device-actions"><button className="btn outline" data-help="device.visit" onClick={visit}><CalendarPlus/>{cap(job.name)}</button>
-   {has('tasks')&&<button className="btn outline" data-help="device.task" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button>}</div>}
+   {has('tasks')&&<button className="btn outline" data-help="device.task" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button>}
+   {words.object&&!training&&can('device')&&<button className="btn outline" data-help="tag.open" onClick={()=>show({type:'tag',id:d.id})}><QrCode/>Étiquette</button>}</div>}
+  {d.rev>0&&!edited&&words.object&&<CoverNote until={d.warranty} label={d.label} client={d.clientId}/>}
   {!rows.people.length?<Empty title={can('person')?'Crée d’abord une fiche client':'Aucun client pour l’instant'}>{can('person')&&<button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button>}</Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
    <label data-help="device.client">Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label data-help="device.label">{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>

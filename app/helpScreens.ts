@@ -215,6 +215,9 @@ export const screens:Record<ScreenId,ScreenHelp>={
  site:{title:'La page « Site internet »',about:'Ta page internet : ce qui est en ligne, ce qu’elle montre, et les avis de tes clients.',asks:['site.publish','site.preview','review.ask','away.open'],kind:'list',fix:'Un texte faux ? Ouvre la partie à corriger, enregistre, puis publie de nouveau.',next:'Complète ce qui manque, regarde l’aperçu, puis publie.'},
  card:{title:'La page « Carte de visite »',about:'Ton QR code, et la page qu’il ouvre.',asks:['card.publish','card.code','card.print'],kind:'list',next:'Mets ta carte en ligne, puis scanne-la avec ton propre téléphone.'},
  network:{title:'La page « Entraide »',about:'Les chantiers passés à tes confrères, et la liste de ceux à qui tu fais confiance.',asks:['relay.new','relay.agreed','mate.new'],kind:'list',fix:'Ouvre la fiche à corriger. Un chantier pas encore pris peut te revenir.',next:'Ajoute un confrère, ou passe-lui un chantier.'},
+ papers:{title:'La page « Documents »',about:'Les papiers de ton entreprise avec leur échéance, puis les documents de tes clients.',asks:['doc.new','papers.missing','doc.renew','docs.box'],kind:'list',fix:'Ouvre le document à corriger, modifie-le, puis enregistre.',next:'Ajoute tes attestations avec leur date de fin, ou touche un document pour l’ouvrir.'},
+ cover:{title:'Ta garantie',about:'Combien de temps tu garantis ton travail. Arwetowa l’affiche, sans rien promettre d’autre à ta place.',asks:['cover.months','cover.state'],acts:['rate.save'],kind:'form',next:'Choisis la durée écrite sur tes devis, puis enregistre.'},
+ tag:{title:'Une étiquette à coller',about:'Un QR code pour ce matériel : la garantie et ton numéro pour qui le scanne, sa fiche pour toi.',asks:['tag.make','tag.open'],acts:['tag.make'],kind:'form',next:'Prépare l’étiquette, puis imprime-la tout de suite.'},
  sitepart:{title:'Une partie de ton site',about:'Ce que tu changes ici s’enregistre. Ton site en ligne ne bouge pas avant « Publier ».',asks:['site.publish','site.preview'],acts:['site.save'],kind:'form',next:'Remplis ce que tu veux montrer, puis enregistre.'},
  sitepreview:{title:'L’aperçu de ton site',about:'Ta page, telle qu’elle sera en ligne si tu publies maintenant.',asks:['site.publish','site.text'],kind:'record',next:'Lis tout jusqu’en bas, mentions légales comprises, puis reviens.'},
  cardpreview:{title:'L’aperçu de ta carte',about:'Ce que voit quelqu’un qui scanne ton code.',asks:['card.publish','card.code'],kind:'record',next:'Vérifie ton nom et ton numéro, puis reviens.'},
@@ -288,6 +291,7 @@ export const moduleOff:Record<ModuleId,string>={
  card:'La carte de visite est désactivée dans ton espace. Ton QR code ne mène à rien tant que ce module est éteint.',
  site:'Le site internet est désactivé dans ton espace. Ta page n’est plus en ligne tant que ce module est éteint. Tes réglages et tes avis sont conservés.',
  network:'L’entraide est désactivée dans ton espace. Tes confrères et les chantiers transmis enregistrés sont conservés.',
+ papers:'Les documents sont désactivés dans ton espace. Tes fiches enregistrées sont conservées, mais plus rien ne te prévient d’une échéance.',
  team:'L’équipe est désactivée dans ton espace. Les accès, les absences et les messages enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.

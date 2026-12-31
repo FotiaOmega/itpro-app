@@ -67,7 +67,7 @@ async function readAll(db:Db,owner:string,space:string,known:string|null,{accoun
   const named=({id,name,role:base,rights,branch,hourly}:Seat)=>({id,name:name||(base==='gerant'?company.contact:''),role:base+rights,branch,...(books&&{hourly})});
   const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,
     me:{id:account,name:self?named(self).name:'',role,prefs:{hidden:[],seen:0,...JSON.parse(self?.prefs||'{}')}},team:team.map(named),former:gone.results.map(({id,name})=>({id,name})),agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
-    book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all)})});
+    book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all),stored:records.results.reduce((n,r)=>n+(r.kind==='photo'||r.kind==='doc'?Number(/"size":(\d+)/.exec(r.payload)?.[1]??0):0),0)})});
   return reply(rest.slice(0,-1)+',"rows":['+rows.join()+']}');
 }
 

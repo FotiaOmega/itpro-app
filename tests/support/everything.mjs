@@ -23,11 +23,12 @@ import {Absences,Changes,HoursTab,InviteReady,People,Talk} from '../../app/TeamV
 import {DoorSheet,Portal} from '../../app/PortalView.tsx';
 import {CardPanel} from '../../app/CardView.tsx';
 import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
+import {TagSheet} from '../../app/WarrantyView.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
 import {warm} from '../../app/later.tsx';
-import {offers as selling,rightsOf} from '../../app/plans.ts';
+import {giga,offers as selling,rightsOf} from '../../app/plans.ts';
 import {MonthCalendar} from '../../app/operations.tsx';
 import {ModuleChoice} from '../../app/Setup.tsx';
 import {Login} from '../../app/Login.tsx';
@@ -89,7 +90,7 @@ function safes(firm){
 }
 // Un espace qui a des photos : envoyées, en attente du réseau, retenues, ou une fiche pleine. Ailleurs, aucun écran n'en parle.
 const taken=(id,when,visit=done.id)=>({id,visit,when,at:day+'T09:00:00.000Z'}),film=(id,problem='',visit=done.id)=>({...taken(id,'after',visit),mini:'data:image/jpeg;base64,/9j/2w==',problem});
-export const album=(list=[],shots=[],stalled=false)=>({list,shots,stalled,add:async()=>'',remove:async()=>'',retry(){},drop:async()=>{},picture:async()=>null});
+export const album=(list=[],shots=[],stalled=false,used=0)=>({list,shots,stalled,used,add:async()=>'',remove:async()=>'',retry(){},drop:async()=>{},picture:async()=>null});
 function pictures(firm){
   const some=album([taken('avant','before'),taken('apres','after')],[film('attente'),film('retenue','Une fiche garde 12 photos au plus.'),film('seule','Cette fiche n’existe plus.','inconnu')],true),
     full=album(Array.from({length:perJob},(_,i)=>taken('p'+i,'before'))),fresh=album([],[film('partie')]);
@@ -251,6 +252,20 @@ function sites(plain){
     render({...firm,modules:firm.modules.filter(m=>m!=='portal')},{entries:all,panel:{type:'contact',id:client.id}})
   ];
 }
+// Les documents : un papier de l'entreprise dans chaque état, avec et sans fichier, puis ceux d'un client et d'un travail. « used » : ce que pèsent les fichiers.
+const filed={size:1_500_000,type:'pdf',hash:'a'.repeat(64),at:day+'T10:00:00.000Z'},paper=more=>({...newRow('doc',{label:'Attestation',cat:'decennale',...more}),rev:1});
+const papersOwn=[paper({until:shift(day,200),number:'C-12',joined:true,...filed}),paper({label:'Attestation 2026',until:shift(day,-160),...filed}),paper({cat:'rcpro',until:shift(day,12),joined:true,...filed}),paper({cat:'vigilance',until:shift(day,-3),joined:true}),paper({label:'Statuts',cat:'autre'})];
+const papersTheirs=[paper({label:'Plan',cat:'plan',clientId:client.id,visitId:done.id,shown:true,...filed}),paper({label:'Visite',cat:'photo',clientId:client.id,...filed,type:'mp4'}),paper({label:'Photo du compteur',cat:'photo',clientId:client.id,...filed,type:'jpg',from:'client'}),paper({label:'Référence',cat:'contrat',clientId:client.id,number:'9'})];
+function papers(firm){
+  const [open]=offers(firm),all=[...rows,...papersOwn,...papersTheirs,{...open,shared:day},ask('document',{text:'Reçu'})],book={...emptyBook(),issuer:seller,docs:[bill]},draw=options=>render(firm,{entries:all,book,...options}),panels=[...all.filter(r=>r.kind==='doc').flatMap(row=>[{type:'card',kind:'doc',id:row.id},{type:'record',row}]),{type:'record',row:newRow('doc',{cat:'decennale',joined:true})},{type:'record',row:newRow('doc',{clientId:client.id,visitId:done.id})},{type:'contact',id:client.id},{type:'detail',id:done.id},{type:'preview',id:client.id},{type:'thread',id:client.id}];
+  return [undefined,album(),album([],[],false,1.7*giga),album([],[],false,2*giga)].flatMap(photos=>[draw({page:'papers',photos}),render(firm,{entries:[client],page:'papers',photos}),draw({photos}),...panels.map(panel=>draw({panel,photos})),...[{type:'quote',id:open.id},{type:'document',bill}].map(panel=>draw({panel,photos}))]);
+}
+// La garantie : du matériel et des travaux encore couverts, d'autres non, une entreprise qui n'en annonce aucune, et une étiquette prête.
+function warranties(plain){
+  const firm={...plain,cover:12},gone={...followed,id:crypto.randomUUID(),label:'Ancien appareil',warranty:shift(day,-9)},long={...done,id:crypto.randomUUID(),label:'Travail ancien',date:shift(day,-500)},all=[...rows,gone,long],draw=(panel,who=firm,entries=all)=>render(who,{entries,panel});
+  return [draw({type:'contact',id:client.id}),draw({type:'contact',id:client.id},firm,[client,long]),draw({type:'contact',id:client.id},plain,[client,done]),draw({type:'detail',id:done.id}),draw({type:'detail',id:long.id}),draw({type:'device',row:followed}),draw({type:'device',row:gone}),draw({type:'cover'}),draw({type:'cover'},{...firm,cover:18}),draw({type:'tag',id:followed.id}),draw({type:'tag',id:'absent'}),
+    render(firm,{entries:all,panel:{type:'tag',id:followed.id},view:()=>el(TagSheet,{id:followed.id,ready:'x'.repeat(32)})}),render(firm,{page:'rates'})];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -287,7 +302,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

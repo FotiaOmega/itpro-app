@@ -1,5 +1,5 @@
 import {newCompany,type Company} from './company';
-import {isKind,kindIds,kindOf} from './kinds';
+import {confidential,isKind,kindIds,kindOf,serverOnly} from './kinds';
 import type {Entry} from './model';
 import {may} from './roles';
 
@@ -26,6 +26,8 @@ export function within(rows:Entry[],me:string):Entry[]{
   // Un collègue absent se voit, une fois son absence accordée.
   if(r.kind==='leave')return mine(r,me)||r.state==='ok';
   if(kindOf(r.kind).access==='mine')return mine(r,me);
+  // Un papier de l'entreprise, un contrat ou une facture porte ce qu'un technicien n'a pas à lire : il a les documents de ses travaux.
+  if(r.kind==='doc')return !!r.visitId&&jobs.has(r.visitId)&&!confidential.includes(r.cat);
   return reach(r.visitId,jobs)&&reach(r.clientId,people);
  });
 }
@@ -40,10 +42,12 @@ export function veil<T extends {kind:string}>(row:T,{id,role}:Pick<Me,'id'|'role
 }
 export const veilCompany=(company:Company,role:string):Company=>may(role,'books')?company:{...company,travel:0,pay:newCompany().pay,services:company.services.map(s=>({...s,price:null}))};
 // Ce que la base garde de l'ancienne fiche, quoi que cette personne envoie : un prix qu'elle ne voit pas, et à qui le travail est confié.
-export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kind==='visit'?['price','travel','parts']:(secrets[kind]??[]).map(([name])=>name)),...((kind==='visit'||kind==='task')&&!may(role,'everything')?['who']:[])];
+export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kind==='visit'?['price','travel','parts']:(secrets[kind]??[]).map(([name])=>name)),...((kind==='visit'||kind==='task')&&!may(role,'everything')?['who']:[]),...(kind==='doc'?serverOnly:[])];
 // Ce que le serveur écrit lui-même : l'auteur d'un message et son heure, la personne d'un pointage, l'état d'une demande d'absence.
 export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:string):T{
  if(row.kind==='post')return {...row,who:id,at};
+ // Le fichier d'un document arrive après sa fiche, par une autre porte. Une fiche seule ne dit donc jamais qu'il est là.
+ if(row.kind==='doc'&&!row.rev)return {...row,size:0,type:'',hash:'',from:'nous',at:''};
  // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.
  // Un avis vient du client, par le serveur. Celui qui arrive par ici n'est plus vérifié : il ne paraîtra pas sur le site.
  if(row.kind==='review'&&!row.rev)return {...row,restored:at};

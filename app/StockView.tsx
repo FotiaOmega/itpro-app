@@ -1,10 +1,11 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,MapPinned,PackageCheck,Plus,Printer,QrCode,ScanBarcode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
+import {ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,MapPinned,PackageCheck,Plus,Printer,QrCode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
 import {Compose} from './Compose';
 import {newRow,orderStates} from './kinds';
 import {cap,euros,pretty,shift,shortDate,type Visit} from './model';
 import {NewButton,RecordLine,RecordList} from './Records';
+import {ScanButton} from './ScanButton';
 import {amount,askSupplier,average,counted,effect,findCode,levels,loading,loadOf,margin,matches,placed,received,shortages,toOrder,transferred,worth,type Article,type Kit,type Order} from './stock';
 import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useRole,useWork,type Message} from './ui';
 
@@ -15,23 +16,12 @@ function SpotSelect({help,label,value,set}:{help:string;label:string;value:strin
  const {rows}=useWork();
  return <label data-help={help}>{label}<select value={value} onChange={e=>set(e.target.value)}><option value="">Dépôt</option>{rows.more.spot.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
 }
-type Detector={detect:(image:ImageBitmap)=>Promise<{rawValue:string}[]>};
-// Lire un code avec l'appareil photo. Seuls certains navigateurs savent le faire : ailleurs, le bouton n'est pas là.
-function Scan({found}:{found:(code:string)=>void}){
- const [able,set]=useState(false);
- useEffect(()=>{const timer=window.setTimeout(()=>set('BarcodeDetector' in window));return ()=>window.clearTimeout(timer)},[]);
- async function read(file?:File){
-  if(!file)return;
-  try{const Reader=(window as unknown as {BarcodeDetector:new()=>Detector}).BarcodeDetector,[code]=await new Reader().detect(await createImageBitmap(file));found(code?.rawValue??'')}catch{found('')}
- }
- return able&&<label className="btn outline compact filebtn" data-help="stock.scan"><ScanBarcode/>Scanner<input type="file" accept="image/*" capture="environment" onChange={e=>{void read(e.target.files?.[0]);e.target.value=''}}/></label>
-}
 export function Stock(){
  const {rows,show}=useWork(),{may,can,reads}=useRole(),[q,setQ]=useState(''),[low,only]=useState(false),[info,tell]=useState<Message|null>(null),all=levels(rows),missing=new Set(shortages(rows).map(s=>s.item.id)),coming=rows.more.order.filter(o=>o.state==='brouillon'||o.state==='envoyee').length;
  const list=rows.more.item.filter(i=>(!low||missing.has(i.id))&&matches(i,q)),supplier=(id:string)=>rows.more.supplier.find(s=>s.id===id)?.label;
  function scanned(code:string){const one=findCode(rows,code);if(one)show({type:'card',kind:'item',id:one.id});else tell({text:code?'Aucun article ne porte le code '+code+'.':'Aucun code lisible sur cette photo.',error:true})}
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Articles <span className="count">{rows.more.item.length}</span></h2><NewButton kind="item" row={()=>newRow('item')}/></div>
-  <form className="filters" data-passing="" onSubmit={e=>{e.preventDefault();const one=findCode(rows,q);if(one)scanned(q)}}><SearchBox value={q} set={v=>{setQ(v);tell(null)}} placeholder="Nom, référence ou code"/><Scan found={scanned}/></form><Notice message={info}/>
+  <form className="filters" data-passing="" onSubmit={e=>{e.preventDefault();const one=findCode(rows,q);if(one)scanned(q)}}><SearchBox value={q} set={v=>{setQ(v);tell(null)}} placeholder="Nom, référence ou code"/><ScanButton help="stock.scan" found={scanned}/></form><Notice message={info}/>
   <div className="tabs" data-help="stock.tabs">{[false,true].map(v=><button key={String(v)} className={low===v?'on':''} aria-pressed={low===v} onClick={()=>only(v)}>{v?'À commander · '+missing.size:'Tout'}</button>)}</div>
   <Long items={list}>{i=><RecordLine key={i.id} row={i} sub={[i.ref,supplier(i.supplierId)].filter(Boolean).join(' · ')} end={<span className={missing.has(i.id)?'alert-text':''}>{amount(all.get(i.id)!.free,i.unit)}</span>}/>}</Long>
   {!list.length&&<Empty title={q?'Aucun article trouvé':low?'Rien à commander':'Aucun article pour l’instant'} icon={Boxes}>{q?'Essaie un seul mot, ou la référence entière.':low?'Tous tes articles sont au-dessus de leur seuil.':'Un article garde sa référence, ses prix et ce qu’il t’en reste.'}</Empty>}

@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {cycleIds,extraIds,offers as usual,planIds,priceOf,rightsOf,shortage,type Counter,type Cycle,type Extras,type Offers,type PlanId,type Subscription,type Used} from '../app/plans';
 import {pretty,today} from '../app/model';
 import {may} from '../app/roles';
+import {weight} from '../db/queries';
 import type {Account} from './login';
 import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {closedAccount,error,notAllowed,readBytes,reply} from './requests';
@@ -38,7 +39,7 @@ export async function spend(db:Pick<Db,'prepare'>,company:string,kind:Counter,co
 export async function usageOf(db:Pick<Db,'batch'|'prepare'>,company:string,month=today().slice(0,7)):Promise<Used&{month:Partial<Record<Counter,number>>}>{
  const [people,files,counts]=await db.batch<{n:number;kind:Counter}>([
   db.prepare('SELECT COUNT(*) AS n FROM members WHERE company=?').bind(company),
-  db.prepare("SELECT COALESCE(SUM(json_extract(payload,'$.size')),0) AS n FROM records WHERE owner=? AND kind='photo'").bind(company),
+  db.prepare('SELECT '+weight+' AS n').bind(company),
   db.prepare('SELECT kind,count AS n FROM usage WHERE company=? AND month=?').bind(company,month)
  ]);
  return {users:people.results[0].n,storage:files.results[0].n,month:Object.fromEntries(counts.results.map(({kind,n})=>[kind,n]))};

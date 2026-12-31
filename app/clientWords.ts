@@ -15,6 +15,8 @@ export const french={
  toSign:(total:number)=>'Devis à lire et à signer, '+euros(total),toDeposit:(sum:number)=>'Acompte à verser\u00a0: '+euros(sum),toPay:(sum:number,until:string)=>'À régler\u00a0: '+euros(sum)+', avant le '+shortDate(until),
  works:'Vos travaux',noWork:'Aucun travail pour l’instant.',at:(date:string,time:string)=>'Le '+day(date)+' à '+time,report:'Compte rendu',news:'Les nouvelles du chantier',photo:'Voir la photo en grand',
  papers:'Vos documents',noPaper:'Aucun document pour l’instant.',quotes:'Devis',bills:'Factures',
+ // Ses autres documents, et ceux qu'il dépose.
+ filed:'Autres documents',insured:(name:string)=>'Attestations de '+name,open:'Ouvrir',byYou:'Déposé par vous',drop:'Déposer un document',dropHint:'Un PDF ou une photo, 10\u00a0Mo au plus.',dropping:'Envoi du document…',dropped:'Document envoyé.',badFile:'Ce fichier ne peut pas être lu. Choisissez un PDF ou une photo.',bigFile:'Ce fichier est trop lourd\u00a0: 10\u00a0Mo au plus.',
  states:{waiting:'À signer',expired:'Expiré',agreed:'Signé',refused:'Refusé',dropped:'Abandonné',due:'À régler',paid:'Payée',cancelled:'Annulée',credit:'Avoir'},
  // « e » : le mot du métier est au féminin, comme une intervention.
  job:(state:'plan'|'actif'|'fini',e:string)=>({plan:'Prévu'+e,actif:'En cours',fini:'Terminé'+e})[state],
@@ -36,7 +38,7 @@ export const french={
  quitSent:'Votre rétractation est envoyée. L’accusé de réception, avec la date et l’heure, est parti par e-mail.',
  // Écrire.
  write:(name:string)=>'Écrire à '+name,text:'Votre message',send:'Envoyer',you:'Vous',meet:'Demander un rendez-vous',wish:'Jour souhaité (facultatif)',part:'Moment',parts:{'':'Peu importe',am:'Le matin',pm:'L’après-midi'},need:'Pour quoi faire',ask2:'Envoyer la demande',told:'C’est envoyé.',
- abouts:{message:'',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Demande'},wished:(date:string,part:string)=>[date&&'souhaité le '+day(date),part].filter(Boolean).join(', '),
+ abouts:{message:'',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Demande',document:'Document déposé'},wished:(date:string,part:string)=>[date&&'souhaité le '+day(date),part].filter(Boolean).join(', '),
  call:'Appeler',mail:'E-mail',
  // Une demande sans compte : depuis le site, la carte ou le lien d'un parrain.
  lead:{title:'Demande',lostText:'Cette adresse n’est pas en ligne. Demandez la bonne à l’entreprise.',head:(name:string)=>'Demander un devis à '+name,meet:(name:string)=>'Réserver un créneau chez '+name,plain:(name:string)=>'Laisser votre besoin à '+name,
@@ -51,6 +53,8 @@ export const french={
  // Un avis, après un travail terminé.
  review:{title:'Votre avis',lostText:'Ce lien n’est plus valable. Demandez-en un nouveau à l’entreprise.',head:(name:string)=>'Votre avis sur '+name,about:(label:string,date:string)=>label+', le '+day(date)+'.',stars:'Votre note',star:(n:number)=>n+' sur 5',text:'Votre avis (facultatif)',name:'Le nom affiché avec votre avis',nameHint:'Ex. Alice M.',
   rule:(name:string)=>'Votre avis paraît tel quel sur le site de '+name+', avec ce nom, la date du travail et la date du jour. Il y reste trois ans au plus. Vous pouvez le corriger avec ce même lien.',send:'Publier mon avis',change:'Enregistrer la correction',done:'Merci, votre avis est publié.',hidden:'Votre avis a été retiré du site. Le motif vous a été envoyé par e-mail.',mine:(n:number)=>'Votre avis\u00a0: '+n+' sur 5',give:'Donner mon avis',fix:'Corriger mon avis'},
+ // L'étiquette collée sur un matériel.
+ tag:{title:'Votre matériel',lost:'Étiquette inconnue',lostText:'Cette étiquette ne mène plus à rien. Demandez-en une nouvelle à l’entreprise qui l’a collée.',unknown:'La date de garantie n’est pas renseignée. Appelez pour la connaître.',free:(name:string)=>'Une panne\u00a0? Appelez '+name+' avant toute réparation\u00a0: ce matériel est encore couvert.',paid:(name:string)=>'Une panne\u00a0? Appelez '+name+' pour un devis de dépannage.',mine:'Ouvrir la fiche'},
  // Un chantier transmis par un confrère.
  relay:{title:'Chantier transmis',lostText:'Ce lien ne sert plus. Demandez à votre confrère de vous en envoyer un autre.',head:(name:string)=>name+' vous propose un chantier',where:(city:string)=>'À '+city,need:'Le besoin',agreed:'Le client a donné son accord pour que ses coordonnées vous soient transmises. Elles s’affichent si vous prenez le chantier.',take:'Je prends ce chantier',refuse:'Je ne peux pas',taken:'C’est à vous. Appelez le client.',contact:'Le client',keep:'L’ajouter à mes fiches Arwetowa',kept:'C’est ajouté. Le chantier vous attend sur votre accueil.',keepHint:'Vous avez Arwetowa sur cet appareil ? Le client et son besoin s’ajoutent à vos fiches.',photo:(n:number)=>'Voir la photo '+n+' en grand',signIn:'Connectez-vous d’abord à Arwetowa dans ce navigateur, puis revenez sur cette page.',refused:'C’est noté, votre confrère est prévenu.',rule:'Ces coordonnées ne servent qu’à ce chantier. Ne les transmettez à personne d’autre.'},
  // Le pied de page.

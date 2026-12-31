@@ -19,8 +19,8 @@ export const planIds=Object.keys(plans) as PlanId[];
 // Ce qui se vend, et la plus petite formule qui le contient. « ready » : la fonction existe vraiment. Aucun écran ne montre les autres.
 export const features={
  core:{name:'Clients, devis, factures et planning',plan:'essentiel',ready:true},
- papers:{name:'Documents de l’entreprise, avec un rappel avant leur échéance',plan:'essentiel',ready:false},
- warranty:{name:'Garantie affichée sur la fiche du client',plan:'essentiel',ready:false},
+ papers:{name:'Documents, avec un rappel avant l’échéance de tes attestations',plan:'essentiel',ready:true},
+ warranty:{name:'Garantie affichée sur la fiche du client, et étiquette à scanner',plan:'essentiel',ready:true},
  loading:{name:'Liste de chargement du matin',plan:'essentiel',ready:true},
  card:{name:'Carte de visite avec QR code',plan:'essentiel',ready:true},
  crm:{name:'Prospects, relances et clients à recontacter',plan:'pro',ready:true},
@@ -68,6 +68,8 @@ export type ExtraId=keyof typeof extras;
 export const extraIds=Object.keys(extras) as ExtraId[];
 export type Extras=Partial<Record<ExtraId,number>>;
 
+// Pendant la version d'essai, la place est la même pour tous : le rangement gratuit de Cloudflare s'arrête à dix gigaoctets, pour toutes les entreprises ensemble.
+export const betaStorage=2;
 // « open » : faux tant qu'Arwetowa est en version d'essai. Tout est alors ouvert à tous, et rien ne se paie.
 // « trialPlan » et « trialDays » : l'essai d'une entreprise neuve. « freeMonths » : les mois offerts à l'année. « lateDays » : ce que dure un retard de paiement avant la lecture seule.
 export type Offers={open:boolean;trialPlan:PlanId;trialDays:number;freeMonths:number;lateDays:number;prices:Partial<Record<ExtraId,number>>;quotas:Partial<Record<PlanId,Partial<Record<Counter,number>>>>};
@@ -104,7 +106,7 @@ export const grace=3*day;
 export type Rights={state:'beta'|Status;writes:boolean;features:ReadonlySet<FeatureId>;limits:Limits};
 export function rightsOf(sub:Subscription|null,now=Date.now(),current:Offers=offers):Rights{
  const largest=planIds[planIds.length-1];
- if(!current.open)return {state:'beta',writes:true,features:featuresOf(largest),limits:limitsOf(largest,{},current)};
+ if(!current.open)return {state:'beta',writes:true,features:featuresOf(largest),limits:{...limitsOf(largest,{},current),storage:betaStorage}};
  if(!sub)return {state:'ended',writes:false,features:new Set(),limits:{users:0,storage:0,ai:0,sms:0,phone:0}};
  const last=sub.until+grace+current.lateDays*day;
  const state:Status=sub.status==='ended'||(sub.status==='trial'||sub.ending)&&sub.until<=now||now>last?'ended'

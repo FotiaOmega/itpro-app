@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {openBase,asD1} from './base.mjs';
 import {askCode,checkCode,currentAccount,signOut} from '../../lib/login.ts';
 import {agreementRequest} from '../../lib/agreement-service.ts';
@@ -6,6 +7,7 @@ import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
 import {securityRequest} from '../../lib/security-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
 import {photosRequest,sweepPhotos} from '../../lib/photo-service.ts';
+import {filesRequest} from '../../lib/file-service.ts';
 import {planNews,planRequest,renewPlans} from '../../lib/plan-service.ts';
 import {teamRequest} from '../../lib/team-service.ts';
 import {portalRequest} from '../../lib/portal-service.ts';
@@ -14,6 +16,7 @@ import {siteRequest} from '../../lib/site-service.ts';
 import {leadRequest} from '../../lib/lead-service.ts';
 import {reviewRequest} from '../../lib/review-service.ts';
 import {relayRequest} from '../../lib/relay-service.ts';
+import {tagRequest} from '../../lib/tag-service.ts';
 import {publicPage} from '../../lib/public-page.ts';
 import {current} from '../../app/agreement.ts';
 
@@ -47,13 +50,15 @@ export function openSite(allowed){
     '/api/public':request=>leadRequest(request,db,{guard:site.robot===null?null:{site:'',human:site.human??(async()=>true)},pace:site.pace,post:site.post,store:site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
     '/api/records':request=>recordsRequest(request,identity(request),db,{pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.()}),
-    '/api/photos':request=>photosRequest(request,identity(request),db,site.store,site.pace)
+    '/api/photos':request=>photosRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()}),
+    '/api/files':request=>filesRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()})
   };
   // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.
   function browser(){
@@ -99,8 +104,16 @@ export function bucket(){
   const photos=new Map();
   const store={
     puts:0,
-    async put(key,value){store.puts++;photos.set(key,{body:new Uint8Array(value),uploaded:new Date()})},
-    async get(key){const found=photos.get(key);return found?{body:new Blob([found.body]).stream(),size:found.body.length}:null},
+    async put(key,value,{sha256}={}){
+      const body=new Uint8Array(await new Response(value).arrayBuffer());
+      if(sha256&&createHash('sha256').update(body).digest('hex')!==sha256)throw Error('put: The SHA-256 checksum you specified did not match what we received. (10037)');
+      store.puts++;photos.set(key,{body,uploaded:new Date()});
+    },
+    async get(key,{range}={}){
+      const found=photos.get(key);if(!found)return null;
+      const {offset=0,length=found.body.length}=range??{};if(offset>=found.body.length)throw Error('get: The requested range is not satisfiable (10039)');
+      return {body:new Blob([found.body.subarray(offset,offset+length)]).stream(),size:found.body.length};
+    },
     async delete(keys){const list=[keys].flat();if(list.length>1000)throw Error('Trop de clés');for(const key of list)photos.delete(key)},
     async list({cursor,prefix=''}={}){
       const keys=[...photos.keys()].filter(key=>key.startsWith(prefix)).sort(),from=cursor?keys.findIndex(key=>key>cursor):0,page=from<0?[]:keys.slice(from,from+1000),truncated=from>=0&&from+1000<keys.length;

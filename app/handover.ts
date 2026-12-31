@@ -7,6 +7,7 @@ import {baseOf,roleNames} from './roles';
 import type {Former,Mate} from './scope';
 import {billFile,billName,bookCsv,branded,deductedName,legalName,type Book} from './invoicing';
 import type {Logos} from './logo';
+import {fileName,files,stored,type Doc} from './papers';
 import {moments,type Photo} from './photos';
 import {amounts,sums,type Line} from './lines';
 import {normalized,pretty,quoteNumber,today,total,type Quote,type Store,type Visit} from './model';
@@ -25,8 +26,8 @@ import {aside,type Packed} from './zip';
 export type Everything={rows:Store;company:Company;book:Book;logos?:Logos;photos?:Photo[];team?:Mate[];former?:Former[]};
 // « trace » : la ligne du journal qui note l'archive des règlements. Sans elle, le dossier ne contient pas d'archive.
 // « step » est appelé avant chaque document : il montre l'avancement et peut tout arrêter.
-// « photo » va chercher une image. Sans elle, le dossier dit seulement quelles photos existent.
-type Options={at:string;trace?:Pick<Payment,'seq'|'at'>;step?:(done:number,total:number)=>Promise<boolean>;photo?:(id:string)=>Promise<Uint8Array<ArrayBuffer>>};
+// « photo » va chercher une image, et « file » le fichier d'un document. Sans eux, le dossier dit seulement ce qui existe.
+type Options={at:string;trace?:Pick<Payment,'seq'|'at'>;step?:(done:number,total:number)=>Promise<boolean>;photo?:(id:string)=>Promise<Uint8Array<ArrayBuffer>>;file?:(id:string)=>Promise<Uint8Array<ArrayBuffer>>};
 type Table={name:string;about:string;count?:number;data:string};
 type Paper={folder:'devis'|'factures';name:string;build:()=>Promise<Uint8Array>};
 
@@ -40,6 +41,8 @@ const forms:Record<Quote['withdrawal'],string>={'':'Pas de formulaire',services:
 
 // Un logo porte le nom que « tout.json » lui donne : son empreinte.
 const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data:image/png')?'.png':'.jpg');
+// Un document garde son nom, suivi du début de son identifiant : deux plans peuvent porter le même.
+const docFile=(d:Doc)=>stored(d)&&d.type?'documents/'+(fileName({...d,type:''}).replace(/\s+/g,'-').slice(0,80)||'document')+'-'+d.id.slice(0,8)+files[d.type].end:'';
 // Une photo porte la date de son travail et son moment, pour se retrouver sans ouvrir de tableau.
 const photoFile=(p:Photo,v?:Visit)=>'photos/'+(v?.date??p.at.slice(0,10))+'-'+(p.when==='before'?'avant':'apres')+'-'+p.id.slice(0,8)+'.jpg';
 // Le site préparé dans l'application, publié ou non.
@@ -47,8 +50,8 @@ const siteLines=({slug,look,hook,about,zone,week,shows,rates,booking,gallery}:Co
   ['Horaires du site',week.map((day,i)=>day.length?dayNames[i]+' '+spanText(day):'').filter(Boolean).join(' ; ')],['Ce que montre le site',shows.map(part=>siteParts[part]).join(', ')],['Tarifs du site',rateLines(rates).map(line=>line.join('\u00a0: ')).join(' ; ')],
   ['Réservation en ligne',shows.includes('booking')?'Créneaux de '+booking.minutes+' minutes, '+booking.notice+' heures avant au plus tard, sur '+booking.days+' jours':''],['Photos du site',gallery.map(g=>g.label||g.photo).join(', ')]];
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,logo,tint,trade,travel,stages,pay,branches,site,away,referral}:Company,{issuer:s}:Book,logos:Logos={}){
-  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Couleur',tints[tint]],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
+function profile({name,contact,phone,email,address,logo,tint,trade,travel,cover,stages,pay,branches,site,away,referral}:Company,{issuer:s}:Book,logos:Logos={}){
+  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Couleur',tints[tint]],['Métier',trades[trade].name],['Garantie sur le travail, en mois',cover?String(cover):''],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
     ...siteLines(site),['Absence annoncée',away.from?'Du '+pretty(away.from)+' au '+pretty(away.until)+(away.text?'. '+away.text:''):''],['Parrainage',referral.on||referral.gift?(referral.on?'Allumé':'Éteint')+(referral.gift?'. '+referral.gift:''):''],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
@@ -100,9 +103,9 @@ function tablesOf({rows,company,book,logos,photos=[],team=[],former=[]}:Everythi
     // Les fiches des modules : une colonne par case, d'après leur description. Un champ ajouté y entre tout seul.
     ...kindIds.map(id=>{
       const {many,fields,parent}=kindOf(id),list=[...rows.more[id]] as Extra[],columns=Object.entries(fields);
-      return table(normalized(many).replace(/[^a-z0-9]+/g,'-'),'tes '+many,[...columns.map(([,f])=>f.label.replace('(€)','EUR')),'Identifiant',...(fields.clientId?['Identifiant du client']:parent?['Identifiant lié']:[])],list.reverse().map(row=>{
+      return table(normalized(many).replace(/[^a-z0-9]+/g,'-'),'tes '+many,[...columns.map(([,f])=>f.label.replace('(€)','EUR')),'Identifiant',...(fields.clientId?['Identifiant du client']:parent?['Identifiant lié']:[]),...(id==='doc'?['Empreinte du fichier']:[])],list.reverse().map(row=>{
         const value=row as unknown as Record<string,unknown>;
-        return [...columns.map(([name,f])=>name==='who'?mateName(String(value[name]),team,former):f.is==='money'?euro(Number(value[name])):f.is==='date'?String(value[name]):f.is==='check'?yes(!!value[name]):f.is==='text'&&f.silent?String(value[name]??''):shown(f,value[name],rows)),row.id,...(fields.clientId||parent?[String(value[parent?.[0]??'clientId'])]:[])];
+        return [...columns.map(([name,f])=>name==='hash'&&row.kind==='doc'?docFile(row):name==='who'?mateName(String(value[name]),team,former):f.is==='money'?euro(Number(value[name])):f.is==='date'?String(value[name]):f.is==='check'?yes(!!value[name]):f.is==='text'&&f.silent?String(value[name]??''):shown(f,value[name],rows)),row.id,...(fields.clientId||parent?[String(value[parent?.[0]??'clientId'])]:[]),...(row.kind==='doc'?[row.hash]:[])];
       }));
     }),
     table('equipe','ton équipe',['Nom','Rôle','Agence','Coût d’une heure EUR','Encore présent','Identifiant'],team.length>1||former.length?[...team.map(m=>{const base=baseOf(m.role);return [m.name,base?roleNames[base]:'',m.branch,m.hourly?euro(m.hourly):'','oui',m.id]}),...former.map(f=>[f.name,'','','','',f.id])]:[]),
@@ -148,7 +151,7 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 170"><path d="${path}" stroke="#132551" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`))-1].name);
   const logoFiles=Object.entries(all.logos??{}).map(([hash,image]):Packed=>({name:logoFile(hash,image),data:Uint8Array.from(atob(image.split(',')[1]),c=>c.charCodeAt(0))}));
   const {papers,nameless}=papersOf(all),drawn:Packed[]=[],failed:string[]=[],count={devis:0,factures:0},jobs=new Map(all.rows.visits.map(v=>[v.id,v]));
-  const {photos=[]}=all,shots=options.photo?photos:[],steps=papers.length+shots.length;let lost=0;
+  const {photos=[]}=all,shots=options.photo?photos:[],docs=options.file?all.rows.more.doc.filter(stored):[],steps=papers.length+shots.length+docs.length;let lost=0,missing=0;
   for(const [i,{folder,name,build}] of papers.entries()){
     if(step&&!await step(i,steps))return null;
     // Un document impossible à dessiner n'arrête pas les autres : le mode d'emploi le nomme.
@@ -160,16 +163,22 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
     if(step&&!await step(papers.length+i,steps))return null;
     try{pictures.push({name:photoFile(p,jobs.get(p.visit)),data:aside(await options.photo!(p.id))})}catch{lost++}
   }
+  const kept:Packed[]=[];
+  for(const [i,d] of docs.entries()){
+    if(step&&!await step(papers.length+shots.length+i,steps))return null;
+    try{kept.push({name:docFile(d),data:aside(await options.file!(d.id))})}catch{missing++}
+  }
   const notes=(most:number)=>[
     ...absent(nameless,'l’identité légale de ton entreprise n’est pas remplie.',most),
     ...absent(failed,'un signe du texte ne peut pas s’y écrire. Dans Arwetowa, ouvre le document puis imprime-le. Ses données sont dans les tableaux.',most),
-    ...(lost?['Photos qui n’ont pas pu être lues\u00a0: '+lost+'. Vérifie ta connexion, puis prépare le dossier de nouveau.']:[])
+    ...(lost?['Photos qui n’ont pas pu être lues\u00a0: '+lost+'. Vérifie ta connexion, puis prépare le dossier de nouveau.']:[]),
+    ...(missing?['Documents qui n’ont pas pu être lus\u00a0: '+missing+'. Vérifie ta connexion, puis prépare le dossier de nouveau.']:[])
   ];
   const sized=(name:string,about:string,n?:number)=>n===0?[]:[name+'\u00a0: '+about+(n?' ('+n+')':'')];
-  const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),...sized('photos','les photos de tes travaux',pictures.length),
+  const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),...sized('photos','les photos de tes travaux',pictures.length),...sized('documents','les fichiers de tes documents',kept.length),
     ...sized('signatures','les signatures de tes clients',signatures.length),...sized('logos','le logo de ton entreprise et ceux de tes anciens documents',logoFiles.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
   return {notes:notes(5),files:[
-    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...pictures,...signatures,...logoFiles,
+    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...pictures,...kept,...signatures,...logoFiles,
     text('tout.json',JSON.stringify({logiciel:'Arwetowa',format:1,date:at,company:all.company,book:all.book,...all.rows,...(photos.length&&{photos}),...((all.team??[]).length>1&&{team:all.team,former:all.former})},null,1))
   ]};
 }

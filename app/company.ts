@@ -30,6 +30,8 @@ export const companySchema=z.object({
  // Les étapes du suivi commercial, dans l'ordre. Vide : celles d'Arwetowa (« app/deals.ts »).
  stages:z.array(z.object({id:required(40),label:required(40)}).strict()).max(12).refine(list=>unique(list.map(s=>s.id))).default([]),
  travel:cents,
+ // La garantie que l'entreprise donne sur son travail, en mois. Zéro : elle n'en annonce pas (« warranty.ts »).
+ cover:z.number().int().min(0).max(120).default(0),
  // De quoi estimer les cotisations (« pay.ts »). Vide tant que l'artisan n'a rien choisi : aucun taux ne s'invente.
  pay:z.object({basis:z.enum(['','takings','profit']),rate:z.number().min(0).max(80)}).strict().default({basis:'',rate:0}),
  // Les agences, pour trier le planning. Vide : un seul endroit.
@@ -38,7 +40,7 @@ export const companySchema=z.object({
  site:siteSchema.default(newSite),away:awaySchema.default(noAway),referral:referralSchema.default({on:false,gift:''})
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[],site:newSite(),away:noAway(),referral:{on:false,gift:''}});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,cover:0,pay:{basis:'',rate:0},branches:[],site:newSite(),away:noAway(),referral:{on:false,gift:''}});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});

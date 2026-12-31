@@ -4,7 +4,8 @@ import {cap} from './model';
 
 // L'aide des fiches simples des modules. Chaque case a sa phrase ici, le reste se compose avec les mots de la fiche (« kinds.ts »).
 // « page » : le bouton qui en ajoute une est sur la page du module. « ask » : la question, quand « Comment ajouter… » en est déjà une autre. « says » : les mots avec lesquels l'artisan la cherche.
-type Help<K extends KindId>={about:string;ask?:string;page?:true;says?:string[];fields:Partial<Record<keyof typeof kinds[K]['fields'],string>>};
+// « filed » : les cases qui demandent que le dépôt de fichiers soit ouvert.
+type Help<K extends KindId>={about:string;ask?:string;page?:true;says?:string[];filed?:string[];fields:Partial<Record<keyof typeof kinds[K]['fields'],string>>};
 export const kindHelp:{[K in KindId]:Help<K>}={
  deal:{about:'Une demande qui n’est pas encore signée. Tu notes ce que le client veut, combien cela peut rapporter et quand le relancer.',page:true,says:['prospect','opportunité','demande de travaux','nouveau contact'],fields:{
   label:'Dis en quelques mots ce que le client veut. Ce texte sera repris dans son devis.',
@@ -70,20 +71,24 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  review:{about:'Ce qu’un client pense d’un travail terminé, tel qu’il l’a écrit. Tu peux y répondre, pas le changer.',says:['avis d’un client'],fields:{reply:'Ce que tu lui réponds. Elle se lit sous son avis, sur ton site.'}},
  mate:{about:'Un artisan à qui tu fais confiance, à qui passer un chantier quand tu n’as pas le temps ou pas le métier.',page:true,says:['ajouter un confrère','partenaire'],fields:{
   label:'Son nom, ou celui de son entreprise.',job:'Son métier, pour le retrouver vite.',city:'Là où il travaille.',phone:'Pour lui envoyer un chantier par SMS.',mail:'Pour lui envoyer un chantier par e-mail.',notes:'Ce qu’il fait bien, ses délais, ses jours. Toi seul les lis.'}},
- relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}}
+ relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}},
+ doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
+  label:'Le nom sous lequel tu le cherches. Vide, il prend celui du rangement.',cat:'Il décide de sa place dans la liste. Pour une attestation, le plus récent remplace l’ancien.',
+  number:'Le numéro du contrat ou du dossier, pour le retrouver au téléphone.',until:'La date de fin écrite sur le papier. Tu es prévenu trente jours avant. Laisse vide s’il n’en a pas.',
+  joined:'Ses pages s’ajoutent à la fin de chaque PDF de devis, tant qu’il est valable.',shown:'Ton client peut le lire dans son espace.',notes:'Ce qu’il faut savoir : qui appeler, ce que le contrat couvre.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
 const a=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'une ':'un ')+one};
 export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(id=>{
- const {module,of}=kindOf(id),{about,ask,page,says,fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own=module?{module}:{};
+ const {module,of}=kindOf(id),{about,ask,page,says,filed=[],fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own=module?{module}:{};
  return [
   [id+'.new',{title:fresh(id),ask:ask??'Comment ajouter '+a(id)+' ?',short:about,...(says&&{says}),...own,...(page&&module?{at:{page:module}}:{target:''})}],
-  ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,target:id+'.'+name}])
+  ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,...(filed.includes(name)&&{photos:true}),target:id+'.'+name}])
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],doc:['doc.renew','record.edit']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

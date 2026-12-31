@@ -3,6 +3,7 @@ import type {Company} from './company';
 import {emptyBook,type Book} from './invoicing';
 import type {Entry} from './model';
 import type {Logos} from './logo';
+import {filePath} from './papers';
 import type {Payment} from './payments';
 import type {Subscription} from './plans';
 import {photoPath,type Photo} from './photos';
@@ -35,12 +36,12 @@ export async function readSpace(expected:string,sessionOnly:boolean,known='') {
       if(setup) throw new SessionChanged('company',invites);
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],plan?:Subscription|null,open?:boolean,me?:Me,team?:Mate[],former?:Former[]};
+    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],stored?:number,plan?:Subscription|null,open?:boolean,me?:Me,team?:Mate[],former?:Former[]};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     const same=!!known&&data.same===true;
     if(!sessionOnly && !same && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos,me:data.me??alone,team:data.team??[],former:data.former??[]};
+    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos,stored:data.stored??0,me:data.me??alone,team:data.team??[],former:data.former??[]};
   } finally {clearTimeout(timer)}
 }
 
@@ -49,14 +50,15 @@ let held=0;
 export function holdSending(){held++;return ()=>{held--}}
 // Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus. « most » : moins longtemps, quand la saisie est déjà gardée, ou plus pour une photo.
 // Un « Blob » part tel quel, avec son type : c'est une image. Le reste est du JSON.
-export async function send<T extends object>(path:string,body:unknown,space='',most=16000) {
+// « name » : le nom d'un fichier déposé par un client. Il part dans l'en-tête, jamais dans l'adresse.
+export async function send<T extends object>(path:string,body:unknown,space='',most=16000,name='') {
   if(held)throw Error('Envoi fermé pendant l’entraînement.');
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),most);
   try {
     const r=await fetch(path,{
       method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
-      headers:{'Content-Type':body instanceof Blob?body.type:'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{})},
+      headers:{'Content-Type':body instanceof Blob?body.type:'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{}),...(name?{'X-File-Name':encodeURIComponent(name)}:{})},
       body:body instanceof Blob?body:JSON.stringify(body)
     });
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};
@@ -76,6 +78,12 @@ export async function readImage(path:string,body:object){
 export async function readPhoto(id:string){
  const answer=await fetch(photoPath(id),{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error'});
  if(!answer.ok)throw Error('Photo indisponible');
+ return new Uint8Array(await answer.arrayBuffer());
+}
+// Le fichier d'un document, pour le partager, le joindre à un devis ou l'emporter.
+export async function readFile(id:string,path=filePath(id)){
+ const answer=await fetch(path,{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error'});
+ if(!answer.ok)throw Error('Fichier indisponible');
  return new Uint8Array(await answer.arrayBuffer());
 }
 // Une police livrée avec l'application, pour écrire un PDF. La demande ne porte ni fiche ni cookie.

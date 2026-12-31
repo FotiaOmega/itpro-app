@@ -5,6 +5,7 @@ import {moneyTopics} from './helpMoney';
 import {recordTopics,salesTopics} from './helpSales';
 import {settingsTopics} from './helpSettings';
 import {portalTopics} from './helpPortal';
+import {paperTopics} from './helpPapers';
 import {siteTopics} from './helpSite';
 import {teamTopics} from './helpTeam';
 import {workTopics} from './helpWork';
@@ -318,7 +319,7 @@ const identity={
   later:'Corrige-les dans « Réglages » ou « Facturation ». Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...recordTopics};
+const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...recordTopics};
 export type TopicId=keyof typeof written;
 // Les cases des fiches simples ont leur aide dans « helpKinds.ts ».
 export const topics:typeof written&Record<string,Topic>={...written,...kindTopics};

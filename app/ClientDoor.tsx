@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {Mail} from 'lucide-react';
 import {ClientSpace,CodeStep,GuestFrame,type Reply} from './ClientSpace';
 import {french as w} from './clientWords';
+import {pickFile} from './pickFile';
 import {tokenOf,type GuestView} from './portal';
 import {send} from './session';
 
@@ -13,8 +14,8 @@ type State={step:'loading'|'gone'|'offline'|'left'}|{step:'door';door:Door;asked
 
 export function ClientDoor(){
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[busy,wait]=useState(false),token=useRef(''),last=useRef(0);
- const call=useCallback(async(body:Record<string,unknown>):Promise<{status:number;data:Partial<Answer>&{message?:string}}>=>{
-  const {status,data}=await send<Answer>('/api/client',token.current?{...body,token:token.current}:body);
+ const call=useCallback(async(body:Record<string,unknown>|{path:string;file:Blob;name:string}):Promise<{status:number;data:Partial<Answer>&{message?:string}}>=>{
+  const {status,data}='file' in body&&body.file instanceof Blob?await send<Answer>(String(body.path),body.file,'',120_000,String(body.name)):await send<Answer>('/api/client',token.current?{...body,token:token.current}:body);
   if(data.view){
    last.current=Date.now();set({step:'open',view:data.view,logos:data.logos??{}});
    // Une fois entré, le secret quitte la barre d'adresse : une copie d'écran ou l'historique ne le montrent plus.
@@ -38,9 +39,16 @@ export function ClientDoor(){
  const act=async(body:Record<string,unknown>):Promise<Reply>=>{
   try{const {status,data}=await call(body);return status<300?{problem:''}:{problem:data.message||w.failed,again:data.again===true}}catch{return {problem:w.offline}}
  };
+ // Un document du client : réduit et vérifié ici, puis rangé avec sa fiche.
+ async function drop(file:File):Promise<Reply>{
+  const picked=await pickFile(file);
+  if('problem' in picked)return {problem:picked.heavy?w.bigFile:w.badFile};
+  if(picked.type==='mp4')return {problem:w.badFile};
+  try{const {status,data}=await call({path:'/api/client?'+new URLSearchParams({file:crypto.randomUUID(),hash:picked.hash}),file:picked.blob,name:file.name});return {problem:status<300?'':data.message||w.failed}}catch{return {problem:w.offline}}
+ }
  async function ask(door:Door){wait(true);const {problem}=await act({action:'code'});wait(false);warn(problem);if(!problem)set({step:'door',door,asked:true})}
  async function leave(){await act({action:'leave'});token.current='';last.current=0;set({step:'left'})}
- if(state.step==='open')return <ClientSpace view={state.view} logos={state.logos} act={act} w={w} foot={<><p>{w.about(state.view.company.name)}</p><p><a href="/confidentialite">{w.privacy}</a></p><button type="button" className="link" onClick={()=>void leave()}>{w.leave}</button></>}/>;
+ if(state.step==='open')return <ClientSpace view={state.view} logos={state.logos} act={act} drop={drop} w={w} foot={<><p>{w.about(state.view.company.name)}</p><p><a href="/confidentialite">{w.privacy}</a></p><button type="button" className="link" onClick={()=>void leave()}>{w.leave}</button></>}/>;
  if(state.step==='door'){
   const {door,asked}=state;
   return <GuestFrame name={door.name} logo={door.logo} tint={door.tint} phone={door.phone} w={w}><section className="card pad guest-door"><h1>{w.door(door.name)}</h1>

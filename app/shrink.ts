@@ -1,16 +1,20 @@
+import {maxFile} from './papers';
 import {maxMini,maxPhoto} from './photos';
 
 export type Picture={image:Uint8Array<ArrayBuffer>;mini:string};
 // Une photo est réduite sur l'appareil avant de partir : assez grande pour voir un joint, assez légère pour un réseau de campagne.
 // L'image est redessinée. Le lieu et le nom de l'appareil, écrits dans le fichier d'origine, n'en font pas partie.
 // Une balise d'image, et non « createImageBitmap » : tous les navigateurs y remettent droite une photo prise debout.
-export async function shrinkPhoto(file:Blob):Promise<Picture>{
+export const shrinkPhoto=(file:Blob)=>opened(file,async(photo):Promise<Picture>=>{
+ const [image,small]=[await fit(photo,1600,maxPhoto),await fit(photo,320,maxMini)];
+ return {image:new Uint8Array(await image.arrayBuffer()),mini:await asText(small)};
+});
+// Un papier photographié garde plus de détails : ses petites lignes doivent se lire.
+export const shrinkPage=(file:Blob)=>opened(file,async photo=>new Uint8Array(await (await fit(photo,2400,maxFile.jpg)).arrayBuffer()));
+async function opened<T>(file:Blob,work:(photo:HTMLImageElement)=>Promise<T>){
  const link=URL.createObjectURL(file),photo=new Image();
- try{
-  photo.src=link;await photo.decode();
-  const [image,small]=[await fit(photo,1600,maxPhoto),await fit(photo,320,maxMini)];
-  return {image:new Uint8Array(await image.arrayBuffer()),mini:await asText(small)};
- }finally{URL.revokeObjectURL(link)}
+ try{photo.src=link;await photo.decode();return await work(photo)}
+ finally{URL.revokeObjectURL(link)}
 }
 async function fit(photo:HTMLImageElement,side:number,most:number):Promise<Blob>{
  const {naturalWidth:width,naturalHeight:height}=photo,canvas=document.createElement('canvas'),pen=canvas.getContext('2d')!;

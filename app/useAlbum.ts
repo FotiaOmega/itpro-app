@@ -8,7 +8,8 @@ import {vault} from './vault';
 type Page={open:()=>string;refused:(status:number)=>boolean;written:(step:{was?:string;version?:string})=>void;known:(visit:string)=>boolean};
 export type Album={
  // Celles du serveur, puis celles que cet appareil garde. « stalled » : le réseau manque, elles attendent.
- list:Photo[];shots:Shot[];stalled:boolean;
+ // « used » : ce que pèsent les photos et les documents, d'après le serveur.
+ list:Photo[];shots:Shot[];stalled:boolean;used:number;
  // Chacun renvoie le problème à afficher, ou un texte vide.
  add:(visit:string,when:Moment,picture:Picture)=>Promise<string>;remove:(id:string)=>Promise<string>;
  // Une photo qui attend : la laisser repartir, l'abandonner, ou voir sa grande image.
@@ -38,7 +39,7 @@ export function useFilm(owner:string){
 // Les photos de l'entreprise ouverte. « list » est vide de sens (null) tant que leur rangement n'existe pas : aucun écran n'en parle alors.
 // Une photo se range d'abord sur l'appareil, puis part. L'envoi n'arrête ni la saisie, ni les autres enregistrements.
 export function useAlbum({open,refused,written,known}:Page){
- const [list,setList]=useState<Photo[]|null>(null),[shots,setShots]=useState<Shot[]>([]),[stalled,stall]=useState(false),sending=useRef(false),after=useRef(0);
+ const [list,setList]=useState<Photo[]|null>(null),[shots,setShots]=useState<Shot[]>([]),[stalled,stall]=useState(false),[used,weigh]=useState(0),sending=useRef(false),after=useRef(0);
  async function recount(owner=open()){const next=await vault.shots(owner);if(owner&&open()===owner)setShots(old=>same(old,next)?old:next)}
  const arrived=(photo:Photo)=>{setList(old=>[...(old??[]).filter(p=>p.id!==photo.id),photo]);setShots(old=>old.filter(s=>s.id!==photo.id))};
  // Rend « partie », « retenue » avec la raison du serveur, ou « rien » quand il ne répond pas.
@@ -88,9 +89,10 @@ export function useAlbum({open,refused,written,known}:Page){
   return state==='partie'||open()!==owner?'':message||problem;
  }
  return {
-  list,shots,stalled,recount,push,add,
+  // « used » : ce que pèsent les photos et les documents, d'après le serveur.
+  list,shots,stalled,used,recount,push,add,
   // Ce que le serveur vient de donner, ou ce que l'appareil gardait. Une autre entreprise, ou plus aucune : tout s'oublie.
-  fill:(next?:Photo[]|null)=>setList(next??null),
+  fill:(next?:Photo[]|null,stored=0)=>{setList(next??null);weigh(stored)},
   empty,
   // Le serveur a effacé une photo, ou un travail avec toutes les siennes.
   removed:(id:string)=>setList(old=>old&&old.filter(p=>p.id!==id)),

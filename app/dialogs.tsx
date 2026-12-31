@@ -25,6 +25,7 @@ import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesVie
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
+import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
 import {AlarmClock,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
@@ -49,6 +50,8 @@ const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet)),WidgetsShee
 const InviteSheet=later(()=>import('./TeamView').then(m=>m.InviteSheet)),MemberSheet=later(()=>import('./TeamView').then(m=>m.MemberSheet)),BranchesSheet=later(()=>import('./TeamView').then(m=>m.BranchesSheet)),HistorySheet=later(()=>import('./TeamView').then(m=>m.HistorySheet)),JobTalk=later(()=>import('./TeamView').then(m=>m.JobTalk));
 const DoorSheet=later(()=>import('./PortalView').then(m=>m.DoorSheet)),PreviewSheet=later(()=>import('./PortalView').then(m=>m.PreviewSheet)),ThreadSheet=later(()=>import('./PortalView').then(m=>m.ThreadSheet)),LookSheet=later(()=>import('./PortalView').then(m=>m.LookSheet)),ClientAsks=later(()=>import('./PortalView').then(m=>m.ClientAsks)),FeedSheet=later(()=>import('./PortalView').then(m=>m.FeedSheet)),ClientDoor=later(()=>import('./PortalView').then(m=>m.ClientDoor)),JobFeed=later(()=>import('./PortalView').then(m=>m.JobFeed));
 const SitePartSheet=later(()=>import('./SiteView').then(m=>m.SitePartSheet)),SitePreview=later(()=>import('./SiteView').then(m=>m.SitePreview)),AwaySheet=later(()=>import('./SiteView').then(m=>m.AwaySheet)),AskReviewSheet=later(()=>import('./SiteView').then(m=>m.AskReviewSheet));
+const PaperSheet=later(()=>import('./PapersView').then(m=>m.PaperSheet)),DocsOf=later(()=>import('./PapersView').then(m=>m.DocsOf));
+const ClientCovers=later(()=>import('./WarrantyView').then(m=>m.ClientCovers)),CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),CoverForm=later(()=>import('./WarrantyView').then(m=>m.CoverForm)),TagSheet=later(()=>import('./WarrantyView').then(m=>m.TagSheet));
 const CardPreview=later(()=>import('./CardView').then(m=>m.CardPreview)),CardPrint=later(()=>import('./CardView').then(m=>m.CardPrint)),RelaySheet=later(()=>import('./NetworkView').then(m=>m.RelaySheet)),PromoSheet=later(()=>import('./PromoView').then(m=>m.PromoSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
@@ -114,10 +117,12 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'cardpreview':return <CardPreview/>;
   case 'cardprint':return <CardPrint/>;
   case 'away':return <AwaySheet/>;
+  case 'cover':return <CoverForm/>;
+  case 'tag':return <TagSheet key={panel.id} id={panel.id}/>;
   case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
   case 'relay':return <RelaySheet key={panel.id} id={panel.id} ask={panel.ask}/>;
   case 'promo':return <PromoSheet key={panel.id} id={panel.id}/>;
-  case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
+  case 'record':return panel.row.kind==='doc'?<PaperSheet key={panel.row.id} row={panel.row}/>:<RecordForm key={panel.row.id} row={panel.row}/>;
   case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
   case 'list':return <KindSheet kind={panel.kind}/>;
   case 'orders':return <OrdersSheet/>;
@@ -187,6 +192,7 @@ function Contact({id}:{id:string}){
  {p.notes&&<p className="notes" data-help="client.notes">{p.notes}</p>}
  {may('books')&&<div className="totals" data-help="contact.money"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>}
  <div className="tools split">{can('visit')&&<button className="btn primary" data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>}{has('estimates')&&can('quote')&&<button className="btn outline" data-help="new.quote" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
+ {reads('device')&&<ClientCovers p={p}/>}
  {quotes.length>0&&<h3>{'Devis · '+quotes.length}</h3>}{quotes.map(q=><QuoteLine key={q.id} q={q}/>)}
  {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3>{can('device')&&<button className="link" data-help="new.device" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button>}</div>}
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
@@ -196,6 +202,7 @@ function Contact({id}:{id:string}){
  {has('network')&&can('relay')&&<button className="link full" data-help="relay.open" onClick={()=>show({type:'relay',id})}><Handshake size={16}/>Passer un chantier à un confrère</button>}
  {on('pipeline')&&reads('exchange')&&<ClientFollow p={p}/>}
  {has('contracts')&&<ClientPacts p={p}/>}
+ {has('papers')&&reads('doc')&&<DocsOf person={id}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  {crew&&may('everything')&&<button className="link full" data-help="history.open" onClick={()=>show({type:'history',id})}><History size={16}/>Historique des modifications</button>}
  </Sheet>
@@ -237,6 +244,7 @@ function VisitDetail({id}:{id:string}){
  <button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} to={site}/>
  {crew&&!!v.who?.length&&<p className="metainfo"><UsersRound/>{'Confié à '+v.who.map(id=>mateName(id,team,former)).join(', ')}{v.branch&&<><em>·</em>{v.branch}</>}</p>}
+ {finished&&<CoverNote until={coverUntil(v,company.cover)} label={v.label} client={p.id}/>}
  {may('books')&&<Bill v={v}/>}
  {v.work&&<p className="notes">{v.work}</p>}<Signature v={v}/>
  {begun&&(editable?<KeptReport r={{...begun,problem:snag(begun,v)}} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
@@ -252,6 +260,7 @@ function VisitDetail({id}:{id:string}){
  {crew&&has('team')&&v.state!=='devis'&&<JobTalk v={v}/>}
  {on('portal')&&(can('feed')||reads('feed'))&&v.state!=='devis'&&v.state!=='annule'&&<JobFeed v={v}/>}
  {v.state!=='devis'&&<JobPhotos visit={v.id}/>}
+ {has('papers')&&reads('doc')&&<DocsOf person={p.id} visit={v.id}/>}
  {finished&&has('site')&&can('person')&&<div className="tools split">{!rows.more.review.some(r=>r.visitId===id)&&<button className="btn outline" data-help="review.open" onClick={()=>show({type:'askreview',id})}><MessageSquareQuote/>Demander un avis</button>}<button className="btn outline" data-help="promo.open" onClick={()=>show({type:'promo',id})}><Images/>Montage avant et après</button></div>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}

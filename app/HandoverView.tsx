@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Download,FileCheck2,FolderDown} from 'lucide-react';
 import {Notice,Sheet,useJob,useWork} from './ui';
 import {archivedAll,nextEntry} from './payments';
-import {readPhoto} from './session';
+import {readFile,readPhoto} from './session';
 
 type Ready={url:string;name:string;notes:string[]};
 // Un seul dossier, préparé sur l'appareil : aucune fiche ne passe par un autre service.
@@ -26,7 +26,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
       if(trace===null||!open.current)return;
       const [{handover},{zip}]=await Promise.all([import('./handover'),import('./zip')]),at=new Date().toISOString();
       let shown=0;
-      const made=await handover({rows:all,company,book,logos,photos,team,former},{at,trace,photo:readPhoto,step:async(done,total)=>{
+      const made=await handover({rows:all,company,book,logos,photos,team,former},{at,trace,photo:readPhoto,...(album&&{file:id=>readFile(id)}),step:async(done,total)=>{
         // L'écran respire dix fois par seconde. Fermer la fenêtre arrête tout.
         if(performance.now()-shown>100){advance({done,total});await new Promise(next=>setTimeout(next));shown=performance.now()}
         return open.current;
@@ -51,7 +51,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
         <ul>
           <li>des tableaux avec tes clients, tes {job.many}, tes devis, tes factures, tes règlements et tout le reste</li>
           <li>tes devis, tes factures et tes avoirs en PDF</li>
-          {album&&<li>les photos de tes {job.many}</li>}
+          {album&&<li>les photos de tes {job.many} et les fichiers de tes documents</li>}
           <li>un fichier complet, pour passer à un autre logiciel</li>
         </ul>
         <p className="warning">Il contient les coordonnées de tes clients et n’est pas protégé par un mot de passe. À préparer sur ton propre appareil.</p>

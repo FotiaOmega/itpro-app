@@ -210,7 +210,7 @@ const post=kind('post',{
 
 // Ce qu'un client écrit depuis son espace, et ce que l'artisan lui répond. Le serveur écrit lui-même ce qui vient du client, avec l'heure : ensuite, seul « traitée » change.
 // Aucun module : une demande reçue se voit toujours, même si l'espace client est coupé depuis.
-export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Nouvelle demande'} as const;
+export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Nouvelle demande',document:'Document déposé'} as const;
 // Par où une nouvelle demande est arrivée. Vide : l'espace client, où l'on sait déjà qui écrit.
 export const vias={'':'Son espace',site:'Ton site',carte:'Ta carte de visite',parrain:'Un parrainage',confrere:'Un confrère'} as const;
 export const parts={'':'Peu importe',am:'Le matin',pm:'L’après-midi'} as const;
@@ -268,8 +268,26 @@ const relay=kind('relay',{
  title:r=>relayStates[r.state],sub:r=>r.need,order:byDate
 });
 
+// Un document : un papier de l'entreprise avec son échéance, ou celui d'un client ou d'un travail. Son fichier est rangé à part, et le serveur seul en écrit la taille, le type et l'empreinte.
+export const cats={decennale:'Assurance décennale',rcpro:'Responsabilité civile professionnelle',kbis:'Kbis ou extrait du registre',rib:'RIB',vigilance:'Attestation de vigilance Urssaf',label:'Label ou qualification',contrat:'Contrat ou accord',plan:'Plan ou schéma',rapport:'Rapport',facture:'Facture ou ticket',photo:'Photo ou vidéo',courrier:'Courrier',autre:'Autre document'} as const;
+const doc=kind('doc',{
+ one:'document',the:'le document',of:'du document',many:'documents',e:'',module:'papers',feature:'papers',access:'shown',fades:true,
+ fields:{
+  label:text('Nom',120,{must:true,hint:'Ex. Attestation décennale 2027'}),cat:choice('Rangement',cats),clientId:link('Client','person',{silent:true}),visitId:hidden('Travail',z.union([z.literal(''),z.string().guid()]),''),
+  number:text('Numéro',60,{half:true,hint:'Ex. numéro de contrat'}),until:date('Valable jusqu’au',{half:true}),joined:check('Le joindre à chaque devis'),shown:check('Le montrer au client dans son espace'),notes:long('Notes',500),
+  size:hidden('Taille',z.number().int().min(0).max(99_999_999),0),type:hidden('Format',z.enum(['','pdf','jpg','mp4']),''),hash:hidden('Fichier',z.union([z.literal(''),z.string().regex(/^[0-9a-f]{64}$/)]),''),
+  from:hidden('Déposé par',z.enum(['nous','client']),'nous'),at:hidden('Déposé le',z.union([z.literal(''),z.string().datetime()]),'')
+ },
+ title:r=>r.label,sub:r=>[cats[r.cat],r.until&&'jusqu’au '+r.until.split('-').reverse().join('/')].filter(Boolean).join(' · '),order:(a,b)=>b.at.localeCompare(a.at)||a.label.localeCompare(b.label,'fr'),
+ check:r=>r.joined&&r.clientId?'Seul un papier de ton entreprise se joint aux devis.':r.shown&&!r.clientId?'Choisis d’abord le client à qui le montrer.':''
+});
+// Les cases d'un document que le serveur écrit seul.
+export const serverOnly=['size','type','hash','from','at'] as const;
+// Ce qu'un technicien ne lit pas, même sur ses travaux : ces papiers portent des prix.
+export const confidential:readonly string[]=['contrat','facture'];
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

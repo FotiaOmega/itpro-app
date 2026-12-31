@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {newCompany,newService} from '../app/company.ts';
@@ -355,4 +356,49 @@ test('Le client donne son avis depuis son espace : un seul par travail terminé,
   assert.equal((await give({stars:3})).status,200);assert.deepEqual(reviews().map(r=>[r.stars,r.clientId,r.visitId,r.edited]),[[3,alice.id,done.id,day]]);
   // Un avis fabriqué par l'artisan ne passe pas pour celui du client.
   await boss.save(newRow('review',{clientId:alice.id,visitId:done.id,stars:1,text:'FAUX',name:'Moi',date:day,at:new Date().toISOString()}));assert.ok(!JSON.stringify((await me({action:'open'})).view).includes('FAUX'));
+});
+// Les documents dans l'espace du client : ce qu'on lui montre, ce qui part avec les devis, et ce qu'il dépose lui-même.
+const pdf=new TextEncoder().encode('%PDF-1.7 attestation'),sum=bytes=>createHash('sha256').update(bytes).digest('hex');
+async function filed(options){
+  const me=await shop(options);Object.assign(me.site,bucket());me.site.sqlite.prepare("UPDATE companies SET payload=json_set(payload,'$.modules',json(?))").run(JSON.stringify([...firm.modules,'papers']));
+  const send=(call,path,bytes,headers)=>call(path,{method:'POST',body:new Blob([bytes]),headers:{'Content-Type':'application/pdf','Content-Length':String(bytes.length),'X-App-Request':'manager',...headers}}).then(async r=>({status:r.status,...await r.json()}));
+  const doc=async(more={},bytes=pdf)=>{const row=await me.boss.save({...newRow('doc',{label:'Plan',cat:'plan',...more})});if(bytes){const r=await send(me.boss.call,'/api/files?'+new URLSearchParams({id:row.id,hash:sum(bytes)}),bytes,{'X-App-Space':me.boss.space});assert.equal(r.status,200,r.message);return r.row}return row};
+  // Le client dépose : le nom du fichier est dans l'en-tête, jamais dans l'adresse.
+  const drop=(guest,name='devis assurance.pdf',bytes=pdf,more={})=>send(guest.call,'/api/client?'+new URLSearchParams({file:more.id??crypto.randomUUID(),hash:sum(bytes)}),bytes,{'X-File-Name':encodeURIComponent(name),...more.headers});
+  return {...me,doc,drop,docs:()=>me.site.sqlite.prepare("SELECT payload FROM records WHERE kind='doc' ORDER BY rowid").all().map(r=>JSON.parse(r.payload))};
+}
+test('Le client lit ses documents montrés et les attestations jointes à ses devis, rien d’autre',async()=>{
+  const {alice,doc,link,enter,boss,quote,site}=await filed(),other=await boss.save({...newPerson(),name:'Bruno',email:'bruno@client.fr'});
+  const all={montre:await doc({label:'Plan',clientId:alice.id,shown:true}),cache:await doc({label:'SECRET-DOC',clientId:alice.id,notes:'SECRET-NOTE'}),autre:await doc({label:'SECRET-AUTRE',clientId:other.id,shown:true}),
+    decennale:await doc({label:'Décennale',cat:'decennale',joined:true,until:shift(day,60)}),perimee:await doc({label:'SECRET-PERIMEE',cat:'rcpro',joined:true,until:shift(day,-1)}),rib:await doc({label:'SECRET-RIB',cat:'rib'}),vide:await doc({label:'SECRET-VIDE',clientId:alice.id,shown:true},null)};
+  const me=await enter((await link()).token);
+  // Sans devis à lire, les attestations de l'entreprise n'ont rien à faire ici.
+  assert.deepEqual(me.view.papers.map(p=>p.label),['Plan']);await quote();
+  const {view}=await me({action:'open'});assert.deepEqual(view.papers.map(p=>[p.label,p.own]),[['Décennale',false],['Plan',true]]);
+  assert.ok(!/SECRET|"hash"/.test(JSON.stringify(view)));
+  const get=async(id,call=me.call)=>(await call('/api/client?file='+id)).status;
+  assert.deepEqual(await Promise.all(['montre','decennale','cache','autre','perimee','rib','vide'].map(name=>get(all[name].id))),[200,200,404,404,404,404,404]);
+  assert.equal(await get(all.montre.id,site.browser()),404,'sans être entré');
+  const seen=await me.call('/api/client?file='+all.montre.id,{headers:{Range:'bytes=0-3'}});assert.deepEqual([seen.status,await seen.text()],[206,'%PDF']);
+  // Module éteint : plus rien ne se montre.
+  site.sqlite.prepare("UPDATE companies SET payload=json_set(payload,'$.modules',json(?))").run(JSON.stringify(firm.modules));
+  assert.deepEqual((await me({action:'open'})).view.papers,[]);assert.equal(await get(all.montre.id),404);
+});
+test('Le client dépose un document : il est rangé avec sa fiche, l’artisan est prévenu, et les abus s’arrêtent',async()=>{
+  const {alice,link,enter,drop,docs,asks,site,boss}=await filed(),me=await enter((await link()).token),id=crypto.randomUUID();
+  const sent=await drop(me,'Carte grise <b>.pdf',pdf,{id});assert.equal(sent.status,200,sent.message);
+  const [row]=docs();assert.deepEqual([row.id,row.label,row.cat,row.clientId,row.from,row.shown,row.size,row.rev],[id,'Carte grise b','autre',alice.id,'client',false,pdf.length,2]);
+  assert.deepEqual(sent.view.papers.map(p=>[p.label,p.mine]),[['Carte grise b',true]]);
+  assert.deepEqual(asks().map(a=>[a.about,a.text,a.done]),[['document','Carte grise b','']]);
+  assert.match(site.letters.at(-1).subject,/document/i);assert.ok(!site.letters.at(-1).text.includes('<b>'));
+  // Le même envoi, refait après une coupure : une seule fiche, une seule ligne.
+  assert.equal((await drop(me,'Carte grise.pdf',pdf,{id})).status,200);assert.deepEqual([docs().length,asks().length],[1,1]);
+  assert.equal((await me.call('/api/client?file='+id)).status,200,'il relit ce qu’il a déposé');
+  // Ni vidéo, ni page piégée, ni fichier d'un autre : la fiche commencée ne reste pas.
+  const bad=new TextEncoder().encode('<html>');assert.equal((await drop(me,'x.pdf',bad)).status,422);
+  assert.equal((await drop(me,'x.mp4',pdf,{headers:{'Content-Type':'video/mp4'}})).status,415);assert.equal(docs().length,1);
+  const mine=await boss.save(newRow('doc',{label:'À moi'}));assert.equal((await drop(me,'x.pdf',pdf,{id:mine.id})).status,409);assert.equal(docs()[1].hash,'');
+  assert.equal((await drop(Object.assign(()=>{},{call:site.browser()}))).status,404,'sans être entré');
+  let last;for(let i=0;i<10;i++)last=await drop(me,'n'+i+'.pdf',new TextEncoder().encode('%PDF-1.7 '+i));
+  assert.equal(last.status,429);assert.equal(docs().filter(d=>d.from==='client').length,9,'dix envois par jour au plus, un refus compris');
 });

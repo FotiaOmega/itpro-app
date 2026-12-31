@@ -58,5 +58,6 @@ export const newsLetters={
   refus:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' refusé par '+who,who+' a refusé le devis «\u00a0'+q.label+'\u00a0».'),
   retractation:(who:string,q:Quote,name:string,at:string)=>news('Rétractation sur le devis '+quoteNumber(q),name+' (fiche client\u00a0: '+who+') a déclaré renoncer au devis «\u00a0'+q.label+'\u00a0» le '+markDay(at)+' à '+parisTime(at)+'.','Si ce droit s’applique, tu as quatorze jours pour rendre ce qui a été payé. Arwetowa n’a rien annulé à ta place\u00a0: ouvre le devis et le travail prévu.'),
   rdv:(who:string,text:string)=>news('Demande de rendez-vous de '+who,who+' demande un rendez-vous.'+(text?'\n\n«\u00a0'+text+'\u00a0»':'')),
+  document:(who:string,text:string)=>news('Nouveau document de '+who,who+' a déposé «\u00a0'+text+'\u00a0» dans son espace.','Il est rangé avec ses documents, sur sa fiche.'),
   message:(who:string,text:string)=>news('Message de '+who,'«\u00a0'+text+'\u00a0»')
 };

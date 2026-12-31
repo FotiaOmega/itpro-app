@@ -4,11 +4,13 @@ import {depositDue} from './deposits';
 import {billTotal,currentBills,reversedBills,type Bill,type Book} from './invoicing';
 import type {abouts,parts,Row} from './kinds';
 import {shift,type Quote,type Store,type Visit} from './model';
+import {attached,stored,type Doc} from './papers';
 import {balance,kept} from './payments';
 import {firstPayment,jobOf,parties,placeText,quoteState,quoteTotal,type QuoteState} from './quotes';
 import {branded,type Seller} from './seller';
 import {awayOn,backOn,type Away} from './site';
 import type {Tint} from './tints';
+import {coverUntil} from './warranty';
 import {jobFor} from './words';
 
 // L'espace client : ce qu'un client voit de l'entreprise, sans compte. Le serveur le compose avec « guestView », et l'aperçu de l'artisan aussi.
@@ -51,7 +53,14 @@ export type GuestQuote=Omit<Quote,'chased'>&{state:QuoteState;total:number;where
 export type GuestBill={bill:Bill;state:'due'|'paid'|'cancelled'|'credit';total:number;owed:number};
 // « review » : l'avis du client sur ce travail. Sans étoile, il ne l'a pas encore donné. Vide, l'entreprise n'en publie pas ou le travail n'est pas fini.
 export type GuestReview={stars:number;text:string;name:string;hidden:boolean};
-export type GuestJob=Pick<Visit,'id'|'label'|'date'|'time'|'minutes'|'work'|'signer'>&{state:'plan'|'actif'|'fini';quote:string;review:GuestReview|null;feed:{id:string;date:string;text:string;shots:string[]}[]};
+export type GuestJob=Pick<Visit,'id'|'label'|'date'|'time'|'minutes'|'work'|'signer'>&{state:'plan'|'actif'|'fini';cover:string;quote:string;review:GuestReview|null;feed:{id:string;date:string;text:string;shots:string[]}[]};
+// Un document à lire. « own » : il est à ce client. « mine » : il l'a déposé lui-même. Sinon, c'est une attestation de l'entreprise.
+export type GuestPaper=Pick<Doc,'id'|'label'|'type'|'size'>&{own:boolean;mine:boolean};
+// Ceux que l'artisan lui montre, ceux qu'il a déposés, puis les attestations jointes à ses devis. Le serveur suit la même liste pour donner un fichier.
+export function papersFor(rows:Store,client:string,day:string):Doc[]{
+ const theirs=rows.more.doc.filter(d=>d.clientId===client&&stored(d)&&(d.shown||d.from==='client')),quoted=rows.quotes.some(q=>q.clientId===client&&(q.accepted||q.shared)&&!q.refused);
+ return [...(quoted?attached(rows,day):[]),...theirs];
+}
 export type GuestView={
  day:string;
  company:Pick<Company,'name'|'contact'|'phone'|'email'|'address'>&{logo:string;tint:Tint;job:ReturnType<typeof jobFor>};
@@ -62,11 +71,13 @@ export type GuestView={
  // « remote » : ce client a une adresse e-mail, il peut signer à distance. « pictures » : les photos s'affichent.
  remote:boolean;pictures:boolean;
  quotes:GuestQuote[];bills:GuestBill[];jobs:GuestJob[];
+ // « deposit » : le client peut déposer un document ici.
+ papers:GuestPaper[];deposit:boolean;
  devices:{id:string;label:string;family:string;serial:string;warranty:string}[];
  talks:{id:string;from:Ask['from'];about:About;text:string;date:string;time:string;wish:string;part:keyof typeof parts;quoteId:string}[];
 };
-type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean;reviews?:boolean};
-export function guestView({rows,book,company,logo,client,day,remote,pictures=false,reviews=false}:Seen):GuestView|null{
+type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean;reviews?:boolean;papers?:boolean};
+export function guestView({rows,book,company,logo,client,day,remote,pictures=false,reviews=false,papers=false}:Seen):GuestView|null{
  const person=rows.people.find(p=>p.id===client);
  if(!person)return null;
  const mine=<T extends {clientId:string}>(list:T[])=>list.filter(r=>r.clientId===client),asks=thread(rows,client);
@@ -86,14 +97,17 @@ export function guestView({rows,book,company,logo,client,day,remote,pictures=fal
   return {bill,state:owed?'due':'paid',total,owed};
  });
  const jobs=mine(rows.visits).filter((v):v is Visit&{state:GuestJob['state']}=>v.state!=='devis'&&v.state!=='annule').map(({id,label,date,time,minutes,state,work,signer,quote}):GuestJob=>{
+  // Jusqu'à quand l'entreprise garantit ce travail, vide si elle n'annonce rien.
+  const cover=coverUntil({state,date},company.cover);
   const done=state==='fini',said=rows.more.review.find(r=>r.visitId===id&&!r.restored);
   // Le compte rendu se lit une fois le travail terminé : avant, c'est un brouillon.
-  return {id,label,date,time,minutes,state,work:done?work:'',signer:done?signer:'',quote:quote&&quotes.some(q=>q.id===quote)?quote:'',
+  return {id,label,date,time,minutes,state,cover,work:done?work:'',signer:done?signer:'',quote:quote&&quotes.some(q=>q.id===quote)?quote:'',
    review:done&&reviews?{stars:said?.stars??0,text:said?.text??'',name:said?.name??'',hidden:!!said?.motive}:null,
    feed:rows.more.feed.filter(f=>f.visitId===id).sort((a,b)=>b.date.localeCompare(a.date)).map(({id,date,text,shots})=>({id,date,text,shots}))};
  }).reverse();
  const {name,contact,phone,email,address,tint,away,site}=company,{buyer,address:home}=parties({accepted:''} as Quote,null,person);
  return {day,company:{name,contact,phone,email,address,logo,tint,job:jobFor(company.trade)},person:{name:buyer,address:home,mail:person.email},away:awayOn(away,day)?{back:backOn(away,site.week),text:away.text}:null,issuer:book.issuer&&branded(book.issuer,company),remote,pictures,quotes,bills,jobs,
+  papers:papers?papersFor(rows,client,day).map(({id,label,type,size,clientId,from})=>({id,label,type,size,own:!!clientId,mine:from==='client'})):[],deposit:papers,
   devices:mine(rows.devices).map(({id,label,family,serial,warranty})=>({id,label,family,serial,warranty})),
   // Une demande venue du public ne prouve pas qui l'a écrite : elle reste chez l'artisan.
   talks:asks.filter(a=>a.about!=='besoin').map(({id,from,about,text,date,time,wish,part,quoteId})=>({id,from,about,text,date,time,wish,part,quoteId}))};

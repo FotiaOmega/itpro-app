@@ -276,6 +276,7 @@ export const modules=[
  {id:'card',name:'Carte de visite',text:'Un QR code à montrer ou à imprimer : on enregistre ton contact, ou on te laisse son besoin.',first:false},
  {id:'site',name:'Site internet',text:'Ta page, avec tes prestations, tes avis et tes créneaux. Les demandes arrivent sur ton accueil.',first:false},
  {id:'network',name:'Entraide',text:'Passer un chantier à un confrère, avec l’accord du client.',first:false},
+ {id:'papers',name:'Documents',text:'Tes attestations avec leur échéance, et les documents de tes clients.',first:false},
  {id:'team',name:'Équipe',text:'Inviter des collègues, leur confier des travaux, suivre les absences et les heures.',first:false}
 ] as const;
 export type Module={id:ModuleId;name:string;text:string;first:boolean};

@@ -2,21 +2,22 @@ import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {DatabaseSync} from 'node:sqlite';
-import type {PhotoRow} from '../../app/photos';
+import {files,type FileType} from '../../app/papers';
 import {inTemp,type Wrangler} from './base';
 import {seal,unsealBytes} from './vault';
 
-// Les photos des travaux sont dans R2, pas dans la base. Chacune est copiée une seule fois, fermée avec la même clé publique que la base.
-// La petite image n'est pas copiée : sans elle, l'application montre la grande.
-const end='.jpg.age';
+// Les photos des travaux et les fichiers des documents sont dans R2, pas dans la base. Chacun est copié une seule fois, fermé avec la même clé publique que la base.
+// La petite image d'une photo n'est pas copiée : sans elle, l'application montre la grande.
+const closed=/\.(jpg|pdf|mp4)\.age$/;
 export const photoFolder=(folder:string,online:boolean)=>join(folder,online?'photos':'photos-locales');
 // Le nom du rangement, écrit dans wrangler.jsonc le jour où les photos s'ouvrent. Vide : elles ne sont pas encore ouvertes.
 const bucketOf=(project:string)=>/"binding":\s*"PHOTOS",\s*"bucket_name":\s*"([^"]+)"/.exec(readFileSync(join(project,'wrangler.jsonc'),'utf8'))?.[1]??'';
 const where=(online:boolean)=>[online?'--remote':'--local','--jurisdiction','eu'];
 const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
-const list=(db:DatabaseSync)=>(db.prepare("SELECT owner,payload FROM records WHERE kind='photo' ORDER BY id").all() as {owner:string;payload:string}[]).map(({owner,payload})=>{
-  const {id,hash}=JSON.parse(payload) as PhotoRow,name=id.replace(/^photo:/,'');
-  return {file:owner+'.'+name+end,hash,path:owner+'/'+name};
+// « path » : sa place dans R2, la même que celle de « lib/photo-service.ts » et de « lib/file-service.ts ». Un document sans fichier n'a rien à copier.
+const list=(db:DatabaseSync)=>(db.prepare("SELECT owner,kind,payload FROM records WHERE kind IN ('photo','doc') AND json_extract(payload,'$.hash')!='' ORDER BY id").all() as {owner:string;kind:string;payload:string}[]).map(({owner,kind,payload})=>{
+  const {id,hash,type}=JSON.parse(payload) as {id:string;hash:string;type?:FileType},name=kind==='doc'?id+'-'+hash:id.replace(/^photo:/,''),{end,mime}=files[kind==='doc'?type!:'jpg'];
+  return {file:owner+'.'+name+end+'.age',hash,path:owner+'/'+name,mime};
 });
 
 // « at » : l'heure de la copie. Elle date chaque photo encore utile. Une photo effacée garde sa vieille date, et s'en va avec les vieilles copies.
@@ -39,12 +40,12 @@ export async function savePhotos({wrangler,project,copy,at,folder,online,open}:{
       utimesSync(target,date,date);
     }
   });
-  return {kept:wanted.length-lost,added,problems:lost?[`Photos absentes de leur rangement ou abîmées : ${lost}. Les fiches sont copiées, pas ces images.`]:[]};
+  return {kept:wanted.length-lost,added,problems:lost?[`Photos ou documents absents de leur rangement, ou abîmés : ${lost}. Les fiches sont copiées, pas ces fichiers.`]:[]};
 }
 // Les photos qu'aucune copie gardée ne demande plus.
 export function forgetPhotos(folder:string,limit:string){
   if(!existsSync(folder))return [];
-  const old=readdirSync(folder).filter(name=>name.endsWith(end)&&statSync(join(folder,name)).mtime.toISOString().slice(0,10)<limit);
+  const old=readdirSync(folder).filter(name=>closed.test(name)&&statSync(join(folder,name)).mtime.toISOString().slice(0,10)<limit);
   for(const name of old)rmSync(join(folder,name),{force:true});
   return old;
 }
@@ -54,16 +55,16 @@ export async function restorePhotos({wrangler,project,source,folder,online,ident
   if(!wanted.length)return {kept,problems:[]};
   const bucket=bucketOf(project);
   if(online&&!bucket)return {kept,problems:['Les photos ne sont pas remises : leur rangement n’est pas dans wrangler.jsonc.']};
-  for(const {file,hash,path} of wanted){
+  for(const {file,hash,path,mime} of wanted){
     const box=join(folder,file),bytes=existsSync(box)?await unsealBytes(readFileSync(box),identity).catch(()=>null):null;
     if(!bytes||sha(bytes)!==hash){lost++;continue}
     if(online){
       const plain=join(temp,'photo.jpg');
       writeFileSync(plain,bytes);
-      await wrangler(join(project,'wrangler.jsonc'),'r2','object','put',bucket+'/'+path,'--file',plain,'--content-type','image/jpeg',...where(true));
+      await wrangler(join(project,'wrangler.jsonc'),'r2','object','put',bucket+'/'+path,'--file',plain,'--content-type',mime,...where(true));
       rmSync(plain,{force:true});
     }
     kept++;
   }
-  return {kept,problems:lost?[`Photos absentes de la copie ou abîmées : ${lost}.`]:[]};
+  return {kept,problems:lost?[`Photos ou documents absents de la copie, ou abîmés : ${lost}.`]:[]};
 }

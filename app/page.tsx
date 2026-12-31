@@ -28,6 +28,8 @@ import {warm} from './later';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
 import type {Held} from './bank';
+import {dropPieces} from './pieces';
+import {takeScan} from './scan';
 import {useAlbum} from './useAlbum';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage,keepShell,showCount} from './device';
@@ -97,7 +99,7 @@ export default function App(){
   ++sequence.current;
   space.current='';activate('');version.current='';
   editing.current=false;holding.current=false;keepSafe('');setOps([]);
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});emptyAlbum();holdStatement(null);setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});emptyAlbum();dropPieces();holdStatement(null);setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   // Ce qui n'est pas encore envoyé attend la reconnexion. Le reste s'efface de l'appareil.
   void vault.forget();pocket.forgetDay();showCount(0);
@@ -113,7 +115,9 @@ export default function App(){
   own(old=>data.same&&old.rights.state===rights.state?old:{...owns.current,rights});
   if(data.same)return;
   version.current=data.version;
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos);setClosed(data.closed);setAgreements(data.agreements);setCrew({me:data.me,team:data.team,former:data.former});if(data.marks)setMarks(data.marks);
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos,data.stored);setClosed(data.closed);setAgreements(data.agreements);setCrew({me:data.me,team:data.team,former:data.former});if(data.marks)setMarks(data.marks);
+  // Une étiquette vient d'être scannée : sa fiche s'ouvre.
+  const scanned=takeScan(),device=scanned&&data.rows.find(r=>r.id===scanned&&r.kind==='device');if(device&&device.kind==='device')open({type:'device',row:device});
  }
  // Relit ce qui attend, sur l'appareil : un autre onglet a pu y écrire.
  async function recount(owner=activeSpace){const list=await vault.ops(owner);if(space.current!==owner)return;setOps(old=>JSON.stringify(old)===JSON.stringify(list)?old:list);await album.recount(owner)}
@@ -293,11 +297,11 @@ export default function App(){
   finally{writing.current=false;setBusy(false)}
  }
  // Une demande dont l'écran lit lui-même la réponse : l'abonnement, l'équipe, un lien pour un client.
- const act=useCallback(async<T extends object>(path:string,body:object,key:keyof T&string|''):Promise<{data?:T;problem:string}>=>{
+ const act=useCallback(async<T extends object>(path:string,body:object,key:keyof T&string|'',most?:number):Promise<{data?:T;problem:string}>=>{
   const expected=activeSpace,doubt='Pas de réponse. Vérifie ta connexion et réessaie.';
   if(!expected||space.current!==expected)return {problem:''};
   try{
-   const {ok,status,data}=await send<T>(path,body,expected);
+   const {ok,status,data}=await send<T>(path,body,expected,most);
    if(space.current!==expected)return {problem:''};
    if([401,403].includes(status)||status===412){leave(status===412?'reload':'email');return {problem:''}}
    return ok&&(!key||key in data)?{data:data as T,problem:''}:{problem:data.message??doubt};
@@ -569,7 +573,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,...crew,keepPrefs,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,used:album.used,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,...crew,keepPrefs,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

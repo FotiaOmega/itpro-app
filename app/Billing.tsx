@@ -1,10 +1,12 @@
 'use client';
-import {useCallback,useMemo,useState,type FormEvent} from 'react';
+import {useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
-import {LineEditor,PDFButtons} from './paper';
+import {EnclosedPDF} from './Enclosed';
+import type {Doc} from './papers';
+import {LineEditor} from './paper';
 import {BillSheet} from './sheets';
 import {billFile,billTotal,bookCsv,currentBills,draftSchema,emptyBook,filterBills,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,type Bill,type Book,type Draft} from './invoicing';
 import {sums} from './lines';
@@ -197,10 +199,12 @@ export function Issue({id}:{id:string}){
   </div>
  </Sheet>
 }
-function BillPDF({bill,logo}:{bill:Bill;logo?:string}){
+const drawBill=async(content:string)=>{const [bill,image]=JSON.parse(content);return (await import('./billPdf')).makePDF(bill,image)};
+// L'attestation décennale se joint aussi aux factures (code des assurances, L243-2). Un avoir n'en a pas besoin, ni la copie d'une archive.
+const insured=(d:Doc)=>d.cat==='decennale',none=()=>false;
+function BillPDF({bill,logo,archive=false}:{bill:Bill;logo?:string;archive?:boolean}){
  const known=useLogo(bill.issuer.logo),image=logo??known;
- const build=useCallback(async()=>(await import('./billPdf')).makePDF(bill,image),[bill,image]);
- return <PDFButtons name={billFile(bill)} title={bill.number} build={build}/>
+ return <EnclosedPDF name={billFile(bill)} title={bill.number} content={JSON.stringify([bill,image])} draw={drawBill} only={bill.kind==='invoice'&&!archive?insured:none}/>
 }
 export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
@@ -223,7 +227,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   if(item?.kind==='credit')show({type:'document',bill:item});
  }
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
-  <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo}/>
+  <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo} archive={archive}/>
   {!archive&&<div className="not-paper">
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
   {live&&v&&may('money')&&<>{left>0&&<>

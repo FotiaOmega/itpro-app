@@ -267,7 +267,7 @@ test('La recherche connaît les mots de chaque métier et le vocabulaire du comp
   assert.equal(answers('plombier','où sont mes interventions')[0],'page.calendar');
   // Le matériel suivi n'existe pas pour un graphiste : aucune réponse n'en parle.
   for(const query of ['numéro de série','garantie','entretien'])assert.deepEqual(answers('graphiste',query).filter(id=>topics[id]?.module==='devices'),[],query);
-  assert.equal(answers('plombier','garantie')[0],'device.warranty');
+  assert.deepEqual(['garantie','fin de garantie'].map(q=>answers('plombier',q)[0]),['cover.state','device.warranty']);
 });
 test('Sans réponse sûre, la recherche se tait. En cas de doute, elle pose une question',()=>{
   const find=searcher(library,'plombier');

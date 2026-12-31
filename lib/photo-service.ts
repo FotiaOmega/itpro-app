@@ -1,6 +1,7 @@
 import {maxMini,maxPhoto,perCompany,perJob,photoId,plain,removalSchema,sentSchema,type PhotoRow} from '../app/photos';
+import {giga,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayRead,mayWrite} from '../app/roles';
-import {stillOpen} from '../db/queries';
+import {stillOpen,weight} from '../db/queries';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {cleanJpeg} from './jpeg';
 import {failed} from './journal';
@@ -26,14 +27,15 @@ const job="EXISTS (SELECT 1 FROM records v WHERE v.owner=? AND v.id=? AND v.kind
 // Une photo est celle d'un travail, ou celle qu'un visiteur a jointe à sa demande.
 const shown="EXISTS (SELECT 1 FROM records v WHERE v.owner=records.owner AND v.id=json_extract(records.payload,'$.visit') AND v.kind IN ('visit','ask') AND "+theirs+')';
 const own="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo')",here="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=?)";
-async function look(db:Db,owner:string,{id,visit,when,hash}:PhotoRow,who:string){
-  const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own').bind(owner,id,owner,visit,who,who,owner,visit,owner)
-    .first<{mine:string|null;job:number;here:number;own:number}>(),mine=now?.mine&&JSON.parse(now.mine) as PhotoRow;
+async function look(db:Db,owner:string,{id,visit,when,hash,size}:PhotoRow,who:string,most:number){
+  const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own,'+weight+' AS used').bind(owner,id,owner,visit,who,who,owner,visit,owner,owner)
+    .first<{mine:string|null;job:number;here:number;own:number;used:number}>(),mine=now?.mine&&JSON.parse(now.mine) as PhotoRow;
   // La réponse d'un premier envoi s'est perdue : la photo est déjà là.
   if(mine)return mine.kind==='photo'&&mine.visit===visit&&mine.when===when&&mine.hash===hash?{photo:plain(mine)}:{refusal:error('Cette photo existe déjà. Actualise les données.',409)};
   if(!now?.job)return {refusal:error('Cette fiche n’existe plus. Actualise les données.',409)};
   if(now.here>=perJob)return {refusal:error('Une fiche garde '+perJob+' photos au plus. Efface celles qui ne servent pas.',422)};
   if(now.own>=perCompany)return {refusal:error('Tu as atteint '+perCompany+' photos. Efface celles des anciens travaux pour en ajouter.',422)};
+  if(now.used+size>most)return {refusal:error('Ta place est pleine. Efface des fichiers qui ne servent plus, puis recommence.',422)};
   return {};
 }
 
@@ -45,7 +47,7 @@ export async function imageReply(store:Pick<Album,'get'>,key:string,mini=false){
   headers.set('Content-Type','image/jpeg');
   return new Response(found.body,{headers});
 }
-export function photosRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'>>,db:Db,store:Album|null|undefined,pace?:Pick<RateLimit,'limit'>,now=Date.now()){
+export function photosRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'|'sub'>>,db:Db,store:Album|null|undefined,{pace,offers=usual,now=Date.now()}:{pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number}={}){
   const reading=request.method==='GET';
   return guarded('photo_failed',reading?'La photo n’a pas pu être lue.':'Photo non confirmée. Vérifie ta connexion et réessaie.',async()=>{
     const user=await identity(),owner=user?.company;
@@ -82,7 +84,7 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
     if(!mini||!image||mini.length>maxMini||image.length>maxPhoto)return error('Cette photo ne convient pas. Choisis une photo JPEG, PNG ou WebP.',422);
     // L'heure de l'appareil, car une photo prise sans réseau arrive plus tard. Une horloge en avance ne la met pas dans le futur.
     const row:PhotoRow={kind:'photo',id:photoId(id),visit,when,at:new Date(Math.min(Date.parse(at),now)).toISOString(),size:image.length,hash:await digest(image)},key=keyOf(owner,id);
-    const before=await look(db,owner,row,who);
+    const most=rightsOf(user.sub,now,offers).limits.storage*giga,before=await look(db,owner,row,who,most);
     if(before.refusal)return before.refusal;
     if(before.photo)return reply({photo:before.photo});
     if(!await countVolume(db,owner,bytes.length,now))return heavyDay();
@@ -92,7 +94,7 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
       .bind(owner,row.id,JSON.stringify(row),owner,owner,visit,who,who,owner,visit,perJob,owner,perCompany));
     if(change.meta.changes)return reply({photo:plain(row),...step});
     // Un autre appareil est passé entre-temps, ou un second onglet a envoyé la même.
-    const after=await look(db,owner,row,who);
+    const after=await look(db,owner,row,who,most);
     return after.refusal??(after.photo?reply({photo:after.photo}):error('Cette fiche a changé. Actualise les données.',409));
   });
 }
@@ -108,7 +110,7 @@ async function pages(store:Album,prefix:string|undefined,work:(objects:{key:stri
 }
 // Un compte s'efface : ses images partent avant ses fiches.
 export const emptyAlbum=(store:Album,owner:string)=>pages(store,owner+'/',async objects=>{if(objects.length)await store.delete(objects.map(({key})=>key))});
-// La nuit : une image sans fiche disparaît. C'est ainsi que partent celles d'un travail effacé, ou d'un envoi refusé. Une image d'il y a un instant attend encore sa fiche.
+// La nuit : une image ou un document sans fiche disparaît. C'est ainsi que partent ceux d'un travail effacé, ou d'un envoi refusé. Un fichier d'il y a un instant attend encore sa fiche.
 const grace=3_600_000;
 export async function sweepPhotos({db,store,now=Date.now()}:{db:Db;store:Album|null|undefined;now?:number}){
   if(!store)return;
@@ -116,7 +118,7 @@ export async function sweepPhotos({db,store,now=Date.now()}:{db:Db;store:Album|n
     await pages(store,undefined,async objects=>{
       const old=objects.filter(({uploaded})=>now-uploaded.getTime()>grace).map(({key})=>key);
       if(!old.length)return;
-      const {results}=await db.prepare("SELECT j.value AS key FROM json_each(?) j WHERE NOT EXISTS (SELECT 1 FROM records WHERE owner=substr(j.value,1,36) AND id='photo:'||substr(j.value,38,36) AND kind='photo')").bind(JSON.stringify(old)).all<{key:string}>();
+      const {results}=await db.prepare("SELECT j.value AS key FROM json_each(?) j WHERE NOT EXISTS (SELECT 1 FROM records WHERE owner=substr(j.value,1,36) AND id='photo:'||substr(j.value,38,36) AND kind='photo') AND NOT EXISTS (SELECT 1 FROM records WHERE owner=substr(j.value,1,36) AND id=substr(j.value,38,36) AND kind='doc' AND json_extract(payload,'$.hash')=substr(j.value,75))").bind(JSON.stringify(old)).all<{key:string}>();
       if(results.length)await store.delete(results.map(({key})=>key));
     });
   }catch(cause){

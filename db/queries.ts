@@ -16,6 +16,8 @@ export function gather(...parts:string[]){
 }
 // La fin d'une série numérotée : le dernier règlement, ou la dernière facture.
 export const lastOf=(kind:string)=>"kind='"+kind+"' AND revision=(SELECT MAX(revision) FROM records WHERE owner=?1 AND kind='"+kind+"')";
+// Ce que pèsent les fichiers d'une entreprise : ses photos et ses documents.
+export const weight="(SELECT COALESCE(SUM(json_extract(f.payload,'$.size')),0) FROM records f WHERE f.owner=? AND f.kind IN ('photo','doc'))";
 // Le travail en cours issu d'un devis. Un travail annulé libère le devis.
 const job="SELECT 1 FROM records job WHERE job.owner=? AND job.kind='visit' AND job.id!=? AND json_extract(job.payload,'$.quote')=? AND json_extract(job.payload,'$.state')!='annule'";
 // Un travail issu d'un devis : le devis est accepté et du même client. Tant que ce travail n'est pas annulé, il est le seul.
@@ -125,6 +127,8 @@ export function noted(owner:string,r:Entry,remove:boolean,value:Entry,who:string
 export function sweep(owner:string,r:Entry):Part[]{
  const gone=(kind:string)=>" AND kind='"+kind+"' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
  const children:Part={sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]};
+ // L'étiquette d'un matériel effacé ne mène plus à rien.
+ if(r.kind==='device')return [{sql:'DELETE FROM passes WHERE company=? AND target=? AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)',params:[owner,r.id,...rest]}];
  return r.kind==='visit'?[children,{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]},
    // Le lien qui invitait à donner un avis sur ce travail.

@@ -1,12 +1,13 @@
 'use client';
-import {useCallback,useState,type FormEvent} from 'react';
+import {useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
 import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
 import {later} from './later';
-import {LineEditor,PDFButtons} from './paper';
+import {EnclosedPDF} from './Enclosed';
+import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
 import {accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {emptyBook} from './invoicing';
@@ -119,12 +120,12 @@ function QuotePaper({q}:{q:Quote}){
  if(!s)return null;
  return <QuoteSheet q={q} title={name} issuer={s} buyer={buyer} address={address} image={image} where={placeText(q,company.trade)} sample={!!training}/>
 }
+const drawQuote=async(content:string)=>{const [quote,sides]=JSON.parse(content);return (await import('./quotePdf')).makeQuotePDF(quote,sides)};
 export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  const {getPerson,company}=useWork(),name=quoteNumber(q),sides=parties(q,useIssuer(),getPerson(q.clientId)),logo=useLogo(sides.issuer?.logo);
  // Le PDF n'est refait que si son contenu change, pas à chaque actualisation des fiches.
  const content=JSON.stringify([q,{...sides,place:placeText(q,company.trade),logo}]);
- const build=useCallback(async()=>{const [quote,sides]=JSON.parse(content);return (await import('./quotePdf')).makeQuotePDF(quote,sides)},[content]);
- return <PDFButtons name={'Devis-'+name} title={'Devis '+name} build={build} print={print}/>
+ return <EnclosedPDF name={'Devis-'+name} title={'Devis '+name} content={content} draw={drawQuote} print={print}/>
 }
 export function QuoteDetail({id}:{id:string}){
  const {rows,getPerson,show,save,busy,day,company,training,vault,book=emptyBook()}=useWork(),has=useModules(),{may,can}=useRole(),job=useJob();
