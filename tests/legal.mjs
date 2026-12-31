@@ -13,6 +13,7 @@ import {announced} from '../app/photos.ts';
 import {linkDays,spokenHours,visitDays} from '../app/portal.ts';
 import {asksPerDay,asksPerPerson,relayLinkDays,reviewLinkDays,reviewYears,sponsorLinkDays} from '../app/site.ts';
 import {addonDays,addonKept} from '../app/extras.ts';
+import {missionDays} from '../app/mission.ts';
 import {dropsPerDay,shareDays} from '../app/papers.ts';
 import {spotDays} from '../app/spot.ts';
 import {tagDays} from '../app/warranty.ts';
@@ -206,7 +207,7 @@ test('Les documents, les liens, le lieu et les litiges : les textes disent les d
   const flat=text=>text.replace(/[\u00a0\u202f]/g,' '),register=flat(readFileSync('docs/juridique/registre.md','utf8')),[shut,open]=[false,true].map(photos=>Object.fromEntries(Object.entries(textsWith(photos)).map(([path,{intro,sections}])=>[path,flat(JSON.stringify([intro,sections]))])));
   // Le lien des travaux en plus et l'étiquette d'un matériel n'ont pas besoin du rangement des fichiers.
   assert.deepEqual([addonKept,tagDays,spotDays],[365,3650,365]);
-  for(const text of [shut['/confidentialite'],register]){assert.ok(text.includes('travaux en plus vaut '+addonDays+' jours, puis un an'));assert.match(text,/étiquette[^"]{0,160}dix ans/);assert.match(text,/travaux en plus[^"]{0,400}adresse (IP|internet)/)}
+  for(const text of [shut['/confidentialite'],register]){assert.ok(text.includes('travaux en plus vaut '+addonDays+' jours, puis un an'));assert.match(text,/étiquette[^"]{0,160}dix ans/);assert.match(text,/travaux en plus[^"]{0,400}adresse (IP|internet)/);assert.match(text,new RegExp('confié[^"|]*'+missionDays+' jours après la date prévue'))}
   // Fermé, aucun texte ne parle de fichiers déposés, de lieu ni de transmission.
   for(const [path,text] of Object.entries(shut))assert.doesNotMatch(text,/lieu de l’appareil|déposer un document|document transmis/i,path);
   for(const text of [open['/confidentialite'],register]){

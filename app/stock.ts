@@ -89,14 +89,11 @@ export function askSupplier(company:Company,order:Order,rows:Store){
 
 // Ce qu'il faut charger pour les travaux d'un jour : le matériel prévu, sinon ce que le devis signé annonce.
 export type Thing={key:string;label:string;qty:number;unit:Article['unit'];from:'prevu'|'devis'};
-export function loading(rows:Store,day:string):{visit:Visit;things:Thing[]}[]{
- const items=new Map(rows.more.item.map(i=>[i.id,i]));
- return rows.visits.filter(v=>v.date===day&&(v.state==='plan'||v.state==='actif')).map(visit=>{
-  const kits=rows.more.kit.filter(k=>k.visitId===visit.id&&!k.used),quote=rows.quotes.find(q=>q.id===visit.quote);
-  const things:Thing[]=kits.length?kits.flatMap(k=>k.lines.map((l,i)=>({key:k.id+':'+i,label:l.label,qty:l.qty,unit:items.get(l.item)?.unit??'u',from:'prevu' as const})))
-   :(quote?.lines??[]).filter(l=>!['heure','jour','forfait'].includes(l.measure??'')).map((l,i)=>({key:quote!.id+':'+i,label:l.label,qty:l.qty,unit:'u' as const,from:'devis' as const}));
-  return {visit,things};
- });
+export const loading=(rows:Store,day:string):{visit:Visit;things:Thing[]}[]=>rows.visits.filter(v=>v.date===day&&(v.state==='plan'||v.state==='actif')).map(visit=>({visit,things:thingsOf(rows,visit)}));
+export function thingsOf(rows:Store,visit:Visit):Thing[]{
+ const items=new Map(rows.more.item.map(i=>[i.id,i])),kits=rows.more.kit.filter(k=>k.visitId===visit.id&&!k.used),quote=rows.quotes.find(q=>q.id===visit.quote);
+ return kits.length?kits.flatMap(k=>k.lines.map((l,i)=>({key:k.id+':'+i,label:l.label,qty:l.qty,unit:items.get(l.item)?.unit??'u',from:'prevu' as const})))
+  :(quote?.lines??[]).filter(l=>!['heure','jour','forfait'].includes(l.measure??'')).map((l,i)=>({key:quote!.id+':'+i,label:l.label,qty:l.qty,unit:'u' as const,from:'devis' as const}));
 }
 // Une seule liste cochée par jour et par entreprise : son identifiant vient de la date, deux téléphones écrivent la même.
 export const loadId=(day:string)=>'10ad0000-0000-4000-8000-0000'+day.replaceAll('-','');

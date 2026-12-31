@@ -35,7 +35,7 @@ export const features={
  away:{name:'Mode vacances et liste d’attente',plan:'pro',ready:true},
  promo:{name:'Montage avant et après, prêt à publier',plan:'pro',ready:true},
  network:{name:'Entraide entre artisans',plan:'pro',ready:true},
- mission:{name:'Ordre de mission pour un sous-traitant, sans tes prix',plan:'pro',ready:false},
+ mission:{name:'Travail confié à un sous-traitant, sans tes prix',plan:'pro',ready:true},
  arrival:{name:'Suivi de ton arrivée par le client',plan:'pro',ready:false},
  languages:{name:'Devis en allemand et en anglais',plan:'pro',ready:false},
  online:{name:'Paiement en ligne',plan:'pro',ready:false},

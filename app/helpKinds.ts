@@ -71,6 +71,7 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  review:{about:'Ce qu’un client pense d’un travail terminé, tel qu’il l’a écrit. Tu peux y répondre, pas le changer.',says:['avis d’un client'],fields:{reply:'Ce que tu lui réponds. Elle se lit sous son avis, sur ton site.'}},
  mate:{about:'Un artisan à qui tu fais confiance, à qui passer un chantier quand tu n’as pas le temps ou pas le métier.',page:true,says:['ajouter un confrère','partenaire'],fields:{
   label:'Son nom, ou celui de son entreprise.',job:'Son métier, pour le retrouver vite.',city:'Là où il travaille.',phone:'Pour lui envoyer un chantier par SMS.',mail:'Pour lui envoyer un chantier par e-mail.',notes:'Ce qu’il fait bien, ses délais, ses jours. Toi seul les lis.'}},
+ errand:{about:'Un travail confié à un confrère. La fiche garde sa réponse, ses photos et son compte rendu.',says:['sous-traitant'],fields:{visitId:'Le travail qu’il fait pour toi.',what:'Ce que ton confrère a lu, avec tes mots.',date:'Le jour où tu lui as préparé le lien.'}},
  relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}},
  doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
   label:'Le nom sous lequel tu le cherches. Vide, il prend celui du rangement.',cat:'Il décide de sa place dans la liste. Pour une attestation, le plus récent remplace l’ancien.',
@@ -93,7 +94,7 @@ export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

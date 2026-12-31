@@ -20,6 +20,7 @@ export const traces={
  siteOff:'Site et carte fermés',
  reviewHidden:'Avis d’un client retiré',
  relay:'Chantier transmis à un confrère',
+ mission:'Travail confié à un confrère',
  closed:'Compte fermé',
  reopened:'Compte rouvert'
 };

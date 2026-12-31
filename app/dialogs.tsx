@@ -41,6 +41,7 @@ import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
+const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
 const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),SilentSheet=later(()=>import('./DealsView').then(m=>m.SilentSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
@@ -65,6 +66,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
+  case 'errand':return <MissionSheet key={panel.id} id={panel.id}/>;
   case 'notice':return <NoticeSheet id={panel.id}/>;
   case 'dossier':return <DossierSheet key={panel.id} id={panel.id}/>;
   case 'photo':return <PhotoSheet id={panel.id}/>;
@@ -265,6 +267,7 @@ function VisitDetail({id}:{id:string}){
  {left>0&&may('money')&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  {v.state!=='devis'&&(has('loading')||has('stock')&&can('move'))&&<VisitKit v={v}/>}
  {on('profit')&&v.state!=='devis'&&<JobTime v={v}/>}
+ {has('network')&&reads('errand')&&v.state!=='devis'&&<JobMissions v={v}/>}
  {crew&&has('team')&&v.state!=='devis'&&<JobTalk v={v}/>}
  {on('portal')&&(can('feed')||reads('feed'))&&v.state!=='devis'&&v.state!=='annule'&&<JobFeed v={v}/>}
  {v.state!=='devis'&&<JobPhotos visit={v.id}/>}

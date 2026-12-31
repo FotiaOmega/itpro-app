@@ -4,7 +4,7 @@ import {stagesOf} from '../app/deals';
 import {newRow,type Row} from '../app/kinds';
 import {newPerson,shift,today,type Person,type Visit} from '../app/model';
 import {parisTime} from '../app/paris';
-import {maxMini,maxPhoto,photoId} from '../app/photos';
+import {photoId} from '../app/photos';
 import {offers as usual,type Offers} from '../app/plans';
 import {digest} from '../app/seal';
 import {asksPerDay,asksPerPerson,awayOn,backOn} from '../app/site';
@@ -12,18 +12,16 @@ import {required,text} from '../app/lines';
 import {stillOpen} from '../db/queries';
 import {firmOf} from './firm';
 import {guarded} from './gate';
-import {cleanJpeg} from './jpeg';
 import {failed} from './journal';
 import {placeOf,tooFast} from './login';
 import type {Letter,Post} from './mail';
 import {countUp,makePass,newToken,passOf} from './pass';
-import type {Album} from './photo-service';
+import {guestPicture,type Album} from './photo-service';
 import {privacyHeaders} from './private-response';
 import {leadLetter,slotText,thanksLetter} from './public-letters';
 import {shownAt,type Shown} from './public-page';
-import {error,fromApp,readBody,readBytes,reply,sameApp,spaceFor} from './requests';
+import {error,fromApp,readBody,reply,sameApp,spaceFor} from './requests';
 import type {Guard} from './turnstile';
-import {countVolume} from './volume';
 
 // Une demande laissée par quelqu'un qui n'a pas de compte : depuis le site, la carte de visite, ou le lien d'un parrain.
 // L'adresse du site désigne l'entreprise, et une entreprise non publiée n'existe pas ici. Rien de ce qu'elle sait déjà n'en ressort.
@@ -123,16 +121,11 @@ async function picture(request:Request,db:Db,store:Album|null|undefined,params:U
   if(!store||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)||!Number.isInteger(cut)||cut<1)return none();
   const pass=await passOf(db,'drop',params.get('t'),now);
   if(!pass||!(await db.prepare('UPDATE passes SET tries=tries-1 WHERE id=? AND tries>0').bind(pass.id).run()).meta.changes)return none();
-  const bytes=await readBytes(request,/^image\/jpeg$/i,maxPhoto+maxMini,'Cette photo est trop lourde.');
-  if(bytes instanceof Response)return bytes;
-  const mini=cleanJpeg(bytes.subarray(0,cut)),image=cleanJpeg(bytes.subarray(cut));
-  if(!mini||!image||mini.length>maxMini||image.length>maxPhoto)return error('Cette photo ne convient pas. Choisissez une photo JPEG, PNG ou WebP.',422);
-  if(!await countVolume(db,pass.company,bytes.length,now))return error('Trop de photos sont arrivées aujourd’hui. Votre demande, elle, est bien partie.',429);
-  const key=pass.company+'/'+id,jpeg={httpMetadata:{contentType:'image/jpeg'}},hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',image)),n=>n.toString(16).padStart(2,'0')).join('');
-  await Promise.all([store.put(key,image,jpeg),store.put(key+'.mini',mini,jpeg)]);
+  const put=await guestPicture(request,db,store,{owner:pass.company,id,cut,now,late:'Trop de photos sont arrivées aujourd’hui. Votre demande, elle, est bien partie.'});
+  if(put instanceof Response)return put;
   const [made]=await db.batch([
     db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'photo',NULL,1,? WHERE "+stillOpen+" AND EXISTS (SELECT 1 FROM records a WHERE a.owner=? AND a.id=? AND a.kind='ask') ON CONFLICT(owner,id) DO NOTHING")
-      .bind(pass.company,photoId(id),JSON.stringify({kind:'photo',id:photoId(id),visit:pass.target,when:'need',at:new Date(now).toISOString(),size:image.length,hash}),pass.company,pass.company,pass.target),
+      .bind(pass.company,photoId(id),JSON.stringify({kind:'photo',id:photoId(id),visit:pass.target,when:'need',at:new Date(now).toISOString(),...put}),pass.company,pass.company,pass.target),
     db.prepare("UPDATE records SET payload=json_set(json_insert(payload,'$.shots[#]',?),'$.rev',revision+1),revision=revision+1 WHERE owner=? AND id=? AND kind='ask' AND json_array_length(payload,'$.shots')<? AND changes()>0").bind(id,pass.company,pass.target,mostPhotos)
   ]);
   return made.meta.changes?reply({}):none();

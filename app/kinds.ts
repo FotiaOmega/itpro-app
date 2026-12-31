@@ -311,7 +311,21 @@ const dispute=kind('dispute',{
 });
 
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute} as const;
+// Un travail confié à un confrère, avec un lien. Le serveur écrit son état, ses photos et son compte rendu : d'ici, rien ne se corrige. Aucun prix n'y entre.
+export const errandStates={envoye:'Sans réponse',pris:'Accepté par ton confrère',refuse:'Refusé par ton confrère',rendu:'Travail rendu',coupe:'Lien coupé'} as const;
+const several=(most:number)=>z.array(z.string().guid()).max(most);
+const errand=kind('errand',{
+ one:'travail confié',the:'le travail confié',of:'du travail confié',many:'travaux confiés',e:'',module:'network',feature:'mission',access:'office',apart:true,parent:['visitId','visit'],fades:true,settles:[],
+ fields:{
+  visitId:link('Travail','visit',{must:true}),mateId:link('Confrère','mate',{silent:true}),what:long('Ce qu’il doit faire',2000,{must:true}),date:date('Confié le',{must:true}),
+  state:choice('Où ça en est',errandStates,{silent:true}),answered:date('Réponse le',{silent:true}),done:date('Rendu le',{silent:true}),report:long('Son compte rendu',2000,{silent:true}),
+  contact:check('Avec le nom et le téléphone du client',{silent:true}),
+  things:hidden('Matériel',z.array(z.object({label:z.string().trim().min(1).max(160),qty:z.number().min(0).max(99999),unit:z.enum(Object.keys(units) as [keyof typeof units])}).strict()).max(60),[]),
+  shots:hidden('Photos données',several(12),[]),docs:hidden('Documents donnés',several(10),[]),sent:hidden('Photos reçues',several(24),[])
+ },
+ title:r=>errandStates[r.state],sub:r=>r.what,order:byDate
+});
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

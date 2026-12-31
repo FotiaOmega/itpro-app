@@ -142,8 +142,11 @@ test('Joindre des photos à sa demande, quand leur rangement est ouvert',async()
   assert.equal((await v.ask()).drop,'','fermé');Object.assign(me.site,bucket());
   assert.equal((await v.see({a:'martin'})).photos,true);const {drop}=await v.ask({phone:'0633445566'});assert.match(drop,/^[A-Za-z0-9_-]{32}$/);
   assert.equal(await push('x'.repeat(32)),404);assert.equal(await push(drop,crypto.randomUUID(),[new Uint8Array([1,2,3]),jpeg]),422,'ce n’est pas une photo');
-  for(let i=0;i<3;i++)assert.equal(await push(drop),200);assert.equal(await push(drop),404,'quatre essais');
-  const ask=me.rows('ask').at(-1);assert.equal(ask.shots.length,3);assert.equal(ask.rev,4);
+  for(let i=0;i<2;i++)assert.equal(await push(drop),200);
+  // L'identifiant vient de la demande, et celui d'une photo publiée se lit dans la page du site : elle ne se remplace pas pour autant.
+  const [known]=me.site.photos.keys(),mine=known.replace('.mini','').split('/')[1],puts=me.site.store.puts;assert.equal(await push(drop,mine),409);assert.equal(me.site.store.puts,puts,'rien ne s’écrit par-dessus');
+  assert.equal(await push(drop),404,'quatre essais');
+  const ask=me.rows('ask').at(-1);assert.equal(ask.shots.length,2);assert.equal(ask.rev,3);
   // L'artisan la voit, un technicien et un autre visiteur non.
   const see=who=>who.call('/api/photos?id='+ask.shots[0]).then(r=>r.status);assert.equal(await see(me.boss),200);assert.equal(await see(v),401);
   assert.equal((await me.boss.save({...ask,done:day})).done,day);

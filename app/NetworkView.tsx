@@ -6,14 +6,18 @@ import type {Company} from './company';
 import {newRow,relayStates,type Row} from './kinds';
 import {shortDate} from './model';
 
+import {MissionList} from './MissionView';
 import {NewButton,RecordLine,RecordList} from './Records';
 import {ClientLine,filterPeople} from './screens';
 import {Empty,Long,SearchBox,Sheet,useLock,useRole,useWork} from './ui';
 
 // L'entraide : ses confrères, et les chantiers qu'on leur passe. Le client dit oui d'abord : ses coordonnées sont à lui.
 export function NetworkPanel(){
- const {rows,show,getPerson}=useWork(),{can}=useRole(),relays=[...rows.more.relay].sort((a,b)=>b.date.localeCompare(a.date)),name=(r:Row<'relay'>)=>rows.more.mate.find(m=>m.id===r.mateId)?.label??'Un confrère';
- return <div className="board"><section className="card pad"><div className="section-title"><h2>Chantiers transmis <span className="count">{relays.length}</span></h2>{can('relay')&&<button className="btn primary compact" data-help="relay.new" onClick={()=>show({type:'relay',id:''})}><Handshake/>Passer un chantier</button>}</div>
+ const {rows,show,getPerson}=useWork(),{can}=useRole(),relays=[...rows.more.relay].sort((a,b)=>b.date.localeCompare(a.date)),missions=rows.more.errand,name=(r:Row<'relay'>)=>rows.more.mate.find(m=>m.id===r.mateId)?.label??'Un confrère';
+ return <div className="board"><section className="card pad" data-help="errands.list"><div className="section-title"><h2>Travaux confiés <span className="count">{missions.length}</span></h2></div>
+   <Long items={missions}>{m=><MissionList key={m.id} items={[m]}/>}</Long>
+   {!missions.length&&<Empty title="Aucun travail confié" icon={Handshake}>Ton client reste le tien, un confrère fait le travail. Ouvre la fiche du travail, puis touche «&nbsp;Confier&nbsp;»&nbsp;: il reçoit l’adresse, le matériel et les plans, sans aucun prix.</Empty>}</section>
+  <section className="card pad"><div className="section-title"><h2>Chantiers transmis <span className="count">{relays.length}</span></h2>{can('relay')&&<button className="btn primary compact" data-help="relay.new" onClick={()=>show({type:'relay',id:''})}><Handshake/>Passer un chantier</button>}</div>
    <Long items={relays}>{r=><RecordLine key={r.id} row={r} sub={[getPerson(r.clientId)?.name,name(r),shortDate(r.date)].filter(Boolean).join(' · ')}/>}</Long>
    {!relays.length&&<Empty title="Aucun chantier transmis" icon={Handshake}>Trop de travail, ou pas ton métier&nbsp;? Passe le chantier à un confrère en qui tu as confiance. Ton client est servi, et ton confrère s’en souvient.</Empty>}</section>
   <section className="card pad"><div className="section-title"><h2>Mes confrères <span className="count">{rows.more.mate.length}</span></h2><NewButton kind="mate" row={()=>newRow('mate')}/></div>

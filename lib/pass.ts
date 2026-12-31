@@ -4,7 +4,7 @@ import {digest} from '../app/seal';
 // Le secret suit le « # » de l'adresse. La base n'en garde que l'empreinte : il ne se montre donc qu'une fois, à sa création.
 type Db=Pick<D1Database,'prepare'>;
 // « addon » : accepter des travaux en plus. « file » : lire un document transmis. « tag » : l'étiquette d'un matériel. « client » : son espace. « drop » : joindre des photos à sa demande. « review » : donner son avis. « sponsor » : recommander l'entreprise. « relay » : un chantier transmis.
-export type PassKind='client'|'drop'|'review'|'sponsor'|'relay'|'tag'|'addon'|'file';
+export type PassKind='client'|'drop'|'review'|'sponsor'|'relay'|'mission'|'tag'|'addon'|'file';
 export type Pass={id:string;company:string;target:string;payload:string;proof:string;tries:number;created:number;expires:number};
 const oneDay=86_400_000;
 

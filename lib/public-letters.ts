@@ -29,4 +29,6 @@ export const sponsorLetter=(firm:Firm,gift:string,link:string)=>signed(firm,{sub
   'Pour ne plus recevoir ce type de message, répondez STOP à cet e-mail.',foot(firm)
 ].join('\n\n')});
 
+export const missionNews=(mate:string,state:'pris'|'refuse'|'rendu',label:string,report='')=>news(mate+(state==='pris'?' prend le travail':state==='refuse'?' ne prend pas le travail':' a rendu son travail'),'«\u00a0'+label+'\u00a0»',
+  state==='pris'?'Tu reçois ses photos et son compte rendu quand il a fini.':state==='refuse'?'Tu peux le confier à un autre confrère.':report+'\n\nVérifie, puis termine le travail de ton côté\u00a0: rien n’est noté comme fini à ta place.');
 export const relayNews=(mate:string,state:'pris'|'refuse',need:string)=>news(mate+(state==='pris'?' prend le chantier':' ne prend pas le chantier'),'«\u00a0'+need+'\u00a0»',state==='pris'?mate+' a maintenant les coordonnées de ton client.':'Rien n’a été transmis. Tu peux demander à un autre confrère.');

@@ -27,7 +27,7 @@ const theirs="(?='' OR EXISTS (SELECT 1 FROM json_each(v.payload,'$.who') w WHER
 const job="EXISTS (SELECT 1 FROM records v WHERE v.owner=? AND v.id=? AND v.kind='visit' AND "+theirs+')';
 // Une photo est celle d'un travail, ou celle qu'un visiteur a jointe à sa demande.
 const shown="EXISTS (SELECT 1 FROM records v WHERE v.owner=records.owner AND v.id=json_extract(records.payload,'$.visit') AND v.kind IN ('visit','ask') AND "+theirs+')';
-const own="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo')",here="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=?)";
+export const own="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo')",here="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=?)";
 async function look(db:Db,owner:string,{id,visit,when,hash,size}:PhotoRow,who:string,most:number){
   const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own,'+weight+' AS used').bind(owner,id,owner,visit,who,who,owner,visit,owner,owner)
     .first<{mine:string|null;job:number;here:number;own:number;used:number}>(),mine=now?.mine&&JSON.parse(now.mine) as PhotoRow;
@@ -40,6 +40,18 @@ async function look(db:Db,owner:string,{id,visit,when,hash,size}:PhotoRow,who:st
   return {};
 }
 
+// Une photo envoyée par quelqu'un qui n'a pas de compte : lue, nettoyée, comptée dans le poids du jour, puis rangée. Rend sa taille et son empreinte, ou le refus.
+// Une image déjà là ne se remplace pas : l'identifiant vient de la demande, et celui d'une photo publiée se lit dans la page de l'entreprise.
+export async function guestPicture(request:Request,db:Db,store:Album,{owner,id,cut,now,late}:{owner:string;id:string;cut:number;now:number;late:string}):Promise<Response|{size:number;hash:string}>{
+  const bytes=await readBytes(request,/^image\/jpeg$/i,maxPhoto+maxMini,'Cette photo est trop lourde.');
+  if(bytes instanceof Response)return bytes;
+  const mini=cleanJpeg(bytes.subarray(0,cut)),image=cleanJpeg(bytes.subarray(cut)),key=keyOf(owner,id);
+  if(!mini||!image||mini.length>maxMini||image.length>maxPhoto)return error('Cette photo ne convient pas. Choisissez une photo JPEG, PNG ou WebP.',422);
+  if(await db.prepare('SELECT 1 FROM records WHERE owner=? AND id=?').bind(owner,photoId(id)).first())return error('Cette photo est déjà arrivée.',409);
+  if(!await countVolume(db,owner,bytes.length,now))return error(late,429);
+  await Promise.all([store.put(key,image,jpeg),store.put(small(key),mini,jpeg)]);
+  return {size:image.length,hash:await digest(image)};
+}
 // Une image du rangement, jamais gardée dans un cache. « mini » : la petite, ou la grande quand il n'y en a pas.
 export async function imageReply(store:Pick<Album,'get'>,key:string,mini=false){
   const found=mini&&await store.get(small(key))||await store.get(key);

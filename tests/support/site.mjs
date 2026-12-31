@@ -15,6 +15,7 @@ import {guestRequest} from '../../lib/guest-service.ts';
 import {siteRequest} from '../../lib/site-service.ts';
 import {leadRequest} from '../../lib/lead-service.ts';
 import {reviewRequest} from '../../lib/review-service.ts';
+import {missionRequest} from '../../lib/mission-service.ts';
 import {relayRequest} from '../../lib/relay-service.ts';
 import {tagRequest} from '../../lib/tag-service.ts';
 import {addonRequest} from '../../lib/addon-service.ts';
@@ -52,6 +53,7 @@ export function openSite(allowed){
     '/api/public':request=>leadRequest(request,db,{guard:site.robot===null?null:{site:'',human:site.human??(async()=>true)},pace:site.pace,post:site.post,store:site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/mission':request=>missionRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/share':request=>shareRequest(request,identity(request),db,{store:site.store,pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/addon':request=>addonRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),

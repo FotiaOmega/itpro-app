@@ -2,6 +2,7 @@ import {current} from './agreement';
 import {clauses} from './clauses';
 import type {LegalPath} from './legal-links';
 import {addonDays} from './extras';
+import {missionDays} from './mission';
 import {dropsPerDay,shareDays} from './papers';
 import {announced} from './photos';
 import {host,publisher} from './publisher';
@@ -122,6 +123,7 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
     `Sur le site ou la carte d’une entreprise, votre demande lui envoie votre nom, votre téléphone ou votre e-mail, votre commune, votre besoin, le jour souhaité${photos?' et vos photos':''}. Elle s’en sert pour vous répondre et préparer un devis. Sans travaux ensuite, elle les garde 3 ans au plus. Si vous venez du lien d’un proche, elle voit qui vous l’a donné.`,
     'Un lien pour donner votre avis vaut 60 jours. Votre avis paraît sur le site de l’entreprise avec le nom que vous choisissez, la date du travail et celle de l’avis, pendant 3 ans au plus. Il ne se retire que pour un motif affiché sur le site, et vous en êtes prévenu. Après quatre ou cinq étoiles, l’entreprise peut vous envoyer un lien de parrainage, une seule fois. Un lien de parrainage vaut un an.',
     'Avec votre accord, l’entreprise peut passer votre chantier à un confrère. Il lit votre besoin et votre commune. Votre nom, votre téléphone et votre adresse s’affichent seulement s’il prend le chantier, et il en devient responsable. Un chantier transmis vaut 30 jours, puis le lien se ferme.',
+    'Un travail confié à un confrère reste sous la responsabilité de l’entreprise. Le confrère reçoit l’adresse, la date, le travail à faire et les plans, avec un lien qui se ferme '+missionDays+' jours après la date prévue. L’entreprise choisit si elle donne aussi votre nom et votre téléphone. Aucun prix ne lui est montré.',
     `Si vous écrivez à ${mail}, votre demande est transmise à l’entreprise concernée.`]},
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
 ]});
@@ -160,7 +162,7 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
       'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Arwetowa.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
       'Avant d’ouvrir un espace à un client, tu vérifies son adresse e-mail. Un devis signé à distance t’engage comme un devis signé devant toi. Un particulier peut y renoncer en ligne pendant son délai de rétractation : tu lis sa demande et tu y donnes suite.',
-      'Avant de passer un chantier à un confrère, tu demandes son accord à ton client. Tu n’envoies d’invitation à donner un avis qu’à de vrais clients, sans rien offrir en échange.',
+      'Avant de passer un chantier à un confrère, tu demandes son accord à ton client. Si tu lui confies le travail, ton client doit l’accepter comme sous-traitant. Tu n’envoies d’invitation à donner un avis qu’à de vrais clients, sans rien offrir en échange.',
       'Tu préviens chaque personne de ton équipe avant de suivre ses heures ou ses absences, comme le demande le code du travail (article L. 1222-4). Tu retires l’accès de ceux qui partent.',
       ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.','Avant d’allumer le lieu des photos, tu préviens ton équipe par écrit : ce qui est noté, pourquoi, et pendant combien de temps. Tu préviens aussi que le lieu des photos ne sert pas à la surveiller.','Tu ne transmets un document qu’à qui en a besoin, et tu coupes le lien quand il ne sert plus.']:[]),
       'Une mise en demeure est un courrier type, à relire. Arwetowa calcule ce que la loi fixe pour tout le monde, réunit tes preuves, et ne donne aucun conseil juridique : pour cela, vois un avocat. Il ne touche rien si tu en choisis un.',
@@ -228,7 +230,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP). Pour une signature à distance, l’adresse e-mail qui a reçu le code et l’heure où il a été tapé.',
       'Espace client : adresse e-mail, dernière visite, messages, demandes de rendez-vous, rétractations, nouvelles du chantier.',
       'Site et carte : demandes (nom, téléphone, e-mail, commune, besoin, jour ou créneau souhaité'+(photos?', photos':'')+'), client qui a recommandé l’entreprise, avis (note, texte, nom affiché, dates, réponse, motif d’un retrait).',
-      'Entraide : confrères (nom, métier, commune, téléphone, e-mail, notes) et chantiers transmis avec l’accord du client.',
+      'Entraide : confrères (nom, métier, commune, téléphone, e-mail, notes), chantiers transmis avec l’accord du client, et travaux confiés, avec la réponse et le compte rendu du confrère.',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Travaux en plus acceptés avec un lien : contenu, nom, heure, type d’appareil, adresse IP.',
       'Litiges : faits écrits par le responsable du traitement, dates de la mise en demeure et numéro du recommandé, échanges écartés, avocat ou commissaire de justice choisi (nom, département, commune, téléphone, e-mail, notes). Seuls l’administrateur, les responsables et le bureau les lisent.',
@@ -244,12 +246,13 @@ const annexes=(photos:boolean):readonly Section[]=>[
   {title:'Données sensibles',level:3,body:[
     'Aucune n’est prévue. Une absence n’a pas de motif médical : l’application propose « Autre absence ». Les conditions d’utilisation interdisent d’écrire une donnée sensible dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},
   {title:'Nature du traitement',level:3,body:[
-    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Montrer ses propres documents à un client, et lui envoyer les messages du responsable du traitement. Publier son site, sa carte et les avis de ses clients, et recevoir les demandes du public. Montrer un chantier à un confrère, puis les coordonnées du client s’il le prend. Sauvegarder et effacer.']},
+    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Montrer ses propres documents à un client, et lui envoyer les messages du responsable du traitement. Publier son site, sa carte et les avis de ses clients, et recevoir les demandes du public. Montrer un chantier à un confrère, puis les coordonnées du client s’il le prend. Donner à un confrère ce qu’il lui faut pour un travail confié, et recevoir son compte rendu. Sauvegarder et effacer.']},
   {title:'Finalités',level:3,body:[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Se faire connaître et recevoir des demandes. Organiser le travail de son équipe. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
     ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard, comme le fichier d’un document. Le lieu d’une photo s’efface au bout d’un an. Un document transmis vaut '+shareDays+' jours.']:[]),
+    'Un lien de travail confié se ferme '+missionDays+' jours après la date prévue. La fiche s’efface avec le travail.',
     'Un lien de travaux en plus vaut '+addonDays+' jours, puis un an après l’accord. L’étiquette d’un matériel vaut dix ans.',
     'Cloudflare héberge l’application'+(photos?', la base et les photos':' et la base')+' pendant la même durée. Brevo reçoit les e-mails de l’espace client, du site et de la carte tant que l’entreprise s’en sert (annexe IV).',
     'Un lien pour donner son avis vaut 60 jours, un chantier transmis vaut 30 jours et un lien de parrainage vaut un an. Un avis paraît 3 ans au plus.']},

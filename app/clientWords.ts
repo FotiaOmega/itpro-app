@@ -1,4 +1,4 @@
-import {euros,pretty,shortDate} from './model';
+import {euros,pretty,readable,shortDate} from './model';
 
 // Ce que lit le client dans son espace. Les montants, les dates et les textes de loi viennent d'ailleurs : ici, seulement des phrases, qui le vouvoient.
 const day=(d:string)=>pretty(d,{day:'numeric',month:'long',year:'numeric'});
@@ -61,6 +61,11 @@ export const french={
   done:(date:string,who:string,mailed:boolean)=>'Accepté le '+day(date)+' par '+who+'. '+(mailed?'Une copie complète est partie à votre adresse e-mail.':'Enregistrez votre exemplaire en PDF, plus bas.'),refused:'Vous avez refusé ces travaux.'},
  // Un document transmis à quelqu'un qui n'est pas forcément un client : un avocat, un assureur.
  file:{title:'Document transmis',lostText:'Ce lien n’est plus valable. Demandez-en un nouveau à l’entreprise.',head:(name:string)=>name+' vous transmet un document',until:(date:string)=>'Le lien s’ouvre jusqu’au '+day(date)+'.',secret:'Il peut contenir des informations sur d’autres personnes. Ne le transmettez qu’à qui en a besoin.',open:'Télécharger le document',opening:'Téléchargement…'},
+ // Un travail confié à un confrère, sans aucun prix.
+ mission:{title:'Ordre de mission',lostText:'Ce lien ne sert plus. Demandez à votre confrère de vous en envoyer un autre.',head:(name:string)=>name+' vous confie un travail',taken:'Votre travail',refused:'C’est noté, votre confrère est prévenu.',done:'Travail rendu, merci',
+  when:(date:string,time:string,minutes:number)=>'Le '+day(date)+' à '+time+', '+readable(minutes)+' environ',route:'Itinéraire',todo:'À faire',things:'Matériel prévu',photos:'Photos',papers:'Plans et documents',take:'Je prends ce travail',refuse:'Je ne peux pas',
+  after:'Vos photos de fin de chantier',add:'Ajouter une photo',sending:(n:number,all:number)=>'Photo '+n+' sur '+all+'…',sent:(n:number)=>n>1?n+' photos envoyées.':'1 photo envoyée.',report:'Votre compte rendu',reportHint:'Ex. Receveur posé, joint fait, essai d’eau sans fuite',finish:'Rendre le travail',
+  doneText:(name:string)=>name+' a votre compte rendu. Une photo oubliée\u00a0? Ajoutez-la avec ce même lien.',until:(date:string)=>'Ce lien sert jusqu’au '+day(date)+'.',rule:'Ces informations ne servent qu’à ce travail\u00a0: ne les transmettez à personne d’autre.'},
  // Un chantier transmis par un confrère.
  relay:{title:'Chantier transmis',lostText:'Ce lien ne sert plus. Demandez à votre confrère de vous en envoyer un autre.',head:(name:string)=>name+' vous propose un chantier',where:(city:string)=>'À '+city,need:'Le besoin',agreed:'Le client a donné son accord pour que ses coordonnées vous soient transmises. Elles s’affichent si vous prenez le chantier.',take:'Je prends ce chantier',refuse:'Je ne peux pas',taken:'C’est à vous. Appelez le client.',contact:'Le client',keep:'L’ajouter à mes fiches Arwetowa',kept:'C’est ajouté. Le chantier vous attend sur votre accueil.',keepHint:'Vous avez Arwetowa sur cet appareil ? Le client et son besoin s’ajoutent à vos fiches.',photo:(n:number)=>'Voir la photo '+n+' en grand',signIn:'Connectez-vous d’abord à Arwetowa dans ce navigateur, puis revenez sur cette page.',refused:'C’est noté, votre confrère est prévenu.',rule:'Ces coordonnées ne servent qu’à ce chantier. Ne les transmettez à personne d’autre.'},
  // Le pied de page.

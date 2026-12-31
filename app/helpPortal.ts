@@ -29,7 +29,7 @@ export const portalTopics={
  'feed.box':{title:'Les nouvelles du chantier',short:'Ce que ton client a pu lire de ce travail dans son espace.',when:'Quand l’espace client est allumé.',...inside},
  'feed.open':{title:'Donner des nouvelles',ask:'Comment donner des nouvelles du chantier ?',says:['fil de chantier','avancement du chantier','rassurer mon client'],short:'Un mot en fin de journée, que ton client lit dans son espace.',how:'Écris où en est le chantier, puis publie. Tu peux le prévenir par e-mail au même moment.',...inside},
  'feed.line':{title:'Une nouvelle déjà publiée',short:'Touche-la pour la corriger ou la supprimer.',...inside},
- 'feed.text':{title:'Où en est le chantier',short:'Deux phrases suffisent : ce qui est fait, et ce qui vient.',example:'La dalle est coulée. Elle sèche jusqu’à jeudi, et je pose le carrelage vendredi.',...inside},
+ 'feed.text':{title:'Où en est le chantier',ask:'Qu’écrire à mon client pendant le chantier ?',short:'Deux phrases suffisent : ce qui est fait, et ce qui vient.',example:'La dalle est coulée. Elle sèche jusqu’à jeudi, et je pose le carrelage vendredi.',...inside},
  'feed.shots':{title:'Les photos à montrer',photos:true,short:'Seules celles que tu touches se voient dans son espace, six au plus.',...inside},
  'feed.add':{title:'Ajouter une photo',photos:true,short:'Prends une photo, ou choisis-en une. Touche-la ensuite pour la montrer.',...inside},
  'feed.mail':{title:'Prévenir mon client par e-mail',ask:'Mon client est-il prévenu d’une nouvelle ?',short:'Coché, il reçoit ta nouvelle par e-mail au moment où tu publies.',when:'Quand sa fiche a une adresse e-mail.',...inside},

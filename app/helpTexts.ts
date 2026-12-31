@@ -322,8 +322,8 @@ const identity={
 
 const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
 export type TopicId=keyof typeof written;
-// Les cases des fiches simples ont leur aide dans « helpKinds.ts ».
-export const topics:typeof written&Record<string,Topic>={...written,...kindTopics};
+// Les cases des fiches simples ont leur aide dans « helpKinds.ts ». Une explication écrite à la main passe avant celle qui sort de la description.
+export const topics:typeof written&Record<string,Topic>={...kindTopics,...written};
 // Les moments de doute se cherchent aussi : ils ouvrent leur page, qui regarde l'écran avant de répondre.
 export const moments={
  lost:{title:'Je suis perdu',says:['où j’en suis','je ne comprends rien','je ne sais plus quoi faire','je comprends rien à cet écran']},
