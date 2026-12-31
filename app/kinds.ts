@@ -293,7 +293,7 @@ const counsel=kind('counsel',{
  one:'contact juridique',the:'le contact',of:'du contact',many:'avocats et commissaires de justice',e:'',module:'disputes',feature:'dispute',access:'office',apart:true,
  fields:{label:text('Nom ou cabinet',120,{must:true}),job:choice('Métier',counselJobs,{half:true}),dept:text('Département',3,{half:true,hint:'Ex. 68'}),city:text('Commune',80,{half:true}),phone:phone('Téléphone',{half:true}),mail:mail('E-mail'),notes:long('Notes',1000,{hint:'Ex. Droit de la construction, premier rendez-vous à 90\u00a0€'})},
  title:r=>r.label,sub:r=>[counselJobs[r.job],[r.city,r.dept&&'('+r.dept+')'].filter(Boolean).join(' ')].filter(Boolean).join(' · '),order:named,
- check:r=>r.dept&&!/^(0[1-9]|[1-8]\d|9[0-5]|2[AB]|97[1-8]|98[678])$/.test(r.dept)?'Écris le numéro du département, par exemple 68 ou 2A.':''
+ check:r=>r.dept&&!/^(0[1-9]|[13-8]\d|2[1-9AB]|9[0-5]|97[1-8]|98[678])$/.test(r.dept)?'Écris le numéro du département, par exemple 68 ou 2A.':''
 });
 export const disputeStates={ouvert:'Ouvert',lettre:'Mise en demeure envoyée',transmis:'Transmis à un professionnel',fini:'Réglé'} as const;
 const dispute=kind('dispute',{

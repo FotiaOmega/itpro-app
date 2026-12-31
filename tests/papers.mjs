@@ -58,6 +58,8 @@ test('Seuls les papiers valables et déposés partent avec un devis',()=>{
   assert.deepEqual(attached(arrange([one({label:'2026',until:shift(day,5),...file}),one({label:'2027',until:shift(day,370),...file})]),day).map(d=>d.label),['2027']);
   assert.ok(!recordSchema.safeParse(one({clientId:crypto.randomUUID()})).success,'un papier de client ne se joint pas aux devis des autres');
   assert.ok(!recordSchema.safeParse({...doc({shown:true}),rev:1}).success,'montrer à quel client ?');
+  // Un dossier de litige se prépare contre un client : il ne se montre pas dans son espace.
+  const his={clientId:crypto.randomUUID(),shown:true};assert.ok(recordSchema.safeParse({...doc({cat:'rapport',...his}),rev:1}).success);assert.ok(!recordSchema.safeParse({...doc({cat:'dossier',...his}),rev:1}).success);
 });
 test('Le devis et ses pièces font un seul PDF. Une pièce illisible n’empêche pas le devis',async()=>{
   const main=await made('Devis'),{bytes,lost}=await joinPdf(main,[{label:'Décennale',type:'pdf',bytes:await made()},{label:'RIB',type:'jpg',bytes:new Uint8Array(jpeg)},{label:'Cassé',type:'pdf',bytes:new TextEncoder().encode('%PDF-1.4 rien')}]);
@@ -94,7 +96,7 @@ test('Le fichier d’un document : rangé une fois, relu par cette entreprise se
   assert.equal((await me.get(row.id,other)).status,404);
   assert.equal((await me.site.browser()('/api/files?id='+row.id)).status,401);
   assert.equal((await me.boss.call('/api/files?id='+row.id,{headers:{'Sec-Fetch-Site':'cross-site'}})).status,403);
-  assert.equal((await me.push(row.id,await made('Autre'))).status,409,'un fichier déposé ne se remplace pas : il se renouvelle');
+  assert.equal((await me.push(row.id,await made('Autre'))).status,409,'un fichier déposé ne se remplace pas : il se renouvelle');assert.equal(me.site.photos.size,1,'et le refus ne laisse rien derrière lui');
   // Corriger le nom garde le fichier. Changer sa taille ou son empreinte ne change rien.
   const kept=await me.save({...sent.row,label:'Décennale 2027',size:1,hash:'b'.repeat(64),from:'client'});
   assert.deepEqual([kept.label,kept.size,kept.hash,kept.from],['Décennale 2027',pdf.length,sum(pdf),'nous']);

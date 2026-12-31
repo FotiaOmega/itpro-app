@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {makeInvoice,newDraft} from '../app/invoicing.ts';
 import {newCompany} from '../app/company.ts';
-import {claimOf,disputable,disputeFor,nearest,noticeText,timeline} from '../app/dispute.ts';
+import {claimOf,disputable,disputeFor,nearest,noticeText,stalledDisputes,timeline} from '../app/dispute.ts';
 import {newRow} from '../app/kinds.ts';
 import {arrange,newPerson,newVisit,recordSchema,shift} from '../app/model.ts';
 import {fixedFee,lateFees,latest,owedSteps,semesters} from '../app/penalties.ts';
@@ -29,6 +29,8 @@ test('Un règlement baisse la base dès le lendemain, et tout payé arrête le c
   // 400 euros reçus le 5 juillet : cinq jours sur 1 000 euros, puis cinq sur 600.
   const r=fee({steps:[one('2026-05-20',100000),one('2026-07-05',60000)]});
   assert.deepEqual(r.parts.map(p=>[p.from,p.to,p.days,p.base,p.amount]),[['2026-06-21','2026-06-30',10,100000,333],['2026-07-01','2026-07-05',5,100000,170],['2026-07-06','2026-07-10',5,60000,102]]);assert.equal(r.interest,605);
+  // Reçu le premier jour d'un semestre : ce jour-là compte encore en entier, au nouveau taux.
+  assert.deepEqual(fee({steps:[one('2026-05-20',100000),one('2026-07-01',60000)]}).parts.map(p=>[p.from,p.to,p.base]),[['2026-06-21','2026-06-30',100000],['2026-07-01','2026-07-01',100000],['2026-07-02','2026-07-10',60000]]);
   const paid=fee({steps:[one('2026-05-20',100000),one('2026-07-05',0)]});assert.deepEqual([paid.parts.at(-1).to,paid.interest,paid.fixed],['2026-07-05',503,4000]);
   assert.deepEqual(fee({steps:[one('2026-05-20',100000),one('2026-06-20',0)]}),{parts:[],interest:0,fixed:0,total:0,missing:[]},'payé le jour même : aucun retard');
 });
@@ -58,6 +60,7 @@ test('Ce qui reste dû se relit jour par jour : règlements, annulations, avoirs
   assert.deepEqual(await steps([line('take',30000,'2026-06-01'),line('cancel',-30000,'2026-06-02',{original:1,reason:'Erreur'})]),[one(day,100000)]);
   assert.deepEqual(await steps([line('take',30000,'2026-06-01'),line('refund',-10000,'2026-06-20',{reason:'Geste'})]),[one(day,100000),one('2026-06-01',70000)]);
   const rebate=makeRebate(bill,[bill],[{rate:0,amount:15000}],{day:'2026-06-05',seq:2,after:0,reason:'Retard'});assert.deepEqual(await steps([],[rebate,bill]),[one(day,100000),one('2026-06-05',85000)]);
+  assert.deepEqual(await steps([],[{...rebate,original:'F-000099'},bill]),[one(day,100000)],'l’avoir d’une autre facture');
 });
 
 // Un chantier de mai 2026, raconté par ses fiches : un devis signé, un ajout accepté par SMS, des photos, des échanges, une facture à moitié payée.
@@ -88,6 +91,14 @@ test('La frise raconte le chantier dans l’ordre, du devis à la lettre, avec l
   // Ni l'autre client, ni un échange d'avant ce chantier.
   assert.doesNotMatch(JSON.stringify(facts),/SECRET-VOISIN|ANCIEN-CHANTIER/);
 });
+test('Le devis d’un autre chantier du même client reste dehors',async()=>{
+  const me=await story(),other={...newQuote(firm,'2026-05-10',me.client.id,seller),rev:1,seq:9,label:'AUTRE-CHANTIER',lines:[{label:'Volet',qty:1,unit:5000,rate:0}]},rows={...me.rows,quotes:[...me.rows.quotes,other]};
+  const facts=timeline({rows,book:me.book,photos:[],company:firm,dispute:me.dispute});assert.doesNotMatch(JSON.stringify(facts),/D-000009|AUTRE-CHANTIER/);assert.ok(facts.some(f=>f.title==='Devis D-000004 établi'));
+});
+test('Une lettre partie depuis quinze jours sans suite revient sur l’accueil, pas avant',()=>{
+  const at=(sent,received='',state='lettre')=>({more:{dispute:[{...newRow('dispute',{state}),sent,received}]}}),due=(...args)=>stalledDisputes(at(...args),'2026-07-20').length;
+  assert.deepEqual([due('2026-07-20'),due('2026-07-06'),due('2026-07-05'),due('2026-07-01','2026-07-10'),due('2026-07-01','2026-07-05'),due('',''),due('2026-07-01','','clos')],[0,0,1,0,1,0,0]);
+});
 test('Un accord noté plus tard garde son jour, sans l’heure de l’enregistrement, et l’appareil se lit en clair',async()=>{
   const me=await story(),late={...me.main,accepted:'2026-05-03',proof:{...me.main.proof,at:'2026-05-04T08:12:00.000Z',device:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'}};
   const rows={...me.rows,quotes:me.rows.quotes.map(q=>q.id===late.id?late:q)},fact=timeline({rows,book:me.book,photos:[],company:firm,dispute:me.dispute}).find(f=>/^Devis D-000004 accepté/.test(f.title));
@@ -95,8 +106,8 @@ test('Un accord noté plus tard garde son jour, sans l’heure de l’enregistre
   assert.match(fact.text,/iPhone, Safari/);assert.doesNotMatch(fact.text,/Mozilla|a{64}/,'le détail technique va dans le PDF');assert.match(fact.proof,/Mozilla/);assert.match(fact.proof,/a{64}/);
 });
 test('Un échange écarté ne part pas dans le dossier, et une photo non plus',async()=>{
-  const me=await story(),[call]=me.talk,facts=me.facts({...me.dispute,skip:[call.id,'p1']});
-  assert.ok(!facts.some(f=>f.title==='Appel'));assert.equal(facts.find(f=>f.kind==='photo').title,'1 photo avant les travaux');
+  const me=await story(),[call,message]=me.talk,facts=me.facts({...me.dispute,skip:[call.id,message.id,'p1']});
+  assert.ok(!facts.some(f=>f.title==='Appel'||f.title==='Message du client'));assert.equal(facts.find(f=>f.kind==='photo').title,'1 photo avant les travaux');
   // Seuls un échange et une photo s'écartent : un devis signé ou une facture restent, même demandés.
   assert.equal(me.facts({...me.dispute,skip:[me.main.id,me.bill.id]}).length,me.facts().length);
   assert.ok(recordSchema.safeParse({...me.dispute,skip:[crypto.randomUUID()]}).success);
@@ -133,7 +144,7 @@ test('Les avocats et commissaires de justice se rangent du plus proche au plus l
   assert.deepEqual(names('1 quai\n75004 Paris')[0],'Paris');assert.deepEqual(names('1 cours\n20000 Ajaccio')[0],'Ajaccio');
   // Sans adresse connue : l'Alsace, le Grand Est, puis le reste de la France.
   assert.deepEqual(names('').slice(0,4),['Colmar','Mulhouse','Strasbourg','Metz']);
-  assert.ok(!recordSchema.safeParse(at('X','99999')).success);assert.ok(recordSchema.safeParse(at('X','974')).success);
+  for(const wrong of ['99999','99','00','20','2C'])assert.ok(!recordSchema.safeParse(at('X',wrong)).success,wrong);assert.ok(recordSchema.safeParse(at('X','974')).success);
 });
 
 const owner={name:'Martin Plomberie',lines:['12 rue du Test\n68000 Colmar','SIREN 123 456 782'],logo:undefined},flat=bytes=>pdfWords(bytes).replace(/[\s\u00a0\u202f]+/g,' ');
@@ -144,7 +155,8 @@ test('Le dossier PDF réunit la frise, le décompte, les photos et les pièces n
   for(const text of ['DOSSIER DE LITIGE','Martin Plomberie','Camille Test','Il refuse de payer le reste.','Devis D-000004 accepté par Camille Test','10:12','192.0.2.7','a'.repeat(64),'2 photos avant les travaux','Je ne paierai pas le reste.','Facture F-000001','Mise en demeure envoyée','1A 234 567','20/06/2026','30/06/2026','12,15 %','12,40 %','2,56 €','2,14 €','4,70 €','40 €','744,70 €','Pièce 1','Devis D-000004 signé','Pièce 2','Avant, 18 mai 2026 à 08:05','Après, 19 mai 2026 à 17:00'])assert.ok(words.includes(text),text);
   // Un recueil de faits, et rien d'autre : il le dit lui-même.
   assert.match(words,/aucun avis juridique/);assert.doesNotMatch(words,/undefined|NaN|\bnull\b/);
-  assert.equal(words.match(/PIECE-DEVIS/g).length,2);const pages=(await PDFDocument.load(bytes)).getPageCount();assert.ok(pages>=5,'deux pièces, une page de photos et le dossier : '+pages);
+  // Le numéro se lit dans la liste, puis sur la pièce elle-même.
+  assert.deepEqual(['Pièce 1','Pièce 2'].map(name=>words.split(name).length-1),[2,2]);assert.equal(words.match(/PIECE-DEVIS/g).length,2);const pages=(await PDFDocument.load(bytes)).getPageCount();assert.ok(pages>=5,'deux pièces, une page de photos et le dossier : '+pages);
 });
 test('Le dossier se lit aussi sans photo, sans facture ni pièce, et rien ne se chevauche',async()=>{
   const me=await story(),bare=await makeDisputePDF({dispute:me.dispute,facts:me.facts(),claim:null,owner,client:{name:'Camille',lines:[]},day:'2026-07-09',shots:[],pieces:[]});
@@ -153,6 +165,9 @@ test('Le dossier se lit aussi sans photo, sans facture ni pièce, et rien ne se 
   const claim=claimOf(me.rows,me.book,me.dispute,'2026-07-09'),facts=[...me.facts(),...Array.from({length:40},(_,i)=>({day:'2026-07-0'+(1+i%8),time:'09:00',kind:'talk',title:'Appel',text:'Une longue explication qui revient. '.repeat(1+i%12),ids:[]}))];
   const long=await makeDisputePDF({dispute:{...me.dispute,story:'Un récit. '.repeat(300)},facts,claim,owner,client:{name:'Camille',lines:[]},day:'2026-07-09',shots:Array.from({length:12},(_,i)=>({...me.photos[i%3],id:String(i),bytes:new Uint8Array(jpeg)})),pieces:[]});
   assert.deepEqual(await pdfOverlaps(long.bytes),[]);assert.match(flat(long.bytes),/mise en demeure reçue/);
+  // Un semestre dont le taux n'est pas connu se nomme : le total affiché n'est pas complet.
+  const pro=await story({plan:'Professionnel'}),far=shift(latest(),20),late=await makeDisputePDF({dispute:pro.dispute,facts:[],claim:claimOf(pro.rows,pro.book,pro.dispute,far),owner,client:{name:'Camille',lines:[]},day:far,shots:[],pieces:[]});
+  assert.match(flat(late.bytes),/(premier|second) semestre 20\d\d[^.]*\./);assert.doesNotMatch(flat(long.bytes),/(premier|second) semestre/);
   // Une photo illisible n'arrête pas le dossier : elle se nomme.
   const odd=await makeDisputePDF({dispute:me.dispute,facts:me.facts(),claim,owner,client:{name:'Camille',lines:[]},day:'2026-07-09',shots:[{...me.photos[0],bytes:new Uint8Array([1,2,3])}],pieces:[]});assert.equal(odd.lost.length,1);
 });

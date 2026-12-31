@@ -63,6 +63,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prêt, mais fermé** :
 
+- documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
+- garantie : couvert ou non, sur chaque travail et chaque matériel, avec une étiquette à scanner ;
+- travaux en plus : un imprévu devient un petit devis rattaché au travail. Le client l'accepte avec un lien envoyé par SMS, et la facture suit ;
+- litiges, si l'artisan allume ce module : ce qui est dû aux taux officiels, la suite des faits, une mise en demeure à relire et un dossier PDF pour l'avocat. L'application réunit des faits, elle ne donne aucun avis ;
 - les photos de chantier, avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Prises sans réseau, elles attendent sur l'appareil, chiffrées, puis partent toutes seules. Le lieu et l'appareil inscrits dans le fichier sont enlevés. Rien ne s'affiche tant que leur rangement chez Cloudflare (R2) n'existe pas : c'est à Guillaume de l'ouvrir (« Ouvrir les photos », plus bas).
 
 **En cours** :
@@ -276,7 +280,7 @@ Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marc
 
 ## Ouvrir les photos
 
-Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
+Le même rangement sert aux photos et aux documents : PDF, vidéos, rapports et dossiers de litige. Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos` et `preuves`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
 
 1. Crée un rangement pour chaque version, dans l'Union européenne :
 
@@ -323,6 +327,14 @@ npx wrangler d1 execute DB --local --command "INSERT INTO promos (code,percent,m
 ```
 
 Avant d'ouvrir la vraie vente : les prix des extensions, les quotas, les conditions de vente et la page « Confidentialité », qui doit alors nommer Stripe.
+
+## Les taux des retards de paiement
+
+`app/penalties.ts` garde les deux taux de chaque semestre : l'intérêt légal et celui de la Banque centrale européenne. Ils changent le 1er janvier et le 1er juillet. Un semestre absent ne se calcule pas, et l'écran le dit.
+
+1. Relève l'intérêt légal, colonne « autres cas », sur [service-public.gouv.fr](https://www.service-public.gouv.fr/particuliers/vosdroits/F783), et le taux de refinancement en vigueur ce jour-là à la [Banque de France](https://www.banque-france.fr/fr/les-taux-monetaires-directeurs).
+2. Ajoute une ligne à `semesters`, en centièmes de point : 333 pour 3,33 %. Change `checkedOn`.
+3. Lance `node --import tsx --test tests/disputes.mjs` : le test refuse un trou entre deux semestres.
 
 ## Le site des entreprises
 

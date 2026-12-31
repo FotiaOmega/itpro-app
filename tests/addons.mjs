@@ -103,7 +103,7 @@ test('Le lien montre l’ajout seul, et un clic du client l’accepte avec une p
   // Le client reçoit sa copie, l'artisan est prévenu, et la demande attend sur son accueil.
   assert.deepEqual(me.site.letters.map(l=>l.to).sort(),['alice@client.fr','patron@exemple.fr']);assert.deepEqual((await me.boss.read()).rows.filter(r=>r.kind==='ask').map(a=>[a.about,a.quoteId]),[['accord',q.id]]);
   const copy=me.site.letters.find(l=>l.to==='alice@client.fr'),told=me.site.letters.find(l=>l.to==='patron@exemple.fr');assert.match(copy.text,/travaux en plus/);assert.match(copy.text,/rouvrez le lien reçu/);assert.match(told.text,/Le prix du travail a augmenté d’autant/);assert.doesNotMatch(told.text,/planifier/);
-  const again=await me.ask({action:'accept',token,rev:q.rev,signer:'Alice Muller',early:true},{call:guest});assert.equal(again.status,409);assert.equal(me.raw(me.job.id).price,120000);
+  const again=await me.ask({action:'accept',token,rev:q.rev,signer:'Alice Muller',early:true},{call:guest});assert.equal(again.status,409);assert.match(again.message,/déjà acceptés/);assert.equal(me.raw(me.job.id).price,120000);
   assert.equal((await me.ask({action:'open',token},{call:guest})).state,'agreed','il relit ce qu’il a accepté');
 });
 test('Le client peut dire non, et un lien d’ailleurs, périmé ou fermé ne montre rien',async()=>{
@@ -112,12 +112,35 @@ test('Le client peut dire non, et un lien d’ailleurs, périmé ou fermé ne mo
   const no=await me.ask({action:'refuse',token,rev:q.rev,why:'Trop cher'},{call:guest});assert.equal(no.status,200,no.message);assert.equal(me.raw(q.id).refused,day);assert.equal(me.raw(me.job.id).price,100000);assert.equal((await me.boss.read()).rows.find(r=>r.kind==='ask').text,'Trop cher');
   me.site.now=()=>Date.now()+31*864e5;assert.equal(await open(),404);me.site.now=undefined;
   // Un devis ordinaire se signe dans l'espace client, avec un code : pas de lien direct pour lui.
-  const plain=await me.save({...newQuote(firm,day,me.alice.id,me.seller),label:'Autre',lines:[me.line('X',100)]});assert.equal((await me.ask({action:'make',quote:plain.id},{at:me.space})).status,422);
+  const plain=await me.save({...newQuote(firm,day,me.alice.id,me.seller),label:'Autre',lines:[me.line('X',100)],shared:day});assert.equal((await me.ask({action:'make',quote:plain.id},{at:me.space})).status,422);
   const other=await me.site.enter('voisin@exemple.fr');await other.company(firm);assert.equal((await me.ask({action:'make',quote:q.id},{call:other.call,at:(await other.read()).space})).status,404);
 });
 test('Le lien n’accepte plus rien quand le travail est signé entre-temps',async()=>{
   const me=await shop(),q=await me.open(await me.extra()),token=await me.link(q);await me.save({...me.raw(me.job.id),state:'fini',work:'Fait.',signature:ink,signer:'Alice'});
   const r=await me.ask({action:'accept',token,rev:q.rev,signer:'Alice',early:false},{call:me.site.browser()});assert.equal(r.status,409);assert.match(r.message,/Martin Plomberie/);assert.equal(me.raw(q.id).accepted,'');
+});
+test('Un ajout périmé, ou une TVA qui a changé depuis, ne s’accepte pas en ligne',async()=>{
+  const me=await shop(),q=await me.open(await me.extra()),token=await me.link(q),guest=me.site.browser(),yes=()=>me.ask({action:'accept',token,rev:q.rev,signer:'Alice',early:false},{call:guest});
+  me.site.now=()=>Date.now()+8*864e5;const late=await yes();assert.equal(late.status,422);assert.match(late.message,/n’est plus valable/);me.site.now=undefined;
+  // L'entreprise est passée à la TVA après avoir écrit ce devis sans taxe : elle doit le refaire.
+  assert.equal((await me.boss.send({billing:{action:'seller',value:{...issuer,rev:1,tax:'tva',vatId:'FR32123456782'}}},me.space)).status,200);const odd=await yes();assert.equal(odd.status,422);assert.match(odd.message,/ne peut pas encore/);
+  assert.deepEqual([me.raw(q.id).accepted,me.raw(me.job.id).price],['',100000]);
+});
+test('Le lien ne dit ni où se trouve le chantier, ni d’où l’accord est parti, et commencer tout de suite ne se note qu’avec un droit de renoncer',async()=>{
+  const me=await shop(),q=await me.open(await me.extra({address:'14 impasse SECRET\n68100 Mulhouse'})),token=await me.link(q),guest=me.site.browser(),from={'CF-Connecting-IP':'203.0.113.7','User-Agent':'Téléphone SECRET'};
+  assert.doesNotMatch(JSON.stringify(await me.ask({action:'open',token},{call:guest})),/SECRET/);
+  const done=await (await guest('/api/addon',post({action:'accept',token,rev:q.rev,signer:'Alice',early:true},from))).json();assert.equal(done.state,'agreed');assert.doesNotMatch(JSON.stringify(done),/SECRET|203\.0\.113/);
+  const kept=me.raw(q.id);assert.deepEqual([kept.proof.ip,kept.proof.device,kept.early],['203.0.113.7','Téléphone SECRET',false]);
+});
+test('Un technicien ne fait pas partir le lien d’un devis',async()=>{
+  const me=await shop(),q=await me.open(await me.extra());await me.boss.call('/api/team',post({action:'invite',email:'voisin@exemple.fr',name:'Léa',role:'terrain',rights:''},{'X-App-Space':me.space}));
+  const lea=await me.site.enter('voisin@exemple.fr'),{invites}=await lea.read();await lea.call('/api/team',post({action:'join',id:invites[0].id}));
+  const r=await me.ask({action:'make',quote:q.id},{call:lea.call,at:(await lea.read()).space});assert.equal(r.status,422);assert.equal(me.site.count('passes'),0);
+});
+test('Un ajout accepté ne reçoit plus aucune case, même en l’abandonnant',async()=>{
+  const me=await shop(),done=await me.save(me.yes(await me.extra()));
+  assert.equal((await me.write({...done,refused:day,chased:day})).status,409,'une case de plus');assert.equal((await me.write({...done,refused:day,label:'Autre'})).status,409,'une case changée');
+  assert.equal((await me.write({...done,refused:day})).status,200);
 });
 test('Le devis dit où renoncer en ligne, et il ne part pas sans cette phrase',async()=>{
   const me=await shop(),q=await me.extra({withdrawal:'services'}),said=q=>withdrawalNotice(q,me.seller).join(' ');
@@ -149,5 +172,8 @@ test('L’attestation de l’entreprise part aussi avec un ajout, et aucun autre
   assert.deepEqual((await (await ask({action:'open'})).json()).papers.map(p=>[p.id,p.label,p.type]),[[mine,'Décennale','pdf']]);
   const file=await ask({action:'paper',id:mine});assert.equal(file.status,200);assert.match(await file.text(),/^%PDF-1.4 Décennale/);
   for(const id of [his,kept,crypto.randomUUID()])assert.equal((await ask({action:'paper',id})).status,404);
-  me.site.store=null;assert.deepEqual((await (await ask({action:'open'})).json()).papers,[]);assert.equal((await ask({action:'paper',id:mine})).status,404);
+  // Le module éteint, l'artisan ne voit plus ses papiers : ils ne partent plus non plus.
+  const modules=list=>me.site.sqlite.prepare("UPDATE companies SET payload=json_set(payload,'$.modules',json(?))").run(JSON.stringify(list)),papers=async()=>(await (await ask({action:'open'})).json()).papers.length;
+  modules(firm.modules);assert.equal(await papers(),0);assert.equal((await ask({action:'paper',id:mine})).status,404);modules([...firm.modules,'papers']);assert.equal(await papers(),1);
+  me.site.store=null;assert.equal(await papers(),0);assert.equal((await ask({action:'paper',id:mine})).status,404);
 });

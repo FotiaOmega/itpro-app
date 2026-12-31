@@ -54,6 +54,8 @@ flowchart LR
 
 Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien secret (`lib/pass.ts`), et `guestView()` nomme un par un les champs qui sortent.
 
+Trois autres liens suivent la même règle : accepter des travaux en plus (`/accord`), lire un document transmis (`/document`) et scanner l'étiquette d'un matériel (`/materiel`). Chacun n'ouvre qu'une seule fiche.
+
 Un site ou une carte ne passe pas par l'application : `worker/index.ts` les écrit lui-même, à partir de la copie prise à la publication (table `sites`). `faceOf()` nomme les champs publics.
 
 ## Les données
@@ -105,7 +107,7 @@ flowchart TD
 | D1 | Oui | La base, avec ses transactions et ses verrous |
 | Limite de débit, Turnstile | Oui | Freiner les abus à la connexion |
 | Tâche planifiée | Oui | Effacer la nuit ce qui doit l'être |
-| R2 | Pas encore | Les images des photos. Le code est prêt, le rangement est à ouvrir par Guillaume (README, « Ouvrir les photos ») |
+| R2 | Pas encore | Les photos et les documents. Le code est prêt, le rangement est à ouvrir par Guillaume (README, « Ouvrir les photos ») |
 | KV | Non | Sa lecture peut avoir une minute de retard : mauvais pour une session ou un droit retiré |
 | Queues, Durable Objects | Non | Aucun travail ne dure assez pour en avoir besoin |
 

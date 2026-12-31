@@ -70,6 +70,11 @@ test('Scannée par l’entreprise, elle ouvre la fiche. Par une autre, non',asyn
   assert.equal((await ask(lea.call,{action:'see',token})).mine,null);const {me}=await lea.read();
   await save({...newVisit(day,client.id),label:'Entretien',who:[me.id]});assert.deepEqual((await ask(lea.call,{action:'see',token})).mine,{device:boiler.id,client:client.id});
 });
+test('Un comptable lit, mais ne prépare pas d’étiquette',async()=>{
+  const {site,boss,space,ask,boiler}=await shop();await boss.call('/api/team',post({action:'invite',email:'voisin@exemple.fr',name:'Léa',role:'comptable',rights:''},{'X-App-Space':space}));
+  const lea=await site.enter('voisin@exemple.fr'),{invites}=await lea.read();await lea.call('/api/team',post({action:'join',id:invites[0].id}));
+  assert.equal((await ask(lea.call,{action:'make',device:boiler.id},(await lea.read()).space)).status,422);assert.equal(site.count('passes'),0);
+});
 test('Une étiquette meurt avec sa fiche, avec le compte fermé et avec la formule terminée. Une nouvelle n’éteint pas l’ancienne',async()=>{
   const {site,boss,space,ask,make,boiler,save}=await shop(),first=await make(),second=await make(),see=async token=>(await ask(site.browser(),{action:'see',token})).status;
   assert.deepEqual([await see(first),await see(second)],[200,200]);

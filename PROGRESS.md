@@ -26,7 +26,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 18 | Équipe : invitations, rôles, permissions, absences, heures, messages et agences | Fait |
 | 19 | Espace client, signature à distance, rétractation en ligne et fil de chantier | Fait |
 | 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
-| 21 | Documents, garantie, travaux en plus et dossier de litige | En cours : le point exact est à la fin de ce fichier |
+| 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
 
 ## État de départ, le 30 décembre 2026
 
@@ -403,26 +403,26 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Prochaine action.** Lot 21, les documents, la garantie et le dossier de litige.
 
-## Lot 21, en cours : documents, garantie, travaux en plus et dossier de litige
+## Lot 21 : documents, garantie, travaux en plus et dossier de litige
 
-Point enregistré le 31 décembre 2026 à 16 h 30. 946 tests sur 946, types et règles de code sans remarque.
+**Travail terminé.** L'entreprise range ses papiers, ceux de ses clients et de ses chantiers. Un imprévu devient un petit devis que le client accepte par SMS. Un impayé devient un dossier complet, à envoyer à un avocat.
 
-**Fait.**
+**Modifications réalisées.**
 
-- **Documents** : les papiers de l'entreprise (décennale, RC pro, Kbis, RIB) avec leur date de fin et une alerte trente jours avant, puis ceux des clients et des chantiers. PDF, photo ou vidéo. Les papiers choisis s'ajoutent tout seuls à la fin de chaque devis, et la décennale part aussi avec les factures.
-- **Espace client** : le client lit et télécharge les documents qu'on lui montre, et dépose les siens.
-- **Place utilisée** : affichée, avec un avertissement avant d'être pleine. 2 Go par entreprise pendant la bêta.
-- **Garantie** : couvert ou non sur chaque travail et chaque matériel, avec la suite adaptée : passage gratuit ou devis de dépannage. Étiquette QR à coller sur un matériel.
-- **Travaux en plus** : un imprévu devient un petit devis rattaché au travail. Le client l'accepte par SMS, d'un geste, avec une preuve. Le prix du travail et la facture suivent.
-- **Panne ancienne corrigée** : un devis relancé puis signé ne pouvait plus être noté comme abandonné.
-- **Dossier de litige** : ce qui est dû aux taux officiels, la suite des faits, la mise en demeure à relire, le dossier PDF avec ses pièces numérotées, l'annuaire que l'artisan remplit, et un lien pour transmettre un document.
-- **Photos** : l'heure de réception du serveur, et le lieu si l'entreprise le choisit.
+- **Documents** : les papiers de l'entreprise (décennale, RC pro, Kbis, RIB) avec leur date de fin et une alerte trente jours avant. Ceux des clients et des chantiers : PDF, photo ou vidéo. Les papiers cochés s'ajoutent à la fin de chaque devis, et la décennale part aussi avec les factures (D-124, D-125).
+- **Espace client** : le client lit les documents qu'on lui montre, et dépose les siens.
+- **Place utilisée** : affichée, avec un avertissement avant la fin, sur l'accueil aussi. 2 Go par entreprise pendant la bêta.
+- **Garantie** : couvert ou non, sur chaque travail et chaque matériel, avec la suite adaptée : passage gratuit ou devis de dépannage. Étiquette QR à coller sur un matériel (D-126).
+- **Travaux en plus** : un devis rattaché au travail, accepté avec un lien envoyé par SMS. Le prix du travail et la facture suivent. Le client renonce avec le même lien (D-127).
+- **Rapport d'intervention** : un PDF sans prix, avec les photos et la signature, rangé dans les documents du client (D-132).
+- **Photos** : l'heure de réception du serveur, et le lieu si l'entreprise le choisit (D-128).
+- **Transmettre un document** : un lien de trente jours, avec la dernière ouverture, et qui se coupe (D-129).
+- **Dossier de litige** : ce qui est dû aux taux officiels, la suite des faits, la mise en demeure à relire, puis un PDF avec ses pièces numérotées (D-130). L'annuaire est rempli par l'artisan (D-131).
+- **Panne ancienne corrigée** : un devis relancé puis signé ne pouvait plus être noté comme abandonné. Elle est aussi dans la version d'essai, jusqu'à la fusion.
+- **Textes juridiques et registre** : les nouvelles données, les liens et leurs durées. Un test compare chaque durée écrite à celle du code.
 
-**Reste à faire dans ce lot, dans cet ordre.**
+**Résultats des tests.** 957 tests, tous passent. Quatre-vingt-sept fautes introduites exprès : vingt-trois passaient, les tests sont complétés, il en reste deux, arrêtées par une seconde barrière. Une faute a montré un vrai défaut : le département « 20 », qui n'existe plus, était accepté. L'essai `preuves` joue l'artisan, le client et l'avocat, sur ordinateur et sur téléphone.
 
-1. Rapport PDF d'un travail, avec ses photos et la signature, rangé dans les documents du client.
-2. Textes juridiques et registre, essai dans le navigateur, fautes introduites exprès, décisions D-124 et suivantes, documents du projet.
+**Problèmes restants.** Les fichiers attendent le rangement R2, comme les photos (D-092) : sans lui, les fiches, les dates et les alertes marchent, pas le dépôt. Les taux d'intérêt sont à relire deux fois par an (README, « Les taux des retards de paiement »). La lettre recommandée en ligne attend un prestataire (lot 24). La mise en demeure et l'accord par lien sont à faire relire par un avocat (`docs/juridique/questions.md`, n° 25 à 27).
 
-**Ensuite.** Lots 22 (sous-traitant, arrivée en direct, urgence, paiements simulés), 23 (syndics et mairies, trois langues, champs par métier), 24 (facture électronique, API, services externes désactivés), puis la vérification de toute la phase.
-
-**À ne pas oublier.** Les migrations `0006` à `0009` ne sont appliquées nulle part : elles attendent l'accord de Guillaume. Deux numéros SIREN différents circulent dans ses projets : il doit dire lequel est le bon.
+**Prochaine action.** Lot 22, la sous-traitance, l'arrivée en direct, l'urgence et les paiements de test.
