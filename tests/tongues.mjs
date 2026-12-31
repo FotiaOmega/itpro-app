@@ -16,7 +16,9 @@ import {newVisit,recordSchema} from '../app/model.ts';
 import {doorMessage} from '../app/portal.ts';
 import {newRow} from '../app/kinds.ts';
 import {renewalText} from '../app/recurring.ts';
-import {rushMessage} from '../app/rush.ts';
+import {newCompany} from '../app/company.ts';
+import {callOut,rushMessage} from '../app/rush.ts';
+import {surchargeLabel} from '../app/surcharge.ts';
 import {makeQuotePDF} from '../app/quotePdf.ts';
 import {accept,extraMessage,jobFrom,newQuote,quoteMessage,quoteTerms,signedText} from '../app/quotes.ts';
 import {billWords,translation} from '../app/quoteWords.ts';
@@ -59,6 +61,16 @@ test('Une action et un objet connus se composent, avec le bon verbe et le nombre
 });
 test('Les majuscules, les accents et l’apostrophe droite ne changent rien',()=>{
   assert.equal(translated("  REMPLACEMENT D'UN ROBINET ",'de'),'Wasserhahn austauschen');assert.equal(translated('main d\'oeuvre','en'),'Labour');assert.equal(translated('Déplacement\u00a0','de'),'Anfahrt');
+});
+test('Un dépannage urgent se traduit en entier, avec la majoration que l’application écrit elle-même',()=>{
+  const reasons=['jour férié','dimanche','samedi','soir et nuit'],both=s=>tongueIds.map(t=>plain(translated(surchargeLabel(s),t)));
+  assert.deepEqual(both({percent:50,reason:'dimanche',travel:true}),['Sonntagszuschlag, 50 % auf die Arbeit und die Anfahrt','Sunday surcharge, 50% of the work and call-out']);
+  assert.deepEqual(both({percent:100,reason:'soir et nuit',travel:false}),['Abend- und Nachtzuschlag, 100 % auf die Arbeit','Evening and night surcharge, 100% of the work']);
+  for(const reason of reasons)for(const travel of [true,false])for(const text of both({percent:30,reason,travel}))assert.match(text,/30/,reason);
+  // Une majoration que l'application n'écrit pas reste à traduire à la main.
+  assert.equal(translated('Majoration zorglub, 50 % du travail','de'),'');
+  const {quote}=callOut({...newCompany(),name:'Martin'},null,{clientId:neighbour,label:'Remplacement d’un robinet',price:9000,trip:3000,minutes:60,date:day,time:'22:00',address:'',rate:0,surcharge:{percent:50,reason:'soir et nuit',travel:true},day});
+  const told=withTongue(quote,'de',translated);assert.deepEqual(untold(told),[]);assert.equal(told.lines.length,3);assert.equal(told.also.label,'Wasserhahn austauschen');
 });
 test('Un seul mot inconnu, et rien n’est traduit à moitié',()=>{
   for(const label of ['','   ','Pose d’un robinet doré de chez Dupont','Remplacement du zorglub','Zorglubage d’un robinet','Pose d’unité','2 zorglubs','Robinet Grohe Essence'])for(const tongue of tongueIds)assert.equal(translated(label,tongue),'',label);
@@ -195,8 +207,9 @@ test('Une entreprise qui n’a pas choisi de langue n’en propose aucune, ni un
   const plain=await guestShop({person:{lang:'de'}});assert.ok(!('speaks' in await plain.guest((await plain.link()).token)({action:'open'})));
   // Une langue que l'entreprise a retirée ne s'impose plus au client.
   const less=await guestShop({company:{tongues:['en']},person:{lang:'de'}});assert.deepEqual((await less.guest((await less.link()).token)({action:'open'})).speaks,{tongues:['en'],lang:''});
-  const {site,boss,alice,quote}=await guestShop({company:{tongues:['de']},person:{lang:'de'}});
+  const {site,boss,alice,quote,link,guest}=await guestShop({company:{tongues:['de']},person:{lang:'de'}}),{token}=await link();assert.equal((await guest(token)({action:'open'})).speaks.lang,'de');
   site.offers={...offers,open:true};site.sqlite.exec("INSERT INTO subscriptions (company,plan,cycle,status,since,until) SELECT id,'essentiel','month','active',0,9999999999999 FROM companies");
+  const shut=await guest(token)({action:'open'});assert.equal(shut.status,200);assert.ok(!('speaks' in shut),'une formule sans les langues laisse la page en français');
   const row={...newQuote(firm,day,alice.id,seller),label:'Remplacement d’un robinet',lines:[line('Remplacement d’un robinet')]},r=await boss.write(withTongue(row,'de',translated),boss.space);
   assert.equal(r.status,402);assert.match((await r.json()).message,/formule Pro/);
   // Déjà traduit, un devis se corrige et se signe quand même : la traduction fait partie de ce que le client a lu.
@@ -258,7 +271,11 @@ test('Un client qui lit l’allemand reçoit ses e-mails dans les deux langues',
   for(const wanted of ['Wasserhahn austauschen','Verbindlich ist allein der französische Text','Widerrufsformular','Remplacement d’un robinet'])assert.ok(copy.text.includes(wanted),wanted);
   assert.equal((await me({action:'withdraw',quote:q.id,name:'Anna Muller',mail:'alice@client.fr'})).status,200);
   const receipt=site.letters.findLast(l=>/Widerruf/.test(l.subject)&&l.to==='alice@client.fr');assert.match(receipt.text,/a bien été reçue le/);assert.match(receipt.text,/Ihre Widerrufserklärung ist am .* eingegangen/);
+  // Ce que le serveur note à sa place dans la conversation se lit aussi dans sa langue.
+  const noted=site.sqlite.prepare("SELECT payload FROM records WHERE kind='ask'").all().map(r=>JSON.parse(r.payload)).filter(a=>a.from==='client');assert.deepEqual(noted.map(a=>a.about).sort(),['accord','retractation']);
+  for(const {text} of [...noted,{text:'Travaux en plus acceptés en ligne par Anna.'},{text:'Dépannage urgent accepté en ligne par Anna.'}])for(const tongue of tongueIds){const said=problemIn(tongue,text);assert.notEqual(said,text,text);assert.match(said,/Anna/)}
   assert.equal((await portal({action:'answer',client:alice.id,text:'Ich komme morgen.'})).status,200);const answer=site.letters.at(-1);assert.match(answer.text,/Ich komme morgen\./);assert.match(answer.text,/Sie können auf diese E-Mail antworten/);assert.match(answer.text,/Vous pouvez répondre à cet e-mail/);
-  // Sans langue notée, rien ne change : l'e-mail reste en français seulement.
+  // Une langue que l'entreprise a retirée depuis, ou aucune langue notée : l'e-mail reste en français seulement.
+  await boss.company({...(await boss.read()).company,tongues:['en']},boss.space);await portal({action:'answer',client:alice.id,text:'À demain.'});assert.doesNotMatch(site.letters.at(-1).text,/Sie können/);
   await boss.save({...row(alice.id),lang:undefined});await portal({action:'answer',client:alice.id,text:'À demain.'});assert.doesNotMatch(site.letters.at(-1).text,/Sie können/);
 });

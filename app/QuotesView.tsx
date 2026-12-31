@@ -1,7 +1,8 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
-import {useLock,Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
+import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
+import {useReader} from './useMessage';
 import {ClientField,useClient} from './ClientField';
 import {EstateField} from './EstateField';
 import {later} from './later';
@@ -64,7 +65,7 @@ const TongueBox=later(()=>import('./TongueView').then(m=>m.TongueBox)),TonguePap
 const typed=(cents:number)=>cents?centsText(cents):'';
 export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules();
- const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer),lock=useLock('languages');
+ const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer),reads=useReader();
  // Des travaux en plus : le client et le lieu sont ceux du travail, et il n'y a pas d'acompte.
  const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job;
  const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed)));
@@ -96,7 +97,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   const next={...q,withdrawal,label:q.label.trim()||firstLabel(kept),lines:kept.map(readLine),fee:fee.trim()?parseMoney(fee):0,housing:q.housing&&reduced};
   if(!Number.isFinite(next.fee)){setErr('Indique un prix de devis positif, ou laisse la case vide si le devis est gratuit.');return}
   // Un client qui lit une autre langue reçoit son devis traduit dès le premier enregistrement. Ensuite, la traduction suit ce qui change.
-  const lang=client.who.lang,tongue=next.tongue??(!row.rev&&!lock&&lang&&company.tongues.includes(lang)?lang:'');
+  const tongue=next.tongue??(row.rev?'':reads(client.who.lang));
   if(await client.store(tongue?await retold(next,tongue,row):next))show({type:'quote',id:q.id});
  }
  // Où en est la saisie, pour l'aide. Aucun nom n'y passe.

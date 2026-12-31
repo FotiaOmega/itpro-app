@@ -9,6 +9,11 @@ import {useLock,useWork} from './ui';
 export type Text={subject:string;body:string};
 // « tell » : le même message dans la langue demandée. Absent, le message n'existe qu'en français : une commande à un fournisseur, une mise en demeure.
 export type Tell=(letters:Letters,tongue:Tongue)=>Text;
+// La langue dans laquelle un client reçoit ses documents : la sienne, si l'entreprise la propose et que sa formule la contient. Vide : le français.
+export function useReader(){
+ const {company}=useWork(),lock=useLock('languages');
+ return (lang:Person['lang']):Tongue|''=>!lock&&lang&&company.tongues.includes(lang)?lang:'';
+}
 export function useMessage(french:Text,lang:Person['lang'],tell?:Tell){
  const {company}=useWork(),lock=useLock('languages'),choices=tell&&!lock?company.tongues:[],[tongue,turn]=useState<Tongue|''>(''),[texts,set]=useState<Partial<Record<Tongue|'',Text>>>({'':french}),[lost,miss]=useState(false),first=useRef(true);
  async function speak(next:Tongue|''){

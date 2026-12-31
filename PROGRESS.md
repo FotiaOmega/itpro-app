@@ -453,5 +453,5 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 Commencé le 31 décembre 2026 à 19 h 30. Chaque partie part sur la branche dès qu'elle est finie.
 
 1. **Syndics, agences et mairies** (module `estates`) : le client qui paie, ses lieux, son bon de commande et son SIRET. **Terminé** : lieux, adresse du travail, bon de commande vérifié par le serveur, factures à déposer sur Chorus Pro, facture au format Factur-X contrôlée par un outil indépendant, essai dans le navigateur (`tests/navigateur/lieux.mjs`).
-2. **Devis en français avec une traduction** en allemand ou en anglais : devis en PDF, messages, espace client, et un glossaire des prestations des 73 métiers.
+2. **Devis en français avec une traduction** en allemand ou en anglais. **Terminé** : réglage, langue de chaque client, devis traduit d'un geste, PDF, factures, messages, e-mails, espace client, site et demandes, aide et essai dans le navigateur (`tests/navigateur/langues.mjs`). Reste une relecture par un traducteur et par un avocat (question 31).
 3. **Champs par métier** : une architecture commune, des données seulement (garage, informatique, électricité, detailing, chauffage…).

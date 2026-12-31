@@ -251,6 +251,12 @@ dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left
 .bill-line{padding-block:10px;break-inside:avoid}
 .bill-terms{font-size:.875rem;color:var(--ink)}
 .bill-terms p{margin-block:9px}
+/* La traduction : le français en repère au-dessus de sa case, sous chaque nom d'une facture, puis un résumé à la fin. */
+.form label .told-from{display:block;margin:3px 0 0;color:var(--ink);font-weight:450;white-space:pre-line;overflow-wrap:anywhere}
+.told-line{display:block;margin-top:2px;color:var(--ink)}
+.told-bill{margin-top:18px;padding-top:10px;border-top:1px solid var(--stroke)}
+.paper-note{margin-block:0 14px;color:var(--ink);font-size:.875rem}
+.fold>.bill-paper{padding:4px 14px 16px}
 .bill-paper+.not-paper,.not-paper+.bill-paper,.not-paper.form{margin-top:20px}
 .pdf-buttons+.not-paper>.info:first-child{margin-top:12px}
 .bill-paper .billtotal{margin-top:13px}

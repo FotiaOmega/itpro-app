@@ -235,8 +235,8 @@ export const hide=(page,hidden)=>page.evaluate(hidden=>{
   document.dispatchEvent(new Event('visibilitychange'));
 },hidden);
 // Le client signe avec son doigt, au milieu de l'écran : le bouton « Aide » reste en bas.
-export async function sign(page,place){
-  const pad=place.getByLabel('Zone de signature');await pad.evaluate(el=>el.scrollIntoView({block:'center'}));
+export async function sign(page,place,label='Zone de signature'){
+  const pad=place.getByLabel(label);await pad.evaluate(el=>el.scrollIntoView({block:'center'}));
   const box=await pad.boundingBox();
   await page.mouse.move(box.x+30,box.y+50);await page.mouse.down();
   for(let i=1;i<20;i++)await page.mouse.move(box.x+30+i*8,box.y+50+Math.sin(i/2)*20);
@@ -323,7 +323,8 @@ export async function journey(options,steps){
   try{await steps(site)}
   catch(error){
     site.problems.push(String(error.message).split('\n').slice(0,5).join(' '));
-    // Ce que chaque navigateur montrait à ce moment-là.
+    // Les pannes notées par le serveur, puis ce que chaque navigateur montrait à ce moment-là.
+    for(const line of site.journal().split('\n').filter(l=>/panne|Error|SQLITE/i.test(l)).slice(-4))site.problems.push('serveur : '+line.trim().slice(0,300));
     for(const {name,page} of site.pages){const text=await page.locator('dialog[open],main,.toast').last().innerText({timeout:2000}).catch(()=>'');site.problems.push(name+' montrait : '+text.replace(/\s+/g,' ').slice(0,700))}
   }
   finally{await site.close()}

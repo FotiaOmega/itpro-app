@@ -1,19 +1,10 @@
 // Le site, la carte et ce qui en vient : préparer, publier, visiter sans compte, demander, réserver, passer un chantier, donner son avis, s'absenter.
-import {leadRequest} from '../../lib/lead-service.ts';
-import {asD1} from '../support/base.mjs';
+import {human} from '../support/human.mjs';
 import {jpeg} from '../support/image.mjs';
 import {audit,customer,dayOf,job,journey,legal,newPlace,post,put,snap,spill,startCompany,turnOn,until} from './outils.mjs';
 
 await journey({photos:true,accounts:['patron-a@exemple.fr','patron-b@exemple.fr'],vars:{BREVO_API_KEY:'essai',EMAIL_EXPEDITEUR:'essai@exemple.fr'}},async site=>{
   const {check,sqlite}=site;
-  // Le contrôle anti-robot a besoin de Cloudflare et de vraies clés : ici, le même service du projet répond sur la même base, et dit « ce n'est pas un robot ».
-  // Tout le reste (les pages, les photos, les autres demandes) passe par le vrai serveur.
-  const human=page=>page.route('**/api/public*',async route=>{
-    const request=route.request(),url=new URL(request.url());
-    if(url.searchParams.has('t')||url.searchParams.has('photo'))return route.fallback();
-    const body=request.postData(),answer=await leadRequest(new Request(url,{method:request.method(),headers:{'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',Origin:url.origin,'X-App-Request':'manager'},...(body&&{body})}),asD1(sqlite),{guard:{site:'',human:async()=>true},post:null,store:{},background:()=>{}});
-    return route.fulfill({status:answer.status,contentType:'application/json',body:await answer.text()});
-  });
   // L'artisan est sur l'ordinateur et ses visiteurs au téléphone, puis l'inverse.
   await Promise.all([['ordinateur','telephone','a'],['telephone','ordinateur','b']].map(async([size,other,letter])=>{
     const about=letter+' : ',email='patron-'+letter+'@exemple.fr',boss=await site.visitor(email,{size,name:'site-'+letter}),{page}=boss,main=page.getByRole('main'),dialog=page.locator('dialog[open]:not(.help-panel)');
@@ -45,7 +36,7 @@ await journey({photos:true,accounts:['patron-a@exemple.fr','patron-b@exemple.fr'
     await boss.open('Site internet');await main.getByRole('button',{name:'Photos avant et après'}).click();await dialog.locator('.photo-grid button').first().click();await dialog.getByText('Montrée').waitFor();await boss.capture('galerie');await fits(page,'la galerie');await press('Enregistrer');await dialog.waitFor({state:'detached'});
     await main.getByRole('button',{name:'Voir l’aperçu'}).click();await dialog.locator('.site').first().waitFor();check(!/NOTE SECRÈTE|Camille/.test(await says(dialog)),about+'l’aperçu ne montre rien d’un client');await boss.capture('apercu');await shut();
     // Publier.
-    const outside=await site.visitor(null,{size:other,name:'visiteur-'+letter,expected:/status of (404|503)/}),v=outside.page;await newPlace(v);await human(v);
+    const outside=await site.visitor(null,{size:other,name:'visiteur-'+letter,expected:/status of (404|503)/}),v=outside.page;await newPlace(v);await human(v,sqlite);
     check((await v.goto(site.base+'/s/'+slug)).status()===404,about+'avant « Publier », l’adresse ne montre rien');await main.getByRole('button',{name:'Publier mon site'}).click();await main.getByText('C’est en ligne.').waitFor();await boss.capture('en-ligne',{fullPage:true});
 
     // La page, vue par quelqu'un qui n'a pas de compte.

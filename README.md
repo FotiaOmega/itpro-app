@@ -34,6 +34,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - dépannage urgent : la panne, l'heure et le prix s'écrivent pendant l'appel. La majoration du soir, du week-end ou d'un jour férié s'ajoute sur sa ligne, d'après les taux de l'artisan. Le client accepte par un lien avant le départ ;
 - garantie : couvert ou non, sur chaque travail et chaque matériel, avec une étiquette à scanner ;
 - travaux en plus : un imprévu devient un petit devis rattaché au travail. Le client l'accepte avec un lien envoyé par SMS, et la facture suit ;
+- syndics, agences et mairies, si l'artisan allume ce module : le client qui paie, ses lieux, la personne sur place, et son bon de commande sans lequel la facture attend. Les factures d'une mairie se suivent jusqu'à leur dépôt sur Chorus Pro, que l'artisan fait lui-même ;
+- allemand et anglais, si l'entreprise coche ces langues : le devis se traduit d'un geste, avec le vocabulaire des 73 métiers, et l'artisan écrit ce que l'application ne connaît pas. Le PDF garde le français entier, qui fait seul foi, puis la traduction. Les messages, les e-mails et l'espace du client suivent sa langue. Aucun traducteur ne l'a encore relu ;
 - litiges, si l'artisan allume ce module : ce qui est dû aux taux officiels, la suite des faits, une mise en demeure à relire et un dossier PDF pour l'avocat. L'application réunit des faits, elle ne donne aucun avis ;
 - montage avant et après : l'image se fait sur l'appareil, avec les visages et les plaques cachés au doigt ;
 - échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
@@ -48,7 +50,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - acompte : noté sur le devis signé, avec sa propre facture, puis déduit de la facture finale. Il se corrige ou se rend en entier, et l'avoir part tout seul ;
-- factures et avoirs numérotés, avec PDF ;
+- factures et avoirs numérotés, avec PDF. Pour un client professionnel, la facture se télécharge aussi au format Factur-X : le même PDF, avec ses données dedans. Ce n'est pas un envoi à l'administration ;
 - remise après une facture : un avoir enlève une somme, et la facture ne change pas. Le reste à payer suit. L'application rappelle l'argent à rendre au client, ou l'avoir qui manque ;
 - règlements, en une ou plusieurs fois. Une correction ou un remboursement est une nouvelle ligne : rien ne se modifie ni ne s'efface, et la base le refuse aussi ;
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;

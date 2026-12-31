@@ -1,6 +1,7 @@
 import type {Tongue} from './tongues';
 
 // Les refus du serveur, écrits en français pour tout le monde, dans la langue de la page. « {} » : un nom ou une date, repris tel quel.
+// Avec eux, ce que le serveur note dans la conversation à la place du client : une signature, un accord, une rétractation.
 // Un test relit les services que les clients appellent : un refus nouveau s'ajoute ici. Un texte inconnu reste en français, jamais effacé.
 const said=`
 Ce lien n’est plus valable. Demandez-en un nouveau à votre artisan.|Dieser Link ist nicht mehr gültig. Bitten Sie den Betrieb um einen neuen.|This link is no longer valid. Ask your tradesperson for a new one.
@@ -70,6 +71,10 @@ Vérifiez l’adresse e-mail où envoyer l’accusé de réception.|Prüfen Sie 
 Le délai pour renoncer en ligne est passé. Écrivez à {}.|Die Frist für den Online-Widerruf ist abgelaufen. Schreiben Sie an {}.|The period for withdrawing online is over. Write to {}.
 Ce suivi est terminé.|Diese Verfolgung ist beendet.|This tracking has ended.
 Cette étiquette ne mène plus à rien. Demandez-en une nouvelle à votre artisan.|Dieses Etikett führt zu nichts mehr. Bitten Sie den Betrieb um ein neues.|This label no longer leads anywhere. Ask your tradesperson for a new one.
+Signé à distance par {}.|Online unterschrieben von {}.|Signed online by {}.
+Travaux en plus acceptés en ligne par {}.|Zusätzliche Arbeiten online angenommen von {}.|Additional work accepted online by {}.
+Dépannage urgent accepté en ligne par {}.|Notfallreparatur online angenommen von {}.|Emergency repair accepted online by {}.
+{} renonce au contrat. Accusé de réception envoyé à {}.|{} widerruft den Vertrag. Eingangsbestätigung geschickt an {}.|{} withdraws from the contract. Acknowledgement of receipt sent to {}.
 Cette étiquette ne se lit pas. Scannez-la de nouveau.|Dieses Etikett ist nicht lesbar. Scannen Sie es noch einmal.|This label cannot be read. Scan it again.
 `;
 const rules=said.trim().split('\n').map(line=>{const [fr,de,en]=line.split('|');return {shape:new RegExp('^'+fr.split('{}').map(part=>part.replace(/[.*+?^${}()[\]\\]/g,'\\$&')).join('(.+)')+'$'),de,en}});

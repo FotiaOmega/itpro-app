@@ -2,8 +2,8 @@
 import {useMemo,useState,type FormEvent} from 'react';
 import {Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {TongueTabs} from './TongueTabs';
-import {useLock,useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
-import {useMessage} from './useMessage';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useMessage,useReader} from './useMessage';
 import {retoldLines} from './retell';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
@@ -152,7 +152,7 @@ export function readBuyer(f:FormData){
  return {buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:whole?number.slice(0,9):number,buyerSiret:whole?number:undefined,desk:take(f,'desk')||undefined,buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')};
 }
 export function DraftForm({id}:{id:string}){
- const {book,rows,day,getPerson,show,busy,billAction,company}=useWork(),job=useJob(),money=useMoney(),lock=useLock('languages');
+ const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob(),money=useMoney(),reads=useReader();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
@@ -165,7 +165,7 @@ export function DraftForm({id}:{id:string}){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
   // La facture suit la langue du devis, ou celle de la fiche du client.
-  const tongue=d.tongue??(!prev&&!lock&&p.lang&&company.tongues.includes(p.lang)?p.lang:undefined),kept=written(lines).map(readLine);
+  const tongue=d.tongue??(prev?'':reads(p.lang)),kept=written(lines).map(readLine);
   const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});

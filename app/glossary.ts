@@ -748,12 +748,18 @@ function done(deed:Entry,{text,own}:{text:string;own:string},tongue:Tongue){
  const [usual,better]=own.split('>');
  return (better?deed.de.replace(usual,better):deed.de).replace('*',text);
 }
+// La majoration d'un dépannage urgent, telle que « surchargeLabel » l'écrit.
+const surcharge=/^Majoration (.+), (\d+)\s%\sdu travail( et du déplacement)?$/,reasons:Record<string,Record<Tongue,string>>={'jour férié':{de:'Feiertagszuschlag',en:'Public holiday surcharge'},dimanche:{de:'Sonntagszuschlag',en:'Sunday surcharge'},samedi:{de:'Samstagszuschlag',en:'Saturday surcharge'},'soir et nuit':{de:'Abend- und Nachtzuschlag',en:'Evening and night surcharge'}};
+function dearer(text:string,tongue:Tongue){
+ const [,reason,percent,travel]=text.match(surcharge)??[],name=reason&&Object.hasOwn(reasons,reason)?reasons[reason][tongue]:'';
+ return name&&(tongue==='de'?name+', '+percent+'\u00a0% auf die Arbeit'+(travel?' und die Anfahrt':''):name+', '+percent+'% of the work'+(travel?' and call-out':''));
+}
 // La traduction d'une ligne, ou rien quand un seul mot manque : à moitié traduite, elle tromperait plus qu'elle n'aiderait.
 export function translated(label:string,tongue:Tongue):string{
  const text=label.trim().replace(/['`]/g,'’');
  if(!text)return '';
- const known=whole.get(key(text));
- if(known)return known[tongue];
+ const known=whole.get(key(text))?.[tongue]??dearer(text,tongue);
+ if(known)return known;
  for(const {index,0:word} of text.matchAll(link)){
   const deed=deeds.get(key(text.slice(0,index))),object=thing(text.slice(index+word.length),tongue);
   if(deed&&object)return upper(done(deed,object,tongue));

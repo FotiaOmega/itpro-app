@@ -206,7 +206,7 @@ function Talk({view,act,w}:Shared){
  }
  return <section className="card pad" aria-label={w.write(name)}><h2>{w.write(name)}</h2>
   {view.talks.length>0&&<ol className="talk">{view.talks.slice(-30).map(t=>{const mine=t.from==='client',head=w.abouts[t.about],more=w.wished(t.wish,t.part?w.parts[t.part].toLocaleLowerCase('fr-FR'):'');
-   return <li key={t.id} className={mine?'mine':''}>{head&&<b>{head}</b>}{t.text&&<p>{t.text}</p>}{more&&<p>{more}</p>}<small>{(mine?w.you:name)+' · '+w.short(t.date)+' '+t.time}</small></li>})}</ol>}
+   return <li key={t.id} className={mine?'mine':''}>{head&&<b>{head}</b>}{t.text&&<p>{t.about==='accord'||t.about==='retractation'?w.problem(t.text):t.text}</p>}{more&&<p>{more}</p>}<small>{(mine?w.you:name)+' · '+w.short(t.date)+' '+t.time}</small></li>})}</ol>}
   <div className="tabs"><button type="button" className={mode==='message'?'on':''} aria-pressed={mode==='message'} onClick={()=>set('message')}>{w.text}</button><button type="button" className={mode==='rdv'?'on':''} aria-pressed={mode==='rdv'} onClick={()=>set('rdv')}>{w.meet}</button></div>
   <form className="form" onSubmit={submit}>
    {mode==='rdv'&&<div className="pair"><label>{w.wish}<input type="date" lang="fr" min={view.day} max="2099-12-31" value={wish} onChange={e=>hope(e.target.value)}/></label>

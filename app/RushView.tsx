@@ -8,13 +8,15 @@ import {centsText} from './forms';
 import {emptyBook} from './invoicing';
 import {rateText,rates} from './lines';
 import {euros,parseMoney,readable,type Visit} from './model';
+import {retold} from './retell';
 import {callOut,inAlsace,nextStart} from './rush';
 import {rushPrices,surchargeAmount,surchargeAt,type Rush} from './surcharge';
 import {Notice,Sheet,useJob,useLock,useRole,useWork,type Message} from './ui';
+import {useReader} from './useMessage';
 
 // Un dépannage urgent, écrit pendant que le client attend au téléphone : son nom, la panne, le prix. La majoration du moment se calcule toute seule.
 export function RushForm({client:first='',about='',ready=''}:{client?:string;about?:string;ready?:string}){
- const {company,day,book=emptyBook(),save,act,show,busy,online,cashier}=useWork(),{may}=useRole(),lock=useLock('rush'),paid=useLock('online'),job=useJob(),taxed=book.issuer?.tax==='tva',alsace=inAlsace(company);
+ const {company,day,book=emptyBook(),save,act,show,busy,online,cashier}=useWork(),{may}=useRole(),lock=useLock('rush'),paid=useLock('online'),job=useJob(),reads=useReader(),taxed=book.issuer?.tax==='tva',alsace=inAlsace(company);
  const [chosen,choose]=useState(first),client=useClient(chosen,choose),[label,name]=useState(about),[price,setPrice]=useState(''),[trip,setTrip]=useState(centsText(company.travel)),[minutes,last]=useState(60),[at,when]=useState(()=>nextStart()),[spot,where]=useState<{estate?:string;site:string}>({site:''}),[rate,tax]=useState(taxed?2000:0),[adds,add]=useState(true),[card,ask]=useState(false);
  const [placed,put]=useState<Visit|null>(null),[made,keep]=useState(ready?{id:ready,token:''}:null),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  if(lock)return <Sheet title="Dépannage urgent"><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></Sheet>;
@@ -30,7 +32,7 @@ export function RushForm({client:first='',about='',ready=''}:{client?:string;abo
   const held=placed??await client.store(visit) as Visit|null;
   if(!held){wait(false);return}
   put(held);
-  const kept=await save({...quote,clientId:held.clientId,job:held.id,shared:day});
+  const lang=reads(client.who.lang),row={...quote,clientId:held.clientId,job:held.id,shared:day},kept=await save(lang?await retold(row,lang):row);
   if(!kept){wait(false);tell({text:'Le travail est au planning, mais son prix n’est pas enregistré. Réessaie.',error:true});return}
   const {data,problem}=await act<{token:string}>('/api/addon',{action:'make',quote:quote.id},'token');
   wait(false);keep({id:quote.id,token:data?.token??''});if(problem)tell({text:problem,error:true});
