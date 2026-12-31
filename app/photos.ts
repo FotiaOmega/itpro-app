@@ -13,15 +13,16 @@ export const moments={before:'Avant',during:'Pendant',after:'Après'} as const;
 export type Moment=keyof typeof moments;
 
 const guid=z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),when=z.enum(['before','during','after']),at=z.string().datetime();
-export const photoSchema=z.object({id:guid,visit:guid,when,at});
+// « at » : l'heure de l'appareil, quand la photo a été ajoutée. « got » : l'heure où le serveur l'a reçue. « spot » : le lieu, si l'entreprise l'a choisi.
+export const photoSchema=z.object({id:guid,visit:guid,when,at,got:at.optional(),spot:z.string().max(20).optional()});
 export type Photo=z.infer<typeof photoSchema>;
 // « need » : jointe à une demande par un visiteur, et « visit » est alors cette demande.
-export type PhotoRow={kind:'photo';id:string;visit:string;when:Moment|'need';at:string;size:number;hash:string};
+export type PhotoRow={kind:'photo';id:string;visit:string;when:Moment|'need';at:string;size:number;hash:string;got?:string;spot?:string};
 // Une photo qui attend le réseau sur cet appareil. « mini » : la petite image, pour la montrer. « problem » : ce qui la retient, à l'artisan de décider.
 export const shotSchema=photoSchema.extend({mini:z.string().startsWith('data:image/jpeg;base64,').max(maxMini*4/3+40),problem:z.string()});
 export type Shot=z.infer<typeof shotSchema>;
 // L'adresse d'un envoi porte sa fiche. Le corps porte les deux images à la suite : « mini » dit où finit la petite.
-export const sentSchema=photoSchema.extend({mini:z.string().regex(/^[1-9]\d{0,5}$/).transform(Number)}).strict();
+export const sentSchema=photoSchema.omit({got:true,spot:true}).extend({mini:z.string().regex(/^[1-9]\d{0,5}$/).transform(Number)}).strict();
 export const removalSchema=z.object({remove:guid}).strict();
 
 // Les octets d'une image écrite en texte.
@@ -29,7 +30,7 @@ export const bytesOf=(url:string)=>Uint8Array.from(atob(url.slice(url.indexOf(',
 const prefix='photo:';
 export const photoId=(id:string)=>prefix+id;
 const early=(a:Photo,b:Photo)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id);
-export const plain=({id,visit,when,at}:PhotoRow):Photo=>({id:id.slice(prefix.length),visit,when:when as Moment,at});
+export const plain=({id,visit,when,at,got,spot}:PhotoRow):Photo=>({id:id.slice(prefix.length),visit,when:when as Moment,at,...(got&&{got}),...(spot&&{spot})});
 // Ce que l'application en lit, dans l'ordre où elles ont été prises.
 export const photosOf=(rows:{kind:string}[])=>rows.filter((r):r is PhotoRow=>r.kind==='photo'&&(r as PhotoRow).when!=='need').map(plain).sort(early);
 // Celles d'un travail, la dernière d'abord : ce qu'on vient de prendre est en tête.

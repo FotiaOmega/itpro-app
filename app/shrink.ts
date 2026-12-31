@@ -1,7 +1,8 @@
 import {maxFile} from './papers';
 import {maxMini,maxPhoto} from './photos';
 
-export type Picture={image:Uint8Array<ArrayBuffer>;mini:string};
+// « spot » : le lieu de l'appareil, si l'entreprise l'a choisi.
+export type Picture={image:Uint8Array<ArrayBuffer>;mini:string;spot?:string};
 // Une photo est réduite sur l'appareil avant de partir : assez grande pour voir un joint, assez légère pour un réseau de campagne.
 // L'image est redessinée. Le lieu et le nom de l'appareil, écrits dans le fichier d'origine, n'en font pas partie.
 // Une balise d'image, et non « createImageBitmap » : tous les navigateurs y remettent droite une photo prise debout.

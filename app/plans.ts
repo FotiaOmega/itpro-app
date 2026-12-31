@@ -41,7 +41,7 @@ export const features={
  online:{name:'Paiement en ligne',plan:'pro',ready:false},
  video:{name:'Diagnostic en vidéo',plan:'pro',ready:false},
  ai:{name:'Assistant pour écrire tes textes',plan:'pro',ready:false},
- dispute:{name:'Dossier de litige et mise en demeure',plan:'entreprise',ready:false},
+ dispute:{name:'Dossier de litige et mise en demeure',plan:'entreprise',ready:true},
  public:{name:'Syndics, agences et mairies',plan:'entreprise',ready:false},
  prices:{name:'Indice des prix fournisseurs',plan:'entreprise',ready:false},
  forecast:{name:'Prévision de trésorerie',plan:'entreprise',ready:true},

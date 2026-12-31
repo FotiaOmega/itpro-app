@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**160 écrans**, **933 explications** (907 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
+**168 écrans**, **976 explications** (950 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **43 vérifiés**, **18 partiels**, **99 à tester**, **0 manquant**. S’y ajoutent 15 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **43 vérifiés**, **18 partiels**, **107 à tester**, **0 manquant**. S’y ajoutent 16 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1279 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 846 boutons, liens et cases dans 64 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1352 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 875 boutons, liens et cases dans 65 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 50 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 51 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -123,19 +123,19 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 7 | 6 | `prices` |  | partiel |
-| Tes réglages | 18 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 19 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 22 | 9 |  | `quotidien` | partiel |
+| Ton menu | 23 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 30 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 17 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 20 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 54 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 56 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
-| Une photo | 5 | 5 |  |  | partiel |
+| Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
@@ -215,7 +215,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Nouveau chantier transmis | 7 | 0 |  |  | à tester |
 | Chantier transmis | 4 | 0 |  |  | à tester |
 | Nouveau document | 11 | 0 |  |  | à tester |
-| Document | 9 | 0 |  |  | à tester |
+| Document | 16 | 0 |  |  | à tester |
+| Nouveau contact juridique | 10 | 0 |  |  | à tester |
+| Contact juridique | 3 | 0 |  |  | à tester |
+| Nouveau litige | 10 | 0 |  |  | à tester |
+| Litige | 13 | 0 |  |  | à tester |
 | La page « Prospects » | 9 | 0 |  |  | à tester |
 | Tes prospects oubliés | 2 | 0 |  |  | à tester |
 | Tes clients à recontacter | 11 | 0 |  |  | à tester |
@@ -233,6 +237,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Entraide » | 3 | 0 |  |  | à tester |
 | La page « Documents » | 7 | 0 |  |  | à tester |
 | Ta garantie | 3 | 0 |  |  | à tester |
+| La page « Litiges » | 5 | 0 |  |  | à tester |
+| La mise en demeure | 6 | 0 |  |  | à tester |
+| Le dossier de litige | 10 | 0 |  |  | à tester |
+| Le lieu des photos | 3 | 0 |  |  | à tester |
 | Faire accepter des travaux en plus | 9 | 0 |  |  | à tester |
 | Une étiquette à coller | 4 | 0 |  |  | à tester |
 | Une partie de ton site | 23 | 0 |  |  | à tester |
@@ -274,7 +282,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 31 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 32 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/CardPage.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -285,6 +293,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | `app/ReviewDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ReviewForm.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/ShareDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SitePage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/TagDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -438,6 +447,10 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Chantier transmis** | Comment reprendre un chantier passé à un confrère ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, puis ferme-la. |
 | **Nouveau document** | Que mettre dans « Nom », pour un document ?<br>Que mettre dans « Rangement », pour un document ?<br>Que mettre dans « Numéro », pour un document ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Document** | Comment remplacer une attestation périmée ?<br>Comment corriger cette fiche ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau contact juridique** | Que mettre dans « Nom ou cabinet », pour un contact juridique ?<br>Que mettre dans « Métier », pour un contact juridique ?<br>Que mettre dans « Département », pour un contact juridique ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Contact juridique** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau litige** | Que mettre dans « Où ça en est », pour un litige ?<br>Que mettre dans « Ce qui s’est passé, avec tes mots », pour un litige ?<br>Que mettre dans « Mise en demeure envoyée le », pour un litige ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Litige** | Combien puis-je réclamer en plus de la facture ?<br>Comment écrire une mise en demeure ?<br>Quelles preuves donner à un avocat ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes prospects oubliés** | Combien de temps garder un prospect ?<br>Que se passe-t-il si je supprime ? | Touche un nom pour ouvrir sa fiche, puis efface-la. |
 | **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
@@ -455,6 +468,10 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Entraide »** | Comment ajouter un chantier transmis ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Comment ajouter un confrère ? | Ajoute un confrère, ou passe-lui un chantier. |
 | **La page « Documents »** | Comment noter l’échéance d’une attestation ?<br>Quels papiers un client peut me demander ?<br>Comment remplacer une attestation périmée ? | Ajoute tes attestations avec leur date de fin, ou touche un document pour l’ouvrir. |
 | **Ta garantie** | Quand commence ma garantie ?<br>Comment savoir si un client est encore sous garantie ? | Choisis la durée écrite sur tes devis, puis enregistre. |
+| **La page « Litiges »** | Comment ouvrir un dossier de litige ?<br>Comment écrire une mise en demeure ?<br>Comment trouver un avocat près de chez moi ? | Touche une facture en retard pour ouvrir un dossier, ou un litige pour le reprendre. |
+| **La mise en demeure** | Puis-je changer la lettre ?<br>Où noter le numéro du recommandé ?<br>Combien puis-je réclamer en plus de la facture ? | Relis le texte, prépare la lettre, puis envoie-la en recommandé. |
+| **Le dossier de litige** | Que contient le dossier de litige ?<br>Quelles preuves donner à un avocat ?<br>D’où vient la suite des faits ? | Prépare le dossier, vérifie-le, puis télécharge-le ou transmets-le. |
+| **Le lieu des photos** | Mon équipe est-elle suivie ?<br>Comment noter où une photo a été ajoutée ?<br>Une photo peut-elle servir de preuve ? | Coche ou décoche la case, puis enregistre. |
 | **Faire accepter des travaux en plus** | Que garde-t-on comme preuve de l’accord ?<br>Comment faire accepter un supplément à distance ? | Prépare le lien, relis le message, puis envoie-le. |
 | **Une étiquette à coller** | Que voit celui qui scanne l’étiquette ?<br>Comment coller un QR code sur un matériel ? | Prépare l’étiquette, puis imprime-la tout de suite. |
 | **Une partie de ton site** | Comment mettre mon site en ligne ?<br>Comment voir mon site avant de le publier ? | Remplis ce que tu veux montrer, puis enregistre. |

@@ -405,7 +405,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 ## Lot 21, en cours : documents, garantie, travaux en plus et dossier de litige
 
-Point enregistré le 31 décembre 2026 à 15 h 25, à la demande de Guillaume. 925 tests sur 925, types et règles de code sans remarque.
+Point enregistré le 31 décembre 2026 à 16 h 30. 946 tests sur 946, types et règles de code sans remarque.
 
 **Fait.**
 
@@ -415,13 +415,13 @@ Point enregistré le 31 décembre 2026 à 15 h 25, à la demande de Guillaume. 9
 - **Garantie** : couvert ou non sur chaque travail et chaque matériel, avec la suite adaptée : passage gratuit ou devis de dépannage. Étiquette QR à coller sur un matériel.
 - **Travaux en plus** : un imprévu devient un petit devis rattaché au travail. Le client l'accepte par SMS, d'un geste, avec une preuve. Le prix du travail et la facture suivent.
 - **Panne ancienne corrigée** : un devis relancé puis signé ne pouvait plus être noté comme abandonné.
+- **Dossier de litige** : ce qui est dû aux taux officiels, la suite des faits, la mise en demeure à relire, le dossier PDF avec ses pièces numérotées, l'annuaire que l'artisan remplit, et un lien pour transmettre un document.
+- **Photos** : l'heure de réception du serveur, et le lieu si l'entreprise le choisit.
 
 **Reste à faire dans ce lot, dans cet ordre.**
 
-1. Dossier de litige : la frise du devis signé à la facture, les pénalités de retard aux taux officiels, le PDF complet, la mise en demeure, l'annuaire d'avocats et de commissaires de justice que l'artisan remplit, et un lien pour transmettre le dossier.
-2. Photos : l'heure de réception du serveur, et le lieu si l'entreprise le choisit.
-3. Rapport PDF d'un travail, avec ses photos et la signature, rangé dans les documents du client.
-4. Textes juridiques et registre, essai dans le navigateur, fautes introduites exprès, décisions D-124 et suivantes, documents du projet.
+1. Rapport PDF d'un travail, avec ses photos et la signature, rangé dans les documents du client.
+2. Textes juridiques et registre, essai dans le navigateur, fautes introduites exprès, décisions D-124 et suivantes, documents du projet.
 
 **Ensuite.** Lots 22 (sous-traitant, arrivée en direct, urgence, paiements simulés), 23 (syndics et mairies, trois langues, champs par métier), 24 (facture électronique, API, services externes désactivés), puis la vérification de toute la phase.
 

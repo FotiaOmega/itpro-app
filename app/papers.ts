@@ -10,7 +10,7 @@ export type Doc=Row<'doc'>;
 export const official=['decennale','rcpro','kbis','rib','vigilance'] as const;
 export type Official=typeof official[number];
 export type Cat=Doc['cat'];
-export const companyCats=[...official,'label','contrat','courrier','autre'] as const,clientCats=['plan','photo','rapport','contrat','facture','courrier','autre'] as const;
+export const companyCats=[...official,'label','contrat','courrier','autre'] as const,clientCats=['plan','photo','rapport','contrat','facture','courrier','dossier','autre'] as const;
 // Ce qu'il manque, pour ce métier. La décennale ne concerne que les travaux du bâtiment.
 export const wanted=(rows:Pick<Store,'more'>,trade:Trade)=>(['decennale','rcpro','kbis','rib'] as const).filter(cat=>(cat!=='decennale'||worksite(trade))&&!newest(rows,cat));
 // Ceux-là partent avec les devis, sauf si l'artisan décoche la case.

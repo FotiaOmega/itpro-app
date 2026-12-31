@@ -1,5 +1,6 @@
 import {maxMini,maxPhoto,perCompany,perJob,photoId,plain,removalSchema,sentSchema,type PhotoRow} from '../app/photos';
 import {giga,offers as usual,rightsOf,type Offers} from '../app/plans';
+import {spotOf} from '../app/spot';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {stillOpen,weight} from '../db/queries';
 import {guarded,moved,sameSpace,type Identity} from './gate';
@@ -83,7 +84,10 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
     const {id,visit,when,at,mini:cut}=sent.data,mini=cleanJpeg(bytes.subarray(0,cut)),image=cleanJpeg(bytes.subarray(cut));
     if(!mini||!image||mini.length>maxMini||image.length>maxPhoto)return error('Cette photo ne convient pas. Choisis une photo JPEG, PNG ou WebP.',422);
     // L'heure de l'appareil, car une photo prise sans réseau arrive plus tard. Une horloge en avance ne la met pas dans le futur.
-    const row:PhotoRow={kind:'photo',id:photoId(id),visit,when,at:new Date(Math.min(Date.parse(at),now)).toISOString(),size:image.length,hash:await digest(image)},key=keyOf(owner,id);
+    const row:PhotoRow={kind:'photo',id:photoId(id),visit,when,at:new Date(Math.min(Date.parse(at),now)).toISOString(),size:image.length,hash:await digest(image),got:new Date(now).toISOString()},key=keyOf(owner,id);
+    // Le lieu ne se garde que si l'entreprise l'a choisi, quoi que l'appareil envoie. L'en-tête ne laisse rien dans une adresse.
+    const spot=spotOf(request.headers.get('x-photo-spot'));
+    if(spot&&await db.prepare("SELECT 1 FROM companies WHERE id=? AND json_extract(payload,'$.spots')=1").bind(owner).first())row.spot=spot;
     const most=rightsOf(user.sub,now,offers).limits.storage*giga,before=await look(db,owner,row,who,most);
     if(before.refusal)return before.refusal;
     if(before.photo)return reply({photo:before.photo});
@@ -127,3 +131,6 @@ export async function sweepPhotos({db,store,now=Date.now()}:{db:Db;store:Album|n
     throw Error('photo_sweep_failed');
   }
 }
+// La nuit : un lieu de plus d'un an disparaît. C'est la durée que la CNIL admet quand il prouve une intervention.
+const spotDays=365;
+export const eraseSpots=(db:Pick<D1Database,'prepare'>,now=Date.now())=>db.prepare("UPDATE records SET payload=json_remove(payload,'$.spot') WHERE rowid IN (SELECT r.rowid FROM companies c JOIN records r ON r.owner=c.id AND r.kind='photo' WHERE json_extract(r.payload,'$.spot') IS NOT NULL AND json_extract(r.payload,'$.got')<?)").bind(new Date(now-spotDays*86_400_000).toISOString()).run();

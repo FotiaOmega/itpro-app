@@ -677,3 +677,9 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .device-tag{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;max-width:340px;margin:14px 0;padding:14px}
 .device-tag .logo{width:112px;height:112px;max-width:none;max-height:none;margin:0;image-rendering:pixelated}
 .device-tag>div{display:grid;gap:4px}
+/* La suite des faits d'un litige : un trait relie les jours, du devis à la lettre. */
+.facts{list-style:none;margin:8px 0 0;padding:0 0 0 16px;border-left:2px solid var(--stroke);display:grid;gap:16px}
+.facts li{position:relative;display:grid;gap:3px;justify-items:start}
+.facts li::before{content:'';position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--primary)}
+.facts time{color:var(--muted);font-size:.85rem}
+.facts p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:.95rem}

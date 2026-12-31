@@ -15,7 +15,7 @@ type State={step:'loading'|'gone'|'offline'|'left'}|{step:'door';door:Door;asked
 export function ClientDoor(){
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[busy,wait]=useState(false),token=useRef(''),last=useRef(0);
  const call=useCallback(async(body:Record<string,unknown>|{path:string;file:Blob;name:string}):Promise<{status:number;data:Partial<Answer>&{message?:string}}>=>{
-  const {status,data}='file' in body&&body.file instanceof Blob?await send<Answer>(String(body.path),body.file,'',120_000,String(body.name)):await send<Answer>('/api/client',token.current?{...body,token:token.current}:body);
+  const {status,data}='file' in body&&body.file instanceof Blob?await send<Answer>(String(body.path),body.file,'',120_000,{name:String(body.name)}):await send<Answer>('/api/client',token.current?{...body,token:token.current}:body);
   if(data.view){
    last.current=Date.now();set({step:'open',view:data.view,logos:data.logos??{}});
    // Une fois entré, le secret quitte la barre d'adresse : une copie d'écran ou l'historique ne le montrent plus.

@@ -5,7 +5,7 @@ import tints from '../app/tints.css?raw';
 import tokens from '../app/tokens.css?raw';
 import {eraseClosed} from '../lib/closing-service';
 import {letterSender} from '../lib/mail';
-import {sweepPhotos} from '../lib/photo-service';
+import {eraseSpots,sweepPhotos} from '../lib/photo-service';
 import {renewPlans} from '../lib/plan-service';
 import {publicPage} from '../lib/public-page';
 import {respond} from '../lib/private-response';
@@ -28,6 +28,7 @@ export default {
     await eraseClosed({db:env.DB,store:env.PHOTOS,post:letterSender(env,process.env.NODE_ENV==='development')});
     // Après les fiches : l'image d'une photo ou d'un travail effacé part la même nuit.
     await sweepPhotos({db:env.DB,store:env.PHOTOS});
+    await eraseSpots(env.DB);
     await renewPlans(env.DB);
   }
 } satisfies ExportedHandler<Cloudflare.Env>;

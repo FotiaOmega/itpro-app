@@ -18,7 +18,8 @@ export function privacyHeaders(api: boolean, policy = pagePolicy()) {
     'X-Content-Type-Options': 'nosniff',
     // Jamais « no-referrer » : Safari enverrait « Origin: null » et l'application refuserait ses propres demandes.
     'Referrer-Policy': 'same-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    // Le lieu d'une photo, si l'entreprise l'a choisi : cette page seule peut le demander, et le navigateur demande encore l'accord.
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
     'X-Robots-Tag': 'noindex, nofollow, noarchive',
     // Après une première visite, le navigateur refuse toute connexion non chiffrée à cette adresse, pendant un an.
     'Strict-Transport-Security': 'max-age=31536000',

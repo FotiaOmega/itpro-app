@@ -269,7 +269,7 @@ const relay=kind('relay',{
 });
 
 // Un document : un papier de l'entreprise avec son échéance, ou celui d'un client ou d'un travail. Son fichier est rangé à part, et le serveur seul en écrit la taille, le type et l'empreinte.
-export const cats={decennale:'Assurance décennale',rcpro:'Responsabilité civile professionnelle',kbis:'Kbis ou extrait du registre',rib:'RIB',vigilance:'Attestation de vigilance Urssaf',label:'Label ou qualification',contrat:'Contrat ou accord',plan:'Plan ou schéma',rapport:'Rapport',facture:'Facture ou ticket',photo:'Photo ou vidéo',courrier:'Courrier',autre:'Autre document'} as const;
+export const cats={decennale:'Assurance décennale',rcpro:'Responsabilité civile professionnelle',kbis:'Kbis ou extrait du registre',rib:'RIB',vigilance:'Attestation de vigilance Urssaf',label:'Label ou qualification',contrat:'Contrat ou accord',plan:'Plan ou schéma',rapport:'Rapport',facture:'Facture ou ticket',photo:'Photo ou vidéo',courrier:'Courrier',dossier:'Dossier de litige',autre:'Autre document'} as const;
 const doc=kind('doc',{
  one:'document',the:'le document',of:'du document',many:'documents',e:'',module:'papers',feature:'papers',access:'shown',fades:true,
  fields:{
@@ -279,15 +279,39 @@ const doc=kind('doc',{
   from:hidden('Déposé par',z.enum(['nous','client']),'nous'),at:hidden('Déposé le',z.union([z.literal(''),z.string().datetime()]),'')
  },
  title:r=>r.label,sub:r=>[cats[r.cat],r.until&&'jusqu’au '+r.until.split('-').reverse().join('/')].filter(Boolean).join(' · '),order:(a,b)=>b.at.localeCompare(a.at)||a.label.localeCompare(b.label,'fr'),
- check:r=>r.joined&&r.clientId?'Seul un papier de ton entreprise se joint aux devis.':r.shown&&!r.clientId?'Choisis d’abord le client à qui le montrer.':''
+ check:r=>r.joined&&r.clientId?'Seul un papier de ton entreprise se joint aux devis.':r.shown&&r.cat==='dossier'?'Un dossier de litige ne se montre pas au client.':r.shown&&!r.clientId?'Choisis d’abord le client à qui le montrer.':''
 });
 // Les cases d'un document que le serveur écrit seul.
 export const serverOnly=['size','type','hash','from','at'] as const;
 // Ce qu'un technicien ne lit pas, même sur ses travaux : ces papiers portent des prix.
-export const confidential:readonly string[]=['contrat','facture'];
+export const confidential:readonly string[]=['contrat','facture','dossier'];
+
+// Un litige : le dossier d'un travail que le client conteste ou ne paie pas. Les faits se lisent dans les autres fiches, celle-ci garde ce que l'artisan en fait.
+// Arwetowa rassemble des preuves et propose des courriers types. Il ne donne aucun conseil juridique : c'est le métier des avocats (loi du 31 décembre 1971).
+export const counselJobs={avocat:'Avocat',commissaire:'Commissaire de justice',conciliateur:'Conciliateur de justice',autre:'Autre contact'} as const;
+const counsel=kind('counsel',{
+ one:'contact juridique',the:'le contact',of:'du contact',many:'avocats et commissaires de justice',e:'',module:'disputes',feature:'dispute',access:'office',apart:true,
+ fields:{label:text('Nom ou cabinet',120,{must:true}),job:choice('Métier',counselJobs,{half:true}),dept:text('Département',3,{half:true,hint:'Ex. 68'}),city:text('Commune',80,{half:true}),phone:phone('Téléphone',{half:true}),mail:mail('E-mail'),notes:long('Notes',1000,{hint:'Ex. Droit de la construction, premier rendez-vous à 90\u00a0€'})},
+ title:r=>r.label,sub:r=>[counselJobs[r.job],[r.city,r.dept&&'('+r.dept+')'].filter(Boolean).join(' ')].filter(Boolean).join(' · '),order:named,
+ check:r=>r.dept&&!/^(0[1-9]|[1-8]\d|9[0-5]|2[AB]|97[1-8]|98[678])$/.test(r.dept)?'Écris le numéro du département, par exemple 68 ou 2A.':''
+});
+export const disputeStates={ouvert:'Ouvert',lettre:'Mise en demeure envoyée',transmis:'Transmis à un professionnel',fini:'Réglé'} as const;
+const dispute=kind('dispute',{
+ one:'litige',the:'le litige',of:'du litige',many:'litiges',e:'',module:'disputes',feature:'dispute',access:'office',apart:true,fades:true,
+ fields:{
+  clientId:link('Client','person',{must:true,silent:true}),visitId:link('Travail','visit',{must:true,silent:true}),date:date('Ouvert le',{must:true,silent:true}),
+  state:choice('Où ça en est',disputeStates),story:long('Ce qui s’est passé, avec tes mots',4000,{hint:'Ex. Il refuse de payer le reste. Il dit que le joint fuit, je suis revenu le vérifier le 22 juin.'}),
+  sent:date('Mise en demeure envoyée le',{half:true}),tracking:text('Numéro du recommandé',40,{half:true}),received:date('Reçue par le client le',{half:true}),
+  counselId:link('Avocat ou commissaire de justice','counsel'),passed:date('Dossier transmis le',{half:true}),
+  // Les échanges et les photos que l'artisan écarte : ils ne parlent pas de ce litige.
+  skip:hidden('Pièces écartées',z.array(z.string().guid()).max(200),[])
+ },
+ title:r=>r.state==='ouvert'?'Litige ouvert':r.state==='fini'?'Litige réglé':disputeStates[r.state],sub:r=>r.story,order:byDate,
+ check:r=>r.received&&r.sent&&r.received<r.sent?'La lettre ne peut pas être reçue avant son envoi.':''
+});
 
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

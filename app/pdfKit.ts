@@ -159,8 +159,32 @@ export async function openPaper({title,author,head=author,logo,dated,letters='si
   paragraph(name,true);
   for(const {line} of rows){paragraph(line);y+=tall(line)-4}
  }
+ // Un titre de partie. Il ne reste jamais seul en bas d'une page.
+ function chapter(value:string){ensure(62);y+=26;text(value,38,y,13,bold,blue);y+=6}
+ // Une suite de faits : le jour et l'heure à gauche, ce qui s'est passé à droite.
+ function history(rows:{when:string;title:string;text:string}[]){
+  for(const {when,title:name,text:said} of rows){
+   const heads=wrap(name,398,bold),all=wrap(said,398,regular,9);
+   ensure(heads.length*14+(all.length?14:0)+12);y+=8;
+   heads.forEach((line,i)=>{y+=14;if(!i)text(when,38,y,9,regular,dim);text(line,158,y,10,bold)});
+   for(const line of all){ensure(13);y+=13;text(line,158,y,9,regular,dim)}
+  }
+  y+=4;
+ }
+ // Des photos, deux par ligne, avec leur légende. Rend celles qui n'ont pas pu entrer : une image abîmée n'arrête pas le document.
+ async function gallery(shots:{bytes:Uint8Array;caption:string}[]){
+  const seen:{image:Awaited<ReturnType<typeof pdf.embedJpg>>;caption:string}[]=[],lost:string[]=[];
+  for(const {bytes,caption} of shots)try{seen.push({image:await pdf.embedJpg(bytes),caption})}catch{lost.push(caption)}
+  for(let i=0;i<seen.length;i+=2){
+   const row=seen.slice(i,i+2).map(({image:one,caption})=>({one,...one.scaleToFit(252,250),rows:wrap(caption,252,regular,9)})),h=Math.max(...row.map(r=>r.height)),down=Math.max(...row.map(r=>r.rows.length))*12;
+   ensure(h+down+22);y+=12;
+   row.forEach((r,j)=>{const x=j?305:38;page.drawImage(r.one,{x,y:height-y-r.height,width:r.width,height:r.height});r.rows.forEach((line,k)=>text(line,x,y+h+14+12*k,9,regular,dim))});
+   y+=h+down+8;
+  }
+  return lost;
+ }
  start();
- return {paragraph,parties,table,totals,agreement,signHere,form,start,
+ return {paragraph,parties,table,totals,agreement,signHere,form,start,chapter,history,gallery,
   gap:(n:number)=>{y+=n},
   async save(){
    const pages=pdf.getPages();

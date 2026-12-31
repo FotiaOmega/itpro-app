@@ -1,11 +1,12 @@
 'use client';
-import {useEffect,useState} from 'react';
-import {Camera,CloudUpload,ImageOff,Trash2} from 'lucide-react';
+import {useEffect,useState,type FormEvent} from 'react';
+import {Camera,Check,CloudUpload,ImageOff,Trash2} from 'lucide-react';
 import {parisTime} from './paris';
 import {albumOf,moments,perJob,photoPath,type Moment,type Photo,type Shot} from './photos';
 import {markDay} from './retention';
 // Jamais chargé à la demande : sans réseau, ce programme ne viendrait pas, et la photo serait refusée.
 import {shrinkPhoto,type Picture} from './shrink';
+import {spotMap,spotNow,spotText} from './spot';
 import {Sheet,useRole,useWork} from './ui';
 
 // Une photo du serveur, ou une qui attend encore sur cet appareil : elle a alors sa petite image avec elle.
@@ -22,7 +23,8 @@ const describe=(p:Photo)=>'Photo '+taken(p).toLowerCase();
 
 // Les deux boutons et les photos d'un travail. « add » range une photo et renvoie le problème à afficher, ou un texte vide.
 // Le téléphone propose lui-même l'appareil photo ou une image déjà prise.
-export function PhotoBox({photos,visit,busy=false,stalled,bare=false,locked=false,add,open}:{photos:Shown[];visit:string;busy?:boolean;stalled:boolean;bare?:boolean;locked?:boolean;add:(visit:string,when:Moment,picture:Picture)=>Promise<string>;open?:(id:string)=>void}){
+// « placed » : l'entreprise a choisi de noter le lieu. Il se cherche pendant que l'image se prépare, et la photo n'attend pas plus longtemps.
+export function PhotoBox({photos,visit,busy=false,stalled,bare=false,locked=false,placed=false,add,open}:{placed?:boolean;photos:Shown[];visit:string;busy?:boolean;stalled:boolean;bare?:boolean;locked?:boolean;add:(visit:string,when:Moment,picture:Picture)=>Promise<string>;open?:(id:string)=>void}){
  const album=albumOf(photos,visit),full=album.reduce((n,{list})=>n+list.length,0)>=perJob;
  const [error,warn]=useState(''),[state,tell]=useState('');
  // Une à la fois : la première qui échoue arrête la suite, et celles d'avant sont déjà gardées.
@@ -30,8 +32,8 @@ export function PhotoBox({photos,visit,busy=false,stalled,bare=false,locked=fals
   const files=[...input.files??[]];input.value='';warn('');
   for(const [i,file] of files.entries()){
    tell(files.length>1?'Photo '+(i+1)+' sur '+files.length+'…':'Préparation de la photo…');
-   let picture;
-   try{picture=await shrinkPhoto(file)}catch{warn('Cette image ne peut pas être lue. Choisis une photo JPEG, PNG ou WebP.');break}
+   let picture;const here=placed?spotNow():Promise.resolve('');
+   try{picture={...await shrinkPhoto(file),spot:await here}}catch{warn('Cette image ne peut pas être lue. Choisis une photo JPEG, PNG ou WebP.');break}
    const problem=await add(visit,when,picture);
    if(problem){warn(problem);break}
   }
@@ -57,8 +59,8 @@ export function useShown():Shown[]{
  return photos?[...photos.list,...photos.shots.filter(s=>!photos.list.some(p=>p.id===s.id))]:[];
 }
 export function JobPhotos({visit}:{visit:string}){
- const {photos,busy,show}=useWork(),{can}=useRole(),list=useShown(),locked=!can('visit');
- return photos&&(!locked||list.some(p=>p.visit===visit))?<PhotoBox photos={list} visit={visit} locked={locked} busy={busy} stalled={photos.stalled} add={photos.add} open={id=>show({type:'photo',id})}/>:null;
+ const {photos,busy,show,company}=useWork(),{can}=useRole(),list=useShown(),locked=!can('visit');
+ return photos&&(!locked||list.some(p=>p.visit===visit))?<PhotoBox photos={list} visit={visit} locked={locked} busy={busy} stalled={photos.stalled} placed={company.spots} add={photos.add} open={id=>show({type:'photo',id})}/>:null;
 }
 // La grande image d'une photo qui attend : elle n'est que sur cet appareil, sous clé.
 function Local({id,mini,alt}:{id:string;mini:string;alt:string}){
@@ -82,12 +84,24 @@ export function PhotoSheet({id}:{id:string}){
  }
  return <Sheet title={'Photo '+moments[p.when].toLowerCase()} back={back} wide>
   <figure className="photo-full" data-help="photo.open">{p.mini!==undefined?<Local id={id} mini={p.mini} alt={describe(p)}/>:<Picture src={photoPath(id)} alt={describe(p)}/>}<figcaption>{taken(p)}</figcaption></figure>
+  {p.got&&<p className="hint" data-help="photo.proof">{'Reçue par Arwetowa le '+markDay(p.got)+' à '+parisTime(p.got)+'.'}{p.spot&&<><br/>{'Lieu de l’ajout\u00a0: '+spotText(p.spot)+'. '}<a href={spotMap(p.spot)} target="_blank" rel="noopener noreferrer">Voir sur la carte</a></>}</p>}
   {waits&&(p.problem?<p className="warning">{p.problem}</p>:<p className="info" role="status"><CloudUpload/>Pas encore envoyée. Elle est gardée sur cet appareil, et part toute seule avec du réseau.</p>)}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   {p.problem&&<button className="btn primary full" data-help="photo.retry" onClick={()=>photos.retry(id)}><CloudUpload/>Réessayer l’envoi</button>}
   {!can('visit')?null:sure?<div className="unsaved" role="alert" data-help="photo.remove"><strong>Effacer cette photo pour de bon&nbsp;?</strong><div className="tools split"><button className="btn outline" onClick={()=>ask(false)}>Garder</button><button className="btn delete" disabled={busy} onClick={erase}>Effacer</button></div></div>
    :<button className="btn outline full" data-help="photo.remove" onClick={()=>ask(true)}><Trash2/>Effacer cette photo</button>}
  </Sheet>
+}
+// Noter le lieu des photos : un choix de l'entreprise, éteint au départ. Son équipe doit le savoir avant.
+export function SpotForm(){
+ const {company,saveCompany,show,busy}=useWork(),{crew}=useRole(),[on,set]=useState(company.spots),[error,warn]=useState('');
+ async function submit(e:FormEvent){e.preventDefault();const problem=await saveCompany({...company,spots:on},on?'Lieu noté sur les prochaines photos':'Lieu éteint');warn(problem);if(!problem)show(null)}
+ return <Sheet title="Lieu des photos"><form className="form" onSubmit={submit}>
+  <p>En cas de désaccord, le lieu montre que la photo vient bien du chantier.</p>
+  <label className="check" data-help="spots.on"><input type="checkbox" checked={on} onChange={e=>set(e.target.checked)}/>Noter le lieu de l’appareil quand une photo est ajoutée</label>
+  <ul className="plain-list"><li>À cent mètres près, et jamais en dehors d’une photo.</li><li>Il s’efface tout seul au bout d’un an.</li><li>Chaque téléphone demande d’abord l’accord de la personne.</li></ul>
+  {crew&&<p className="warning">Préviens d’abord ton équipe, par écrit&nbsp;: dis-lui ce qui est noté, pourquoi, et combien de temps. La loi le demande.</p>}
+  {error&&<p className="errorblock" role="alert">{error}</p>}<button className="btn primary full" data-help="rate.save" disabled={busy}><Check/>Enregistrer</button></form></Sheet>
 }
 // Une photo qui attend, dans « En attente du réseau ».
 export function WaitingPhoto({shot}:{shot:Shot}){

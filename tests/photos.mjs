@@ -5,6 +5,8 @@ import {bucket,post} from './support/site.mjs';
 import {jpeg,png} from './support/image.mjs';
 import {cleanJpeg} from '../lib/jpeg.ts';
 import {maxMini,maxPhoto,perJob} from '../app/photos.ts';
+import {spotNow,spotText} from '../app/spot.ts';
+import {eraseSpots} from '../lib/photo-service.ts';
 
 // Les photos de chantier, sur le vrai code du serveur, avec un rangement en mémoire qui parle comme R2.
 const noon='2026-12-28T12:00:00.000Z';
@@ -28,7 +30,7 @@ test('Une photo se range avec son travail, avant ou après, et se relit à l’i
   const {add,see,me,job,site}=await ready(),id=crypto.randomUUID(),{status,photo,message}=await add({id,mini:located});
   assert.equal(status,200,message);
   const {photos,rows}=await me.read();
-  assert.deepEqual(photos,[{id,visit:job.id,when:'before',at:noon}]);assert.deepEqual(photo,photos[0]);
+  assert.deepEqual(photos,[{id,visit:job.id,when:'before',at:noon,got:photo.got}]);assert.deepEqual(photo,photos[0]);
   assert.ok(!rows.some(r=>r.kind==='photo'),'une photo n’est pas une fiche');
   const answer=await see(id);
   assert.equal(answer.status,200);assert.equal(answer.headers.get('content-type'),'image/jpeg');assert.match(answer.headers.get('cache-control'),/no-store/);
@@ -39,6 +41,30 @@ test('Une photo se range avec son travail, avant ou après, et se relit à l’i
   assert.deepEqual(await bytes(await see(id,'mini')),Buffer.from(cleanJpeg(located)));
   site.photos.delete([...site.photos.keys()].find(key=>key.endsWith('.mini')));
   assert.equal((await see(id,'mini')).status,200);
+});
+
+test('Le serveur note lui-même l’heure où il reçoit la photo : l’appareil ne peut pas la choisir',async()=>{
+  const {add,me}=await ready(),{photo}=await add();assert.ok(Math.abs(Date.parse(photo.got)-Date.now())<60_000);assert.equal(photo.at,noon);
+  assert.equal((await add({got:noon})).status,422,'une case de plus est refusée');
+  // Le même envoi refait plus tard garde la première heure.
+  const id=crypto.randomUUID(),one=await add({id}),two=await add({id});assert.equal(two.photo.got,one.photo.got);assert.ok((await me.read()).photos.every(p=>p.got));
+});
+test('Le lieu ne se garde que si l’entreprise l’a choisi, à cent mètres près, et un an au plus',async()=>{
+  const {add,me,site}=await ready(),at=(spot,more)=>add({headers:{'X-Photo-Spot':spot},...more}),raw=id=>JSON.parse(site.sqlite.prepare("SELECT payload FROM records WHERE id='photo:'||?").get(id).payload);
+  const before=await at('47.74941,7.33932');assert.equal(before.status,200);assert.ok(!('spot' in before.photo)&&!('spot' in raw(before.photo.id)),'le choix n’est pas fait : rien ne se garde');
+  site.sqlite.exec("UPDATE companies SET payload=json_set(payload,'$.spots',json('true'))");
+  const {photo}=await at('47.74941,7.33932');assert.equal(photo.spot,'47.749,7.339');assert.equal(raw(photo.id).spot,'47.749,7.339');assert.equal((await me.read()).photos.find(p=>p.id===photo.id).spot,'47.749,7.339');
+  // Un lieu illisible, ou hors de la Terre, ne se garde pas. La photo, si.
+  for(const odd of ['ici','91,7','47.7','47.7,181','47.7,7.3,9']){const r=await at(odd);assert.equal(r.status,200,odd);assert.ok(!('spot' in r.photo),odd)}
+  assert.equal((await at('-21.115,55.536')).photo.spot,'-21.115,55.536');
+  const night=days=>eraseSpots(site.db,Date.now()+days*864e5);
+  await night(360);assert.equal(raw(photo.id).spot,'47.749,7.339');
+  const version=(await me.read()).version;await night(366);assert.ok(!('spot' in raw(photo.id)));assert.equal(raw(photo.id).got,photo.got,'le reste de la fiche ne change pas');assert.notEqual((await me.read()).version,version,'les appareils relisent la photo sans son lieu');
+});
+test('Le lieu se demande au téléphone sans retenir la photo, et s’arrondit sur place',async()=>{
+  const ask=answer=>spotNow({getCurrentPosition:answer});
+  assert.equal(await ask(done=>done({coords:{latitude:47.749412,longitude:7.339321}})),'47.749,7.339');assert.equal(await ask((_,fail)=>fail({code:1})),'');assert.equal(await spotNow(undefined),'');
+  assert.equal(spotText('47.749,7.339'),'47,749\u00a0N, 7,339\u00a0E');assert.equal(spotText('-21.115,-55.536'),'21,115\u00a0S, 55,536\u00a0O');
 });
 
 test('Sans rangement, aucune réponse ne parle de photos, et le reste marche',async()=>{

@@ -65,7 +65,7 @@ export function slugFrom(name:string){
  for(const word of name.toLowerCase().replaceAll('œ','oe').replaceAll('æ','ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ')){if((slug+'-'+word).length>31)break;slug+=(slug&&'-')+word}
  return slug.length<3?'':slug;
 }
-const taken=['admin','aide','api','app','arwetowa','avis','carte','client','compte','confidentialite','conditions','connexion','contact','demande','entraide','essai','mentions-legales','mission','site','support','suivi','www'];
+const taken=['accord','admin','aide','api','app','arwetowa','avis','carte','client','compte','confidentialite','conditions','connexion','contact','demande','document','entraide','essai','materiel','mentions-legales','mission','site','support','suivi','www'];
 export const reserved=(slug:string)=>taken.includes(slug);
 
 const lookFor:Partial<Record<string,Look>>={[appointments]:'devanture',[desk]:'carnet','Automobile, Moto & Mobilité':'devanture'};

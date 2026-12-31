@@ -20,11 +20,11 @@ const longest=120_000,rest=30_000;
 const same=(a:Shot[],b:Shot[])=>a.length===b.length&&a.every((s,i)=>s.id===b[i].id&&s.problem===b[i].problem);
 
 // Range une photo sur l'appareil, avant tout envoi. « problem » : ce qui l'empêche, ou un texte vide. « shot » : la photo, même si l'appareil l'a refusée.
-async function shelve(owner:string,sent:Photo[],visit:string,when:Moment,{image,mini}:Picture):Promise<{shot?:Shot;problem:string}>{
+async function shelve(owner:string,sent:Photo[],visit:string,when:Moment,{image,mini,spot}:Picture):Promise<{shot?:Shot;problem:string}>{
  const waiting=await vault.shots(owner);
  if([...sent,...waiting].filter(p=>p.visit===visit).length>=perJob)return {problem:'Une fiche garde '+perJob+' photos au plus. Efface celles qui ne servent pas.'};
  if(waiting.length>=perDevice)return {problem:perDevice+' photos attendent déjà sur cet appareil. Retrouve du réseau pour les envoyer, puis continue.'};
- const shot:Shot={id:crypto.randomUUID(),visit,when,at:new Date().toISOString(),mini,problem:''};
+ const shot:Shot={id:crypto.randomUUID(),visit,when,at:new Date().toISOString(),mini,problem:'',...(spot&&{spot})};
  if(await vault.shoot(owner,shot,image))return {shot,problem:''};
  void vault.release(owner,shot.id);
  return {shot,problem:'Ton appareil n’a pas pu garder cette photo. Réessaie avec du réseau.'};
@@ -43,10 +43,10 @@ export function useAlbum({open,refused,written,known}:Page){
  async function recount(owner=open()){const next=await vault.shots(owner);if(owner&&open()===owner)setShots(old=>same(old,next)?old:next)}
  const arrived=(photo:Photo)=>{setList(old=>[...(old??[]).filter(p=>p.id!==photo.id),photo]);setShots(old=>old.filter(s=>s.id!==photo.id))};
  // Rend « partie », « retenue » avec la raison du serveur, ou « rien » quand il ne répond pas.
- async function post(owner:string,{id,visit,when,at,mini}:Shot,image:Uint8Array<ArrayBuffer>):Promise<{state:'partie'|'retenue'|'rien';message:string}>{
+ async function post(owner:string,{id,visit,when,at,mini,spot}:Shot,image:Uint8Array<ArrayBuffer>):Promise<{state:'partie'|'retenue'|'rien';message:string}>{
   const none={state:'rien',message:''} as const,small=bytesOf(mini),facts=new URLSearchParams({id,visit,when,at,mini:String(small.length)});
   try{
-   const {ok,status,data}=await send<{photo:Photo;was:string;version:string}>('/api/photos?'+facts,new Blob([small,image],{type:'image/jpeg'}),owner,longest);
+   const {ok,status,data}=await send<{photo:Photo;was:string;version:string}>('/api/photos?'+facts,new Blob([small,image],{type:'image/jpeg'}),owner,longest,{spot});
    if(open()!==owner||refused(status)||status>=500)return none;
    if(!ok||!data.photo)return {state:'retenue',message:data.message||'Le serveur a refusé cette photo.'};
    written(data);arrived(data.photo);return {state:'partie',message:''};

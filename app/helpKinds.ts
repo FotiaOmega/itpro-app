@@ -75,7 +75,12 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
   label:'Le nom sous lequel tu le cherches. Vide, il prend celui du rangement.',cat:'Il décide de sa place dans la liste. Pour une attestation, le plus récent remplace l’ancien.',
   number:'Le numéro du contrat ou du dossier, pour le retrouver au téléphone.',until:'La date de fin écrite sur le papier. Tu es prévenu trente jours avant. Laisse vide s’il n’en a pas.',
-  joined:'Ses pages s’ajoutent à la fin de chaque PDF de devis, tant qu’il est valable.',shown:'Ton client peut le lire dans son espace.',notes:'Ce qu’il faut savoir : qui appeler, ce que le contrat couvre.'}}
+  joined:'Ses pages s’ajoutent à la fin de chaque PDF de devis, tant qu’il est valable.',shown:'Ton client peut le lire dans son espace.',notes:'Ce qu’il faut savoir : qui appeler, ce que le contrat couvre.'}},
+ counsel:{about:'Un avocat, un commissaire de justice ou un conciliateur que tu connais. Le plus proche s’affiche en premier.',ask:'Où noter mon avocat ?',page:true,says:['ajouter un avocat','ajouter un huissier'],fields:{
+  label:'Le nom de la personne ou de son cabinet.',job:'Un commissaire de justice est l’ancien huissier.',dept:'Le numéro de son département : il range la liste du plus proche au plus loin.',city:'La commune de son cabinet.',phone:'Pour lui écrire un SMS ou l’appeler.',mail:'Pour lui transmettre un dossier.',notes:'Son domaine, le prix d’un premier rendez-vous. Toi seul les lis.'}},
+ dispute:{about:'Le dossier d’un travail que ton client conteste ou ne paie pas : ce qui est dû, la suite des faits et la lettre.',ask:'Comment ouvrir un dossier de litige ?',says:['client qui conteste','ouvrir un litige'],fields:{
+  state:'Il change tout seul quand tu notes la lettre ou la transmission.',story:'Les faits, dans l’ordre, avec les dates. Ce texte est en tête du dossier.',sent:'Le jour où tu as posté la lettre.',tracking:'Le numéro écrit sur le reçu de la poste.',received:'La date écrite sur l’avis de réception. Pour un particulier, l’intérêt légal part du lendemain.',
+  counselId:'La personne à qui tu confies ce litige.',passed:'Le jour où tu lui as donné le dossier.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
@@ -88,7 +93,7 @@ export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],doc:['doc.renew','record.edit']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

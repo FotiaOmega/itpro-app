@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText} from 'lucide-react';
+import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,Scale} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
 import {erasable,isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
@@ -11,7 +11,7 @@ import {shown} from './values';
 import {Avatar,Empty,Long,SearchBox,Sheet,useRole,useWork} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -97,7 +97,7 @@ function LinesBox({help,label,priced,list,set}:{help:string;label:string;priced:
 }
 export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
  // Un prix d'achat ne se demande pas à qui ne le voit pas : le serveur garde celui qui y est.
- const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))),owned='clientId' in row&&!!def.fields.clientId.must;
+ const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))),owned='clientId' in row&&!!def.fields.clientId.must&&!def.fields.clientId.silent;
  const [typed,type]=useState<Typed>(()=>Object.fromEntries(fields.map(([name,f])=>[name,write(f,loose(row)[name])]))),[error,warn]=useState('');
  const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id});
  async function submit(e:FormEvent){

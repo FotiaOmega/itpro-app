@@ -15,7 +15,7 @@ const day='2027-03-10',space='a'.repeat(64),client={...newPerson(),rev:1,name:'L
 // Une fiche remplie, avec les fiches dont elle dépend.
 export function sample(id,made={}){
   const links={person:client.id,visit:job.id,...Object.fromEntries(Object.entries(made).map(([kind,row])=>[kind,row.id]))};
-  return {...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?links[f.to]??'':f.is==='date'?day:f.is==='time'?name==='end'?'10:30':'09:00':f.is==='money'?100:f.is==='number'?Math.max(f.min??1,1):f.is==='choice'?Object.keys(f.options)[0]:f.is==='check'?false:f.is==='lines'?[{item:links.item??'',label:'Essai',qty:2,price:0}]:f.is==='phone'?'06 00 00 00 01':f.is==='mail'?'a@exemple.fr':'Essai']))};
+  return {...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent||f.must).map(([name,f])=>[name,f.max===3?'68':f.is==='link'?links[f.to]??'':f.is==='date'?day:f.is==='time'?name==='end'?'10:30':'09:00':f.is==='money'?100:f.is==='number'?Math.max(f.min??1,1):f.is==='choice'?Object.keys(f.options)[0]:f.is==='check'?false:f.is==='lines'?[{item:links.item??'',label:'Essai',qty:2,price:0}]:f.is==='phone'?'06 00 00 00 01':f.is==='mail'?'a@exemple.fr':'Essai']))};
 }
 const all=()=>{const made={};for(const id of kindIds)made[id]=sample(id,made);return made};
 

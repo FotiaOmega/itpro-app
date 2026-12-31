@@ -20,7 +20,7 @@ import {depositsOf,kept,paymentsOf} from './payments';
 import {OutboxSheet} from './OfflineView';
 import {later} from './later';
 import {albumOf} from './photos';
-import {JobPhotos,PhotoPages,PhotoSheet,useShown} from './PhotosView';
+import {JobPhotos,PhotoPages,PhotoSheet,SpotForm,useShown} from './PhotosView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
@@ -39,6 +39,7 @@ import {useClock} from './useClock';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
+const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
 const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),SilentSheet=later(()=>import('./DealsView').then(m=>m.SilentSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
@@ -63,6 +64,8 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
+  case 'notice':return <NoticeSheet id={panel.id}/>;
+  case 'dossier':return <DossierSheet key={panel.id} id={panel.id}/>;
   case 'photo':return <PhotoSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
@@ -120,6 +123,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'cardprint':return <CardPrint/>;
   case 'away':return <AwaySheet/>;
   case 'cover':return <CoverForm/>;
+  case 'spots':return <SpotForm/>;
   case 'tag':return <TagSheet key={panel.id} id={panel.id}/>;
   case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
   case 'relay':return <RelaySheet key={panel.id} id={panel.id} ask={panel.ask}/>;
@@ -271,6 +275,7 @@ function VisitDetail({id}:{id:string}){
  {quote&&<button className="btn outline" data-help="job.quote" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>{'Devis '+quoteNumber(quote)}</button>}
  <BillLink v={v}/>
  <VisitTools v={v}/>
+ {finished&&has('disputes')&&reads('dispute')&&<JobDispute v={v}/>}
  {!left&&payable>0&&may('money')&&<button className="link minor" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}>Noter un nouveau règlement</button>}
  {crew&&may('everything')&&<button className="link minor" data-help="history.open" onClick={()=>show({type:'history',id})}>Historique des modifications</button>}
  {editable&&!entries.length&&can('visit',true)&&<button className="link minor" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row:v})}>Supprimer la fiche</button>}

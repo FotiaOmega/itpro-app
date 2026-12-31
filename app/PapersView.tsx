@@ -1,14 +1,18 @@
 'use client';
-import {useId,useState,type ChangeEvent,type FormEvent,type ReactNode} from 'react';
-import {Check,CloudUpload,Download,ExternalLink,FileText,Film,FolderOpen,Image as Picture,Plus,RefreshCw,Share2} from 'lucide-react';
+import {useEffect,useId,useRef,useState,type ChangeEvent,type FormEvent,type ReactNode} from 'react';
+import {Check,CloudUpload,Download,ExternalLink,FileText,Film,FolderOpen,Image as Picture,Link2,Plus,RefreshCw,Share2} from 'lucide-react';
+import {Compose} from './Compose';
+import {signature} from './company';
 import {useInstall} from './device';
 import {nextField} from './forms';
 import {cats,newRow} from './kinds';
 import {normalized,recordSchema,shortDate,type Entry} from './model';
 import {catOf,clientCats,companyCats,fileName,filePath,files,healthOf,joins,papersDue,renewed,replaced,sizeText,spaceNotice,stored,wanted,type Cat,type Doc} from './papers';
+import {parisTime} from './paris';
 import {accepted,pickFile} from './pickFile';
 import {giga} from './plans';
 import {RecordLine} from './Records';
+import {markDay} from './retention';
 import {readFile} from './session';
 import {Empty,Long,Notice,SearchBox,Sheet,useLock,useRole,useWork,type Message} from './ui';
 
@@ -52,7 +56,7 @@ export function DocsOf({person,visit=''}:{person:string;visit?:string}){
 
 const slow=300_000;
 // Dépose le fichier d'un document déjà enregistré. Renvoie le problème à afficher, ou un texte vide.
-function useDeposit(){
+export function useDeposit(){
  const {act,reload,msg}=useWork();
  return async(id:string,file:Blob)=>{
   const picked=await pickFile(file);
@@ -105,6 +109,20 @@ export function PaperSheet({row}:{row:Doc}){
   {step&&<p role="status">{step}</p>}{error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="tools footer"><button type="submit" className="btn primary grow" data-help="record.save" disabled={busy||!!step}><Check/>Enregistrer</button></div></form></Sheet>
 }
+// Le transmettre à quelqu'un qui n'a pas de compte : un lien pour ce fichier seul. L'artisan voit s'il a été ouvert, et le coupe quand il veut.
+type Shared={links:number;seen:string};
+export function ShareBox({d,ready=null,known=null}:{d:Doc;ready?:string|null;known?:Shared|null}){
+ const {act,company,getPerson}=useWork(),[state,set]=useState<Shared|null>(known),[token,link]=useState(ready??''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false),p=getPerson(d.clientId);
+ async function ask(action:'state'|'cut'){const {data,problem}=await act<Shared>('/api/share',{action,doc:d.id},'links');if(data)set(data);else if(problem&&action==='cut')tell({text:problem,error:true})}
+ // Lu une fois, à l'ouverture de la fiche.
+ const first=useRef(true);
+ useEffect(()=>{if(!first.current||known)return;first.current=false;const start=setTimeout(()=>void ask('state'),0);return ()=>clearTimeout(start)});
+ async function make(){wait(true);tell(null);const {data,problem}=await act<{token:string}>('/api/share',{action:'make',doc:d.id},'token');wait(false);if(data){link(data.token);set(old=>({links:(old?.links??0)+1,seen:old?.seen??''}))}else if(problem)tell({text:problem,error:true})}
+ return <section className="subsection" data-help="share.box"><h3>Le transmettre</h3>
+  {token?<Compose person={d.cat==='dossier'?undefined:p} subject={company.name+' · '+d.label} body={'Bonjour,\n\nVoici «\u00a0'+d.label+'\u00a0», à lire pendant trente jours\u00a0:\n'+(typeof location==='undefined'?'':location.origin)+'/document#'+token+'\n\nBonne journée,\n'+signature(company)}/>
+   :<button type="button" className="btn outline full" data-help="share.make" disabled={working} onClick={()=>void make()}><Link2/>Préparer un lien</button>}
+  {!!state?.links&&<p className="hint">{state.seen?'Ouvert la dernière fois le '+markDay(state.seen)+' à '+parisTime(state.seen)+'. ':'Pas encore ouvert. '}<button type="button" className="link" data-help="share.cut" disabled={working} onClick={()=>{link('');void ask('cut')}}>{state.links>1?'Couper les liens':'Couper le lien'}</button></p>}<Notice message={info}/></section>
+}
 // Le fichier, sur la fiche du document : le voir, le garder, l'envoyer, ou le déposer s'il manque.
 export function DocSection({row:d}:{row:Doc}){
  const {day,show,photos,busy,rows}=useWork(),{can}=useRole(),deposit=useDeposit(),{installed,device}=useInstall(),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false),say=standing(d,day),name=fileName(d),late=!d.clientId&&['soon','over'].includes(healthOf(d,day))&&!replaced(rows,d);
@@ -126,6 +144,7 @@ export function DocSection({row:d}:{row:Doc}){
     <div className="tools split"><a className="btn outline" data-help="doc.download" href={filePath(d.id)} download={name}><Download/>Télécharger</a>
      {typeof navigator!=='undefined'&&'share' in navigator&&d.type!=='mp4'&&<button type="button" className="btn outline" data-help="doc.share" disabled={working} onClick={()=>void share()}><Share2/>Partager</button>}</div></div></div>}
   {!stored(d)&&photos&&can('doc')&&<FilePick help="doc.file" choose={file=>void add(file)} busy={busy||working}>Déposer le fichier</FilePick>}
+  {stored(d)&&photos&&can('doc')&&<ShareBox key={d.id} d={d}/>}
   <Notice message={info}/>
   {!d.clientId&&d.until&&can('doc')&&!replaced(rows,d)&&<button className={'btn full '+(late?'primary':'outline')} data-help="doc.renew" onClick={()=>show({type:'record',row:renewed(d)})}><RefreshCw/>Enregistrer le nouveau</button>}</>
 }

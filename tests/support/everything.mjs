@@ -25,6 +25,9 @@ import {CardPanel} from '../../app/CardView.tsx';
 import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
 import {TagSheet} from '../../app/WarrantyView.tsx';
 import {AddonSheet} from '../../app/AddonView.tsx';
+import {DossierSheet} from '../../app/DisputeView.tsx';
+import {ShareBox} from '../../app/PapersView.tsx';
+import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
@@ -275,6 +278,18 @@ function addons(firm){
   return [...[job,signed].flatMap(({id})=>[draw({type:'detail',id}),draw({type:'detail',id},[client,agreed,job,signed]),draw({type:'detail',id},all,{book:emptyBook()})]),...list.map(({id})=>draw({type:'quote',id})),...[list[0],moreWork(firm,day,job,seller,agreed)].map(row=>draw({type:'estimate',row})),
     ...[list[0],list[2],list[3],{id:'absent'}].map(({id})=>draw({type:'addon',id})),draw({type:'addon',id:list[0].id},all,{view:()=>el(AddonSheet,{id:list[0].id,ready:'x'.repeat(32)})}),draw({type:'addon',id:list[0].id},[{...client,email:''},agreed,job,...list])];
 }
+// Les litiges : une facture en retard sans dossier, puis un dossier dans chaque état, pour un professionnel et un particulier. Le lieu des photos et le partage d'un document vont avec.
+function disputes(firm){
+  const old=shift(day,-90),issuer={...seller,phone:'0600000000'},one=(more={},who=client)=>{const v={...done,id:crypto.randomUUID(),date:old,clientId:who.id,signature:'',signer:'',...more};return {v,bill:{...makeInvoice(issuer,{...newDraft(v,who,issuer,old),rev:1,business:who.plan==='Professionnel'},old,old,1),id:'invoice:'+v.id+':1'}}};
+  const pro={...client,id:crypto.randomUUID(),name:'Société test',plan:'Professionnel',street:'1 rue du Test',city:'68000 Colmar'},a=one(),b=one({},pro),c=one(),bare=one(),law={...newRow('counsel',{label:'Cabinet test',dept:'68',city:'Colmar',mail:'cabinet@exemple.fr',phone:'0389000000'}),rev:1},file=(x,more={})=>({...newRow('dispute',{clientId:x.v.clientId,visitId:x.v.id,date:day}),rev:1,...more});
+  const call={...newRow('exchange',{clientId:pro.id,way:'appel',date:shift(day,-20),time:'10:00',notes:'Il rappelle.'}),rev:1},list=[file(a),file(b,{state:'lettre',sent:shift(day,-20),tracking:'1A 1',story:'Il refuse.'}),file(c,{state:'lettre',sent:shift(day,-30),received:shift(day,-28),skip:[call.id]}),file(bare,{state:'fini',counselId:law.id,passed:day})];
+  const docs=[a.bill,b.bill,c.bill],book={...emptyBook(),issuer,docs},all=[client,pro,a.v,b.v,c.v,bare.v,law,call,...list],shots=()=>album([{...taken('p1','before'),visit:b.v.id,got:day+'T10:00:00.000Z',spot:'47.749,7.339'},{...taken('p2','after'),visit:b.v.id}],[]),draw=(panel,more={})=>render(firm,{entries:all,book,photos:shots(),panel,...more});
+  const paper={...papersTheirs[0],visitId:b.v.id,clientId:pro.id,cat:'dossier',label:'Dossier',shown:false};
+  return [render(firm,{entries:all,book,page:'disputes'}),render(firm,{entries:[client,a.v,b.v,pro],book:{...book,docs:[a.bill,b.bill]},page:'disputes'}),render(firm,{entries:[client],page:'disputes'}),render(firm,{entries:all,book}),...[a.v,bare.v].map(({id})=>draw({type:'detail',id})),draw({type:'detail',id:a.v.id},{entries:all.filter(r=>r.kind!=='dispute')}),
+    ...list.flatMap(row=>[draw({type:'card',kind:'dispute',id:row.id}),draw({type:'record',row}),draw({type:'notice',id:row.id}),draw({type:'dossier',id:row.id}),draw({type:'dossier',id:row.id},{photos:undefined})]),draw({type:'notice',id:list[0].id},{book:{...book,issuer:null}}),draw({type:'notice',id:'absent'}),draw({type:'dossier',id:'absent'}),draw({type:'dossier',id:list[0].id},{entries:all.filter(r=>r.kind!=='counsel')}),draw({type:'record',row:newRow('dispute',{clientId:client.id,visitId:a.v.id,date:day})}),draw({type:'record',row:newRow('counsel')}),draw({type:'card',kind:'counsel',id:law.id}),
+    draw({type:'dossier',id:list[1].id},{view:()=>el(DossierSheet,{id:list[1].id,ready:{token:'x'.repeat(32)}})}),draw({type:'spots'}),render({...firm,spots:true},{panel:{type:'spots'},photos:shots()}),render(firm,{page:'settings',photos:shots()}),draw({type:'photo',id:'p1'}),draw({type:'photo',id:'p2'}),
+    ...[{links:0,seen:''},{links:1,seen:''},{links:2,seen:day+'T10:00:00.000Z'}].map(known=>draw({type:'card',kind:'doc',id:paper.id},{entries:[...all,paper],view:()=>el('div',null,el(RecordCard,{kind:'doc',id:paper.id}),el(ShareBox,{d:paper,known}))})),draw({type:'card',kind:'doc',id:paper.id},{entries:[...all,paper],view:()=>el('div',null,el(RecordCard,{kind:'doc',id:paper.id}),el(ShareBox,{d:paper,known:{links:1,seen:''},ready:'x'.repeat(32)}))})];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -311,7 +326,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...disputes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

@@ -51,14 +51,15 @@ export function holdSending(){held++;return ()=>{held--}}
 // Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus. « most » : moins longtemps, quand la saisie est déjà gardée, ou plus pour une photo.
 // Un « Blob » part tel quel, avec son type : c'est une image. Le reste est du JSON.
 // « name » : le nom d'un fichier déposé par un client. Il part dans l'en-tête, jamais dans l'adresse.
-export async function send<T extends object>(path:string,body:unknown,space='',most=16000,name='') {
+// « name » : le nom d'un fichier. « spot » : le lieu d'une photo. Ils partent dans des en-têtes, jamais dans une adresse.
+export async function send<T extends object>(path:string,body:unknown,space='',most=16000,{name='',spot=''}:{name?:string;spot?:string}={}) {
   if(held)throw Error('Envoi fermé pendant l’entraînement.');
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),most);
   try {
     const r=await fetch(path,{
       method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
-      headers:{'Content-Type':body instanceof Blob?body.type:'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{}),...(name?{'X-File-Name':encodeURIComponent(name)}:{})},
+      headers:{'Content-Type':body instanceof Blob?body.type:'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{}),...(name?{'X-File-Name':encodeURIComponent(name)}:{}),...(spot?{'X-Photo-Spot':spot}:{})},
       body:body instanceof Blob?body:JSON.stringify(body)
     });
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};

@@ -46,7 +46,7 @@ export function readCode(file,code){
 }
 // Les pages qui remplacent l'application : texte juridique, erreur, session en veille. Elles disent leur geste elles-mêmes et n'ont pas de bouton « Aide ».
 // Ceux du client de l'artisan n'ont pas son aide : ils s'expliquent seuls, et le vouvoient.
-export const apart=['AddonDoor.tsx','AskDoor.tsx','CardPage.tsx','ClientDoor.tsx','ClientSpace.tsx','LegalPage.tsx','RelayDoor.tsx','ReviewDoor.tsx','ReviewForm.tsx','SessionGuard.tsx','SitePage.tsx','TagDoor.tsx','error.tsx','global-error.tsx','not-found.tsx'];
+export const apart=['AddonDoor.tsx','AskDoor.tsx','CardPage.tsx','ClientDoor.tsx','ClientSpace.tsx','LegalPage.tsx','RelayDoor.tsx','ReviewDoor.tsx','ReviewForm.tsx','SessionGuard.tsx','ShareDoor.tsx','SitePage.tsx','TagDoor.tsx','error.tsx','global-error.tsx','not-found.tsx'];
 const screens=()=>readdirSync('app').filter(f=>f.endsWith('.tsx')&&f!=='HelpView.tsx');
 export function writtenCode(){
   const all=screens().map(file=>readCode(file,readFileSync('app/'+file,'utf8'))),opens=new Map();
