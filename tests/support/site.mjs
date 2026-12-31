@@ -6,6 +6,7 @@ import {closingRequest,eraseClosed} from '../../lib/closing-service.ts';
 import {securityRequest} from '../../lib/security-service.ts';
 import {recordsRequest} from '../../lib/records-service.ts';
 import {photosRequest,sweepPhotos} from '../../lib/photo-service.ts';
+import {planNews,planRequest,renewPlans} from '../../lib/plan-service.ts';
 import {current} from '../../app/agreement.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
@@ -17,17 +18,21 @@ export function openSite(allowed){
     // Le rangement des photos : aucun, comme en ligne aujourd'hui. « Object.assign(site,bucket()) » en ouvre un.
     store:null,
     // La tâche de nuit, telle que Cloudflare la lance.
-    night:now=>eraseClosed({db,store:site.store,post:site.post,now}),nightPhotos:now=>sweepPhotos({db,store:site.store,now})};
+    night:now=>eraseClosed({db,store:site.store,post:site.post,now}),nightPhotos:now=>sweepPhotos({db,store:site.store,now}),
+    // Les abonnements : fermés, comme en ligne aujourd'hui. « site.offers » les ouvre, « site.till » dit qui encaisse.
+    offers:undefined,till:null,renew:()=>renewPlans(db,site.now?.())};
   const identity=request=>()=>currentAccount(request,{db,allowed});
   const routes={
     '/api/login/code':request=>askCode(request,{db,allowed,now:site.now?.(),guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
     '/api/login/verify':request=>checkCode(request,{db,allowed,key:site.key,now:site.now?.()}),
     '/api/security':request=>securityRequest(request,identity(request),db,{key:site.key,now:site.now?.()}),
+    '/api/plan':request=>planRequest(request,identity(request),db,{till:site.till,offers:site.offers,now:site.now?.()}),
+    '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
-    '/api/company':request=>companyRequest(request,identity(request),db),
+    '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
-    '/api/records':request=>recordsRequest(request,identity(request),db,site.pace,!!site.store),
+    '/api/records':request=>recordsRequest(request,identity(request),db,{pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.()}),
     '/api/photos':request=>photosRequest(request,identity(request),db,site.store,site.pace)
   };
   // Même usage que « fetch » : le navigateur ajoute l'origine et les cookies, puis garde ceux de la réponse.

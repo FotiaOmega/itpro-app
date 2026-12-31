@@ -43,6 +43,13 @@
       "when": 1798653572064,
       "tag": "0005_securite",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798700811826,
+      "tag": "0006_abonnements",
+      "breakpoints": true
     }
   ]
 }

@@ -45,7 +45,7 @@ flowchart LR
 
 1. `lib/gate.ts` vérifie la session, la page d'où vient la demande, puis la taille et la forme du contenu.
 2. L'entreprise vient de la session, jamais de ce que le navigateur envoie. L'en-tête `X-App-Space` sert seulement à repérer un changement de compte.
-3. `app/roles.ts` dit si ce rôle a le droit de faire ce geste.
+3. `app/roles.ts` dit si ce rôle a le droit de faire ce geste, et `app/plans.ts` si la formule le contient.
 4. Le service relit le contenu avec zod, recalcule les montants, puis écrit.
 5. Les contrôles de révision et de liens sont dans la même requête SQL que l'écriture : deux appareils ne peuvent pas passer ensemble.
 6. Une panne est notée par `lib/journal.ts`, sans nom ni contenu, et la réponse est la même pour toutes.
@@ -59,6 +59,7 @@ flowchart LR
 | `versions` | Un repère par entreprise, changé par la base à chaque écriture |
 | `sessions`, `login_codes`, `factors` | La connexion. Aucun code ni clé n'y est en clair |
 | `events`, `agreements` | L'activité du compte pendant douze mois, les accords donnés |
+| `subscriptions`, `usage`, `promos` | L'abonnement d'une entreprise, ce qu'elle consomme dans le mois, les codes promotionnels. Vides tant que les formules sont fermées |
 | `limits` | Les compteurs qui freinent les abus |
 
 L'« organization_id » de la demande de départ existe : c'est `owner` dans `records`, et `company` dans les autres tables.

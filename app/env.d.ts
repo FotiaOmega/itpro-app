@@ -5,5 +5,11 @@ declare namespace Cloudflare {
     CLE_DOUBLE_VERIFICATION?: string
     // Le rangement des photos de chantier (R2). Absent tant que Guillaume ne l'a pas ouvert : les photos ne s'affichent alors nulle part (README, « Ouvrir les photos »).
     PHOTOS?: R2Bucket
+    // « ouverts » : les formules se choisissent. Absent, tout est ouvert à tous et rien ne se paie (README, « Les abonnements »).
+    ABONNEMENTS?: string
+    // « simulation » : tout répond oui, sans argent. Sinon, la clé de test de Stripe et la signature de ses messages. Une clé de production est refusée.
+    PAIEMENT?: string
+    STRIPE_CLE?: string
+    STRIPE_SIGNATURE?: string
   }
 }

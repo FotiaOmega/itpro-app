@@ -1,6 +1,6 @@
 # Avancement
 
-Phase 1 sur 3 : architecture, stabilité, sécurité, design et hors connexion. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
+Phase 1 sur 3, lots 1 à 12 : architecture, stabilité, sécurité, design et hors connexion. Phase 2 sur 3, à partir du lot 13 : fonctions métier, commerciales et abonnements. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
 
 Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots suivants sont venus après, sur la même branche : ils ne sont pas dans `main`.
 
@@ -18,6 +18,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 10 | Photos de chantier, même sans réseau | Écrit et essayé, fermé en attendant l'accord de Guillaume |
 | 11 | Moteur de Safari, qualité du code et mémoire | Fait |
 | 12 | Rappels qui sonnent, copie de secours chaque nuit | Fait. La copie attend la vraie base et un essai sous Windows |
+| 13 | Formules, essai, quotas, codes et paiement de test | Écrit et essayé, fermé : tout reste ouvert et gratuit |
 
 ## État de départ, le 30 décembre 2026
 
@@ -227,3 +228,22 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Le script n'a pas tourné sous Windows. La vraie base n'existe pas encore : la commande le dit et ne planifie rien. Le fichier d'agenda n'a pas été ouvert sur un vrai téléphone. Une vraie notification, envoyée par Arwetowa, demande une clé et des textes de plus : elle est dans `ROADMAP.md`.
 
 **Prochaine action.** Le jour où la vraie base existe : créer la clé privée, puis lancer `npm run copie:planifier` sur l'ordinateur de Guillaume.
+
+## Lot 13 : formules et quotas
+
+**Travail terminé.** Les trois formules demandées existent, avec leurs prix et leurs limites dans un seul fichier, et le serveur les vérifie à chaque écriture. Elles restent fermées : tant qu'Arwetowa est en version d'essai, tout est ouvert à tous et rien ne se paie.
+
+**Modifications réalisées.**
+
+- **Configuration** : `app/plans.ts` contient les prix, les personnes, le stockage, les fonctions de chaque formule, l'essai, le retard toléré et les extensions. Une fonction qui n'existe pas encore est notée `ready:false` et ne s'affiche nulle part. Une extension sans prix ne se vend pas (D-097).
+- **Serveur** : `lib/plan-service.ts` donne le prix, commence, change, arrête et reprend un abonnement. Monter est immédiat, descendre attend la fin de la période payée, arrêter garde l'accès jusqu'au dernier jour payé. Un abonnement fini laisse lire, emporter et effacer ses fiches.
+- **Quotas** : `spend()` compte dans la même écriture qu'il vérifie. Deux demandes au même instant ne dépassent pas la limite.
+- **Paiement** : `lib/till.ts` parle à Stripe avec une clé de test, et refuse une clé de production. La page de paiement est celle de Stripe. Seul son message signé ouvre un abonnement, une seule fois, et dans l'ordre (D-098). Sans clé, rien ne se vend.
+- **Écran** : « Mon abonnement », dans les réglages, dit où on en est et ce qui est utilisé.
+- **Écrans à la demande** : `app/later.tsx` charge un écran à sa première ouverture, puis tous au repos, pour qu'ils s'ouvrent aussi sans réseau. Les modules des lots suivants passent par là.
+
+**Résultats des tests.** 18 tests nouveaux. Vingt et une fautes introduites exprès : deux passaient, les tests sont complétés, toutes sont attrapées. Stripe est simulé dans les tests : aucun appel n'est parti chez lui.
+
+**Problèmes restants.** Le vrai Stripe, même en test, n'a pas été essayé : il faut une clé de test. Le passage du mois à l'année et la remise d'un code se vérifieront là. Les quotas de l'assistant, des SMS et du téléphone sont à zéro, et les extensions n'ont pas de prix : c'est à Guillaume de les fixer.
+
+**Prochaine action.** Lot 14, le suivi commercial.

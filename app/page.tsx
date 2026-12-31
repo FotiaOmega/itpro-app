@@ -19,6 +19,8 @@ import {emptySources} from './agenda';
 import {useToday} from './useToday';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
 import type {Payment,PaymentCommand} from './payments';
+import {offers,rightsOf,type Subscription} from './plans';
+import {warm} from './later';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
 import {useAlbum} from './useAlbum';
@@ -47,6 +49,8 @@ export default function App(){
  const [marks,setMarks]=useState<Marks|null>(null);
  const [company,setCompany]=useState(newCompany),[logos,setLogos]=useState<Logos>({});
  const [closed,setClosed]=useState<number|null>(null);
+ // L'abonnement, et ce qu'il ouvre aujourd'hui : un essai peut finir sans que rien ne change dans la base.
+ const owns=useRef<{sub:Subscription|null;open:boolean}>({sub:null,open:false}),[owned,own]=useState(()=>({...{sub:null as Subscription|null,open:false},rights:rightsOf(null,0)}));
  const [agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
  // Toutes les fiches gardées sur cet appareil, si l'artisan l'a voulu, et les changements qui attendent le réseau.
  const [safe,keepSafe]=useState<''|'oui'|'non'>(''),[ops,setOps]=useState<Op[]>([]),vaulted=safe==='oui';
@@ -96,6 +100,9 @@ export default function App(){
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
   heard.current=Date.now();setOnline(true);setDoubt('');
+  if(!data.same)owns.current={sub:data.plan,open:data.open};
+  const rights=rightsOf(owns.current.sub,Date.now(),{...offers,open:owns.current.open});
+  own(old=>data.same&&old.rights.state===rights.state?old:{...owns.current,rights});
   if(data.same)return;
   version.current=data.version;
   setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
@@ -276,6 +283,17 @@ export default function App(){
   }catch{return doubt}
   finally{writing.current=false;setBusy(false)}
  }
+ // Une demande dont l'écran lit lui-même la réponse : l'abonnement, l'équipe, un lien pour un client.
+ const act=useCallback(async<T extends object>(path:string,body:object,key:keyof T&string|''):Promise<{data?:T;problem:string}>=>{
+  const expected=activeSpace,doubt='Pas de réponse. Vérifie ta connexion et réessaie.';
+  if(!expected||space.current!==expected)return {problem:''};
+  try{
+   const {ok,status,data}=await send<T>(path,body,expected);
+   if(space.current!==expected)return {problem:''};
+   if([401,403].includes(status)||status===412){leave(status===412?'reload':'email');return {problem:''}}
+   return ok&&(!key||key in data)?{data:data as T,problem:''}:{problem:data.message??doubt};
+  }catch{return {problem:doubt}}
+ },[activeSpace,leave]);
  const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':close&&album.shots.length?undeveloped+'Attends qu’elles soient envoyées, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{go('home');setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
  const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{go('home');setAgreements(data.agreements);msg('Accord enregistré')});
  const removePhoto=(id:string)=>decide<{removed:string;was:string;version:string}>('/api/photos',{remove:id},'removed','Effacement non confirmé. Vérifie ta connexion et réessaie.',data=>{album.removed(id);caughtUp(data);msg('Photo effacée')});
@@ -485,7 +503,8 @@ export default function App(){
   document.addEventListener('visibilitychange',back);window.addEventListener('storage',back);
   return ()=>{document.removeEventListener('visibilitychange',back);window.removeEventListener('storage',back)};
  },[]);
- useEffect(()=>{if(access!=='ready')return;const timer=window.setTimeout(keepShell,4000);return ()=>window.clearTimeout(timer)},[access]);
+ // Les écrans qui se chargent à la demande arrivent quand la page est au repos, puis se rangent avec les autres : ils s'ouvrent ensuite sans réseau.
+ useEffect(()=>{if(access!=='ready')return;const timer=window.setTimeout(()=>void warm().catch(()=>{}).then(()=>keepShell()),4000);return ()=>window.clearTimeout(timer)},[access]);
  // Un compte rendu s'écrit hors de l'application. Ensuite, la page relit ses fiches, et un formulaire resté ouvert dessous laisse sa place à la fiche du travail.
  function hold(on:boolean){
   holding.current=on;
@@ -517,7 +536,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

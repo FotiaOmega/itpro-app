@@ -289,6 +289,29 @@ Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos`). Il manq
 
 Une fois des photos rangées, n'enlève plus `PHOTOS` : elles deviendraient invisibles, et la nuit ne les effacerait plus.
 
+## Les abonnements
+
+Les prix, les limites et le contenu des trois formules sont dans `app/plans.ts`. Tout y est fermé par `open:false` : chacun a tout, et rien ne se paie.
+
+Pour les voir sans rien encaisser, ajoute ces deux lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev` :
+
+```
+ABONNEMENTS=ouverts
+PAIEMENT=simulation
+```
+
+Une entreprise créée ensuite commence par un essai. « Mon abonnement », dans les réglages, permet de choisir, changer, arrêter et reprendre une formule. Aucun argent ne bouge.
+
+Pour essayer la page de paiement de Stripe, remplace `PAIEMENT` par `STRIPE_CLE` (une clé qui commence par `sk_test_`) et `STRIPE_SIGNATURE` (le secret du message, `whsec_…`). Dans Stripe, en mode test, le message part vers `/api/plan/hook` pour les trois événements `customer.subscription.created`, `.updated` et `.deleted`. Une clé de production est refusée par le code (D-098).
+
+Un code promotionnel s'ajoute dans la base. Celui-ci enlève 20 % pendant trois mois, pour cinquante entreprises, jusqu'au 1er juillet 2027 :
+
+```
+npx wrangler d1 execute DB --local --command "INSERT INTO promos (code,percent,months,until,most) VALUES ('PRINTEMPS',20,3,1814400000000,50)"
+```
+
+Avant d'ouvrir la vraie vente : les prix des extensions, les quotas, les conditions de vente et la page « Confidentialité », qui doit alors nommer Stripe.
+
 ## Changer les conditions ou le contrat
 
 L'artisan accepte ces deux textes ensemble, en ouvrant son espace. Les conditions lui promettent 30 jours pour réagir quand ils changent.

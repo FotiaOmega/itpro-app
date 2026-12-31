@@ -197,6 +197,8 @@ export const screens:Record<ScreenId,ScreenHelp>={
  outbox:{title:'Ce qui attend le réseau',about:'Tes changements faits sans réseau, gardés sur cet appareil. Ils partent tout seuls, dans l’ordre.',asks:['outbox.open','outbox.send','photo.retry','ask.offline'],acts:['outbox.send'],kind:'list',
   fix:'Tu t’es trompé ? Abandonne ton changement : la fiche redevient comme avant.',next:({work})=>work?.vault?.ops.some(o=>o.problem)?'Compare les deux versions, puis choisis celle à garder.':work?.photos?.shots.some(s=>s.problem)?'Lis ce qui retient la photo, puis réessaie ou abandonne-la.':'Rien à faire : garde Arwetowa ouvert quand le réseau revient.'},
 
+ plan:{title:'Ton abonnement',about:'Ce que tu utilises, ce que ta formule ouvre, et de quoi la changer ou l’arrêter quand les formules se vendent.',asks:['plan.used','plan.choose','plan.stop'],acts:['plan.stop'],kind:'choice',
+  next:'Rien à faire ici tant que tout va bien. Ferme cette fenêtre pour continuer.'},
  security:{title:'La sécurité de ton compte',about:'Qui s’est connecté, et comment demander un second code à chaque connexion.',asks:['security.start','security.log','security.spares'],acts:['security.start'],kind:'choice',
   fix:'Rien ne change tant que tu n’as pas tapé un premier bon code.',next:({work})=>work?'Vérifie que tu reconnais chaque ligne de l’activité.':'Lis l’activité de ton compte.'},
 

@@ -14,6 +14,7 @@ import type {Block,Sources} from './agenda';
 import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bill} from './invoicing';
 import type {Logos} from './logo';
 import {balance,type Payment,type PaymentCommand} from './payments';
+import type {Rights,Subscription} from './plans';
 import type {DepositCommand} from './deposits';
 import type {Photo} from './photos';
 import type {Album} from './useAlbum';
@@ -41,7 +42,7 @@ export function menuFor(company:Company){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -81,6 +82,10 @@ export type Work={
  snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,photos?:Photo[],erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
+ // Ce que la formule ouvre, et l'abonnement lui-même. « open » : les formules se vendent. Sinon, tout est ouvert.
+ rights:Rights;plan:{sub:Subscription|null;open:boolean};
+ // Une demande que seul le serveur peut décider. « key » : ce que sa réponse doit contenir. Rend la réponse, ou le problème à afficher.
+ act:<T extends object>(path:string,body:object,key:keyof T&string|'')=>Promise<{data?:T;problem:string}>;
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
  // Chaque version des conditions et du contrat que l'artisan a acceptée. « agree » accepte celle du jour.
  agreements:Given[];agree:()=>Promise<string>;

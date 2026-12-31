@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**61 écrans**, **438 explications** (419 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
+**62 écrans**, **448 explications** (429 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **59 vérifiés**, **2 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **58 vérifiés**, **3 partiels**, **1 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 514 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 478 boutons, liens et cases dans 35 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 521 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 490 boutons, liens et cases dans 37 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
-| Tes réglages | 16 | 16 | `backup`, `install` | `masque` | vérifié |
+| Tes réglages | 17 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
@@ -167,6 +167,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
 | Ce qui attend le réseau | 6 | 6 |  |  | partiel |
+| Ton abonnement | 6 | 0 |  |  | à tester |
 | La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
 | Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
@@ -280,6 +281,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
 | **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Pourquoi ma photo n’est pas partie ? | Lis ce qui retient la photo, puis réessaie ou abandonne-la.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient.<br>Compare les deux versions, puis choisis celle à garder. |
+| **Ton abonnement** | Est-ce que ma formule est assez grande ?<br>Comment changer de formule ?<br>Comment arrêter de payer ? | Rien à faire ici tant que tout va bien. Ferme cette fenêtre pour continuer. |
 | **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
 | **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>Où trouver mon second code ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |

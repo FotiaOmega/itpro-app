@@ -18,6 +18,7 @@ import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from '.
 import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
 import {OutboxSheet} from './OfflineView';
+import {later} from './later';
 import {albumOf} from './photos';
 import {JobPhotos,PhotoPages,PhotoSheet,useShown} from './PhotosView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
@@ -35,6 +36,7 @@ import {InstallGuide} from './Install';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
+const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
@@ -79,6 +81,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'closing':return <ClosingSheet/>;
   case 'security':return <SecuritySheet/>;
   case 'outbox':return <OutboxSheet/>;
+  case 'plan':return <PlanSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile"><CalendarPlus/></span>{cap(job.name)}</button>

@@ -298,7 +298,7 @@ async function copied(t,bases={DB:emptyBase()},options){
   return {...here,file,...cloud,bases,restore:more=>restore({wrangler:cloud.wrangler,file,identity:here.identity,project:here.project,...more})};
 }
 // Les trois verrous des écritures comptables, et les repères de version que la base change elle-même.
-const guards=['kept_delete','kept_insert','kept_update','version_agreement','version_company','version_delete','version_insert','version_member','version_profile','version_update'];
+const guards=['kept_delete','kept_insert','kept_update','version_agreement','version_company','version_delete','version_insert','version_member','version_plan','version_profile','version_replan','version_update'];
 const locks=sqlite=>sqlite.prepare("SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name").all().map(row=>row.name);
 
 test('relire une copie recrée toute la base dans une base jetable',async t=>{
@@ -367,7 +367,7 @@ test('une vieille copie revient avec ses migrations à elle',async t=>{
 test('une copie d’avant l’ajout d’une table se relit encore, et une base en retard se copie',async t=>{
   // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
   const before=await filled();
-  before.exec("DROP TRIGGER version_member;DROP TABLE events;DROP TABLE factors;ALTER TABLE members DROP COLUMN role;ALTER TABLE login_codes DROP COLUMN passed;DROP TRIGGER version_company;DROP TRIGGER version_profile;DROP TRIGGER version_insert;DROP TRIGGER version_update;DROP TRIGGER version_delete;DROP TABLE versions;DROP INDEX by_kind;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  before.exec("DROP TABLE subscriptions;DROP TABLE usage;DROP TABLE promos;DROP TRIGGER version_member;DROP TABLE events;DROP TABLE factors;ALTER TABLE members DROP COLUMN role;ALTER TABLE login_codes DROP COLUMN passed;DROP TRIGGER version_company;DROP TRIGGER version_profile;DROP TRIGGER version_insert;DROP TRIGGER version_update;DROP TRIGGER version_delete;DROP TABLE versions;DROP INDEX by_kind;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
   const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
   assert.deepEqual(problems,[]);
   assert.ok(!here.calls.some(call=>call.includes('agreements')));

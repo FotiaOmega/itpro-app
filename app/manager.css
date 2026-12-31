@@ -541,3 +541,10 @@ dialog.help-panel::backdrop{opacity:.6}
 .photo-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
 .photo-pages h3{margin:0 0 8px}
 .photo-pages img{display:block;width:100%;height:auto;margin-bottom:10px;border-radius:6px;break-inside:avoid}
+/* L'abonnement : ce qui est utilisé, puis chaque formule. */
+.meter{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:.92rem}
+.meter progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--primary)}
+.offer{padding:16px 0;border-top:1px solid var(--stroke)}
+.offer h4{font-size:1.05rem}
+.offer ul{margin:10px 0 14px;padding-left:19px;color:var(--muted);font-size:.92rem;line-height:1.5}
+.offer .confirm{display:grid;gap:12px}

@@ -209,4 +209,23 @@ const rare={
   short:'Pose deux doigts sur l’écran, puis écarte-les : tout grossit. Rapproche-les pour revenir.',how:'Une explication peut aussi être lue à voix haute : touche « Lis-moi l’explication ».',target:''}
 } satisfies Record<string,Topic>;
 
-export const settingsTopics={...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare};
+// L'abonnement. L'aide ne nomme aucun prix : la fenêtre le montre, et il peut changer.
+const inPlan={at:{panel:'plan'}} satisfies Partial<Topic>;
+const plan={
+ 'plan.open':{title:'Mon abonnement',ask:'Combien me coûte Arwetowa ?',says:['prix','tarif','formule','abonnement','payer arwetowa','gratuit'],
+  short:'Dit où en est ton abonnement et ce que tu utilises. Tant qu’Arwetowa est en version d’essai, il n’y a rien à payer.',at:{page:'settings'}},
+ 'plan.used':{title:'Ce que j’utilise',ask:'Est-ce que ma formule est assez grande ?',short:'Le nombre de personnes qui ont un accès, et la place que prennent tes fichiers, comparés à ce que ta formule prévoit.',
+  fix:'Rien ne s’efface tout seul quand c’est plein. Tu ne peux plus ajouter de fichier tant que tu n’as pas fait de place.',...inPlan},
+ 'plan.cycle':{title:'Payer au mois ou à l’année',short:'Montre le prix de chaque formule pour un mois, ou pour une année payée d’avance.',fix:'Une année payée va jusqu’à son dernier jour. Tu pourras passer au mois à cette date.',when:'Quand les formules se vendent et que tu n’en as pas encore.',target:''},
+ 'plan.choose':{title:'Choisir une formule',ask:'Comment changer de formule ?',says:['passer en pro','changer d’abonnement'],short:'Ouvre la suite, avec ce qui va se passer et la date. Rien n’est encore décidé.',
+  then:'Une formule plus grande s’ouvre tout de suite. Une plus petite commence à la fin de la période déjà payée.',when:'Quand les formules se vendent.',target:''},
+ 'plan.promo':{title:'Code promotionnel',short:'Tape le code que tu as reçu, puis vérifie-le : le nouveau prix s’affiche avant de payer.',fix:'Un code a une date de fin et un nombre d’entreprises. S’il est refusé, continue sans lui.',when:'Quand tu commences un abonnement.',target:''},
+ 'plan.start':{title:'Commencer, ou confirmer le changement',short:'Enregistre ton choix.',then:'Pour un premier abonnement, une page de paiement sécurisée s’ouvre. Ton numéro de carte ne passe jamais par Arwetowa.',when:'Une fois une formule choisie.',target:''},
+ 'plan.back':{title:'Ne rien changer',short:'Referme ce choix. Le bouton « Annuler » ne touche pas à ton abonnement.',when:'Une fois une formule choisie.',target:''},
+ 'plan.stop':{title:'Arrêter mon abonnement',ask:'Comment arrêter de payer ?',says:['résilier','résiliation','annuler mon abonnement'],short:'Aucun autre paiement ne part. Tu gardes tout jusqu’au dernier jour déjà payé.',
+  then:'Ensuite, tes fiches restent lisibles et tu peux les emporter. Tu ne peux plus en ajouter.',later:'Jusqu’à cette date, « Reprendre mon abonnement » remet tout comme avant.',when:'Quand un abonnement est en cours.',target:''},
+ 'plan.resume':{title:'Reprendre mon abonnement',short:'Annule l’arrêt. Le prochain paiement part à la date prévue.',when:'Quand tu as arrêté ton abonnement et que la période payée n’est pas finie.',target:''},
+ 'plan.retry':{title:'Relire mon abonnement',short:'Demande de nouveau les informations au serveur.',target:''}
+} satisfies Record<string,Topic>;
+
+export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare};

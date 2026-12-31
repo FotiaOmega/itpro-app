@@ -1,6 +1,8 @@
+import type {Subscription} from '../app/plans';
 import {digest} from '../app/seal';
 import {failed} from './journal';
 import {error,fromApp,readBody,reply} from './requests';
+import {planColumns,planOf,type PlanRow} from './plan-service';
 import {factorOf,proves,tooMany} from './second';
 import {trace} from './trace';
 import type {Guard} from './turnstile';
@@ -19,7 +21,8 @@ type Pace={pace?:Pick<RateLimit,'limit'>};
 export type Send=(to:string,code:string)=>Promise<boolean>;
 // « closed » : l'instant de la fermeture du compte, vide quand il est ouvert.
 // « role » : ce que la personne peut faire dans cette entreprise (« app/roles.ts »).
-export type Account={account:string;email:string;company:string|null;closed:number|null;role:string};
+// « sub » : son abonnement, lu avec la session. Rien tant que les abonnements sont fermés.
+export type Account={account:string;email:string;company:string|null;closed:number|null;role:string;sub:Subscription|null};
 
 const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
 function readCookie(request:Request,name:string){
@@ -188,8 +191,8 @@ export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
 export async function currentAccount(request:Request,{db,allowed,now=Date.now()}:Access):Promise<Account|null>{
   const token=readCookie(request,sessionCookie);
   if(!token)return null;
-  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company,m.role AS role,c.closed AS closed FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id LEFT JOIN companies c ON c.id=m.company WHERE s.id=? AND s.expires>?')
-    .bind(await digest(token),now).first<Account>();
+  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company,m.role AS role,c.closed AS closed,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id LEFT JOIN companies c ON c.id=m.company LEFT JOIN subscriptions p ON p.company=m.company WHERE s.id=? AND s.expires>?')
+    .bind(await digest(token),now).first<Omit<Account,'sub'>&PlanRow>();
   // Sans entreprise, aucun rôle : la personne ne peut que créer la sienne.
-  return row&&invited(allowed,row.email)?{...row,role:row.role??''}:null;
+  return row&&invited(allowed,row.email)?{account:row.account,email:row.email,company:row.company,closed:row.closed,role:row.role??'',sub:planOf(row)}:null;
 }

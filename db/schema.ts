@@ -93,6 +93,43 @@ export const records = sqliteTable('records', {
   index('by_kind').on(table.owner, table.kind, table.revision)
 ]);
 
+// L'abonnement d'une entreprise (« app/plans.ts »). « until » : la fin de la période payée, ou de l'essai. « next » : la formule plus petite qui commence ensuite.
+// « customer » et « reference » : les numéros du prestataire de paiement, jamais une carte. « stamp » : l'heure de son dernier message appliqué.
+export const subscriptions = sqliteTable('subscriptions', {
+  company: text('company').primaryKey().references(() => companies.id),
+  plan: text('plan').notNull(),
+  cycle: text('cycle').notNull(),
+  status: text('status').notNull(),
+  since: integer('since').notNull(),
+  until: integer('until').notNull(),
+  ending: integer('ending').notNull().default(0),
+  next: text('next').notNull().default(''),
+  promo: text('promo').notNull().default(''),
+  extras: text('extras').notNull().default('{}'),
+  provider: text('provider').notNull().default(''),
+  customer: text('customer').notNull().default(''),
+  reference: text('reference').notNull().default(''),
+  stamp: integer('stamp').notNull().default(0)
+});
+
+// Ce qu'une entreprise a consommé dans un mois : textes écrits par l'assistant, SMS, minutes de téléphone. Un nombre, et rien d'autre.
+export const usage = sqliteTable('usage', {
+  company: text('company').notNull().references(() => companies.id),
+  kind: text('kind').notNull(),
+  month: text('month').notNull(),
+  count: integer('count').notNull()
+}, table => [primaryKey({columns: [table.company, table.kind, table.month]})]);
+
+// Les codes promotionnels. Une remise en pour cent, pendant quelques mois, pour un nombre limité d'entreprises.
+export const promos = sqliteTable('promos', {
+  code: text('code').primaryKey(),
+  percent: integer('percent').notNull(),
+  months: integer('months').notNull(),
+  until: integer('until').notNull(),
+  most: integer('most').notNull(),
+  used: integer('used').notNull().default(0)
+});
+
 // Un repère tiré au hasard, changé par la base à chaque écriture d'une entreprise (« version_… », dans drizzle/0004).
 // L'appareil qui a déjà ce repère n'a rien à relire. Il ne compte rien et ne dit rien des fiches.
 export const versions = sqliteTable('versions', {

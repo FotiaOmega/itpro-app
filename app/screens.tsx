@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX} from 'lucide-react';
+import {BadgeCheck,Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -275,6 +275,7 @@ function Settings(){
  <div className="subsection"><h3>Mon compte</h3>
   <p className="hint">Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur&nbsp;: tu y retrouves les mêmes fiches.</p>
   <div className="actionrows">
+  <Choice help="plan.open" icon={<BadgeCheck/>} act={()=>show({type:'plan'})}>Mon abonnement</Choice>
   <Choice help="security.open" icon={<ShieldCheck/>} act={()=>show({type:'security'})}>Sécurité de mon compte</Choice>
   <Choice help="nav.sync" icon={<RefreshCw/>} act={reload}>Actualiser les données</Choice>
   <Choice help="settings.signout" icon={<LogOut/>} off={busy} act={()=>signOut(false)}>Se déconnecter</Choice>

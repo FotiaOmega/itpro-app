@@ -16,6 +16,7 @@ import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
 import type {Refusal} from './outcome';
 import {sealQuote} from './quote-proof';
+import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {closedAccount,error,hasty,heavyDay,notAllowed,readBody,reply,rushed,sameApp,spaceFor} from './requests';
 import {trace} from './trace';
@@ -36,7 +37,9 @@ const commands:Record<string,Write>={
 // Ces fiches-là se lisent avant de partir. Les autres passent telles quelles : les relire une par une prendrait du temps au serveur pour rien.
 const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','photo','erased','backup']),old=/"(?:remote|paid)":/;
 
-async function readAll(db:Db,owner:string,space:string,known:string|null,role:string,album:boolean){
+type Options={pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number};
+type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
+async function readAll(db:Db,owner:string,space:string,known:string|null,{role,sub}:User,album:boolean,{open}:Offers){
   if(known&&(await mark(db,owner).first<{mark:string}>())?.mark===known)return reply({space,same:true});
   const [records,companies,agreements,versions]=await db.batch<{kind:string;payload:string;closed:number|null;mark:string}&Given>([
     db.prepare('SELECT kind,payload FROM records WHERE owner=?').bind(owner),
@@ -48,13 +51,13 @@ async function readAll(db:Db,owner:string,space:string,known:string|null,role:st
   const rows=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)).map(({payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):payload);
   // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
   const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
-  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
+  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
     book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all)})});
   return reply(rest.slice(0,-1)+',"rows":['+rows.join()+']}');
 }
 
 // « album » : le rangement des photos est ouvert. Sans lui, la réponse n'en parle pas.
-export function recordsRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'>>,db:Db,pace?:Pick<RateLimit,'limit'>,album=false){
+export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pace,album=false,offers=usual,now=Date.now()}:Options={}){
   return guarded('records_failed',request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',async()=>{
     const account=await identity();
     // « code » : un code est attendu dans ce navigateur, l'écran peut reprendre sa saisie après un rechargement.
@@ -63,7 +66,7 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     const owner=account.company,{role}=account;
     if(!owner) return reply({message:'Crée d’abord ton entreprise.',setup:true},409);
     const space=await spaceFor(owner);
-    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),role,album);
+    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),account,album,offers);
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-app-request')!=='manager') return error('Requête refusée.',403);
     if(request.headers.get('x-app-space')!==space) return moved();
@@ -75,6 +78,9 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
     // Effacer reste toujours possible : cela fait de la place.
     const erasing=!!data.value && typeof data.value==='object' && 'remove' in data.value && data.value.remove===true;
+    // La formule se vérifie ici, à chaque écriture. Emporter ses fiches et les effacer reste toujours possible.
+    const rights=rightsOf(account.sub,now,offers),leaving=erasing || only(data.value,'backup') || only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive';
+    if(!leaving && lockOf(rights))return error(lockOf(rights),402);
     if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return heavyDay();
     // Une facture, un règlement, un acompte ou un logo. L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
     for(const [name,write] of Object.entries(commands))if(only(data.value,name)){

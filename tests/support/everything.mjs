@@ -16,6 +16,9 @@ import {ClosedAccount} from '../../app/ClosingView.tsx';
 import {AgreementAsked} from '../../app/AgreementView.tsx';
 import {Pairing,SecurityState,SpareList} from '../../app/SecurityView.tsx';
 import {Welcome} from '../../app/Welcome.tsx';
+import {PlanState} from '../../app/PlanView.tsx';
+import {warm} from '../../app/later.tsx';
+import {offers as selling,rightsOf} from '../../app/plans.ts';
 import {MonthCalendar} from '../../app/operations.tsx';
 import {ModuleChoice} from '../../app/Setup.tsx';
 import {Login} from '../../app/Login.tsx';
@@ -54,9 +57,12 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos}={}){
+// Les écrans qui se chargent à la demande sont tous prêts avant le premier dessin.
+await warm();
+export const beta=rightsOf(null,0),act=async()=>({problem:''});
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false}}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,rights,plan,act,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -162,6 +168,12 @@ function security(firm){
   return [state,{...state,available:false,events:[]},{...state,since:at,spares:8},{...state,since:at,spares:1},{...state,since:at}].map(state=>()=>el(SecurityState,{state,read}))
     .concat(()=>el(Pairing,{setting,cancel(){}},null),()=>el(SpareList,{spares:['ABCDEFGHIJ','KLMNOPQRST'],close(){}})).map(view=>render(firm,{view,panel:{type:'security'}}));
 }
+// L'abonnement : en version d'essai, à l'essai, en cours, arrêté, en retard, fini, puis une formule choisie.
+function plans(firm){
+  const now=Date.parse(day+'T09:00:00Z'),until=now+9*864e5,base={plan:'pro',cycle:'month',status:'active',until,ending:false,next:'',promo:'',extras:{}},used={users:1,storage:3e8,month:{}};
+  const draw=(sub,open=true,seen={used,selling:true,simulated:true})=>render(firm,{panel:{type:'plan'},view:()=>el(PlanState,{seen}),plan:{sub,open},rights:rightsOf(sub,now,{...selling,open})});
+  return [draw(null,false,{used,selling:false,simulated:false}),draw(null),...[{status:'trial'},{},{ending:true},{status:'late'},{status:'ended'},{next:'essentiel',cycle:'year'}].map(more=>draw({...base,...more})),render(firm,{panel:{type:'plan'}})];
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 export function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
@@ -182,7 +194,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

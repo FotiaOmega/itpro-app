@@ -1,6 +1,6 @@
 # Feuille de route
 
-Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 et 3 ; ce document lui donne de quoi choisir.
+Ce qui vient après la phase 1. La phase 2 est en cours : `PROGRESS.md` dit ce que chaque lot a livré. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 et 3 ; ce document lui donne de quoi choisir.
 
 ## À finir pour la version d'essai
 
@@ -29,7 +29,7 @@ Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `ma
 | Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
 | SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
 | Estimation des cotisations | Un risque élevé de chiffre faux. Un simple rappel de date serait plus sûr |
-| Offre payante | Le prix, l'engagement, les conditions de vente, l'assurance |
+| Offre payante | Écrite et fermée (D-097, D-098). Il manque la remise à l'année, le prix des extensions, les quotas, les conditions de vente, l'assurance et un compte Stripe |
 | Magasins d'applications | Des comptes développeur payants |
 
 ## À faire relire par un professionnel
