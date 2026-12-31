@@ -21,7 +21,9 @@ export function holidays(year:number,alsace=false){
  return new Set([...['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25',...(alsace?['12-26']:[])].map(d=>year+'-'+d),after(1),after(39),after(50),...(alsace?[after(-2)]:[])]);
 }
 export const isHoliday=(day:string,alsace=false)=>holidays(Number(day.slice(0,4)),alsace).has(day);
-const weekday=(day:string)=>new Date(day+'T12:00:00Z').getUTCDay();
+// Une adresse du Bas-Rhin, du Haut-Rhin ou de la Moselle, d'après son code postal.
+export const alsatian=(address:string)=>/\b(57|67|68)\d{3}\b/.test(address);
+export const weekday=(day:string)=>new Date(day+'T12:00:00Z').getUTCDay();
 export const isWeekend=(day:string)=>[0,6].includes(weekday(day));
 const next=(day:string)=>new Date(Date.parse(day+'T12:00:00Z')+86_400_000).toISOString().slice(0,10);
 // Des jours ouvrés, du lundi au vendredi, sans les jours fériés.
@@ -30,3 +32,5 @@ export function workingDays(day:string,count:number){
  for(let left=count;left;){at=next(at);if(!isWeekend(at)&&!isHoliday(at))left--}
  return at;
 }
+// Une heure « 19:30 » comme elle se dit : 19 h 30.
+export const hourText=(t:string)=>Number(t.slice(0,2))+'\u00a0h'+(t.slice(3)==='00'?'':'\u00a0'+t.slice(3));

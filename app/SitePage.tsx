@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {euros,pretty} from './model';
-import {askPath,awayOn,backOn,dayNames,headline,hostText,indexOf,openToday,rateLines,sitePath,spanShort,structured,summaryOf,titleOf,type Away,type Face} from './site';
+import {askPath,awayOn,backOn,dayNames,headline,hostText,indexOf,openToday,sitePath,spanShort,structured,summaryOf,tariffs,titleOf,type Away,type Face} from './site';
 import {tintClass} from './tints';
 import {spaced} from './words';
 
@@ -33,7 +33,7 @@ export function SitePage({face:f,live,link,photo,report}:SiteProps){
   services:f.services.length>0&&<section key="services"><h2>{f.services.some(s=>s.price!==null)?'Prestations et prix':'Prestations'}</h2>
    <table className="site-prices"><tbody>{f.services.map(s=><tr key={s.label}><th scope="row">{s.label}</th><td>{s.price===null?'Sur devis':euros(s.price)}</td></tr>)}</tbody></table>
    {f.services.some(s=>s.price!==null)&&<p className="site-small">Prix toutes taxes comprises.</p>}</section>,
-  rates:f.rates&&<section key="rates"><h2>Tarifs</h2><dl className="site-rates">{rateLines(f.rates).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></section>,
+  rates:tariffs(f).length>0&&<section key="rates"><h2>Tarifs</h2><dl className="site-rates">{tariffs(f).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></section>,
   gallery:photo&&f.gallery.length>0&&<section key="gallery"><h2>Avant et après</h2><ul className="site-gallery">{f.gallery.map(g=><li key={g.photo}><figure><Picture src={photo(g.photo)} alt={'Avant et après'+(g.label&&'\u00a0: '+g.label)} lazy/>{g.label&&<figcaption>{g.label}</figcaption>}</figure></li>)}</ul></section>,
   reviews:f.reviews&&(live.reviews.length>0||live.removed>0)&&<Reviews key="reviews" live={live}/>,
   zone:f.zone.length>0&&<section key="zone"><h2>Communes desservies</h2><p>{f.zone.join(', ')}.</p></section>,

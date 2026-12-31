@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
-import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck,FileUp,FolderOpen} from 'lucide-react';
+import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck,FileUp,FolderOpen,Siren} from 'lucide-react';
 import {ClientSpace} from './ClientSpace';
 import {french} from './clientWords';
 import {visitFor} from './company';
@@ -12,9 +12,9 @@ import {photoPath,photosFor} from './photos';
 import {doorMessage,guestView,linkDays,linkOf,openAsks,spelled,spokenHours,thread} from './portal';
 import {useShown} from './PhotosView';
 import {shrinkPhoto} from './shrink';
-import {useNewQuote} from './QuotesView';
+import {useNewQuote,useRush} from './QuotesView';
 import {ClientLine,filterPeople} from './screens';
-import {hourText} from './site';
+import {hourText} from './dates';
 import {tintClass,tintIds,tints,type Tint} from './tints';
 import {emptyBook} from './invoicing';
 import {Empty,Long,Notice,SearchBox,Sheet,useLock,useModules,useRole,useWork,type Message} from './ui';
@@ -98,7 +98,7 @@ export function PreviewSheet({id}:{id:string}){
 }
 // La conversation avec un client : ce qu'il a demandé, ce qui attend, et de quoi lui répondre.
 export function ThreadSheet({id}:{id:string}){
- const {rows,getPerson,show,save,act,reload,day,company,busy}=useWork(),{can}=useRole(),has=useModules(),draft=useNewQuote(),lock=useLock('portal'),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
+ const {rows,getPerson,show,save,act,reload,day,company,busy}=useWork(),{can}=useRole(),has=useModules(),draft=useNewQuote(),rush=useRush(),lock=useLock('portal'),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>;
  async function submit(e:FormEvent){
   e.preventDefault();wait(true);tell(null);
@@ -114,6 +114,7 @@ export function ThreadSheet({id}:{id:string}){
    {open&&a.about==='retractation'&&<p className="warning">Ne commence pas ce travail. Si ce droit s’applique, annule-le et rends sous 14&nbsp;jours ce qu’il a payé. Arwetowa n’a rien annulé à ta place.</p>}
    <small>{(mine?'Toi':p.name)+' · '+shortDate(a.date)+(a.time?' à '+a.time:'')+(a.restored?' · repris d’une sauvegarde':'')}</small>
    {open&&<div className="tools">{(a.about==='rdv'||a.about==='besoin')&&can('visit')&&<button className="btn primary compact" data-help="thread.plan" onClick={()=>show({type:'visit',row:{...visitFor(company,a.wish&&a.wish>=day?a.wish:day,id),...(a.about==='besoin'&&{label:a.text.split('\n')[0].slice(0,120)||'Rendez-vous'}),...(a.part&&{time:a.part==='am'?'08:00':'14:00'}),...(a.hour&&{time:a.hour,minutes:a.minutes})}})}>{a.hour?<CalendarCheck/>:<CalendarPlus/>}{a.hour?'Confirmer le créneau':'Planifier'}</button>}
+    {a.about==='besoin'&&a.urgent&&rush&&<button className="btn outline compact" data-help="new.rush" onClick={()=>rush(id,a.text.split('\n')[0].slice(0,120))}><Siren/>Dépannage urgent</button>}
     {a.about==='besoin'&&has('estimates')&&can('quote')&&<button className="btn outline compact" data-help="thread.quote" onClick={()=>draft(id,undefined,a.text.split('\n')[0].slice(0,120))}><FileText/>Préparer un devis</button>}
     {a.about==='besoin'&&has('network')&&can('relay')&&<button className="btn outline compact" data-help="relay.open" onClick={()=>show({type:'relay',id,ask:a.id})}><Handshake/>Passer à un confrère</button>}
     {a.about==='document'&&has('papers')&&<button className="btn outline compact" data-help="thread.papers" onClick={()=>show({type:'contact',id})}><FolderOpen/>Voir ses documents</button>}

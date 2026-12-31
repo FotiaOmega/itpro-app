@@ -8,7 +8,8 @@ import {CheckFailed,openCheck,type Check} from './human';
 import {bytesOf} from './photos';
 import {readPublic,send} from './session';
 import {shrinkPhoto,type Picture} from './shrink';
-import {hourText,sitePath} from './site';
+import {hourText} from './dates';
+import {sitePath} from './site';
 
 // Laisser son besoin à une entreprise, sans compte. Trois cases suffisent : un nom, de quoi répondre, et le besoin.
 type Info={name:string;logo:string;tint:string;phone:string;quote:boolean;site:boolean;slots:FreeDay[]|null;minutes:number;photos:boolean;away:{back:string;text:string}|null;sponsor:boolean;robot:string;open:boolean};

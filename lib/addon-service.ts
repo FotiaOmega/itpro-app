@@ -66,7 +66,7 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
       const {issuer,buyerAddress,buyerContact,signature,proof,chased,...rest}=q;void [issuer,buyerAddress,buyerContact,signature,chased];
       const front=q.issuer??(known&&branded(known,company));
       return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,owner,company.logo)},issuer:front,image:await logoOf(db,owner,front?.logo??''),
-        quote:{...rest,address:'',buyerAddress:'',buyerContact:'',signature:'',issuer:null,...(proof&&{proof:{...proof,ip:'',device:''}}),total:quoteTotal(q),where:placeText({...q,address:''},company.trade)},buyer:q.accepted?q.buyer:person.name,job:{label:job.label,date:job.date},state:quoteState(q,day),quit:q.accepted&&await hasQuit(db,owner,q)?'sent':withdrawable(q,day,job)?'open':'',mail:validEmail(person.email),papers:(await papers()).map(({id,label,type})=>({id,label,type})),day});
+        quote:{...rest,address:'',buyerAddress:'',buyerContact:'',signature:'',issuer:null,...(proof&&{proof:{...proof,ip:'',device:''}}),total:quoteTotal(q),where:placeText({...q,address:''},company.trade)},buyer:q.accepted?q.buyer:person.name,job:{label:job.label,date:job.date,time:job.time},state:quoteState(q,day),quit:q.accepted&&await hasQuit(db,owner,q)?'sent':withdrawable(q,day,job)?'open':'',mail:validEmail(person.email),papers:(await papers()).map(({id,label,type})=>({id,label,type})),day});
     };
     if(order.action==='open')return show(q);
     const send=(to:string,letter:Letter)=>background((post?post(to,letter):Promise.resolve(false)).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed')}));
@@ -79,7 +79,7 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
       if(q.until<day)return error('Ce devis n’est plus valable. Appelez '+company.name+'.',422);
       if(!known||q.lines.some(l=>(known.tax==='franchise')!==(l.rate===0)))return error('Ce devis ne peut pas encore s’accepter en ligne. Appelez '+company.name+'.',422);
       next=await sealQuote(request,accept(q,{accepted:day,signer:order.signer,signature:'',early:order.early&&!!q.withdrawal},branded(known,company),person),at,'link');
-      text='Travaux en plus acceptés en ligne par '+order.signer+'.';
+      text=(q.urgent?'Dépannage urgent accepté':'Travaux en plus acceptés')+' en ligne par '+order.signer+'.';
     }
     if(!next)return gone();
     const run=({sql,params}:{sql:string;params:(string|number|null)[]})=>db.prepare(sql).bind(...params),adds=await addedBy(db,owner,next);

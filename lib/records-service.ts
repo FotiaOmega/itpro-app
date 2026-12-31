@@ -123,6 +123,8 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     // Ce que ce rôle et cette formule empêchent d'écrire. Une réponse, ou rien.
     const held=(row:z.infer<typeof recordSchema>,remove:boolean)=>{
       if(!mayWrite(role,row.kind,remove))return notAllowed();
+      // Un dépannage urgent fait partie d'une formule. Déjà écrit, il se corrige et se signe quand même.
+      if(row.kind==='quote'&&row.urgent&&!row.rev&&!remove&&lockOf(rights,'rush'))return error(lockOf(rights,'rush'),402);
       if(!isKind(row.kind)||remove)return null;
       // Une fiche d'un module que la formule n'a pas se lit et s'efface, mais ne s'écrit pas.
       const {feature,fixed}=kindOf(row.kind),lock=lockOf(rights,feature);

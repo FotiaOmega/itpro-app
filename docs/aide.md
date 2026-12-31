@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**173 écrans**, **1010 explications** (983 attachées à une commande ou à une zone, 27 pour répondre à une question) et **23 guides**.
+**175 écrans**, **1027 explications** (1000 attachées à une commande ou à une zone, 27 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **42 vérifiés**, **19 partiels**, **112 à tester**, **0 manquant**. S’y ajoutent 18 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **41 vérifiés**, **20 partiels**, **114 à tester**, **0 manquant**. S’y ajoutent 18 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1406 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 903 boutons, liens et cases dans 69 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1429 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 923 boutons, liens et cases dans 70 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -122,9 +122,9 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
-| Ton catalogue | 7 | 6 | `prices` |  | partiel |
+| Ton catalogue | 8 | 6 | `prices` |  | partiel |
 | Tes réglages | 20 | 16 | `backup`, `install` | `masque` | partiel |
-| Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
+| Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 23 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
@@ -251,6 +251,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes cartes à imprimer | 2 | 0 |  |  | à tester |
 | Ton absence | 6 | 0 |  |  | à tester |
 | Demander un avis | 9 | 0 |  |  | à tester |
+| Dépannage urgent | 13 | 0 |  |  | à tester |
+| Tes majorations | 7 | 0 |  |  | à tester |
 | En route | 14 | 0 |  |  | à tester |
 | Arrivée en direct | 3 | 0 |  |  | à tester |
 | Confier une intervention | 13 | 0 |  |  | à tester |
@@ -258,7 +260,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Le montage avant et après | 3 | 0 |  |  | à tester |
 | La page « Équipe » | 5 | 0 |  |  | à tester |
 | L’accès d’un client | 14 | 0 |  |  | à tester |
-| Les messages d’un client | 11 | 0 |  |  | à tester |
+| Les messages d’un client | 12 | 0 |  |  | à tester |
 | Ce que voit ton client | 3 | 0 |  |  | à tester |
 | Donner des nouvelles du chantier | 7 | 0 |  |  | à tester |
 | Ta couleur | 3 | 0 |  |  | à tester |
@@ -489,6 +491,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes cartes à imprimer** | Comment imprimer mes cartes de visite ?<br>Comment un client scanne-t-il ma carte ? | Imprime d’abord une feuille ordinaire, et scanne-la avant d’acheter du beau papier. |
 | **Ton absence** | Que faire de mes demandes pendant mes congés ?<br>Comment mes clients choisissent-ils un créneau ? | Choisis le dernier jour, puis annonce ton absence. |
 | **Demander un avis** | Comment avoir l’avis d’un client ?<br>Puis-je offrir quelque chose contre un avis ?<br>Puis-je enlever un avis de mon site ? | Choisis le travail dont tu veux l’avis.<br>Prépare le lien, relis le message, puis envoie-le. |
+| **Dépannage urgent** | Comment faire accepter un prix avant de partir ?<br>Comment est calculée la majoration ?<br>Mon client peut-il changer d’avis après une urgence ? | Choisis le client, écris la panne et le prix, puis prépare le SMS. |
+| **Tes majorations** | Comment majorer mes prix le soir et le week-end ?<br>Les jours fériés d’Alsace comptent-ils ?<br>Comment est calculée la majoration ? | Écris tes pourcentages, puis enregistre. |
 | **En route** | Comment prévenir mon client que j’arrive ?<br>Mon client peut-il voir où je suis ?<br>Je suis en retard. Comment le dire à mon client ? | Choisis la durée, puis touche le bouton juste en dessous.<br>Ferme cette fenêtre : il n’y a plus rien à suivre. |
 | **Arrivée en direct** | Ai-je le droit de suivre mes salariés avec Arwetowa ?<br>Mon client peut-il voir où je suis ? | Coche ou non, puis enregistre. |
 | **Confier une intervention** | Mon confrère voit-il mes prix ?<br>Dois-je donner le numéro de mon client à mon sous-traitant ?<br>Que vérifier avant de faire appel à un sous-traitant ? | Écris ce qu’il doit faire, choisis ce qui part, puis prépare le lien.<br>Ferme cette fenêtre, puis actualise tes données. |

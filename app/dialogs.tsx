@@ -21,14 +21,14 @@ import {OutboxSheet} from './OfflineView';
 import {later} from './later';
 import {albumOf} from './photos';
 import {JobPhotos,PhotoPages,PhotoSheet,SpotForm,useShown} from './PhotosView';
-import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
+import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote,useRush} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
-import {AlarmClock,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
+import {AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
@@ -42,6 +42,7 @@ import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
+const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
@@ -60,7 +61,7 @@ const PaperSheet=later(()=>import('./PapersView').then(m=>m.PaperSheet)),DocsOf=
 const ClientCovers=later(()=>import('./WarrantyView').then(m=>m.ClientCovers)),CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),CoverForm=later(()=>import('./WarrantyView').then(m=>m.CoverForm)),TagSheet=later(()=>import('./WarrantyView').then(m=>m.TagSheet));
 const CardPreview=later(()=>import('./CardView').then(m=>m.CardPreview)),CardPrint=later(()=>import('./CardView').then(m=>m.CardPrint)),RelaySheet=later(()=>import('./NetworkView').then(m=>m.RelaySheet)),PromoSheet=later(()=>import('./PromoView').then(m=>m.PromoSheet));
 export function Dialogs({panel}:{panel:Panel}){
- const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
+ const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),rush=useRush(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
  switch(panel.type){
   case 'diary':return <Diary id={panel.id}/>;
@@ -131,6 +132,8 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'cover':return <CoverForm/>;
   case 'spots':return <SpotForm/>;
   case 'live':return <LiveForm/>;
+  case 'surcharge':return <SurchargeForm/>;
+  case 'rush':return <RushForm client={panel.client} about={panel.about}/>;
   case 'tag':return <TagSheet key={panel.id} id={panel.id}/>;
   case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
   case 'relay':return <RelaySheet key={panel.id} id={panel.id} ask={panel.ask}/>;
@@ -151,6 +154,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     {plans&&<button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile"><CalendarPlus/></span>{cap(job.name)}</button>}
+    {rush&&<button data-help="new.rush" onClick={()=>rush()}><span className="tile warm"><Siren/></span>Dépannage urgent</button>}
     {can('person')&&<button data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><span className="tile"><UsersRound/></span>Client</button>}
     {has('estimates')&&can('quote')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile"><FileText/></span>Devis</button>}
     {has('tasks')&&can('task')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile"><AlarmClock/></span>Rappel</button>}

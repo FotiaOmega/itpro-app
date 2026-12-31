@@ -24,6 +24,8 @@ import {DoorSheet,Portal} from '../../app/PortalView.tsx';
 import {CardPanel} from '../../app/CardView.tsx';
 import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
 import {TagSheet} from '../../app/WarrantyView.tsx';
+import {RushForm} from '../../app/RushView.tsx';
+import {callOut} from '../../app/rush.ts';
 import {ArrivalSheet} from '../../app/ArrivalView.tsx';
 import {SharingBar} from '../../app/SharingBar.tsx';
 import {MissionSheet} from '../../app/MissionView.tsx';
@@ -282,6 +284,16 @@ function addons(firm){
   return [...[job,signed].flatMap(({id})=>[draw({type:'detail',id}),draw({type:'detail',id},[client,agreed,job,signed]),draw({type:'detail',id},all,{book:emptyBook()})]),...list.map(({id})=>draw({type:'quote',id})),...[list[0],moreWork(firm,day,job,seller,agreed)].map(row=>draw({type:'estimate',row})),
     ...[list[0],list[2],list[3],{id:'absent'}].map(({id})=>draw({type:'addon',id})),draw({type:'addon',id:list[0].id},all,{view:()=>el(AddonSheet,{id:list[0].id,ready:'x'.repeat(32)})}),draw({type:'addon',id:list[0].id},[{...client,email:''},agreed,job,...list])];
 }
+// Un dépannage urgent : vide, en cours d'écriture, une fois le lien prêt, avec et sans majorations, avec et sans TVA.
+function rushes(plain){
+  const firm={...plain,address:'12 rue du Test\n68000 Colmar',travel:3500,rush:{from:'19:00',to:'07:00',night:50,saturday:50,sunday:100,travel:true}},always={...firm,rush:{...firm.rush,from:'00:00',to:'23:59'}},[taxed,free]=['tva','franchise'].map(tax=>({...emptyBook(),issuer:{...seller,tax,vatId:tax==='tva'?'FR44732829320':''}}));
+  const trip={...planned,id:crypto.randomUUID(),price:0,travel:0,parts:0},q={...callOut(firm,free.issuer,{clientId:client.id,label:'Fuite',price:12000,trip:3500,minutes:60,date:day,time:'20:30',address:'',rate:0,surcharge:{percent:50,reason:'soir et nuit',travel:false},day}).quote,rev:1,seq:9,job:trip.id,shared:day},entries=[client,trip,q];
+  const signed={...q,...accept(q,{accepted:day,signer:client.name,signature:''},free.issuer,client)},lead={...newRow('ask',{clientId:client.id,about:'besoin',from:'client',text:'Fuite d’eau',date:day,time:'20:00',at:day+'T19:00:00.000Z',via:'site',urgent:true}),rev:1};
+  return [...[plain,firm,always].flatMap(who=>[free,taxed].map(book=>render(who,{entries,book,panel:{type:'rush'}}))),render(always,{entries,book:free,panel:{type:'rush',client:client.id,about:'Fuite d’eau'}}),render(firm,{entries,book:free,view:()=>el(RushForm,{client:client.id,ready:q.id})}),
+    render(plain,{panel:{type:'surcharge'}}),render(firm,{panel:{type:'surcharge'}}),render(firm,{entries,book:free,panel:{type:'addon',id:q.id}}),render(firm,{entries,book:free,view:()=>el(AddonSheet,{id:q.id,ready:'x'.repeat(32)})}),
+    ...[q,signed].flatMap(one=>[render(firm,{entries:[client,trip,one],book:free,panel:{type:'quote',id:q.id}}),render(firm,{entries:[client,trip,one],book:free,panel:{type:'detail',id:trip.id}})]),render(firm,{entries,book:free,panel:{type:'estimate',row:q}}),
+    render(firm,{entries:[client,lead],book:free,panel:{type:'thread',id:client.id}}),render(firm,{entries,book:free,panel:{type:'new'}}),render(firm,{entries,book:free,page:'rates'})];
+}
 // En route : la même fiche avant, pendant et après, avec et sans la position.
 function arrivals(plain){
   const trip={...planned,id:crypto.randomUUID(),date:day,place:'onsite'},other={...trip,id:crypto.randomUUID(),state:'actif'},entries=[client,trip,other],firm={...plain,live:true},one=known=>({view:()=>el(ArrivalSheet,{id:trip.id,...known})}),draw=(who,options={},id=trip.id)=>render(who,{entries,panel:{type:'arrival',id},...options}),sends={visit:trip.id,name:client.name,problem:''};
@@ -345,7 +357,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...arrivals(firm),...missions(firm),...disputes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

@@ -105,7 +105,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({team,rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  const others={rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
   const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':others[key]??(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
   // « left » : ce qui ne sert qu'au logiciel, ou recopie une autre fiche. C'est dans tout.json.
   async function each(row,left,wrap){
@@ -116,7 +116,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const alone=row=>({rows:[row]});
   await each({...newPerson(),name:'Essai'},[],alone);
   await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar'},['service'],alone);
-  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day},['issuer','buyerAddress','buyerContact'],alone);
+  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true},['issuer','buyerAddress','buyerContact'],alone);
   await each({...newExpense(day),label:'Essai',amount:1000,tax:10,visitId:client.id},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
   await each({...newTask(day,client.id,'Essai'),who:['un']},[],alone);

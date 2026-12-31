@@ -1,6 +1,6 @@
 import {pretty} from '../app/model';
 import {motives,parts,type Row} from '../app/kinds';
-import {hourText} from '../app/site';
+import {hourText} from '../app/dates';
 import {foot,news,signed,type Firm} from './guest-letters';
 
 // Les e-mails du site : une demande reçue, une réponse automatique, un avis, un parrainage, un chantier transmis.

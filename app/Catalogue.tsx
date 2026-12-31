@@ -4,6 +4,8 @@ import {BookOpen,Check,ChevronRight,Euro,FileText,Plus,Trash2} from 'lucide-reac
 import {newPrices,newService,suggestions,usualPlace,type Service} from './company';
 import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
+import {priced} from './site';
+import {rushPrices} from './surcharge';
 import {trades} from './trades';
 import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useRole,useWork} from './ui';
 import {guarantees} from './warranty';
@@ -23,6 +25,7 @@ export function Catalogue(){
   {edits&&missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="subsection"><button className="rate" data-help="rate.travel" disabled={!edits} onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b>{edits&&<ChevronRight size={17}/>}</button>
+   {priced(company.trade)&&<button className="rate" data-help="surcharge.open" disabled={!edits} onClick={()=>show({type:'surcharge'})}><span className="grow">Dépannage urgent<small>Majorations du soir, du week-end et des jours fériés</small></span><b>{rushPrices(company.rush).length?'+\u00a0'+Math.max(company.rush.night,company.rush.saturday,company.rush.sunday)+'\u00a0% au plus':'Aucune'}</b>{edits&&<ChevronRight size={17}/>}</button>}
    {guarantees(company.trade)&&<button className="rate" data-help="cover.open" disabled={!edits} onClick={()=>show({type:'cover'})}><span className="grow">Garantie sur mon travail<small>Affichée sur les fiches et chez tes clients</small></span><b>{company.cover?company.cover+' mois':'Aucune'}</b>{edits&&<ChevronRight size={17}/>}</button>}</div>
  </section>
 }

@@ -144,7 +144,7 @@ Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien
 
 | Point | Réponse |
 | --- | --- |
-| Travaux en plus | Le client accepte un petit devis avec un lien reçu par SMS, sans code. Gardés : nom, heure du serveur, type d'appareil, adresse IP, empreinte du devis. Un lien de travaux en plus vaut 30 jours, puis un an après l'accord. La page ne montre ni l'adresse, ni le téléphone du client |
+| Travaux en plus, dépannage urgent | Le client accepte un petit devis avec un lien reçu par SMS, sans code. Gardés : nom, heure du serveur, type d'appareil, adresse IP, empreinte du devis. Un lien de travaux en plus vaut 30 jours, puis un an après l'accord. La page ne montre ni l'adresse, ni le téléphone du client |
 | Étiquette d'un matériel | Une étiquette montre le nom du matériel, sa garantie et le téléphone de l'entreprise, jamais le client. Elle vaut dix ans |
 | Documents | Attestations de l'entreprise, contrats, plans, rapports, vidéos, dossiers de litige. Un client en dépose 10 par jour au plus dans son espace. Le nom du fichier part dans un en-tête, jamais dans une adresse. La base garde la taille, le format et l'empreinte |
 | Partage | Un document transmis vaut 30 jours, pour ce fichier seul. La base garde l'empreinte du lien et l'heure de la dernière ouverture, sans adresse IP ni nom. L'artisan le coupe quand il veut |

@@ -1,10 +1,11 @@
 import type {Company} from './company';
-import {isHoliday} from './dates';
+import {hourText,isHoliday} from './dates';
 import {required,text} from './lines';
 import {euros,pretty,shift} from './model';
 import {host,publisher} from './publisher';
 import {digest} from './seal';
 import {legalName,type Seller} from './seller';
+import {rushPrices} from './surcharge';
 import type {Tint} from './tints';
 import {appointments,desk,trades,type Trade} from './trades';
 import {jobFor,spaced} from './words';
@@ -78,7 +79,9 @@ const low=(word:string)=>/^[^ ]?[A-Z]{2}/.test(word)?word:word[0].toLowerCase()+
 export type Face={
  name:string;contact:string;job:string;trade:Trade;words:{a:string;e:string};logo:string;tint:Tint;look:Look;slug:string;
  phone:string;email:string;city:string;address:string;hook:string;about:string;zone:string[];week:Week|null;
- services:{label:string;price:number|null}[];rates:Site['rates']|null;gallery:Site['gallery'];quote:boolean;booking:boolean;reviews:boolean;
+ services:{label:string;price:number|null}[];rates:Site['rates']|null;
+ // Les majorations d'un dépannage urgent, en clair. Absentes d'une page publiée avant elles.
+ rush?:[string,string][];gallery:Site['gallery'];quote:boolean;booking:boolean;reviews:boolean;
  legal:{name:string;address:string;siren:string;vat:string;tax:string;email:string;phone:string;mediator:string}|null;published:string;
 };
 export function faceOf({company,issuer,logo,day}:{company:Company;issuer:Seller|null;logo:string;day:string}):Face{
@@ -86,7 +89,7 @@ export function faceOf({company,issuer,logo,day}:{company:Company;issuer:Seller|
  return {name,contact,job:jobName(trade),trade,words:{a,e},logo,tint,look:lookOf(company),slug:site.slug,phone,email,city:cityOf(company.address)||site.zone[0]||'',address:has('address')?company.address:'',hook:site.hook,about:site.about,
   zone:has('zone')?site.zone:[],week:has('hours')&&site.week.some(d=>d.length)?site.week:null,
   services:has('services')?company.services.map(s=>({label:s.label,price:has('prices')?s.price:null})):[],
-  rates:has('prices')&&(hour!==null||trip||quote||more)?site.rates:null,gallery:has('gallery')?site.gallery:[],
+  rates:has('prices')&&(hour!==null||trip||quote||more)?site.rates:null,rush:has('prices')?rushPrices(company.rush):[],gallery:has('gallery')?site.gallery:[],
   quote:has('quote'),booking:has('booking')&&site.week.some(d=>d.length),reviews:has('reviews'),
   legal:issuer&&{name:legalName(issuer),address:issuer.address,siren:issuer.siren,vat:issuer.vatId,tax:issuer.tax,email:issuer.email||email,phone:issuer.phone||phone,mediator:issuer.mediator??''},published:day};
 }
@@ -112,7 +115,6 @@ export function missing(company:Company,issuer:Seller|null):Missing[]{
 // Les horaires.
 export const indexOf=(date:string)=>(new Date(date+'T12:00:00Z').getUTCDay()+6)%7;
 export const dayNames=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] as const;
-export const hourText=(t:string)=>Number(t.slice(0,2))+'\u00a0h'+(t.slice(3)==='00'?'':'\u00a0'+t.slice(3));
 export const spanText=(list:Week[number])=>list.map(s=>'de '+hourText(s.from)+' à '+hourText(s.to)).join(' et ');
 // La même plage dans un tableau étroit.
 export const spanShort=(list:Week[number])=>list.map(s=>(hourText(s.from)+' à '+hourText(s.to)).replaceAll(' ','\u00a0')).join(', ');
@@ -157,5 +159,7 @@ export type Published={slug:string;site:boolean;card:boolean;published:number;ma
 export const markOf=(face:Face)=>digest(JSON.stringify({...face,published:''}));
 // Le barème d'un dépanneur, en phrases.
 export const rateLines=(r:NonNullable<Face['rates']>)=>[r.hour!==null&&['Heure de main-d’œuvre',euros(r.hour)+' TTC'],r.trip&&['Déplacement',spaced(r.trip)],r.quote&&['Devis',r.quote==='free'?'Gratuit':'Devis payant\u00a0: '+euros(r.price)+' TTC'],r.more&&['Autres conditions',spaced(r.more)]].filter((l):l is [string,string]=>!!l);
+// Tout le barème d'une page : ses tarifs, puis ses majorations.
+export const tariffs=({rates,rush=[]}:Pick<Face,'rates'|'rush'>)=>[...(rates?rateLines(rates):[]),...rush];
 // Qui héberge la page : l'éditeur d'Arwetowa, puis les serveurs qu'il loue.
 export const hostText=[publisher.brand,publisher.address,publisher.phone].join(', ')+', sur les serveurs de '+[host.name,host.address,host.phone].join(', ')+'.';

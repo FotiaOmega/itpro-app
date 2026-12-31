@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {freeSlots,isFree,type FreeDay,type Slot} from '../app/booking';
+import {alsatian} from '../app/dates';
 import {stagesOf} from '../app/deals';
 import {newRow,type Row} from '../app/kinds';
 import {newPerson,shift,today,type Person,type Visit} from '../app/model';
@@ -33,7 +34,6 @@ const order=z.object({a:slug,name:required(120),phone:z.string().trim().max(35).
   wish:z.union([z.literal(''),z.string().date()]),part:z.enum(['','am','pm']),hour:z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/),urgent:z.boolean(),via:z.enum(['site','carte']),p:token,check:z.string().max(2048)}).strict()
   .refine(o=>!!o.phone||!!o.email).refine(o=>!!o.hour===false||!!o.wish).refine(o=>!!o.text||!!o.hour);
 const gone=()=>error('Cette page n’est pas en ligne. Demandez la bonne adresse à l’entreprise.',404);
-const alsatian=(address:string)=>/\b(57|67|68)\d{3}\b/.test(address);
 
 // Les créneaux libres, calculés sur le planning du moment. Seul « libre » en sort.
 async function slotsOf(db:Db,{company,face,firm}:Shown,now:number):Promise<{days:FreeDay[];people:number}|null>{

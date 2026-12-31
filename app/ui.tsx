@@ -62,11 +62,11 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='live'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
+export type Plain='live'|'surcharge'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
- |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
+ |{type:'rush',client?:string,about?:string}|{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
  |{type:'quote'|'agreement'|'deposit'|'photo',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}

@@ -42,8 +42,9 @@ export function moreWork(company:Company,day:string,v:Visit,issuer:Seller|null,m
  return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',lines:[{label:'',qty:1,unit:0,rate:usualRate(issuer)}]};
 }
 // Le devis d'un travail, avec les lignes de ses ajouts : ce que reprennent la facture et le journal des règlements.
+// Un dépannage urgent n'a pas d'autre devis que le sien : il en tient lieu.
 export function quotedFor(rows:Pick<Store,'quotes'>,v:Pick<Visit,'id'|'quote'>):Quote|undefined{
- const main=rows.quotes.find(q=>q.id===v.quote),extras=extrasOf(rows,v.id);
+ const all=extrasOf(rows,v.id),main=rows.quotes.find(q=>q.id===v.quote)??all.find(q=>q.urgent),extras=all.filter(q=>q!==main);
  return main&&extras.length?{...main,lines:extraLines(main.lines,extras)}:main;
 }
 // Le trajet de l'entreprise est une ligne comme une autre. Il ne compte que chez le client.
@@ -65,6 +66,8 @@ export function newQuote(company:Company,day:string,clientId:string,issuer:Selle
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
  delete next.proof;delete next.chased;delete next.shared;
+ // Refaire le devis d'une urgence en fait un devis ordinaire, sans son travail d'alors.
+ if(next.urgent){delete next.urgent;delete next.job}
  return next;
 }
 const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
@@ -99,12 +102,15 @@ function certificates(q:Quote,name:string){
  const list=q.housing?reducedRates(q.lines):[];
  return list.map(rate=>(list.length>1?'Travaux à '+rateText(rate)+'\u00a0: ':'')+'Je soussigné(e) '+name+' '+housing+(rate===550?energy:'')+'.');
 }
+// Une réparation urgente, demandée par le client chez lui (code de la consommation, L221-28, 8°). Tout le reste demande un autre devis.
+export const urgentText='Dépannage urgent demandé par le client. Un particulier n’a pas de délai de rétractation pour les travaux et les pièces strictement nécessaires à l’urgence (code de la consommation, article L221-28, 8°).';
 // Les mentions du devis, à l'écran et dans le PDF. L'attestation porte le nom de celui qui signe.
 export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
  return [
   (q.fee?'Prix de ce devis\u00a0: '+euros(q.fee)+'. Valable':'Devis gratuit, valable')+' jusqu’au '+pretty(q.until)+'.',
   q.timing&&'Délai\u00a0: '+q.timing,
   q.deposit&&'Acompte'+(q.withdrawal?'':' à la commande')+'\u00a0: '+q.deposit+'\u00a0%, soit '+euros(depositOf(q))+(q.withdrawal?', à payer à partir du huitième jour après la signature':'')+'.',
+  q.urgent&&urgentText,
   issuer.tax==='franchise'&&franchiseText(q.date),
   'Règlement\u00a0: '+issuer.instructions,
   q.waste&&'Déchets du chantier\u00a0: '+q.waste,

@@ -76,7 +76,9 @@ const quoteSchema=base.extend({
   // Le jour où l'artisan l'a ouvert dans l'espace de son client, pour qu'il le signe à distance.
   shared:day.optional(),
   // Le travail déjà prévu auquel ce devis ajoute quelque chose. Absent pour un devis ordinaire. Son prix s'ajoute à celui du travail à l'accord.
-  job:z.string().guid().optional()
+  job:z.string().guid().optional(),
+  // Un dépannage urgent, demandé par le client : son prix s'accepte avant de partir, et il n'a pas de délai de rétractation (« rush.ts »).
+  urgent:z.literal(true).optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -101,6 +103,7 @@ function quoteProblems(q:Quote){
     [q.refused,q.accepted].some(d=>d&&d<q.date)&&'La réponse du client précède le devis.',
     sums(q.lines).gross>99999999&&'Le total dépasse le montant possible pour une fiche.',
     q.job&&q.deposit>0&&'Un ajout à un travail en cours n’a pas d’acompte.',
+    q.urgent&&(!q.job||!!q.withdrawal)&&'Un dépannage urgent s’attache à un travail, sans formulaire de rétractation.',
     !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
     agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
     agreed&&(!issuer||!q.buyer||!q.signer)&&'L’accord demande le nom du signataire et l’identité légale de l’entreprise.',

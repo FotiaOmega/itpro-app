@@ -17,6 +17,7 @@ import {parties,placeText,quoteState,quoteStates} from './quotes';
 import {device,trades} from './trades';
 import {kindIds,kindOf,type Extra} from './kinds';
 import {shown} from './values';
+import {rushPrices} from './surcharge';
 import {dayNames,looks,rateLines,shown as siteParts,spanText} from './site';
 import {jobFor,placeName,stateNames} from './words';
 import {aside,type Packed} from './zip';
@@ -50,8 +51,8 @@ const siteLines=({slug,look,hook,about,zone,week,shows,rates,booking,gallery}:Co
   ['Horaires du site',week.map((day,i)=>day.length?dayNames[i]+' '+spanText(day):'').filter(Boolean).join(' ; ')],['Ce que montre le site',shows.map(part=>siteParts[part]).join(', ')],['Tarifs du site',rateLines(rates).map(line=>line.join('\u00a0: ')).join(' ; ')],
   ['Réservation en ligne',shows.includes('booking')?'Créneaux de '+booking.minutes+' minutes, '+booking.notice+' heures avant au plus tard, sur '+booking.days+' jours':''],['Photos du site',gallery.map(g=>g.label||g.photo).join(', ')]];
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,logo,tint,trade,travel,cover,spots,live,stages,pay,branches,site,away,referral}:Company,{issuer:s}:Book,logos:Logos={}){
-  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Couleur',tints[tint]],['Métier',trades[trade].name],['Lieu des photos noté',spots?'Oui':'Non'],['Position proposée pendant un trajet',live?'Oui':'Non'],['Garantie sur le travail, en mois',cover?String(cover):''],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
+function profile({name,contact,phone,email,address,logo,tint,trade,travel,cover,spots,live,rush,stages,pay,branches,site,away,referral}:Company,{issuer:s}:Book,logos:Logos={}){
+  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Couleur',tints[tint]],['Métier',trades[trade].name],['Lieu des photos noté',spots?'Oui':'Non'],['Position proposée pendant un trajet',live?'Oui':'Non'],['Majorations d’un dépannage urgent',rushPrices(rush).map(l=>l.join(' ')).join(' ; ')+(rush.travel?' ; déplacement compris':'')],['Garantie sur le travail, en mois',cover?String(cover):''],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
     ...siteLines(site),['Absence annoncée',away.from?'Du '+pretty(away.from)+' au '+pretty(away.until)+(away.text?'. '+away.text:''):''],['Parrainage',referral.on||referral.gift?(referral.on?'Allumé':'Éteint')+(referral.gift?'. '+referral.gift:''):''],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
@@ -75,11 +76,11 @@ function tablesOf({rows,company,book,logos,photos=[],team=[],former=[]}:Everythi
         quoteNumber(known.get(v.quote??'')??{seq:0}),whom(v.who),v.branch??'',v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
     table('photos','la liste de tes photos',['Prise le','Moment','Client','Intitulé','Fichier','Identifiant','Identifiant du travail'],photos.map(p=>{const v=visits.get(p.visit);return [moment(p.at),moments[p.when],client(v?.clientId),v?.label??'',photoFile(p,v),p.id,p.visit]})),
     table('devis','tes devis',['Numéro','Date du devis','Valable jusqu’au','État','Client','Objet du devis','Lieu','Adresse si elle est différente','Total HT EUR','TVA EUR','Total TTC EUR','Acompte demandé (%)','Prix de ce devis EUR',
-      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Relancé le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client'],
+      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Dépannage urgent','Relancé le','Ouvert en ligne le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client','Identifiant du travail auquel il s’ajoute'],
       quotes.map(q=>{
         const {net,tax,gross}=sums(q.lines),seq=quoteNumber(q);
         return [seq,q.date,q.until,quoteStates[quoteState(q,day)],q.buyer||client(q.clientId),q.label,placeName(q.place,trade),q.address,euro(net),euro(tax),euro(gross),String(q.deposit),euro(q.fee),
-          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.chased??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId];
+          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,yes(!!q.urgent),q.chased??'',q.shared??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId,q.job??''];
       })),
     table('devis-lignes','le détail de tes devis',['Devis',...lineTitles],quotes.flatMap(q=>q.lines.map(l=>[quoteNumber(q),...lineCells(l)]))),
     {name:'factures',about:'tes factures et tes avoirs',count:docs.length,data:bookCsv(docs,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''})},

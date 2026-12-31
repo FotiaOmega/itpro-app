@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Undo2} from 'lucide-react';
 import {GuestFrame,PdfButton,Quit,Refuse,type Reply} from './ClientSpace';
 import {french as w} from './clientWords';
+import {hourText} from './dates';
 import {quoteNumber,type Quote} from './model';
 import {enclose,type Piece} from './pieces';
 import {tokenOf} from './portal';
@@ -12,7 +13,7 @@ import {readPiece,send} from './session';
 import {QuoteSheet} from './sheets';
 
 // Des travaux en plus à accepter, avec le lien reçu par SMS. La page montre le devis entier : le client sait ce qu'il commande, et ce qu'il paiera.
-type Answer={firm:{name:string;phone:string;tint:string;logo:string};issuer:Seller|null;image:string;quote:Quote&{total:number;where:string};buyer:string;job:{label:string;date:string};state:QuoteState;quit:'open'|'sent'|'';mail:boolean;papers:Piece[];day:string};
+type Answer={firm:{name:string;phone:string;tint:string;logo:string};issuer:Seller|null;image:string;quote:Quote&{total:number;where:string};buyer:string;job:{label:string;date:string;time:string};state:QuoteState;quit:'open'|'sent'|'';mail:boolean;papers:Piece[];day:string};
 type State={step:'loading'|'gone'|'offline'}|{step:'open';data:Answer};
 const t=w.extra;
 export function AddonDoor(){
@@ -27,11 +28,11 @@ export function AddonDoor(){
  }
  useEffect(()=>{const start=setTimeout(()=>void read(),0);return ()=>clearTimeout(start)},[]);
  if(state.step==='open'){
-  const {firm,issuer,image,quote:q,buyer,job,state:at,quit,mail,papers}=state.data,number=quoteNumber(q);
+  const {firm,issuer,image,quote:q,buyer,job,state:at,quit,mail,papers}=state.data,number=quoteNumber(q),said=q.urgent?{...t,...w.rush,about:()=>w.rush.about(firm.name,job.date,hourText(job.time))}:t;
   return <GuestFrame name={firm.name} logo={firm.logo} tint={firm.tint} phone={firm.phone} w={w} foot={<p>{w.about(firm.name)+' '}<a href="/confidentialite">{w.privacy}</a></p>}><div>
-   <h1 className="not-paper">{t.title}</h1>
-   <div className="not-paper">{at==='waiting'&&<p>{t.about(firm.name,job.label)}</p>}{q.accepted&&<p className="info ok" role="status">{t.done(q.accepted,q.signer,mail)}</p>}
-    {at==='refused'&&<p className="info" role="status">{t.refused}</p>}{at==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
+   <h1 className="not-paper">{said.title}</h1>
+   <div className="not-paper">{at==='waiting'&&<p>{said.about(firm.name,job.label)}</p>}{q.accepted&&<p className="info ok" role="status">{said.done(q.accepted,q.signer,mail)}</p>}
+    {at==='refused'&&<p className="info" role="status">{said.refused}</p>}{at==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
     {quit==='open'&&(mode==='quit'?<Quit person={{name:buyer,mail:''}} act={body=>call({action:'withdraw',name:(body as {name:string}).name,mail:(body as {mail:string}).mail})} q={q} w={w} close={()=>go('')}/>:<button type="button" className="btn outline" onClick={()=>go('quit')}><Undo2/>{w.quit}</button>)}</div>
    {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address="" image={image} where={q.where}/>}
    {issuer&&<PdfButton key={q.id+q.rev} name={'Devis-'+number} w={w} build={async()=>(await enclose(await (await import('./quotePdf')).makeQuotePDF(q,{issuer,buyer,address:'',place:q.where,logo:image}),papers,id=>readPiece('/api/addon',{action:'paper',token:token.current,id}))).bytes}/>}
@@ -47,6 +48,7 @@ function Accept({q,buyer,call}:{q:Quote;buyer:string;call:(body:object)=>Promise
  return <form className="card pad form" onSubmit={submit}><h2>{t.answer}</h2>
   <label>{w.signer}<input required maxLength={120} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label>
   {q.housing&&<label className="check"><input type="checkbox" required/>{w.housing}</label>}
+  {q.urgent&&<p>{w.rush.noQuit}</p>}
   {q.withdrawal&&<label className="check"><input type="checkbox" checked={early} onChange={e=>ask(e.target.checked)}/>{earlyRequest}</label>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full guest-order" disabled={busy}>{t.order}</button><small>{t.proof}</small></form>

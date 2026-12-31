@@ -14,6 +14,7 @@ import {currentBills,emptyBook} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
 import {canGrow,kept} from './payments';
+import {priced} from './site';
 import {worksite} from './trades';
 import {placeName,stateNames} from './words';
 import {euros,parseMoney,pretty,quoteNumber,shift,shortDate,type Place,type Quote} from './model';
@@ -30,6 +31,12 @@ export function useNewQuote(){
   const row=newQuote(company,day,clientId,book.issuer,service,rows.quotes),next:Panel={type:'estimate',row:label?{...row,label}:row};
   show(book.issuer?next:{type:'issuer',next});
  }
+}
+// Un dépannage urgent, pour les métiers qui vont réparer chez un client. Absent, aucun écran ne le propose.
+export function useRush(){
+ const {company,book=emptyBook(),show}=useWork(),has=useModules(),{can}=useRole();
+ if(!has('estimates')||!can('quote')||!can('visit')||!priced(company.trade))return null;
+ return (client='',about='')=>{const next:Panel={type:'rush',client,about};show(book.issuer?next:{type:'issuer',next})};
 }
 // Un devis d'entraînement n'a pas de numéro : il est marqué « EXEMPLE » partout.
 const useName=(q?:Quote)=>'Devis '+(useWork().training?'EXEMPLE':q?quoteNumber(q)||'sans numéro':'');
@@ -63,7 +70,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const update=(next:Partial<Quote>)=>{setQ(prev=>({...prev,...next}));setErr('')};
  const edit=(next:EditLine[])=>{setLines(next);setErr('')};
  const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null)}),pro=client.who.plan==='Professionnel';
- const withdrawal=pro?'':chosen??usualWithdrawal(client.who,q.place);
+ const withdrawal=pro||q.urgent?'':chosen??usualWithdrawal(client.who,q.place);
  const ready=lines.filter(complete).map(readLine),site=worksite(company.trade),reduced=taxed&&reducedRates(ready).length>0,first=firstLabel(lines);
  // Le trajet ne compte que chez le client : sa ligne suit le lieu choisi. Un devis signé dans tes locaux n'a pas de formulaire de rétractation.
  function move(place:Place,from=lines){
@@ -90,7 +97,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),named:lines.some(l=>!!l.label.trim()&&l.label!==tripLabel),priced:written(lines).every(complete),
   qty:readLine(lines[0]).qty||0,unit:readLine(lines[0]).unit||0,timing:!!q.timing.trim(),waste:q.waste?q.waste===row.waste&&!row.rev?'old':'own':'',deposit:q.deposit});
  const facts=[!extra&&placeName(q.place,company.trade),q.until&&'valable jusqu’au '+pretty(q.until),q.deposit>0&&'acompte '+q.deposit+'\u00a0%',q.address&&'autre adresse',fee.trim()&&'devis payant',q.note&&'note'].filter(Boolean).join(' · ');
- return <Sheet title={extra?'Travaux en plus':row.rev?'Modifier le devis':'Nouveau devis'} back={row.rev?()=>show({type:'quote',id:row.id}):on?()=>show({type:'detail',id:on.id}):undefined} wide>
+ return <Sheet title={q.urgent?'Dépannage urgent':extra?'Travaux en plus':row.rev?'Modifier le devis':'Nouveau devis'} back={row.rev?()=>show({type:'quote',id:row.id}):on?()=>show({type:'detail',id:on.id}):undefined} wide>
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {copy&&<div className="info"><Info/><span>Nouveau devis aux mêmes prix. Vérifie les lignes et la date de validité. L’ancien devis ne change pas.</span></div>}
   {extra?<p className="info"><Info/><span>{'S’ajoute à «\u00a0'+(on?.label??'')+'\u00a0», chez '+(getPerson(row.clientId)?.name??'ton client')+'. Le prix du travail suit dès son accord.'}</span></p>:<ClientField client={client}/>}
@@ -99,7 +106,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>
   <label data-help="quote.timing">Délai ou date de réalisation<input maxLength={160} enterKeyHint="next" value={q.timing} placeholder="Ex. 3 jours, à partir du 12 janvier" onChange={e=>update({timing:e.target.value})}/></label>
   {site&&<label data-help="quote.waste">Déchets du chantier<textarea rows={2} maxLength={500} value={q.waste} onChange={e=>update({waste:e.target.value})} placeholder="Quantité estimée, qui les enlève, point de collecte et coût"/><small>{!row.rev&&!copy&&q.waste&&q.waste===row.waste?'Repris de ton dernier devis. Vérifie la quantité et le coût\u00a0: la loi les demande.':'À remplir pour des travaux du bâtiment ou de jardinage\u00a0: la loi le demande sur le devis.'}</small></label>}
-  {!pro&&<div className="asked"><label data-help="quote.withdrawal">Droit de rétractation<select value={withdrawal} onChange={e=>{setChosen(e.target.value as Quote['withdrawal']);setErr('')}}>
+  {!pro&&!q.urgent&&<div className="asked"><label data-help="quote.withdrawal">Droit de rétractation<select value={withdrawal} onChange={e=>{setChosen(e.target.value as Quote['withdrawal']);setErr('')}}>
    <option value="services">Formulaire joint, main-d’œuvre seule</option><option value="goods">Formulaire joint, avec du matériel fourni</option><option value="">Pas de formulaire</option></select>
    {withdrawal!=='services'&&<small>{withdrawal?'Ton client a 14 jours après la livraison pour changer d’avis. Tu reprends alors le matériel à tes frais.':'À choisir seulement s’il signe dans tes locaux, ou pour une réparation urgente qu’il t’a demandée.'}</small>}</label><What topic="quote.withdrawal">C’est quoi la rétractation&nbsp;?</What></div>}
   <details className="fold" open={!!(row.deposit||!extra&&row.address||row.fee||row.note)} onInvalidCapture={e=>{e.currentTarget.open=true}}><summary data-help="quote.fold"><span className="grow">{extra?'Dates et note':'Lieu, dates, acompte, note'}<small>{facts}</small></span><ChevronDown size={18}/></summary><div className="form">

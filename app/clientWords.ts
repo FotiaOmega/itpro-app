@@ -59,6 +59,10 @@ export const french={
  extra:{title:'Travaux en plus',lostText:'Ce lien n’est plus valable. Demandez-en un nouveau à votre artisan.',about:(name:string,label:string)=>name+' vous propose des travaux en plus pour «\u00a0'+label+'\u00a0». Lisez le détail, puis répondez en bas de la page.',
   answer:'Votre réponse',order:'Accepter et commander, avec obligation de paiement',proof:'L’heure, votre appareil et votre adresse internet sont gardés avec le devis\u00a0: ils prouvent votre accord.',
   done:(date:string,who:string,mailed:boolean)=>'Accepté le '+day(date)+' par '+who+'. '+(mailed?'Une copie complète est partie à votre adresse e-mail.':'Enregistrez votre exemplaire en PDF, plus bas.'),refused:'Vous avez refusé ces travaux.'},
+ // Un dépannage urgent : le prix s'accepte avant le départ.
+ rush:{title:'Dépannage urgent',about:(name:string,date:string,time:string)=>name+' peut intervenir le '+day(date)+' vers '+time+'. Lisez le prix, puis répondez en bas de la page.',
+  done:(date:string,who:string,mailed:boolean)=>'Accepté le '+day(date)+' par '+who+'. Votre artisan est prévenu. '+(mailed?'Une copie complète est partie à votre adresse e-mail.':'Enregistrez votre exemplaire en PDF, plus bas.'),refused:'Vous avez refusé ce dépannage. Votre artisan est prévenu.',
+  noQuit:'Vous avez demandé cette réparation en urgence, chez vous\u00a0: vous ne pourrez pas y renoncer après votre accord. Tout autre travail demande un autre devis.'},
  // Un document transmis à quelqu'un qui n'est pas forcément un client : un avocat, un assureur.
  file:{title:'Document transmis',lostText:'Ce lien n’est plus valable. Demandez-en un nouveau à l’entreprise.',head:(name:string)=>name+' vous transmet un document',until:(date:string)=>'Le lien s’ouvre jusqu’au '+day(date)+'.',secret:'Il peut contenir des informations sur d’autres personnes. Ne le transmettez qu’à qui en a besoin.',open:'Télécharger le document',opening:'Téléchargement…'},
  // L'artisan est en route.
