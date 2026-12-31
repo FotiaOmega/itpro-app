@@ -25,6 +25,8 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 17 | Rentabilité, vrai salaire net, contrats, prévision, banque et comptable | Fait |
 | 18 | Équipe : invitations, rôles, permissions, absences, heures, messages et agences | Fait |
 | 19 | Espace client, signature à distance, rétractation en ligne et fil de chantier | Fait |
+| 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
+| 21 | Documents, garantie, travaux en plus et dossier de litige | En cours : le point exact est à la fin de ce fichier |
 
 ## État de départ, le 30 décembre 2026
 
@@ -400,3 +402,27 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les sites ne sont pas ouverts aux moteurs de recherche : c'est un réglage à poser sur la vraie adresse. Un nom de domaine à l'entreprise est prévu dans la base, mais la commande qui le relie n'est pas écrite. Les photos des visiteurs et de la galerie attendent le rangement des photos (D-092). La publication sur Google attend une clé (lot 24). La migration `0009_sites` s'ajoute aux trois précédentes.
 
 **Prochaine action.** Lot 21, les documents, la garantie et le dossier de litige.
+
+## Lot 21, en cours : documents, garantie, travaux en plus et dossier de litige
+
+Point enregistré le 31 décembre 2026 à 16 h 30, à la demande de Guillaume. 925 tests sur 925, types et règles de code sans remarque.
+
+**Fait.**
+
+- **Documents** : les papiers de l'entreprise (décennale, RC pro, Kbis, RIB) avec leur date de fin et une alerte trente jours avant, puis ceux des clients et des chantiers. PDF, photo ou vidéo. Les papiers choisis s'ajoutent tout seuls à la fin de chaque devis, et la décennale part aussi avec les factures.
+- **Espace client** : le client lit et télécharge les documents qu'on lui montre, et dépose les siens.
+- **Place utilisée** : affichée, avec un avertissement avant d'être pleine. 2 Go par entreprise pendant la bêta.
+- **Garantie** : couvert ou non sur chaque travail et chaque matériel, avec la suite adaptée : passage gratuit ou devis de dépannage. Étiquette QR à coller sur un matériel.
+- **Travaux en plus** : un imprévu devient un petit devis rattaché au travail. Le client l'accepte par SMS, d'un geste, avec une preuve. Le prix du travail et la facture suivent.
+- **Panne ancienne corrigée** : un devis relancé puis signé ne pouvait plus être noté comme abandonné.
+
+**Reste à faire dans ce lot, dans cet ordre.**
+
+1. Dossier de litige : la frise du devis signé à la facture, les pénalités de retard aux taux officiels, le PDF complet, la mise en demeure, l'annuaire d'avocats et de commissaires de justice que l'artisan remplit, et un lien pour transmettre le dossier.
+2. Photos : l'heure de réception du serveur, et le lieu si l'entreprise le choisit.
+3. Rapport PDF d'un travail, avec ses photos et la signature, rangé dans les documents du client.
+4. Textes juridiques et registre, essai dans le navigateur, fautes introduites exprès, décisions D-124 et suivantes, documents du projet.
+
+**Ensuite.** Lots 22 (sous-traitant, arrivée en direct, urgence, paiements simulés), 23 (syndics et mairies, trois langues, champs par métier), 24 (facture électronique, API, services externes désactivés), puis la vérification de toute la phase.
+
+**À ne pas oublier.** Les migrations `0006` à `0009` ne sont appliquées nulle part : elles attendent l'accord de Guillaume. Deux numéros SIREN différents circulent dans ses projets : il doit dire lequel est le bon.
