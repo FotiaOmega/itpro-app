@@ -67,7 +67,7 @@ export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
  delete next.proof;delete next.chased;delete next.shared;
  // Refaire le devis d'une urgence en fait un devis ordinaire, sans son travail d'alors.
- if(next.urgent){delete next.urgent;delete next.job}
+ if(next.urgent){delete next.urgent;delete next.job;delete next.hold}
  return next;
 }
 const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
@@ -111,6 +111,7 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
   q.timing&&'Délai\u00a0: '+q.timing,
   q.deposit&&'Acompte'+(q.withdrawal?'':' à la commande')+'\u00a0: '+q.deposit+'\u00a0%, soit '+euros(depositOf(q))+(q.withdrawal?', à payer à partir du huitième jour après la signature':'')+'.',
   q.urgent&&urgentText,
+  q.hold&&'Avant le départ, '+euros(quoteTotal(q))+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
   issuer.tax==='franchise'&&franchiseText(q.date),
   'Règlement\u00a0: '+issuer.instructions,
   q.waste&&'Déchets du chantier\u00a0: '+q.waste,

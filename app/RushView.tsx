@@ -13,8 +13,8 @@ import {Notice,Sheet,useJob,useLock,useRole,useWork,type Message} from './ui';
 
 // Un dépannage urgent, écrit pendant que le client attend au téléphone : son nom, la panne, le prix. La majoration du moment se calcule toute seule.
 export function RushForm({client:first='',about='',ready=''}:{client?:string;about?:string;ready?:string}){
- const {company,day,book=emptyBook(),save,act,show,busy,online}=useWork(),{may}=useRole(),lock=useLock('rush'),job=useJob(),taxed=book.issuer?.tax==='tva',alsace=inAlsace(company);
- const [chosen,choose]=useState(first),client=useClient(chosen,choose),[label,name]=useState(about),[price,setPrice]=useState(''),[trip,setTrip]=useState(centsText(company.travel)),[minutes,last]=useState(60),[at,when]=useState(()=>nextStart()),[address,where]=useState(''),[rate,tax]=useState(taxed?2000:0),[adds,add]=useState(true);
+ const {company,day,book=emptyBook(),save,act,show,busy,online,cashier}=useWork(),{may}=useRole(),lock=useLock('rush'),paid=useLock('online'),job=useJob(),taxed=book.issuer?.tax==='tva',alsace=inAlsace(company);
+ const [chosen,choose]=useState(first),client=useClient(chosen,choose),[label,name]=useState(about),[price,setPrice]=useState(''),[trip,setTrip]=useState(centsText(company.travel)),[minutes,last]=useState(60),[at,when]=useState(()=>nextStart()),[address,where]=useState(''),[rate,tax]=useState(taxed?2000:0),[adds,add]=useState(true),[card,ask]=useState(false);
  const [placed,put]=useState<Visit|null>(null),[made,keep]=useState(ready?{id:ready,token:''}:null),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  if(lock)return <Sheet title="Dépannage urgent"><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></Sheet>;
  if(made)return <AddonSheet id={made.id} ready={made.token}/>;
@@ -24,7 +24,7 @@ export function RushForm({client:first='',about='',ready=''}:{client?:string;abo
   e.preventDefault();tell(null);
   if(!known){tell({text:'Écris le prix du travail, et un déplacement à 0 si tu ne le factures pas.',error:true});return}
   wait(true);
-  const {visit,quote}=callOut(company,book.issuer,{clientId:chosen,label:label.trim(),price:work,trip:travel,minutes,date:at.date,time:at.time,address:address.trim(),rate,surcharge,day});
+  const {visit,quote}=callOut(company,book.issuer,{clientId:chosen,label:label.trim(),price:work,trip:travel,minutes,date:at.date,time:at.time,address:address.trim(),rate,surcharge,day,hold:card&&!!cashier?.hold&&!paid});
   // Le travail d'abord : son devis s'y attache. Un second essai reprend le même travail.
   const held=placed??await client.store(visit) as Visit|null;
   if(!held){wait(false);return}
@@ -46,6 +46,7 @@ export function RushForm({client:first='',about='',ready=''}:{client?:string;abo
   {now?<label className="check" data-help="rush.add"><input type="checkbox" checked={adds} onChange={e=>add(e.target.checked)}/>{'Majoration '+now.reason+'\u00a0: +\u00a0'+now.percent+'\u00a0%'+(known?', soit '+euros(surchargeAmount(now,work,travel)):'')}</label>
    :rushPrices(company.rush).length>0?<p className="hint" data-help="rush.add">Aucune majoration à cette heure-là.</p>:may('profile')&&<p className="hint">{'Le soir, le week-end ou un jour férié coûte plus cher\u00a0? '}<button type="button" className="link" data-help="surcharge.open" onClick={()=>show({type:'surcharge'})}>Écrire tes majorations</button></p>}
   <label data-help="rush.place">{'Adresse '+job.of+', si elle est différente'}<textarea rows={2} maxLength={320} value={address} onChange={e=>where(e.target.value)}/></label>
+  {cashier?.hold&&!paid&&<label className="check" data-help="rush.card"><input type="checkbox" checked={card} onChange={e=>ask(e.target.checked)}/>Bloquer la somme sur sa carte avant de partir</label>}
   <p className="rush-total" role="status" data-help="rush.total"><span>Ton client paiera</span><b>{known?euros(work+travel+more):'…'}</b></p>
   <Notice message={info}/><button className="btn primary full" data-help="rush.save" disabled={working||busy||!online}><MessageSquareText/>Enregistrer et préparer le SMS</button>
   <p className="hint">{online?'Ton client accepte le prix avant ton départ. '+job.the[0].toUpperCase()+job.the.slice(1)+' entre au planning tout de suite.':'Il faut du réseau pour préparer le lien.'}</p></form></Sheet>

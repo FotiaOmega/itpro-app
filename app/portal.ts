@@ -1,3 +1,4 @@
+import {duesFor} from './checkout';
 import type {Company} from './company';
 import {isHoliday,isWeekend} from './dates';
 import {depositDue} from './deposits';
@@ -70,14 +71,16 @@ export type GuestView={
  issuer:Seller|null;
  // « remote » : ce client a une adresse e-mail, il peut signer à distance. « pictures » : les photos s'affichent.
  remote:boolean;pictures:boolean;
+ // « pays » : une caisse est branchée. « payable » : les fiches qui se règlent en ligne aujourd'hui.
+ payable:string[];
  quotes:GuestQuote[];bills:GuestBill[];jobs:GuestJob[];
  // « deposit » : le client peut déposer un document ici.
  papers:GuestPaper[];deposit:boolean;
  devices:{id:string;label:string;family:string;serial:string;warranty:string}[];
  talks:{id:string;from:Ask['from'];about:About;text:string;date:string;time:string;wish:string;part:keyof typeof parts;quoteId:string}[];
 };
-type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean;reviews?:boolean;papers?:boolean};
-export function guestView({rows,book,company,logo,client,day,remote,pictures=false,reviews=false,papers=false}:Seen):GuestView|null{
+type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean;reviews?:boolean;papers?:boolean;pays?:boolean};
+export function guestView({rows,book,company,logo,client,day,remote,pictures=false,reviews=false,papers=false,pays=false}:Seen):GuestView|null{
  const person=rows.people.find(p=>p.id===client);
  if(!person)return null;
  const mine=<T extends {clientId:string}>(list:T[])=>list.filter(r=>r.clientId===client),asks=thread(rows,client);
@@ -106,7 +109,7 @@ export function guestView({rows,book,company,logo,client,day,remote,pictures=fal
    feed:rows.more.feed.filter(f=>f.visitId===id).sort((a,b)=>b.date.localeCompare(a.date)).map(({id,date,text,shots})=>({id,date,text,shots}))};
  }).reverse();
  const {name,contact,phone,email,address,tint,away,site}=company,{buyer,address:home}=parties({accepted:''} as Quote,null,person);
- return {day,company:{name,contact,phone,email,address,logo,tint,job:jobFor(company.trade)},person:{name:buyer,address:home,mail:person.email},away:awayOn(away,day)?{back:backOn(away,site.week),text:away.text}:null,issuer:book.issuer&&branded(book.issuer,company),remote,pictures,quotes,bills,jobs,
+ return {day,company:{name,contact,phone,email,address,logo,tint,job:jobFor(company.trade)},person:{name:buyer,address:home,mail:person.email},away:awayOn(away,day)?{back:backOn(away,site.week),text:away.text}:null,issuer:book.issuer&&branded(book.issuer,company),remote,pictures,quotes,bills,jobs,payable:pays?[...quotes,...jobs].map(x=>x.id).filter(id=>duesFor(rows,book,id,day)?.dues.some(d=>d.from<=day)):[],
   papers:papers?papersFor(rows,client,day).map(({id,label,type,size,clientId,from})=>({id,label,type,size,own:!!clientId,mine:from==='client'})):[],deposit:papers,
   devices:mine(rows.devices).map(({id,label,family,serial,warranty})=>({id,label,family,serial,warranty})),
   // Une demande venue du public ne prouve pas qui l'a écrite : elle reste chez l'artisan.

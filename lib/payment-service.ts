@@ -6,13 +6,16 @@ import {gather,lastOf,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 import {stepped,type Step} from './version';
 
+// Ce qui entre avec une ligne du journal, ou pas du tout : l'état d'un paiement en ligne (« checkout-service.ts »).
+// « where » : ce qui doit être vrai pour que la ligne s'écrive. « after » : l'écriture qui la suit, dans la même suite.
+export type Tied={where:string;params:(string|number)[];after:(entry:Payment)=>D1PreparedStatement};
 const unclear=reject('Vérifie le montant, la date et le motif.');
 
 // Le devis dont vient le travail : ses lignes, et ses acomptes qui comptent dans l'argent reçu. Puis les devis des travaux ajoutés.
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
 // Ajoute une ligne au journal des règlements. Aucune fonction d'Arwetowa ne modifie ni n'efface une ligne, et la base le refuse aussi.
 // Comme pour une facture, tout ce qui a été lu est revérifié dans la même écriture SQL.
-export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment}&Step|Refusal>{
+export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,at=new Date().toISOString(),tied?:Tied):Promise<{entry:Payment}&Step|Refusal>{
  const parsed=paymentCommand.safeParse(command);
  if(!parsed.success)return unclear;
  const cmd=parsed.data,target='target' in cmd?cmd.target:'';
@@ -72,7 +75,8 @@ export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:s
  }
  // Une ligne incohérente ne se corrigerait plus : elle n'est jamais écrite.
  if(!paymentSchema.safeParse(entry).success)return unclear;
+ if(tied){where.push(tied.where);checks.push(...tied.params)}
  const {change,step}=await stepped(db,owner,db.prepare('INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,?,? WHERE '+where.join(' AND ')+' ON CONFLICT(owner,id) DO NOTHING')
-   .bind(owner,'payment:'+entry.seq,'payment',entry.target||null,entry.seq,JSON.stringify(entry),...checks));
+   .bind(owner,'payment:'+entry.seq,'payment',entry.target||null,entry.seq,JSON.stringify(entry),...checks),...(tied?[tied.after(entry)]:[]));
  return change.meta.changes?{entry,...step}:stale;
 }

@@ -62,9 +62,19 @@ export const french={
  // Un dépannage urgent : le prix s'accepte avant le départ.
  rush:{title:'Dépannage urgent',about:(name:string,date:string,time:string)=>name+' peut intervenir le '+day(date)+' vers '+time+'. Lisez le prix, puis répondez en bas de la page.',
   done:(date:string,who:string,mailed:boolean)=>'Accepté le '+day(date)+' par '+who+'. Votre artisan est prévenu. '+(mailed?'Une copie complète est partie à votre adresse e-mail.':'Enregistrez votre exemplaire en PDF, plus bas.'),refused:'Vous avez refusé ce dépannage. Votre artisan est prévenu.',
+  card:'Une dernière étape avant le départ',cardText:(name:string)=>name+' demande de bloquer cette somme sur votre carte. Rien n’est débité avant la fin du travail.',
   noQuit:'Vous avez demandé cette réparation en urgence, chez vous\u00a0: vous ne pourrez pas y renoncer après votre accord. Tout autre travail demande un autre devis.'},
  // Un document transmis à quelqu'un qui n'est pas forcément un client : un avocat, un assureur.
  file:{title:'Document transmis',lostText:'Ce lien n’est plus valable. Demandez-en un nouveau à l’entreprise.',head:(name:string)=>name+' vous transmet un document',until:(date:string)=>'Le lien s’ouvre jusqu’au '+day(date)+'.',secret:'Il peut contenir des informations sur d’autres personnes. Ne le transmettez qu’à qui en a besoin.',open:'Télécharger le document',opening:'Téléchargement…'},
+ // Payer en ligne. La phrase sur le crédit est celle de la loi (code de la consommation, L312-5, depuis le 20 novembre 2026) : elle ne se reformule pas.
+ pay:{title:'Payer en ligne',lostText:'Ce lien ne sert plus. Demandez-en un nouveau à votre artisan.',button:'Payer en ligne',how:'Par carte, sur la page d’un prestataire de paiement.',
+  abouts:{acompte:'Acompte',devis:'Tout le devis',facture:'Facture',urgence:'Avant le départ'},once:(sum:number)=>'Payer '+euros(sum)+' par carte',split:(n:number)=>'Payer en '+n+'\u00a0fois',
+  credit:'Attention\u00a0! Un crédit coûte de l’argent et doit être remboursé.',lender:'En plusieurs fois, un prêteur étudie votre demande et fixe ses frais. Il vous montre tout avant votre accord.',
+  hold:(sum:number)=>'Bloquer '+euros(sum)+' sur ma carte',holdText:(name:string)=>'Rien n’est débité maintenant. '+name+' encaisse cette somme une fois le travail terminé, ou la libère. Sans nouvelle, votre banque la libère au bout de sept jours.',
+  from:(date:string)=>'À partir du '+day(date)+'\u00a0: la loi vous laisse d’abord sept jours.',safe:(name:string)=>'Votre carte se tape chez le prestataire de paiement. Ni '+name+' ni Arwetowa ne la voient.',
+  paid:(sum:number,date:string)=>'Payé\u00a0: '+euros(sum)+', le '+day(date)+'. Merci.',held:(sum:number,until:string)=>euros(sum)+' sont bloqués sur votre carte, au plus tard jusqu’au '+day(until)+'. Rien n’est débité pour l’instant.',freed:'La somme bloquée est libérée. Rien n’a été débité.',
+  refused:'Le paiement n’a pas abouti. Rien n’a été débité. Vous pouvez recommencer.',waiting:'Votre banque confirme le paiement. Cette page se met à jour toute seule.',check:(name:string)=>'Votre paiement est arrivé. '+name+' le vérifie et revient vers vous.',nothing:'Il n’y a rien à payer ici pour l’instant.',
+  test:'Version d’essai\u00a0: aucun argent ne bouge, et aucune carte n’est demandée.',testText:'Le prestataire ouvrirait ici sa page de paiement. Choisissez sa réponse.',testYes:'Répondre «\u00a0accepté\u00a0»',testNo:'Répondre «\u00a0refusé\u00a0»'},
  // L'artisan est en route.
  arrival:{title:'Suivre une arrivée',lostText:'Ce lien ne sert plus. Si vous attendez toujours, appelez votre artisan.',over:'Le suivi est terminé',overText:'Votre artisan est arrivé, ou il a arrêté le suivi.',
   head:(who:string,eta:string)=>who+' arrive vers '+eta,soon:(who:string)=>who+' arrive d’un instant à l’autre',left:(n:number)=>'Encore '+readable(n)+' environ. Cette page se met à jour toute seule.',late:(eta:string)=>'L’arrivée était prévue vers '+eta+'.',

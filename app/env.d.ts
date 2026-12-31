@@ -15,6 +15,11 @@ declare namespace Cloudflare {
     PAIEMENT?: string
     STRIPE_CLE?: string
     STRIPE_SIGNATURE?: string
+    // La caisse des artisans, pour le paiement en ligne de leurs clients (README, « Le paiement en ligne »). Absente, aucun écran n'en parle.
+    // « simulation » ne sert que sur un ordinateur : en ligne, elle écrirait de faux règlements. Une clé de production est refusée.
+    CAISSE?: string
+    CAISSE_STRIPE_CLE?: string
+    CAISSE_STRIPE_SIGNATURE?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

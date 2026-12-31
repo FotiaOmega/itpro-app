@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**175 écrans**, **1027 explications** (1000 attachées à une commande ou à une zone, 27 pour répondre à une question) et **23 guides**.
+**179 écrans**, **1041 explications** (1013 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **41 vérifiés**, **20 partiels**, **114 à tester**, **0 manquant**. S’y ajoutent 18 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **41 vérifiés**, **20 partiels**, **118 à tester**, **0 manquant**. S’y ajoutent 19 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1429 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 923 boutons, liens et cases dans 70 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1457 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 934 boutons, liens et cases dans 71 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 54 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 55 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -133,7 +133,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 20 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 59 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 62 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
@@ -143,7 +143,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
 | Faire un devis | 28 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | vérifié |
 | Des travaux en plus | 18 | 0 |  |  | à tester |
-| Ton devis | 23 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
+| Ton devis | 25 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
 | L’accord de ton client | 10 | 12 | `agree` |  | vérifié |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
@@ -222,6 +222,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Litige | 13 | 0 |  |  | à tester |
 | Nouveau travail confié | 6 | 0 |  |  | à tester |
 | Travail confié | 9 | 0 |  |  | à tester |
+| Nouveau paiement en ligne | 9 | 0 |  |  | à tester |
+| Paiement en ligne | 7 | 0 |  |  | à tester |
 | La page « Prospects » | 9 | 0 |  |  | à tester |
 | Tes prospects oubliés | 2 | 0 |  |  | à tester |
 | Tes clients à recontacter | 11 | 0 |  |  | à tester |
@@ -251,8 +253,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes cartes à imprimer | 2 | 0 |  |  | à tester |
 | Ton absence | 6 | 0 |  |  | à tester |
 | Demander un avis | 9 | 0 |  |  | à tester |
-| Dépannage urgent | 13 | 0 |  |  | à tester |
+| Dépannage urgent | 14 | 0 |  |  | à tester |
 | Tes majorations | 7 | 0 |  |  | à tester |
+| Faire payer en ligne | 3 | 0 |  |  | à tester |
+| Tes paiements en ligne | 2 | 0 |  |  | à tester |
 | En route | 14 | 0 |  |  | à tester |
 | Arrivée en direct | 3 | 0 |  |  | à tester |
 | Confier une intervention | 13 | 0 |  |  | à tester |
@@ -298,6 +302,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | `app/ClientSpace.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/MissionDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/PayDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/RelayDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ReviewDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ReviewForm.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -462,6 +467,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Litige** | Combien puis-je réclamer en plus de la facture ?<br>Comment écrire une mise en demeure ?<br>Quelles preuves donner à un avocat ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau travail confié** | Que mettre dans « Travail », pour un travail confié ?<br>Que dire à un sous-traitant avant le chantier ?<br>Que mettre dans « Confié le », pour un travail confié ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Travail confié** | Comment terminer un travail fait par un sous-traitant ?<br>Mon confrère a perdu son lien. Que faire ?<br>Comment retirer un travail à un sous-traitant ? | Lis la fiche, puis ferme-la. |
+| **Nouveau paiement en ligne** | Que mettre dans « Pour », pour un paiement en ligne ?<br>Que mettre dans « Travail », pour un paiement en ligne ?<br>Que mettre dans « Montant demandé (€) », pour un paiement en ligne ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Paiement en ligne** | Quand encaisser une somme bloquée ?<br>Le travail est annulé. Que faire de la somme bloquée ?<br>Où voir ce que mon client a payé en ligne ? | Lis la fiche, puis ferme-la. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes prospects oubliés** | Combien de temps garder un prospect ?<br>Que se passe-t-il si je supprime ? | Touche un nom pour ouvrir sa fiche, puis efface-la. |
 | **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
@@ -493,6 +500,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Demander un avis** | Comment avoir l’avis d’un client ?<br>Puis-je offrir quelque chose contre un avis ?<br>Puis-je enlever un avis de mon site ? | Choisis le travail dont tu veux l’avis.<br>Prépare le lien, relis le message, puis envoie-le. |
 | **Dépannage urgent** | Comment faire accepter un prix avant de partir ?<br>Comment est calculée la majoration ?<br>Mon client peut-il changer d’avis après une urgence ? | Choisis le client, écris la panne et le prix, puis prépare le SMS. |
 | **Tes majorations** | Comment majorer mes prix le soir et le week-end ?<br>Les jours fériés d’Alsace comptent-ils ?<br>Comment est calculée la majoration ? | Écris tes pourcentages, puis enregistre. |
+| **Faire payer en ligne** | Comment faire payer mon client par carte ?<br>Comment envoyer un lien de paiement ? | Prépare le lien, relis le message, puis envoie-le. |
+| **Tes paiements en ligne** | Où voir ce que mon client a payé en ligne ?<br>Quand encaisser une somme bloquée ?<br>Le travail est annulé. Que faire de la somme bloquée ? | Touche une ligne pour voir ce qu’il reste à faire. |
 | **En route** | Comment prévenir mon client que j’arrive ?<br>Mon client peut-il voir où je suis ?<br>Je suis en retard. Comment le dire à mon client ? | Choisis la durée, puis touche le bouton juste en dessous.<br>Ferme cette fenêtre : il n’y a plus rien à suivre. |
 | **Arrivée en direct** | Ai-je le droit de suivre mes salariés avec Arwetowa ?<br>Mon client peut-il voir où je suis ? | Coche ou non, puis enregistre. |
 | **Confier une intervention** | Mon confrère voit-il mes prix ?<br>Dois-je donner le numéro de mon client à mon sous-traitant ?<br>Que vérifier avant de faire appel à un sous-traitant ? | Écris ce qu’il doit faire, choisis ce qui part, puis prépare le lien.<br>Ferme cette fenêtre, puis actualise tes données. |

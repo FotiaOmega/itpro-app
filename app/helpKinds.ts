@@ -72,6 +72,7 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  mate:{about:'Un artisan à qui tu fais confiance, à qui passer un chantier quand tu n’as pas le temps ou pas le métier.',page:true,says:['ajouter un confrère','partenaire'],fields:{
   label:'Son nom, ou celui de son entreprise.',job:'Son métier, pour le retrouver vite.',city:'Là où il travaille.',phone:'Pour lui envoyer un chantier par SMS.',mail:'Pour lui envoyer un chantier par e-mail.',notes:'Ce qu’il fait bien, ses délais, ses jours. Toi seul les lis.'}},
  errand:{about:'Un travail confié à un confrère. La fiche garde sa réponse, ses photos et son compte rendu.',says:['sous-traitant'],fields:{visitId:'Le travail qu’il fait pour toi.',what:'Ce que ton confrère a lu, avec tes mots.',date:'Le jour où tu lui as préparé le lien.'}},
+ online:{about:'Ce qu’un client a payé ou bloqué par carte, sur la page de paiement. Personne ne peut l’écrire à la main.',fields:{about:'Ce que ton client a réglé.',label:'Le travail ou le devis payé.',amount:'La somme affichée sur la page de paiement.',date:'Le jour où ton client a ouvert la page.'}},
  relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}},
  doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
   label:'Le nom sous lequel tu le cherches. Vide, il prend celui du rangement.',cat:'Il décide de sa place dans la liste. Pour une attestation, le plus récent remplace l’ancien.',
@@ -87,14 +88,14 @@ const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
 const a=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'une ':'un ')+one};
 export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(id=>{
- const {module,of}=kindOf(id),{about,ask,page,says,filed=[],fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own=module?{module}:{};
+ const {module,of}=kindOf(id),{about,ask,page,says,filed=[],fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own={...(module&&{module}),...(id==='online'&&{cashier:true})};
  return [
   [id+'.new',{title:fresh(id),ask:ask??'Comment ajouter '+a(id)+' ?',short:about,...(says&&{says}),...own,...(page&&module?{at:{page:module}}:{target:''})}],
   ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,...(filed.includes(name)&&{photos:true}),target:id+'.'+name}])
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],online:['online.capture','online.release','online.line'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

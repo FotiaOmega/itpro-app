@@ -33,6 +33,7 @@ import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,use
 import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
+import {jobTargets} from './checkout';
 import {useInstall} from './device';
 import {LeaveButton} from './SharingBar';
 import {InstallGuide} from './Install';
@@ -42,6 +43,7 @@ import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
+const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),OnlinesSheet=later(()=>import('./CheckoutView').then(m=>m.OnlinesSheet)),OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
@@ -133,6 +135,8 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'spots':return <SpotForm/>;
   case 'live':return <LiveForm/>;
   case 'surcharge':return <SurchargeForm/>;
+  case 'onlines':return <OnlinesSheet/>;
+  case 'paylink':return <PayLinkSheet key={panel.id} id={panel.id}/>;
   case 'rush':return <RushForm client={panel.client} about={panel.about}/>;
   case 'tag':return <TagSheet key={panel.id} id={panel.id}/>;
   case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
@@ -267,6 +271,7 @@ function VisitDetail({id}:{id:string}){
  {begun&&(editable?<KeptReport r={{...begun,problem:snag(begun,v)}} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
  {may('books')&&<MoneyState v={v} e={job.e}/>}
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
+ {may('books')&&<OnlineBox targets={jobTargets(rows.quotes,v)}/>}
  <JobExtras v={v}/>
  <div className="stack">
  {v.state==='devis'&&can('visit')&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}

@@ -11,6 +11,7 @@ import type {Given} from '../app/agreement';
 import {given} from './agreement-service';
 import {canLeave} from '../app/arrival';
 import {writeBill} from './bill-service';
+import {cashingOf,type Cashier} from './cashier';
 import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
 import {addedBy} from './extra';
@@ -44,9 +45,9 @@ const commands:Record<string,Write>={
 // Ces fiches-là se lisent avant de partir. Les autres passent telles quelles : les relire une par une prendrait du temps au serveur pour rien.
 const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','photo','erased','backup']),old=/"(?:remote|paid)":/;
 
-type Options={pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number};
+type Options={pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number;cashier?:Cashier|null};
 type User=Pick<Account,'account'|'email'|'company'|'closed'|'role'|'sub'|'crew'>;
-async function readAll(db:Db,owner:string,space:string,known:string|null,{account,role,sub}:User,album:boolean,{open}:Offers){
+async function readAll(db:Db,owner:string,space:string,known:string|null,{account,role,sub}:User,album:boolean,{open}:Offers,cashier:Cashier|null){
   if(known&&(await mark(db,owner).first<{mark:string}>())?.mark===known)return reply({space,same:true});
   const [records,companies,agreements,versions,seats,gone]=await db.batch<{kind:string;payload:string;closed:number|null;mark:string}&Given&Seat>([
     db.prepare('SELECT kind,payload FROM records WHERE owner=?').bind(owner),
@@ -67,7 +68,7 @@ async function readAll(db:Db,owner:string,space:string,known:string|null,{accoun
   // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
   const [own]=companies.results,company=veilCompany({...newCompany(),...JSON.parse(own.payload)},role),team=seats.results,self=team.find(s=>s.id===account);
   const named=({id,name,role:base,rights,branch,hourly}:Seat)=>({id,name:name||(base==='gerant'?company.contact:''),role:base+rights,branch,...(books&&{hourly})});
-  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,
+  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,...(cashier&&{cashier:cashingOf(cashier)}),
     me:{id:account,name:self?named(self).name:'',role,prefs:{hidden:[],seen:0,...JSON.parse(self?.prefs||'{}')}},team:team.map(named),former:gone.results.map(({id,name})=>({id,name})),agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
     book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all),stored:records.results.reduce((n,r)=>n+(r.kind==='photo'||r.kind==='doc'?Number(/"size":(\d+)/.exec(r.payload)?.[1]??0):0),0)})});
   return reply(rest.slice(0,-1)+',"rows":['+rows.join()+']}');
@@ -80,7 +81,7 @@ async function ownsTarget(db:Db,owner:string,who:string,command:unknown){
 }
 
 // « album » : le rangement des photos est ouvert. Sans lui, la réponse n'en parle pas.
-export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pace,album=false,offers=usual,now=Date.now()}:Options={}){
+export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pace,album=false,offers=usual,now=Date.now(),cashier=null}:Options={}){
   return guarded('records_failed',request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',async()=>{
     const account=await identity();
     // « code » : un code est attendu dans ce navigateur, l'écran peut reprendre sa saisie après un rechargement.
@@ -89,7 +90,7 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     const owner=account.company,{role}=account;
     if(!owner) return reply({message:'Crée d’abord ton entreprise.',setup:true,invites:await invitesFor(db,account.email,now)},409);
     const space=await spaceFor(owner);
-    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),account,album,offers);
+    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),account,album,offers,cashier);
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-app-request')!=='manager') return error('Requête refusée.',403);
     if(request.headers.get('x-app-space')!==space) return moved();

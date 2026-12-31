@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
-import {begin,fill,kindOf,moduleState,onward,pictured,previous,progress,resume,screenOf,searcher,settle,shut,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
+import {begin,fill,kindOf,moduleState,onward,openedIn,previous,progress,resume,screenOf,searcher,settle,shut,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {library,moments,topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {may} from './roles';
@@ -56,8 +56,8 @@ function useAid(){
  }
  return {...help,work,trade,say,push,close,go,follow};
 }
-const stateOf=(scene:Scene,topic:Pick<Topic,'module'|'photos'>,id:string)=>{const role=scene.work?.me?.role,state=moduleState(topic,scene.work?.company,pictured(scene),role);return state==='on'&&shut(id,role)?'closed':state};
-const allowed=(scene:Scene,topic:Pick<Topic,'module'|'photos'>|undefined,id:string)=>!topic||stateOf(scene,topic,id)==='on';
+const stateOf=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'>,id:string)=>{const role=scene.work?.me?.role,state=moduleState(topic,scene.work?.company,openedIn(scene),role);return state==='on'&&shut(id,role)?'closed':state};
+const allowed=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'>|undefined,id:string)=>!topic||stateOf(scene,topic,id)==='on';
 const refused='Ton rôle n’ouvre pas cette partie. Demande à l’administrateur de ton entreprise.';
 
 // Une ligne qui mène à une autre réponse.
@@ -143,7 +143,7 @@ function Zones(){
 const moment=(id:string):id is keyof typeof moments=>id in moments;
 function Find(){
  const {scene,trade,say,push,back}=useBack(),[query,set]=useState(''),find=useMemo(()=>searcher(library,trade),[trade]);
- const found=find(query,scene.work?.company,pictured(scene)),typed=query.trim().length>1;
+ const found=find(query,scene.work?.company,openedIn(scene)),typed=query.trim().length>1;
  return <><p>Écris avec tes mots, comme tu le dirais à quelqu’un.</p>
   <SearchBox value={query} set={set} placeholder="Ex. on me doit de l’argent"/>
   <div role="status">{typed&&(found.length?found.length+(found.length>1?' réponses':' réponse'):'Je n’ai pas trouvé de réponse sûre. Essaie un autre mot, ou reviens aux questions de cet écran.')}</div>

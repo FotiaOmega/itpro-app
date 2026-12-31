@@ -60,3 +60,11 @@ main.guest-main{max-width:44rem;min-height:0;margin:0 auto;padding:22px max(16px
 .trip{height:44px;border-radius:22px;background:var(--quiet-tint)}
 .trip span{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;height:44px;padding:0 10px;border-radius:22px;background:var(--primary);color:var(--on-primary);transition:width .6s}
 .trip svg{flex:none;width:24px;height:24px}
+/* Payer en ligne : la somme d'abord, puis un bouton par façon de payer. */
+.pay-door{display:grid;gap:14px;max-width:34rem;margin:0 auto}
+.pay-door>:is(p,h1){margin:0}
+.pay-sum{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.pay-credit{margin:0;font-size:1.05rem}
+.pay-safe{display:flex;gap:8px;align-items:flex-start}
+.pay-safe svg{flex:none;width:18px;height:18px;margin-top:2px}
+.pay-now{margin:10px 0}

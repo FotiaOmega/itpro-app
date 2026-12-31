@@ -28,7 +28,7 @@ function same(a:string,b:string){
  for(let i=0;i<a.length;i++)gap|=a.charCodeAt(i)^b.charCodeAt(i%Math.max(1,b.length));
  return !gap;
 }
-async function genuine(body:string,header:string|null,secret:string,now:number){
+export async function genuine(body:string,header:string|null,secret:string,now:number){
  const parts=(header??'').split(',').map(part=>part.trim().split('=')),at=Number(parts.find(([key])=>key==='t')?.[1]);
  // Un message intercepté ne se rejoue pas plus tard.
  if(!Number.isFinite(at)||Math.abs(now-at*1000)>late)return false;

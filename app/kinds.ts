@@ -242,7 +242,7 @@ const feed=kind('feed',{
 // L'avis d'un client, après un travail terminé. Il l'écrit lui-même avec un lien personnel, et le serveur le date. L'artisan y répond, ou le retire pour un motif de cette liste : son auteur en est prévenu.
 export const motives={'':'En ligne',injure:'Propos injurieux ou menaçants',perso:'Données personnelles de quelqu’un',hors:'Ne parle pas du travail',faux:'Son auteur n’est pas le client',auteur:'Son auteur l’a demandé'} as const;
 // Un avis donné par un client ne s'efface pas d'une fiche : il se retire avec un motif. Celui d'une sauvegarde ne prouve rien, il peut partir.
-export const erasable=(row:{kind:string;restored?:string})=>row.kind!=='review'||!!row.restored;
+export const erasable=(row:{kind:string;restored?:string})=>row.kind!=='review'&&row.kind!=='online'||!!row.restored;
 const review=kind('review',{
  one:'avis',the:'l’avis',of:'de l’avis',many:'avis de clients',e:'',module:null,feature:'site',access:'shown',apart:true,fades:true,settles:['reply'],
  fields:{
@@ -325,7 +325,24 @@ const errand=kind('errand',{
  },
  title:r=>errandStates[r.state],sub:r=>r.what,order:byDate
 });
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand} as const;
+// Un paiement en ligne. Le serveur écrit seul toute la fiche : ce que le client doit, ce que le prestataire répond, et la ligne du journal qui en vient.
+// « apart » : l'argent est arrivé, mais le journal n'a pas pu le noter tout seul (déjà réglé, montant différent).
+export const onlineAbouts={acompte:'Acompte',devis:'Devis en entier',facture:'Facture',urgence:'Dépannage urgent'} as const;
+export const onlineStates={ouvert:'Page de paiement ouverte',paye:'Payé en ligne',bloque:'Somme bloquée sur sa carte',libere:'Somme libérée',refuse:'Paiement refusé',perime:'Page abandonnée',apart:'Reçu, à vérifier'} as const;
+const online=kind('online',{
+ one:'paiement en ligne',the:'le paiement en ligne',of:'du paiement en ligne',many:'paiements en ligne',e:'',module:null,feature:'online',access:'office',fades:true,settles:[],
+ fields:{
+  clientId:link('Client','person',{must:true}),about:choice('Pour',onlineAbouts),label:text('Travail',160,{must:true}),doc:text('Document',40,{silent:true}),
+  amount:money('Montant demandé (€)'),state:choice('Où ça en est',onlineStates,{silent:true}),got:money('Reçu (€)',{silent:true}),date:date('Page ouverte le',{must:true}),until:date('Bloquée jusqu’au',{silent:true}),
+  times:hidden('En combien de fois',z.union([z.literal(1),z.literal(3),z.literal(4)]),1),
+  // Le devis ou le travail payé, la ligne du journal, le prestataire et sa référence.
+  target:hidden('Fiche payée',z.string().max(36),''),entry:hidden('Ligne du journal',z.number().int().min(0).max(999999999),0),by:hidden('Prestataire',z.enum(['simulation','stripe']),'simulation'),key:hidden('Référence',z.string().max(255),''),at:hidden('Heure',z.string().max(30),''),
+  // Reprise d'une sauvegarde : elle se lit encore, mais plus rien ne s'encaisse avec elle.
+  restored:hidden('Reprise le',z.string().max(30),'')
+ },
+ title:r=>onlineStates[r.state],sub:r=>r.label,order:(a,b)=>b.at.localeCompare(a.at)
+});
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,online} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

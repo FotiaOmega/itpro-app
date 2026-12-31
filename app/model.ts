@@ -78,7 +78,9 @@ const quoteSchema=base.extend({
   // Le travail déjà prévu auquel ce devis ajoute quelque chose. Absent pour un devis ordinaire. Son prix s'ajoute à celui du travail à l'accord.
   job:z.string().guid().optional(),
   // Un dépannage urgent, demandé par le client : son prix s'accepte avant de partir, et il n'a pas de délai de rétractation (« rush.ts »).
-  urgent:z.literal(true).optional()
+  urgent:z.literal(true).optional(),
+  // Le client bloque cette somme sur sa carte avant le départ. Elle ne s'encaisse qu'à la fin du travail (« checkout.ts »).
+  hold:z.literal(true).optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -103,6 +105,7 @@ function quoteProblems(q:Quote){
     [q.refused,q.accepted].some(d=>d&&d<q.date)&&'La réponse du client précède le devis.',
     sums(q.lines).gross>99999999&&'Le total dépasse le montant possible pour une fiche.',
     q.job&&q.deposit>0&&'Un ajout à un travail en cours n’a pas d’acompte.',
+    q.hold&&!q.urgent&&'Seul un dépannage urgent bloque une somme avant le départ.',
     q.urgent&&(!q.job||!!q.withdrawal)&&'Un dépannage urgent s’attache à un travail, sans formulaire de rétractation.',
     !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
     agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
@@ -111,7 +114,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema,kinds.ask.schema,kinds.feed.schema,kinds.review.schema,kinds.mate.schema,kinds.relay.schema,kinds.doc.schema,kinds.counsel.schema,kinds.dispute.schema,kinds.errand.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema,kinds.ask.schema,kinds.feed.schema,kinds.review.schema,kinds.mate.schema,kinds.relay.schema,kinds.doc.schema,kinds.counsel.schema,kinds.dispute.schema,kinds.errand.schema,kinds.online.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;

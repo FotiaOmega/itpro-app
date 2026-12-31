@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {Undo2} from 'lucide-react';
+import {CreditCard,Undo2} from 'lucide-react';
+import {payPath} from './checkout';
 import {GuestFrame,PdfButton,Quit,Refuse,type Reply} from './ClientSpace';
 import {french as w} from './clientWords';
 import {hourText} from './dates';
@@ -13,14 +14,18 @@ import {readPiece,send} from './session';
 import {QuoteSheet} from './sheets';
 
 // Des travaux en plus à accepter, avec le lien reçu par SMS. La page montre le devis entier : le client sait ce qu'il commande, et ce qu'il paiera.
-type Answer={firm:{name:string;phone:string;tint:string;logo:string};issuer:Seller|null;image:string;quote:Quote&{total:number;where:string};buyer:string;job:{label:string;date:string;time:string};state:QuoteState;quit:'open'|'sent'|'';mail:boolean;papers:Piece[];day:string};
+type Answer={firm:{name:string;phone:string;tint:string;logo:string};issuer:Seller|null;image:string;quote:Quote&{total:number;where:string};buyer:string;job:{label:string;date:string;time:string};state:QuoteState;quit:'open'|'sent'|'';mail:boolean;pay:boolean;papers:Piece[];day:string};
 type State={step:'loading'|'gone'|'offline'}|{step:'open';data:Answer};
 const t=w.extra;
 export function AddonDoor(){
- const [state,set]=useState<State>({step:'loading'}),[mode,go]=useState<''|'refuse'|'quit'>(''),token=useRef('');
+ const [state,set]=useState<State>({step:'loading'}),[mode,go]=useState<''|'refuse'|'quit'>(''),[lost,miss]=useState(''),token=useRef('');
  // Un geste réussi rend le devis à jour. Refusé, la page garde ce que le client a sous les yeux.
  async function call(body:object):Promise<Reply>{
   try{const {ok,data}=await send<Answer>('/api/addon',{...body,token:token.current});if(!ok)return {problem:data.message||w.failed};set({step:'open',data:data as Answer});scrollTo(0,0);return {problem:''}}catch{return {problem:w.offline}}
+ }
+ // La somme se bloque sur la page de paiement, avec un lien pour elle seule.
+ async function card(){
+  try{const {ok,data}=await send<{token:string}>('/api/addon',{action:'pay',token:token.current});if(ok&&data.token)location.assign(payPath+'#'+data.token);else miss(data.message||w.failed)}catch{miss(w.offline)}
  }
  async function read(){
   token.current=tokenOf(location.hash);
@@ -28,10 +33,11 @@ export function AddonDoor(){
  }
  useEffect(()=>{const start=setTimeout(()=>void read(),0);return ()=>clearTimeout(start)},[]);
  if(state.step==='open'){
-  const {firm,issuer,image,quote:q,buyer,job,state:at,quit,mail,papers}=state.data,number=quoteNumber(q),said=q.urgent?{...t,...w.rush,about:()=>w.rush.about(firm.name,job.date,hourText(job.time))}:t;
+  const {firm,issuer,image,quote:q,buyer,job,state:at,quit,mail,pay,papers}=state.data,number=quoteNumber(q),said=q.urgent?{...t,...w.rush,about:()=>w.rush.about(firm.name,job.date,hourText(job.time))}:t;
   return <GuestFrame name={firm.name} logo={firm.logo} tint={firm.tint} phone={firm.phone} w={w} foot={<p>{w.about(firm.name)+' '}<a href="/confidentialite">{w.privacy}</a></p>}><div>
    <h1 className="not-paper">{said.title}</h1>
    <div className="not-paper">{at==='waiting'&&<p>{said.about(firm.name,job.label)}</p>}{q.accepted&&<p className="info ok" role="status">{said.done(q.accepted,q.signer,mail)}</p>}
+    {pay&&<section className="card pad form"><h2>{w.rush.card}</h2><p>{w.rush.cardText(firm.name)}</p><button type="button" className="btn primary full" onClick={()=>void card()}><CreditCard/>{w.pay.hold(q.total)}</button>{lost&&<p className="errorblock" role="alert">{lost}</p>}</section>}
     {at==='refused'&&<p className="info" role="status">{said.refused}</p>}{at==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
     {quit==='open'&&(mode==='quit'?<Quit person={{name:buyer,mail:''}} act={body=>call({action:'withdraw',name:(body as {name:string}).name,mail:(body as {mail:string}).mail})} q={q} w={w} close={()=>go('')}/>:<button type="button" className="btn outline" onClick={()=>go('quit')}><Undo2/>{w.quit}</button>)}</div>
    {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address="" image={image} where={q.where}/>}

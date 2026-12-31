@@ -22,6 +22,7 @@ import {daysApart} from './activity';
 import type {Service} from './company';
 import {What,useNote} from './assist';
 
+const OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const QuoteDoor=later(()=>import('./PortalView').then(m=>m.QuoteDoor));
 // Un devis porte l'identité légale de l'entreprise : elle est demandée avant le premier, une seule fois.
 export function useNewQuote(){
@@ -163,7 +164,7 @@ export function QuoteDetail({id}:{id:string}){
    {state==='refused'&&<p className="hint">{'Refusé par le client le '+pretty(q.refused)+'.'}</p>}
    {state==='dropped'&&<p className="hint">{'Accepté le '+pretty(q.accepted)+', puis abandonné le '+pretty(q.refused)+'.'}</p>}
    {advice&&<p className="warning">{advice}</p>}
-   <DepositState q={q}/>
+   <DepositState q={q}/>{may('books')&&q.accepted&&<OnlineBox targets={[q.id]}/>}
    <div className="stack">
     {due>0&&<button className={'btn '+(first?'primary':'outline')} data-help="quote.collect" onClick={deposit}><CreditCard/>Encaisser l’acompte</button>}
     {work?<button className={main} data-help="quote.job" onClick={()=>show({type:'detail',id:work.id})}><ChevronRight/>{'Voir '+job.the}</button>

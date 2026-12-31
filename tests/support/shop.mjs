@@ -43,9 +43,9 @@ export const credit=(v,bill,seq=bill.seq+1)=>({action:'credit',visitId:v.id,visi
 // Un avoir partiel. Chaque part est une somme, avec son taux de TVA s'il y en a un.
 export const rebate=(v,bill,parts,more={})=>({action:'rebate',visitId:v.id,visitRev:v.rev,invoiceId:bill.id,day,seq:bill.seq+1,reason:'Geste commercial',confirmed:true,amounts:parts.map(([amount,rate=0])=>({rate,amount})),...more});
 
-// Un autre appareil écrit juste entre la lecture et l'écriture du serveur.
-export function interrupted(db,action){
-  let done=false;const first=async()=>{if(!done){done=true;await action()}};
+// Un autre appareil écrit juste entre la lecture et l'écriture du serveur. « skip » : combien d'écritures groupées passent d'abord.
+export function interrupted(db,action,skip=0){
+  let done=false,left=skip;const first=async()=>{if(left-->0||done)return;done=true;await action()};
   return {
     prepare:sql=>({bind:(...values)=>{const s=db.prepare(sql).bind(...values);return {...s,run:async()=>{await first();return s.run()}}}}),
     batch:async statements=>{await first();return db.batch(statements)}

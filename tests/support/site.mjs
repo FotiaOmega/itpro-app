@@ -15,6 +15,7 @@ import {guestRequest} from '../../lib/guest-service.ts';
 import {siteRequest} from '../../lib/site-service.ts';
 import {leadRequest} from '../../lib/lead-service.ts';
 import {reviewRequest} from '../../lib/review-service.ts';
+import {checkoutNews,checkoutRequest} from '../../lib/checkout-service.ts';
 import {arrivalRequest} from '../../lib/arrival-service.ts';
 import {missionRequest} from '../../lib/mission-service.ts';
 import {relayRequest} from '../../lib/relay-service.ts';
@@ -35,7 +36,9 @@ export function openSite(allowed){
     // La tâche de nuit, telle que Cloudflare la lance.
     night:now=>eraseClosed({db,store:site.store,post:site.post,now}),nightPhotos:now=>sweepPhotos({db,store:site.store,now}),
     // Les abonnements : fermés, comme en ligne aujourd'hui. « site.offers » les ouvre, « site.till » dit qui encaisse.
-    offers:undefined,till:null,renew:()=>renewPlans(db,site.now?.()),
+    offers:undefined,till:null,
+    // La caisse des artisans : aucune, comme en ligne aujourd'hui.
+    cashier:null,renew:()=>renewPlans(db,site.now?.()),
     // Une page publique, telle que « worker/index.ts » la rend. « index » : cette adresse est ouverte aux moteurs de recherche.
     page:(path,{index=false,origin='https://arwetowa.test',domains=false}={})=>publicPage(new Request(origin+path),db,{style:'',index,domains,pictures:!!site.store,offers:site.offers,now:site.now?.()})};
   const identity=request=>()=>currentAccount(request,{db,allowed,now:site.now?.()});
@@ -47,7 +50,7 @@ export function openSite(allowed){
     '/api/team':request=>teamRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/portal':request=>portalRequest(request,identity(request),db,{post:site.post,offers:site.offers,now:site.now?.()}),
     // L'espace d'un client : aucun compte, et les e-mails partent par le même service que les autres.
-    '/api/client':request=>guestRequest(request,db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
+    '/api/client':request=>guestRequest(request,db,{cashier:site.cashier,post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
     // Le site publié et ce qui en vient. « site.human » dit si le contrôle anti-robot passe.
     '/api/site':request=>siteRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     // « site.robot » à null : aucune clé de contrôle, comme avant leur réglage en ligne.
@@ -55,16 +58,18 @@ export function openSite(allowed){
     '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/mission':request=>missionRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/checkout':request=>checkoutRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/checkout/hook':request=>checkoutNews(request,db,{cashier:site.cashier,post:site.post,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/arrival':request=>arrivalRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/share':request=>shareRequest(request,identity(request),db,{store:site.store,pace:site.pace,offers:site.offers,now:site.now?.()}),
-    '/api/addon':request=>addonRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/addon':request=>addonRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
-    '/api/records':request=>recordsRequest(request,identity(request),db,{pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.()}),
+    '/api/records':request=>recordsRequest(request,identity(request),db,{cashier:site.cashier,pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.()}),
     '/api/photos':request=>photosRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/files':request=>filesRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()})
   };

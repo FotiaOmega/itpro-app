@@ -88,7 +88,7 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id,...near.params]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records x WHERE x.owner=records.owner AND x.kind='quote' AND json_extract(x.payload,'$.job')=records.id AND json_extract(x.payload,'$.accepted')!='')) AND (kind!='quote' OR json_extract(payload,'$.accepted')='') AND (kind!='review' OR json_extract(payload,'$.restored')!='')"+near.sql,
+  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records x WHERE x.owner=records.owner AND x.kind='quote' AND json_extract(x.payload,'$.job')=records.id AND json_extract(x.payload,'$.accepted')!='')) AND (kind!='quote' OR json_extract(payload,'$.accepted')='') AND (kind NOT IN ('review','online') OR json_extract(payload,'$.restored')!='')"+near.sql,
   params:[owner,owner,r.id,r.kind,r.rev,owner,r.id,...near.params]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});

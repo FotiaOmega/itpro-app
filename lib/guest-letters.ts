@@ -1,3 +1,4 @@
+import type {Online} from '../app/checkout';
 import type {Company} from '../app/company';
 import {amounts,quantity,rateText,sums,unitPrice} from '../app/lines';
 import {euros,pretty,quoteNumber,type Quote} from '../app/model';
@@ -54,6 +55,14 @@ export const feedLetter=(firm:Firm,job:string,text:string)=>signed(firm,{subject
 // Ce que l'artisan reçoit quand son client agit. Court : tout est dans l'application.
 export const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});
 export const newsLetters={
+  // De l'argent payé, bloqué ou libéré en ligne. Aucun nom : le travail suffit pour retrouver la fiche.
+  argent:({state,about,label,amount,got,doc}:Online)=>{
+   const what='«\u00a0'+label+'\u00a0»'+(doc?' ('+(about==='facture'?'facture ':'devis ')+doc+')':'');
+   return state==='bloque'?news('Somme bloquée\u00a0: '+euros(amount),euros(amount)+' sont bloqués sur la carte de ton client pour '+what+'.','Tu peux partir. Rien n’est encaissé\u00a0: tu le fais toi-même, une fois le travail terminé, dans les sept jours.')
+    :state==='libere'?news('Somme libérée',euros(amount)+' ne sont plus bloqués sur la carte de ton client pour '+what+'.')
+    :state==='apart'?news('Paiement à vérifier\u00a0: '+euros(got||amount),'Ton client a payé '+euros(got||amount)+' pour '+what+', mais Arwetowa n’a pas pu le noter tout seul\u00a0: le travail est peut-être déjà réglé, ou le montant a changé.','Ouvre la fiche, puis note ce règlement ou rends l’argent.')
+    :news((about==='acompte'?'Acompte payé en ligne':about==='devis'?'Devis payé en ligne':'Payé en ligne')+'\u00a0: '+euros(got),'Ton client a payé '+euros(got)+' pour '+what+'.','La ligne est déjà dans ton journal des règlements.');
+  },
   accord:(who:string,q:Quote)=>q.urgent?news('Dépannage urgent accepté par '+who,who+' vient d’accepter «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+' (devis '+quoteNumber(q)+').','Tu peux partir. «\u00a0En route\u00a0» sur la fiche du travail prévient ton client de ton arrivée.'):q.job?news('Travaux en plus acceptés par '+who,who+' vient d’accepter «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+' (devis '+quoteNumber(q)+').','Le prix du travail a augmenté d’autant. Tu peux continuer.'):news('Devis '+quoteNumber(q)+' signé par '+who,who+' vient de signer le devis «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+'.','Une copie vient de partir à son adresse e-mail. Il reste à planifier le travail.'),
   refus:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' refusé par '+who,who+' a refusé le devis «\u00a0'+q.label+'\u00a0».'),
   retractation:(who:string,q:Quote,name:string,at:string)=>news('Rétractation sur le devis '+quoteNumber(q),name+' (fiche client\u00a0: '+who+') a déclaré renoncer au devis «\u00a0'+q.label+'\u00a0» le '+markDay(at)+' à '+parisTime(at)+'.','Si ce droit s’applique, tu as quatorze jours pour rendre ce qui a été payé. Arwetowa n’a rien annulé à ta place\u00a0: ouvre le devis et le travail prévu.'),

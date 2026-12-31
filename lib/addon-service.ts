@@ -10,6 +10,8 @@ import {mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
 import {branded} from '../app/seller';
 import {change,noted,raise} from '../db/queries';
+import type {Cashier} from './cashier';
+import {payPass} from './checkout-service';
 import {addedBy} from './extra';
 import {fileReply} from './file-service';
 import {firmOf,logoOf} from './firm';
@@ -33,14 +35,14 @@ const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('make'),quote:z.string().guid()}).strict(),z.object({action:z.literal('open'),token}).strict(),
   z.object({action:z.literal('accept'),token,rev,signer:z.string().trim().min(1).max(120),early:z.boolean()}).strict(),
   z.object({action:z.literal('refuse'),token,rev,why:z.string().trim().max(500).default('')}).strict(),
-  z.object({action:z.literal('paper'),token,id:z.string().guid()}).strict(),
+  z.object({action:z.literal('paper'),token,id:z.string().guid()}).strict(),z.object({action:z.literal('pay'),token}).strict(),
   z.object({action:z.literal('withdraw'),token,name:z.string().trim().min(1).max(120),mail:z.string().trim().max(254)}).strict()
 ]);
 const gone=()=>error('Ce lien n’est plus valable. Demandez-en un nouveau à votre artisan.',404);
 const readRow=async<T>(db:Db,owner:string,id:string,kind:string)=>{const row=await db.prepare('SELECT payload FROM records WHERE owner=? AND id=? AND kind=?').bind(owner,id,kind).first<{payload:string}>();return row?JSON.parse(row.payload) as T:null};
 
-type Options={store?:Album|null;post:Post|null;background:(work:Promise<unknown>)=>void;pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number};
-export function addonRequest(request:Request,identity:Identity<User>,db:Db,{store,post,background,pace,offers=usual,now=Date.now()}:Options){
+type Options={cashier?:Cashier|null;store?:Album|null;post:Post|null;background:(work:Promise<unknown>)=>void;pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number};
+export function addonRequest(request:Request,identity:Identity<User>,db:Db,{store,post,background,pace,offers=usual,now=Date.now(),cashier=null}:Options){
   return guarded('addon_failed','Le service est momentanément indisponible. Réessayez dans un instant.',async()=>{
     if(!fromApp(request))return error('Requête refusée.',403);
     const data=await readBody(request,3_000,'Demande trop longue.');
@@ -61,14 +63,20 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
       const doc=(await papers()).find(d=>d.id===order.id);
       return doc&&await fileReply(store!,owner,doc,null)||error('Document introuvable.',404);
     }
+    // Une urgence acceptée dont la somme se bloque sur la carte : la page propose l'étape suivante, une seule fois.
+    const holds=async(q:Quote)=>!!cashier?.hold&&!!q.hold&&!!q.accepted&&!q.refused&&!lockOf(rightsOf(shop.sub,now,offers),'online')&&!await db.prepare("SELECT 1 FROM records WHERE owner=? AND kind='online' AND client=? AND json_extract(payload,'$.target')=? AND json_extract(payload,'$.state') IN ('bloque','paye')").bind(owner,q.clientId,q.id).first();
     // Ce que montre la page : le devis et son travail. Ni l'adresse, ni le téléphone du client : un SMS peut arriver chez quelqu'un d'autre.
     const show=async(q:Quote)=>{
       const {issuer,buyerAddress,buyerContact,signature,proof,chased,...rest}=q;void [issuer,buyerAddress,buyerContact,signature,chased];
       const front=q.issuer??(known&&branded(known,company));
       return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,owner,company.logo)},issuer:front,image:await logoOf(db,owner,front?.logo??''),
-        quote:{...rest,address:'',buyerAddress:'',buyerContact:'',signature:'',issuer:null,...(proof&&{proof:{...proof,ip:'',device:''}}),total:quoteTotal(q),where:placeText({...q,address:''},company.trade)},buyer:q.accepted?q.buyer:person.name,job:{label:job.label,date:job.date,time:job.time},state:quoteState(q,day),quit:q.accepted&&await hasQuit(db,owner,q)?'sent':withdrawable(q,day,job)?'open':'',mail:validEmail(person.email),papers:(await papers()).map(({id,label,type})=>({id,label,type})),day});
+        quote:{...rest,address:'',buyerAddress:'',buyerContact:'',signature:'',issuer:null,...(proof&&{proof:{...proof,ip:'',device:''}}),total:quoteTotal(q),where:placeText({...q,address:''},company.trade)},buyer:q.accepted?q.buyer:person.name,job:{label:job.label,date:job.date,time:job.time},state:quoteState(q,day),quit:q.accepted&&await hasQuit(db,owner,q)?'sent':withdrawable(q,day,job)?'open':'',mail:validEmail(person.email),pay:await holds(q),papers:(await papers()).map(({id,label,type})=>({id,label,type})),day});
     };
     if(order.action==='open')return show(q);
+    if(order.action==='pay'){
+      const card=await holds(q)&&await payPass(db,owner,q.id,'quote',now);
+      return card?reply({token:card}):error('Il n’y a rien à bloquer pour ce dépannage.',422);
+    }
     const send=(to:string,letter:Letter)=>background((post?post(to,letter):Promise.resolve(false)).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed')}));
     const warn=async(letter:Letter,always=false)=>{if(always||await countUp(db,'nouvelles:'+await spaceFor(owner),oneDay,now)<=newsPerDay)for(const to of shop.bosses)send(to,letter)};
     if(order.action==='withdraw')return await quit(db,{shop:{...shop,owner},q,job,person,name:order.name,mail:order.mail,at,day,send,warn:letter=>warn(letter,true)})??show(q);

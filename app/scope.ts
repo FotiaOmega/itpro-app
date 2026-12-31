@@ -50,7 +50,8 @@ export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:
  if(row.kind==='doc'&&!row.rev)return {...row,size:0,type:'',hash:'',from:'nous',at:''};
  // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.
  // Un avis vient du client, par le serveur. Celui qui arrive par ici n'est plus vérifié : il ne paraîtra pas sur le site.
- if(row.kind==='review'&&!row.rev)return {...row,restored:at};
+ // De même pour un paiement en ligne : seul le prestataire dit ce qui est payé.
+ if((row.kind==='review'||row.kind==='online')&&!row.rev)return {...row,restored:at};
  if(row.kind==='ask'&&!row.rev)return row.from==='nous'?{...row,about:'message',who:id,at,restored:''}:{...row,restored:at};
  if(may(role,'everything'))return row.kind==='leave'&&!row.who?{...row,who:id}:row;
  if((row.kind==='visit'||row.kind==='task')&&!row.rev)return {...row,who:[id]};

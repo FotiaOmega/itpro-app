@@ -6,13 +6,14 @@ import {quoteTotal} from '../app/quotes';
 import {branded} from '../app/seller';
 import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
+import type {Tied} from './payment-service';
 import {stepped,type Step} from './version';
 
 // L'acompte d'un devis accepté, avec sa facture. Une correction écrit la ligne inverse et l'avoir.
 // Les deux lignes sont dans la même écriture SQL, avec tout ce qui a été lu : elles entrent ensemble, ou aucune.
 const jobs=(owner:string,quote:string)=>`SELECT id FROM records job WHERE job.owner=${owner} AND job.kind='visit' AND job.client=(SELECT client FROM records WHERE owner=${owner} AND id=${quote} AND kind='quote') AND json_extract(job.payload,'$.quote')=${quote}`;
 const lastEntry="SELECT MAX(revision) FROM records WHERE owner=? AND kind='payment'",lastBill="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
-export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment;item:Bill|null}&Step|Refusal>{
+export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,at=new Date().toISOString(),tied?:Tied):Promise<{entry:Payment;item:Bill|null}&Step|Refusal>{
  const parsed=depositCommand.safeParse(command);
  if(!parsed.success)return reject('Vérifie le montant, la date, le motif et les champs de la facture.');
  const cmd=parsed.data;
@@ -67,7 +68,8 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:s
  // Une ligne incohérente ne se corrigerait plus : elle n'est jamais écrite.
  if(!paymentSchema.safeParse(entry).success)return reject('Vérifie le montant, la date et le motif.');
  const rows=[[owner,'payment:'+entry.seq,entry.kind,quote.id,entry.seq,JSON.stringify(entry)],...(item?[[owner,item.id,item.kind,quote.id,item.seq,JSON.stringify(item)]]:[])];
+ if(tied){where.push(tied.where);checks.push(...tied.params)}
  const {change,step}=await stepped(db,owner,db.prepare('INSERT INTO records (owner,id,kind,client,revision,payload) SELECT * FROM ('+rows.map(()=>'SELECT ?,?,?,?,?,?').join(' UNION ALL ')+') WHERE '+where.join(' AND '))
-   .bind(...rows.flat(),...checks));
+   .bind(...rows.flat(),...checks),...(tied?[tied.after(entry)]:[]));
  return change.meta.changes?{entry,item,...step}:stale;
 }

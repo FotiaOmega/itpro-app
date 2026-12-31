@@ -24,6 +24,7 @@ import {DoorSheet,Portal} from '../../app/PortalView.tsx';
 import {CardPanel} from '../../app/CardView.tsx';
 import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
 import {TagSheet} from '../../app/WarrantyView.tsx';
+import {PayLinkSheet} from '../../app/CheckoutView.tsx';
 import {RushForm} from '../../app/RushView.tsx';
 import {callOut} from '../../app/rush.ts';
 import {ArrivalSheet} from '../../app/ArrivalView.tsx';
@@ -79,9 +80,9 @@ export const shown=new Map();
 // Les écrans qui se chargent à la demande sont tous prêts avant le premier dessin.
 await warm();
 export const beta=rightsOf(null,0),act=async()=>({problem:''});
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null,me,team,former}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null,me,team,former,cashier}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,cashier,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -284,6 +285,17 @@ function addons(firm){
   return [...[job,signed].flatMap(({id})=>[draw({type:'detail',id}),draw({type:'detail',id},[client,agreed,job,signed]),draw({type:'detail',id},all,{book:emptyBook()})]),...list.map(({id})=>draw({type:'quote',id})),...[list[0],moreWork(firm,day,job,seller,agreed)].map(row=>draw({type:'estimate',row})),
     ...[list[0],list[2],list[3],{id:'absent'}].map(({id})=>draw({type:'addon',id})),draw({type:'addon',id:list[0].id},all,{view:()=>el(AddonSheet,{id:list[0].id,ready:'x'.repeat(32)})}),draw({type:'addon',id:list[0].id},[{...client,email:''},agreed,job,...list])];
 }
+// Le paiement en ligne : avec une caisse et sans, un acompte, une facture, une urgence, et chaque état d'un paiement.
+function payments(plain){
+  const firm={...plain,address:'12 rue du Test\n68000 Colmar'},trip={...planned,id:crypto.randomUUID(),price:21500,travel:0,parts:0},book={...emptyBook(),issuer:seller},till={test:true,times:true,hold:true},bare={test:false,times:false,hold:true};
+  const rush={...accept({...callOut(firm,seller,{clientId:client.id,label:'Fuite',price:21500,trip:0,minutes:60,date:day,time:'20:30',address:'',rate:0,surcharge:null,day,hold:true}).quote,rev:1,seq:9,job:trip.id},{accepted:day,signer:client.name,signature:''},seller,client),rev:2},deal={...accept({...offer(firm,'Payable',31),deposit:30,withdrawal:''},{accepted:day,signer:client.name,signature:'M10,10L60,40L120,20'},seller,client),rev:2};
+  const billedJob={...done,id:crypto.randomUUID(),price:21500,travel:0,parts:0},billed={...emptyBook(),issuer:seller,docs:[makeInvoice(seller,{...newDraft(billedJob,client,seller,day),rev:1},billedJob.date,day,1)]};
+  const one=(state,more={})=>({...newRow('online',{clientId:client.id,target:rush.id,about:'urgence',label:'Fuite',doc:'D-000009',amount:21500,state,date:day,until:shift(day,7),at:day+'T09:00:00.000Z',...more}),rev:1}),states=['ouvert','paye','bloque','libere','refuse','apart','perime'].map(state=>one(state,state==='paye'?{got:21500,times:3,about:'devis'}:{}));
+  const draw=(entries,panel,cashier,more={})=>render(firm,{entries:[client,...entries],book,panel,cashier,...more}),finished={...trip,state:'fini',work:'Fait.'};
+  return [...[till,bare,undefined].flatMap(c=>[draw([deal],{type:'quote',id:deal.id},c),draw([deal],{type:'paylink',id:deal.id},c),draw([trip,rush],{type:'detail',id:trip.id},c),draw([trip,rush],{type:'paylink',id:rush.id},c),draw([billedJob],{type:'detail',id:billedJob.id},c,{book:billed}),draw([billedJob],{type:'paylink',id:billedJob.id},c,{book:billed}),render(firm,{book,cashier:c,panel:{type:'rush'}})]),
+    draw([deal],undefined,till,{view:()=>el(PayLinkSheet,{id:deal.id,ready:'x'.repeat(32)})}),draw([deal],{type:'paylink',id:'absent'},till),draw(states,{type:'onlines'},till),draw([],{type:'onlines'},till),
+    ...[trip,finished].flatMap(job=>states.map(o=>draw([job,rush,o],{type:'card',kind:'online',id:o.id},till))),draw([finished,rush,one('bloque',{restored:day})],{type:'detail',id:trip.id},till),...[[one('bloque')],[one('apart')],[one('bloque',{until:shift(day,-1)})]].map(list=>draw([finished,rush,...list],undefined,till,{payments:[]}))];
+}
 // Un dépannage urgent : vide, en cours d'écriture, une fois le lien prêt, avec et sans majorations, avec et sans TVA.
 function rushes(plain){
   const firm={...plain,address:'12 rue du Test\n68000 Colmar',travel:3500,rush:{from:'19:00',to:'07:00',night:50,saturday:50,sunday:100,travel:true}},always={...firm,rush:{...firm.rush,from:'00:00',to:'23:59'}},[taxed,free]=['tva','franchise'].map(tax=>({...emptyBook(),issuer:{...seller,tax,vatId:tax==='tva'?'FR44732829320':''}}));
@@ -357,7 +369,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

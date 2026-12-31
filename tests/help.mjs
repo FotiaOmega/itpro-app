@@ -242,6 +242,13 @@ test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   assert.equal(mistakes('acompte','accompte',2),1);
   assert.equal(mistakes('devis','xylophone',2)>2,true);
 });
+test('Le paiement en ligne ne s’explique que là où une caisse est branchée',()=>{
+  const find=searcher(library,'plombier'),firm=company('plombier');
+  for(const query of ['faire payer par carte','paiement en ligne','payer en trois fois']){
+    assert.equal(find(query,firm)[0],'ask.card',query);assert.ok(!find(query,firm).some(id=>id.startsWith('online.')||id==='rush.card'),query);
+    assert.ok(find(query,firm,{cashier:true})[0].startsWith('online.'),query);assert.ok(!find(query,firm,{cashier:true}).includes('ask.card'),query);
+  }
+});
 test('Les photos ne se promettent que là où elles existent',()=>{
   const find=searcher(library,'plombier'),firm=company('plombier');
   for(const query of ['photo du chantier','mettre une photo','photos avant après','prendre une photo']){
@@ -253,8 +260,8 @@ test('Les photos ne se promettent que là où elles existent',()=>{
 test('Ce qui est écrit à l’écran se trouve du premier coup, mot pour mot',()=>{
   for(const trade of ['plombier','coiffeur','graphiste']){
     const find=searcher(library,trade),lost=[];
-    for(const {title,ask,photos} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
-      const text=fill(line,trade),[first]=find(text,undefined,photos),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
+    for(const {title,ask,photos,cashier} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
+      const text=fill(line,trade),[first]=find(text,undefined,{photos,cashier}),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
       if(!names.includes(text))lost.push(text+' → '+(names[0]??'rien'));
     }
     assert.deepEqual(lost,[],trade);

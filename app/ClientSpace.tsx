@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2,Star,FileUp} from 'lucide-react';
+import {Camera,ChevronLeft,ChevronRight,CreditCard,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2,Star,FileUp} from 'lucide-react';
 import type {ClientWords} from './clientWords';
 import {inkProblem} from './ink';
 import {billFile,billName} from './invoicing';
@@ -114,10 +114,16 @@ export function PdfButton({name,build,w}:{name:string;build:()=>Promise<Uint8Arr
 }
 const Back=({back,w}:{back:()=>void;w:ClientWords})=><button type="button" className="link not-paper" onClick={back}><ChevronLeft size={18}/>{w.back}</button>;
 
-function BillView({view,logos,b,back,w}:Shared&{b:GuestBill;back:()=>void}){
+// Payer s'ouvre sur sa propre page, avec un lien pour cette seule fiche. Absent tant qu'aucune caisse n'est branchée.
+function PayButton({act,target,w}:{act:Act|null;target:string;w:ClientWords}){
+ const [problem,tell]=useState(''),[busy,wait]=useState(false);
+ async function go(){wait(true);const {problem}=await act!({action:'pay',target});wait(false);tell(problem)}
+ return <div className="pay-now"><button type="button" className="btn primary full" disabled={!act||busy} onClick={()=>void go()}><CreditCard/>{w.pay.button}</button><p className="hint">{w.pay.how}</p>{problem&&<p className="errorblock" role="alert">{problem}</p>}</div>
+}
+function BillView({view,logos,act,b,back,w}:Shared&{b:GuestBill;back:()=>void}){
  const {bill}=b,image=logos[bill.issuer.logo??'']??'';
  return <><Back back={back} w={w}/><h1 className="not-paper" tabIndex={-1}>{billName(bill)+' '+bill.number}</h1>
-  {b.state==='due'&&<section className="card pad not-paper"><p><strong>{w.owe(b.owed,bill.draft.due)}</strong></p><h3>{w.how}</h3><p className="notes">{bill.issuer.instructions}</p><p className="hint">{w.recall(bill.number)}</p></section>}
+  {b.state==='due'&&<section className="card pad not-paper"><p><strong>{w.owe(b.owed,bill.draft.due)}</strong></p>{view.payable.includes(bill.draft.visitId)&&<PayButton act={act} target={bill.draft.visitId} w={w}/>}<h3>{w.how}</h3><p className="notes">{bill.issuer.instructions}</p><p className="hint">{w.recall(bill.number)}</p></section>}
   <BillSheet bill={bill} image={image}/><PdfButton key={bill.id} name={billFile(bill)} w={w} build={async()=>(await import('./billPdf')).makePDF(bill,image)}/>
   <p className="hint not-paper">{view.company.name}</p></>
 }
@@ -125,7 +131,7 @@ function QuoteView({view,logos,act,q,back,w,file=guestFile}:Shared&{q:GuestQuote
  const issuer=q.accepted?q.issuer:view.issuer,image=logos[issuer?.logo??'']??'',buyer=q.accepted?q.buyer:view.person.name,address=q.accepted?q.buyerAddress:view.person.address,number=quoteNumber(q);
  const [mode,set]=useState<''|'refuse'|'quit'>('');
  return <><Back back={back} w={w}/><h1 className="not-paper" tabIndex={-1}>{q.label}</h1>
-  <div className="not-paper">{q.accepted&&<p className="info ok" role="status">{w.signedOn(q.accepted,q.signer,!!q.proof?.remote)}</p>}{q.due>0&&<p className="info">{w.deposit(q.due,q.from>view.day?q.from:'')}</p>}
+  <div className="not-paper">{q.accepted&&<p className="info ok" role="status">{w.signedOn(q.accepted,q.signer,!!q.proof?.remote)}</p>}{q.due>0&&<p className="info">{w.deposit(q.due,q.from>view.day?q.from:'')}</p>}{view.payable.includes(q.id)&&<PayButton act={act} target={q.id} w={w}/>}
    {q.state==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{q.quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
    {q.quit==='open'&&(mode==='quit'?<Quit person={view.person} act={act} q={q} w={w} close={()=>set('')}/>:<button type="button" className="btn outline" onClick={()=>set('quit')}><Undo2/>{w.quit}</button>)}</div>
   {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address={address} image={image} where={q.where}/>}
