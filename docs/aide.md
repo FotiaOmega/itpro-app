@@ -447,7 +447,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Avis** | Puis-je enlever un avis de mon site ?<br>Comment avoir l’avis d’un client ? | Lis la fiche, puis ferme-la. |
 | **Nouveau confrère** | Que mettre dans « Nom », pour un confrère ?<br>Que mettre dans « Métier », pour un confrère ?<br>Que mettre dans « Commune », pour un confrère ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Confrère** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
-| **Nouveau chantier transmis** | Ce qu’il lui faut<br>Que mettre dans « Transmis le », pour un chantier transmis ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Nouveau chantier transmis** | Qu’écrire à mon confrère sur le chantier ?<br>Que mettre dans « Transmis le », pour un chantier transmis ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Chantier transmis** | Comment reprendre un chantier passé à un confrère ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, puis ferme-la. |
 | **Nouveau document** | Que mettre dans « Nom », pour un document ?<br>Que mettre dans « Rangement », pour un document ?<br>Que mettre dans « Numéro », pour un document ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Document** | Comment remplacer une attestation périmée ?<br>Comment corriger cette fiche ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
