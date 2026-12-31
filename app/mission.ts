@@ -1,5 +1,6 @@
 import {siteOf} from './activity';
 import type {Company} from './company';
+import {hourText} from './dates';
 import type {Row} from './kinds';
 import {pretty,type Person,type Quote,type Store,type Visit} from './model';
 import {stored,type Doc,type FileType} from './papers';
@@ -45,7 +46,7 @@ export function missionView({mission:m,visit:v,person:p,quote,company,logo,paper
 }
 // Le message qui porte le lien. Le client n'y est pas nommé : un SMS se lit sur un écran verrouillé.
 export const missionText=(company:Pick<Company,'name'|'contact'>,v:Pick<Visit,'label'|'date'|'time'>,city:string,link:string)=>
- ['Bonjour,','','J’ai un travail à vous confier\u00a0: '+hidePrices(v.label)+', le '+pretty(v.date)+' à '+v.time+(city?', '+city:'')+'.','','L’adresse, le matériel et les plans sont ici. Dites-moi si vous le prenez\u00a0:',link,'','Merci,',company.contact||company.name].join('\n');
+ ['Bonjour,','','J’ai un travail à vous confier\u00a0: '+hidePrices(v.label)+', le '+pretty(v.date)+' à '+hourText(v.time)+(city?', '+city:'')+'.','','L’adresse, le matériel et les plans sont ici. Dites-moi si vous le prenez\u00a0:',link,'','Merci,',company.contact||company.name].join('\n');
 
 const current=(m:Mission)=>m.state==='envoye'||m.state==='pris'||m.state==='rendu';
 // Les ordres d'un travail, le dernier d'abord.

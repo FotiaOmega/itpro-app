@@ -2,6 +2,7 @@ import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import ts from 'typescript';
 import {duesFor,holdDays,payDays,payMessage} from '../app/checkout.ts';
 import {newCompany} from '../app/company.ts';
 import {french} from '../app/clientWords.ts';
@@ -12,11 +13,13 @@ import {offers} from '../app/plans.ts';
 import {accept,jobFrom,newQuote,quoteTerms} from '../app/quotes.ts';
 import {callOut} from '../app/rush.ts';
 import {cashierFor,simulatedCashier,stripeCashier} from '../lib/cashier.ts';
-import {openSite,post} from './support/site.mjs';
 import {checkoutNews} from '../lib/checkout-service.ts';
+import {tillFor} from '../lib/till.ts';
+import {openSite,post} from './support/site.mjs';
 import {interrupted,seller as issuer} from './support/shop.mjs';
 
 // Payer en ligne. Tout est faux ici : la caisse simulée répond ce qu'on lui demande, et Stripe est joué par une fonction du test.
+const wrangler=ts.parseConfigFileTextToJson('wrangler.jsonc',readFileSync('wrangler.jsonc','utf8')).config;
 const day=today(),ink='M10,10L60,40L120,20L180,60L220,30',firm={...newCompany(),name:'Martin Plomberie',contact:'Paul Martin',address:'12 rue du Test\n68000 Colmar',phone:'0600000000',email:'contact@martin.fr',trade:'plombier'};
 async function shop({cashier=simulatedCashier,profile=firm}={}){
   const site=openSite('patron@exemple.fr voisin@exemple.fr lea@exemple.fr'),boss=await site.enter('patron@exemple.fr');site.cashier=cashier;await boss.company({...profile,modules:[...profile.modules,'team']});const {space}=await boss.read();
@@ -41,7 +44,10 @@ test('Sans caisse, rien ne se propose et rien ne s’ouvre',async()=>{
   const other=await shop();assert.deepEqual((await other.boss.read()).cashier,{test:true,times:true,hold:true});const token=await other.link((await other.signed()).id);other.site.cashier=null;assert.equal((await other.pay({action:'open',token})).status,404);
 });
 test('Une clé de production n’ouvre rien, et la caisse simulée ne s’allume que par un réglage absent du projet',()=>{
-  assert.equal(cashierFor({}),null);assert.equal(cashierFor({CAISSE:'simulation'}).name,'simulation');assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_live_abc',CAISSE_STRIPE_SIGNATURE:'whsec_x'}),null);assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_test_abc'}),null);assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_test_abc',CAISSE_STRIPE_SIGNATURE:'whsec_x'}).name,'stripe');
+  const home='http://localhost:5173/api/checkout';assert.equal(cashierFor({},home),null);assert.equal(cashierFor({CAISSE:'simulation'},home).name,'simulation');assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_live_abc',CAISSE_STRIPE_SIGNATURE:'whsec_x'},home),null);assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_test_abc'},home),null);assert.equal(cashierFor({CAISSE_STRIPE_CLE:'sk_test_abc',CAISSE_STRIPE_SIGNATURE:'whsec_x'},home).name,'stripe');
+  // Même allumée par erreur, elle ne répond pas à une vraie adresse. La version d'essai, faite pour de fausses fiches, l'accepte.
+  const at=url=>cashierFor({CAISSE:'simulation'},url)?.name??null,till=url=>tillFor({PAIEMENT:'simulation'},url)?.name??null,trial='https://'+wrangler.env.essai.routes[0].pattern+'/api/checkout';
+  for(const ask of [at,till])assert.deepEqual([home,'http://127.0.0.1:4000/',trial,'https://arwetowa.fr/','https://localhost.arwetowa.fr/',trial.replace('.com/','.com.pirate.fr/')].map(ask),['simulation','simulation','simulation',null,null,null]);
   // Une fausse caisse en ligne écrirait de faux règlements dans un vrai journal.
   assert.doesNotMatch(readFileSync('wrangler.jsonc','utf8'),/CAISSE|PAIEMENT/);
   // Aucune page d'Arwetowa ne demande un numéro de carte.

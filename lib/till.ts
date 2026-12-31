@@ -83,5 +83,9 @@ export function stripeTill(key:string,secret:string,call:typeof fetch=fetch):Til
   }
  };
 }
-export const tillFor=(env:{PAIEMENT?:string;STRIPE_CLE?:string;STRIPE_SIGNATURE?:string},call?:typeof fetch):Till|null=>
- env.PAIEMENT==='simulation'?simulated:stripeTill(env.STRIPE_CLE??'',env.STRIPE_SIGNATURE??'',call);
+// Une caisse simulée dit « payé » sans un centime : allumée par erreur en ligne, elle écrirait de faux règlements dans de vrais journaux.
+// Elle ne répond donc que sur un ordinateur de développement et sur la version d'essai, faite pour de fausses fiches.
+const pretend=['localhost','127.0.0.1','[::1]','essai.itpro68.com'];
+export const pretending=(url:string)=>pretend.includes(new URL(url).hostname);
+export const tillFor=(env:{PAIEMENT?:string;STRIPE_CLE?:string;STRIPE_SIGNATURE?:string},url:string,call?:typeof fetch):Till|null=>
+ env.PAIEMENT==='simulation'?pretending(url)?simulated:null:stripeTill(env.STRIPE_CLE??'',env.STRIPE_SIGNATURE??'',call);

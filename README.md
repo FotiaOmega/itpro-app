@@ -29,7 +29,12 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - site internet et carte de visite, si l'artisan allume ces modules : une page publique avec ses prestations, ses prix, ses horaires et ses avis, et un QR code à scanner. Un visiteur demande un devis ou réserve un créneau libre, et sa demande arrive sur l'accueil. Rien n'est en ligne avant « Publier » ;
 - avis des clients, par un lien après un travail terminé : publiés tels quels, avec la réponse de l'artisan. Parrainage au choix ;
 - absence : le site, la carte et l'espace client disent la date du retour, et les demandes vont sur une liste d'attente ;
-- entraide, si l'artisan allume ce module : passer un chantier à un confrère, avec l'accord du client ;
+- entraide, si l'artisan allume ce module : passer un chantier à un confrère, avec l'accord du client, ou lui confier un travail avec un ordre de mission sans aucun prix. Le confrère répond, envoie ses photos et son compte rendu, sans compte ;
+- « En route » : le client reçoit un lien avec l'heure d'arrivée prévue. La position s'y ajoute si l'entreprise l'a ouvert et si la personne au volant coche la case à ce trajet. Rien n'en est gardé, et le lien s'éteint quand le travail démarre ;
+- dépannage urgent : la panne, l'heure et le prix s'écrivent pendant l'appel. La majoration du soir, du week-end ou d'un jour férié s'ajoute sur sa ligne, d'après les taux de l'artisan. Le client accepte par un lien avant le départ ;
+- garantie : couvert ou non, sur chaque travail et chaque matériel, avec une étiquette à scanner ;
+- travaux en plus : un imprévu devient un petit devis rattaché au travail. Le client l'accepte avec un lien envoyé par SMS, et la facture suit ;
+- litiges, si l'artisan allume ce module : ce qui est dû aux taux officiels, la suite des faits, une mise en demeure à relire et un dossier PDF pour l'avocat. L'application réunit des faits, elle ne donne aucun avis ;
 - montage avant et après : l'image se fait sur l'appareil, avec les visages et les plaques cachés au doigt ;
 - échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
@@ -64,9 +69,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 **Prêt, mais fermé** :
 
 - documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
-- garantie : couvert ou non, sur chaque travail et chaque matériel, avec une étiquette à scanner ;
-- travaux en plus : un imprévu devient un petit devis rattaché au travail. Le client l'accepte avec un lien envoyé par SMS, et la facture suit ;
-- litiges, si l'artisan allume ce module : ce qui est dû aux taux officiels, la suite des faits, une mise en demeure à relire et un dossier PDF pour l'avocat. L'application réunit des faits, elle ne donne aucun avis ;
+- le paiement en ligne des clients : acompte, devis ou facture, par carte, en une ou plusieurs fois, et une somme bloquée avant un dépannage urgent. Essayé avec une caisse simulée : aucun argent n'a jamais bougé (« Le paiement en ligne », plus bas) ;
+- les trois formules payantes : tout reste ouvert et gratuit (« Les abonnements », plus bas) ;
 - les photos de chantier, avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Prises sans réseau, elles attendent sur l'appareil, chiffrées, puis partent toutes seules. Le lieu et l'appareil inscrits dans le fichier sont enlevés. Rien ne s'affiche tant que leur rangement chez Cloudflare (R2) n'existe pas : c'est à Guillaume de l'ouvrir (« Ouvrir les photos », plus bas).
 
 **En cours** :
@@ -309,7 +313,7 @@ Une fois des photos rangées, n'enlève plus `PHOTOS` : elles deviendraient invi
 
 Les prix, les limites et le contenu des trois formules sont dans `app/plans.ts`. Tout y est fermé par `open:false` : chacun a tout, et rien ne se paie.
 
-Pour les voir sans rien encaisser, ajoute ces deux lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev` :
+Pour les voir sans rien encaisser, ajoute ces deux lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev`. Le terminal répond « Réglages facultatifs pris dans .dev.vars » avec leurs noms :
 
 ```
 ABONNEMENTS=ouverts
@@ -327,6 +331,26 @@ npx wrangler d1 execute DB --local --command "INSERT INTO promos (code,percent,m
 ```
 
 Avant d'ouvrir la vraie vente : les prix des extensions, les quotas, les conditions de vente et la page « Confidentialité », qui doit alors nommer Stripe.
+
+## Le paiement en ligne
+
+Un client peut payer un acompte, un devis ou une facture par carte, en une, trois ou quatre fois, et laisser bloquer une somme avant un dépannage urgent. Tout est écrit et essayé, et fermé : aucun bouton ne s'affiche sans caisse branchée (D-136).
+
+Pour l'essayer sur ton ordinateur, sans aucun argent, ajoute cette ligne dans `.dev.vars`, puis lance `npm run dev` :
+
+```
+CAISSE=simulation
+```
+
+Ouvre un devis accepté : « Faire payer » prépare le lien. La page dit « Version d'essai : aucun argent ne bouge », et te laisse répondre « accepté » ou « refusé » à la place de la banque. Une caisse simulée ne répond que sur ton ordinateur et sur la version d'essai, faite pour de fausses fiches. Ailleurs, le serveur la refuse.
+
+Pour essayer la vraie page de Stripe, toujours sans argent, remplace cette ligne par `CAISSE_STRIPE_CLE` (une clé qui commence par `sk_test_`) et `CAISSE_STRIPE_SIGNATURE` (`whsec_…`). Dans Stripe, en mode test, le message part vers `/api/checkout/hook`. Une clé de production est refusée par le code.
+
+Avant de l'ouvrir pour de vrai :
+
+1. Chaque artisan doit avoir son propre compte chez le prestataire : l'argent va chez lui, jamais chez Arwetowa. Le code ne connaît aujourd'hui qu'une seule clé. Il faut ajouter la connexion du compte de chaque entreprise.
+2. Une réponse de l'avocat aux questions 29 et 30 (`docs/juridique/questions.md`) : somme bloquée avant un dépannage, et paiement en trois ou quatre fois.
+3. La page « Confidentialité », l'annexe du contrat et les conditions nomment le prestataire, puis `ready` devient vrai pour `online` dans `app/plans.ts`.
 
 ## Les taux des retards de paiement
 

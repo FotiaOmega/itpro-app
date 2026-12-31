@@ -5,7 +5,7 @@ import {siteOf} from './activity';
 import {Compose} from './Compose';
 import {errandStates,type Row} from './kinds';
 import {hasPrice,missionPieces,missionsOf,missionText,type Mission} from './mission';
-import {shortDate,type Person,type Visit} from './model';
+import {pretty,shortDate,type Person,type Visit} from './model';
 import {photoPath,photosFor} from './photos';
 import {RecordLine} from './Records';
 import {amount,thingsOf} from './stock';
@@ -73,7 +73,7 @@ export function MissionPart({row:m}:{row:Mission}){
  }
  async function copy(){try{await navigator.clipboard.writeText(m.report);tell({text:'Compte rendu copié.'})}catch{tell({text:'Copie indisponible. Sélectionne le texte pour le copier.',error:true})}}
  const open=v.state==='plan'||v.state==='actif';
- return <><p>{[mate?'Confié à '+mate.label:'Confié',errandStates[m.state].toLowerCase()+(m.done||m.answered?' le '+shortDate(m.done||m.answered):'')].join(', ')+'.'}</p>
+ return <><p>{[mate?'Confié à '+mate.label:'Confié',errandStates[m.state].toLowerCase()+(m.done||m.answered?' le '+pretty(m.done||m.answered):'')].join(', ')+'.'}</p>
   {m.report&&<section className="subsection" data-help="errand.report"><h3>Son compte rendu</h3><p className="notes">{m.report}</p><button type="button" className="link" data-help="errand.copy" onClick={()=>void copy()}><Copy size={16}/>Copier son texte</button></section>}
   {received.length>0&&<section className="subsection"><h3>{received.length>1?received.length+' photos reçues':'1 photo reçue'}</h3><ul className="photo-grid small">{received.map(s=><li key={s.id}><button type="button" data-help="photo.open" aria-label="Voir la photo en grand" onClick={()=>show({type:'photo',id:s.id})}>{
     // eslint-disable-next-line @next/next/no-img-element -- l'image demande la session : elle ne passe par aucun service d'optimisation

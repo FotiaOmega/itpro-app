@@ -1,5 +1,5 @@
 import type {Cashing} from '../app/checkout';
-import {genuine} from './till';
+import {genuine,pretending} from './till';
 
 // La caisse des artisans : ce qu'un client leur paie en ligne. Ce n'est pas celle des abonnements (« till.ts »), et l'argent n'y passe jamais par ITPRO68 :
 // chaque artisan aurait son propre compte chez le prestataire (« account »). Aujourd'hui rien n'est branché, et une clé de production est refusée ici.
@@ -58,5 +58,5 @@ export function stripeCashier(key:string,secret:string,call:typeof fetch=fetch):
   }
  };
 }
-export const cashierFor=(env:{CAISSE?:string;CAISSE_STRIPE_CLE?:string;CAISSE_STRIPE_SIGNATURE?:string},call?:typeof fetch):Cashier|null=>
- env.CAISSE==='simulation'?simulatedCashier:stripeCashier(env.CAISSE_STRIPE_CLE??'',env.CAISSE_STRIPE_SIGNATURE??'',call);
+export const cashierFor=(env:{CAISSE?:string;CAISSE_STRIPE_CLE?:string;CAISSE_STRIPE_SIGNATURE?:string},url:string,call?:typeof fetch):Cashier|null=>
+ env.CAISSE==='simulation'?pretending(url)?simulatedCashier:null:stripeCashier(env.CAISSE_STRIPE_CLE??'',env.CAISSE_STRIPE_SIGNATURE??'',call);

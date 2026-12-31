@@ -54,7 +54,9 @@ flowchart LR
 
 Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien secret (`lib/pass.ts`), et `guestView()` nomme un par un les champs qui sortent.
 
-Trois autres liens suivent la même règle : accepter des travaux en plus (`/accord`), lire un document transmis (`/document`) et scanner l'étiquette d'un matériel (`/materiel`). Chacun n'ouvre qu'une seule fiche.
+Six autres liens suivent la même règle : accepter des travaux en plus ou un dépannage urgent (`/accord`), lire un document transmis (`/document`), scanner l'étiquette d'un matériel (`/materiel`), lire et rendre un travail confié (`/confie`), suivre une arrivée (`/suivi`) et payer (`/payer`). Chacun n'ouvre qu'une seule fiche.
+
+Le paiement en ligne est écrit et fermé. `lib/cashier.ts` dit ce qu'une caisse sait faire, `lib/checkout-service.ts` écrit la ligne du journal et l'état du paiement dans la même suite d'écritures. Une nouvelle caisse n'a que cette forme à remplir.
 
 Un site ou une carte ne passe pas par l'application : `worker/index.ts` les écrit lui-même, à partir de la copie prise à la publication (table `sites`). `faceOf()` nomme les champs publics.
 

@@ -4,7 +4,7 @@ import {Handshake,Send,UsersRound} from 'lucide-react';
 import {Compose} from './Compose';
 import type {Company} from './company';
 import {newRow,relayStates,type Row} from './kinds';
-import {shortDate} from './model';
+import {pretty,shortDate} from './model';
 
 import {MissionList} from './MissionView';
 import {NewButton,RecordLine,RecordList} from './Records';
@@ -53,6 +53,6 @@ export function RelaySheet({id,ask='',ready=null}:{id:string;ask?:string;ready?:
 export function RelayPart({row:r}:{row:Row<'relay'>}){
  const {act,reload,msg,rows}=useWork(),{can}=useRole(),[problem,tell]=useState(''),[working,wait]=useState(false),mate=rows.more.mate.find(m=>m.id===r.mateId);
  async function back(){wait(true);const {data,problem}=await act('/api/relay',{action:'back',relay:r.id},'');wait(false);if(data){msg('Chantier repris');reload()}else tell(problem)}
- return <><p>{[mate?'Transmis à '+mate.label:'Transmis',relayStates[r.state].toLowerCase()+(r.answered?' le '+shortDate(r.answered):'')].join(', ')+'.'}</p>{problem&&<p className="errorblock" role="alert">{problem}</p>}
+ return <><p>{[mate?'Transmis à '+mate.label:'Transmis',relayStates[r.state].toLowerCase()+(r.answered?' le '+pretty(r.answered):'')].join(', ')+'.'}</p>{problem&&<p className="errorblock" role="alert">{problem}</p>}
   {can('relay')&&(r.state==='envoye'||r.state==='refuse')&&<button className="btn outline full" data-help="relay.back" disabled={working} onClick={()=>void back()}><UsersRound/>Reprendre ce chantier</button>}</>
 }

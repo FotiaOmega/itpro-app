@@ -63,7 +63,7 @@
 .inline-reminders button{gap:10px;overflow-wrap:anywhere;background:var(--warn-tint);color:var(--warn);padding:10px 12px;border-radius:11px;min-height:44px;font-size:.95rem;font-weight:550;min-width:0}
 .agenda .export-cal{margin:8px 0 13px}
 .export-cal .btn{width:100%}
-:is(.tools,.stack)+.info{margin-top:12px}
+:is(.tools,.stack)+.info,:is(.info,.warning)+.tools.split{margin-top:12px}
 .visit-extras{display:grid;gap:10px;min-width:0}
 .visit-extras>.btn,.export-cal button{white-space:normal;text-align:center;padding-block:9px}
 /* Suivi financier */
@@ -588,6 +588,14 @@ dialog.help-panel::backdrop{opacity:.6}
 .tag .logo{width:92px;height:92px;max-width:none;max-height:none}
 /* Des cases à cocher en liste, assez hautes pour un gant de travail. */
 .btn.full+.tools.split{margin-top:10px}
+/* Un groupe de cases ou de choix dans une fiche : le cadre du navigateur n'apporte rien. */
+:where(.form) fieldset{border:0;margin:0;padding:0;min-width:0}
+:where(.form) legend{padding:0;margin-bottom:8px;font-size:.905rem;font-weight:560}
+.form fieldset>.choices{margin-top:0}
+.sheet-body>h2+.form{margin-top:12px}
+.subsection>h3+.photo-grid{margin-top:10px}
+.rush-total{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:0;padding-top:14px;border-top:1px solid var(--stroke)}
+.rush-total b{font-size:1.32rem;letter-spacing:-.039em}
 .ticks{display:grid;margin-top:4px}
 .ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
 .ticks .check input{width:24px;height:24px;min-height:0;flex-shrink:0;accent-color:var(--primary)}

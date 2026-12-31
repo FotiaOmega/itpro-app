@@ -1,3 +1,4 @@
+import {readdirSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as h} from 'react';
@@ -23,6 +24,8 @@ test('Une adresse de site se lit, se propose, et ne prend pas celle d’une page
   assert.deepEqual(['Martin Plomberie','  Élec’Azur & Fils ','L’Atelier du Vélo à Saint-Louis, réparation et vente de cycles','!!!'].map(slugFrom),['martin-plomberie','elec-azur-fils','l-atelier-du-velo-a-saint-louis','']);
   for(const slug of ['ab','Martin','martin--plomberie','-martin','martin-','martin plomberie','é'.repeat(5),'x'.repeat(41)])assert.ok(!siteSchema.safeParse({...newSite(),slug}).success,slug);
   assert.ok(siteSchema.safeParse({...newSite(),slug:'martin-68'}).success);assert.ok(reserved('demande')&&reserved('arwetowa')&&!reserved('martin'));
+  // Une page de l'application ne devient jamais le nom d'une entreprise : on la prendrait pour la nôtre.
+  assert.deepEqual(readdirSync('app',{withFileTypes:true}).filter(d=>d.isDirectory()&&d.name!=='fonts'&&!reserved(d.name)).map(d=>d.name),[]);
 });
 test('Un profil d’avant n’a pas de site : il en reçoit un, vide et fermé',()=>{
   const {site,away,referral,...before}=newCompany(),after=companySchema.parse({...before,name:'A',contact:'B',phone:'06'});

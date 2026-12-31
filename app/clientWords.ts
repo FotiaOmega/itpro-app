@@ -1,3 +1,4 @@
+import {hourText} from './dates';
 import {euros,pretty,readable,shortDate} from './model';
 
 // Ce que lit le client dans son espace. Les montants, les dates et les textes de loi viennent d'ailleurs : ici, seulement des phrases, qui le vouvoient.
@@ -13,7 +14,7 @@ export const french={
  away:(back:string,text:string)=>'Absent en ce moment, de retour le '+day(back)+'. '+(text?text+' ':'')+'Vos messages sont bien reçus, la réponse viendra au retour.',
  hello:(name:string)=>'Bonjour '+name,todo:'À faire',nothing:'Rien à faire pour l’instant.',
  toSign:(total:number)=>'Devis à lire et à signer, '+euros(total),toDeposit:(sum:number)=>'Acompte à verser\u00a0: '+euros(sum),toPay:(sum:number,until:string)=>'À régler\u00a0: '+euros(sum)+', avant le '+shortDate(until),
- works:'Vos travaux',noWork:'Aucun travail pour l’instant.',at:(date:string,time:string)=>'Le '+day(date)+' à '+time,report:'Compte rendu',news:'Les nouvelles du chantier',photo:'Voir la photo en grand',
+ works:'Vos travaux',noWork:'Aucun travail pour l’instant.',at:(date:string,time:string)=>'Le '+day(date)+' à '+hourText(time),report:'Compte rendu',news:'Les nouvelles du chantier',photo:'Voir la photo en grand',
  papers:'Vos documents',noPaper:'Aucun document pour l’instant.',quotes:'Devis',bills:'Factures',
  // Ses autres documents, et ceux qu'il dépose.
  filed:'Autres documents',insured:(name:string)=>'Attestations de '+name,open:'Ouvrir',byYou:'Déposé par vous',drop:'Déposer un document',dropHint:'Un PDF ou une photo, 10\u00a0Mo au plus.',dropping:'Envoi du document…',dropped:'Document envoyé.',badFile:'Ce fichier ne peut pas être lu. Choisissez un PDF ou une photo.',bigFile:'Ce fichier est trop lourd\u00a0: 10\u00a0Mo au plus.',
@@ -77,11 +78,11 @@ export const french={
   test:'Version d’essai\u00a0: aucun argent ne bouge, et aucune carte n’est demandée.',testText:'Le prestataire ouvrirait ici sa page de paiement. Choisissez sa réponse.',testYes:'Répondre «\u00a0accepté\u00a0»',testNo:'Répondre «\u00a0refusé\u00a0»'},
  // L'artisan est en route.
  arrival:{title:'Suivre une arrivée',lostText:'Ce lien ne sert plus. Si vous attendez toujours, appelez votre artisan.',over:'Le suivi est terminé',overText:'Votre artisan est arrivé, ou il a arrêté le suivi.',
-  head:(who:string,eta:string)=>who+' arrive vers '+eta,soon:(who:string)=>who+' arrive d’un instant à l’autre',left:(n:number)=>'Encore '+readable(n)+' environ. Cette page se met à jour toute seule.',late:(eta:string)=>'L’arrivée était prévue vers '+eta+'.',
-  map:'Voir où il se trouve sur une carte',ago:(n:number)=>(n?'Position d’il y a '+n+' min':'Position reçue à l’instant')+', à cent mètres près. La carte s’ouvre sur un autre site.',call:(name:string)=>'Appeler '+name,stale:'Pas de nouvelle depuis un moment. L’heure affichée est la dernière reçue.',rule:'Ce suivi s’arrête à l’arrivée. Aucun trajet n’est gardé.'},
+  head:(who:string,eta:string)=>who+' arrive vers '+hourText(eta),soon:(who:string)=>who+' arrive d’un instant à l’autre',left:(n:number)=>'Encore '+readable(n)+' environ. Cette page se met à jour toute seule.',late:(eta:string)=>'L’arrivée était prévue vers '+hourText(eta)+'.',
+  map:'Voir sa position sur une carte',ago:(n:number)=>(n?'Position d’il y a '+n+' min':'Position reçue à l’instant')+', à cent mètres près. La carte s’ouvre sur un autre site.',call:(name:string)=>'Appeler '+name,stale:'Pas de nouvelle depuis un moment. L’heure affichée est la dernière reçue.',rule:'Ce suivi s’arrête à l’arrivée. Aucun trajet n’est gardé.'},
  // Un travail confié à un confrère, sans aucun prix.
  mission:{title:'Ordre de mission',lostText:'Ce lien ne sert plus. Demandez à votre confrère de vous en envoyer un autre.',head:(name:string)=>name+' vous confie un travail',taken:'Votre travail',refused:'C’est noté, votre confrère est prévenu.',done:'Travail rendu, merci',
-  when:(date:string,time:string,minutes:number)=>'Le '+day(date)+' à '+time+', '+readable(minutes)+' environ',route:'Itinéraire',todo:'À faire',things:'Matériel prévu',photos:'Photos',papers:'Plans et documents',take:'Je prends ce travail',refuse:'Je ne peux pas',
+  when:(date:string,time:string,minutes:number)=>'Le '+day(date)+' à '+hourText(time)+', '+readable(minutes)+' environ',route:'Itinéraire',todo:'À faire',things:'Matériel prévu',photos:'Photos',papers:'Plans et documents',take:'Je prends ce travail',refuse:'Je ne peux pas',
   after:'Vos photos de fin de chantier',add:'Ajouter une photo',sending:(n:number,all:number)=>'Photo '+n+' sur '+all+'…',sent:(n:number)=>n>1?n+' photos envoyées.':'1 photo envoyée.',report:'Votre compte rendu',reportHint:'Ex. Receveur posé, joint fait, essai d’eau sans fuite',finish:'Rendre le travail',
   doneText:(name:string)=>name+' a votre compte rendu. Une photo oubliée\u00a0? Ajoutez-la avec ce même lien.',until:(date:string)=>'Ce lien sert jusqu’au '+day(date)+'.',rule:'Ces informations ne servent qu’à ce travail\u00a0: ne les transmettez à personne d’autre.'},
  // Un chantier transmis par un confrère.

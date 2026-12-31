@@ -49,6 +49,8 @@ test('Le devis sépare le travail, le déplacement et la majoration. Le travail 
   // Une réparation à 10 % demande l'attestation du client.
   assert.deepEqual([make({rate:1000}).quote.housing,make({rate:2000}).quote.housing,make({rate:1000}).quote.lines.every(l=>l.rate===1000)],[true,false,true]);
   const lines=quoteTerms(quote,{...issuer,rev:1},'Alice').join('\n');assert.match(lines,/L221-28, 8°/);assert.match(lines,/strictement nécessaires/);assert.doesNotMatch(quoteTerms({...quote,urgent:undefined},{...issuer,rev:1},'Alice').join('\n'),/L221-28/);
+  // Une somme bloquée sur sa carte se paie par carte : le moyen habituel de l'entreprise dirait autre chose.
+  const pays=q=>quoteTerms(q,{...issuer,rev:1,instructions:'Virement'},'Alice').filter(t=>t.startsWith('Règlement')).map(t=>t.replace(/\u00a0/g,' '));assert.deepEqual([pays(quote),pays({...quote,hold:true})],[['Règlement : Virement'],['Règlement : par carte, une fois le travail terminé']]);
   const text=rushMessage(quote,visit,firm,'https://arwetowa.test/accord#abc').body.replace(/\u00a0/g,' ');assert.match(text,/275 €/);assert.match(text,/20 h 30/);assert.match(text,/accord#abc/);assert.match(text,/majoration/i);assert.doesNotMatch(text,/undefined/);
   // Un devis repris d'une urgence n'en est plus une : il retrouve ses règles habituelles.
   const again=repeatQuote({...quote,seq:4},'2027-02-01');assert.deepEqual([again.urgent,again.job],[undefined,undefined]);

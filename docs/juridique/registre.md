@@ -138,6 +138,19 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Équipe | Prévenue par écrit avant l'ouverture. Comité social et économique consulté s'il existe |
 | Qui les reçoit | Le client. Cloudflare (hébergement). La carte s'ouvre sur un autre site seulement si le client la demande |
 
+### Le paiement en ligne, pas encore ouvert
+
+Écrit et essayé avec une caisse simulée (D-136). Aucune donnée ne part aujourd'hui, et la page « Confidentialité » n'en parle pas. Avant de l'ouvrir : nommer le prestataire dans cette page et dans l'annexe du contrat, le même jour.
+
+| | |
+| --- | --- |
+| À quoi ça sert | Un client paie un acompte, un devis ou une facture par carte, ou laisse bloquer une somme avant un dépannage urgent |
+| Personnes | Les clients d'un artisan |
+| Données | L'intitulé du travail, le numéro du document, la somme, la date, l'état du paiement et la référence du prestataire. Aucun numéro de carte n'arrive chez Arwetowa : il se tape sur la page du prestataire |
+| Base légale | Le contrat entre l'artisan et son client |
+| Durée | Celle du règlement, avec la facture. Une page de paiement ouverte puis abandonnée s'efface de l'écran, et sa ligne part avec le travail |
+| Destinataires | Le prestataire de paiement choisi par l'artisan, responsable de ses propres traitements. Aucun aujourd'hui |
+
 ### Les documents, les liens et les photos
 
 Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.

@@ -1,6 +1,7 @@
 // Essais dans un vrai navigateur : l'application construite, un vrai serveur local et une base neuve à chaque essai.
 // Rien ne touche ta base de développement. Plusieurs essais peuvent tourner en même temps.
 // Playwright n'est pas une dépendance du projet : il doit être installé sur la machine.
+import {optional} from '../../scripts/dev.mjs';
 import {execFile,spawn} from 'node:child_process';
 import {createHash,createHmac,randomBytes,randomInt,randomUUID} from 'node:crypto';
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
@@ -56,7 +57,7 @@ function localBase(folder){
 }
 // Une base vide et les deux comptes d'essai invités, dans un dossier temporaire.
 // Une clé d'essai, connue de tous. Elle ouvre la double vérification de cette base jetable, et rien d'autre.
-// En local, Wrangler ne lit dans « .dev.vars » que les clés obligatoires : celle-ci passe donc par « --var ».
+// En local, Wrangler ne lit dans « .dev.vars » que les clés obligatoires : celle-ci passe donc par « --var », comme tout réglage facultatif.
 export const key=Buffer.alloc(32,7).toString('base64');
 async function builtApp(folder,accounts,photos,vars){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
@@ -70,7 +71,7 @@ async function builtApp(folder,accounts,photos,vars){
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
   const [port,inspector]=[await freePort(),await freePort()];
-  return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false','--var','CLE_DOUBLE_VERIFICATION:'+key]]};
+  return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false',...Object.entries({CLE_DOUBLE_VERIFICATION:key,...Object.fromEntries(Object.entries(vars).filter(([name])=>optional.includes(name)))}).flatMap(([name,value])=>['--var',name+':'+value])]]};
 }
 // Le serveur de développement, avec ta base locale. Ses réglages sont propres à l'essai : ton fichier .dev.vars n'est ni lu ni changé.
 async function devApp(folder,accounts,vars){

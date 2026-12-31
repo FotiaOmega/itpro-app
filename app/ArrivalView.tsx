@@ -47,7 +47,7 @@ export function ArrivalSheet({id,ready=null,known=null,sends=null}:{id:string;re
  return <Sheet title="En route" back={back}><h2>{p.name}</h2>{site&&<p>{site}</p>}<form className="form" onSubmit={go}>{times}
   {company.live&&<label className="check" data-help="arrival.share"><input type="checkbox" checked={share} onChange={e=>agree(e.target.checked)}/>Montrer aussi ma position pendant ce trajet</label>}
   {company.live&&share&&<p className="hint">{'Seul '+p.name+' la voit. Aucune n’est gardée, et tu l’arrêtes quand tu veux.'}</p>}
-  <button className="btn primary full" data-help="arrival.make" disabled={working||!online}><Send/>Préparer le message</button>{!online&&<p className="hint">Il faut du réseau pour préparer le lien.</p>}<Notice message={info}/></form></Sheet>
+  {!online&&<p className="hint">Il faut du réseau pour préparer le lien.</p>}<Notice message={info}/><button className="btn primary full" data-help="arrival.make" disabled={working||!online}><Send/>Préparer le message</button></form></Sheet>
 }
 // Le choix de l'entreprise : une heure seulement, ou une position aussi. Chaque personne décide ensuite, trajet par trajet.
 export function LiveForm(){

@@ -13,6 +13,7 @@ Arwetowa est un outil de gestion pour artisans et indépendants. Chaque entrepri
 | Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
 | Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
 | Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
+| Allumer un réglage facultatif en local | l'écrire dans `.dev.vars` : `scripts/dev.mjs` le passe au serveur, Wrangler seul l'ignorerait |
 | Essai dans le moteur de Safari, sous Linux | `npm run essai:safari`, avec `tests/support/webkit.mjs` |
 | Essai de la copie de secours, avec le vrai Wrangler | `npm run essai:copie` |
 | Mesurer la base, puis l'ouverture dans le navigateur | `node --import tsx tests/support/mesures.mjs`, `node tests/navigateur/poids.mjs` après `npx vinext build` |
@@ -95,6 +96,14 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 **Documents.** Une fiche `doc` (`app/papers.ts`) porte un seul fichier, dans R2 sous « entreprise/id-empreinte », et le serveur écrit seul sa taille, son type et son empreinte (`lib/file-service.ts`). Un fichier ne se remplace pas : `renewed()` repart d'une fiche neuve. La place (`weight`) compte photos et documents, dans la même requête que l'écriture. `attached()` dit quels papiers partent avec un devis, une facture ou un lien : jamais un papier périmé. `joinPdf()` les met à la fin du PDF. Une vidéo passe par `cleanVideo()` (`app/mp4.ts`) sur l'appareil.
 
 **Travaux en plus.** Un devis avec `job` s'ajoute à un travail (`moreWork()`, `app/quotes.ts`). Son accord, son abandon et le prix du travail sont dans la même suite d'écritures : `change(…,adds)`, puis `raise()` (`db/queries.ts`), et `addedBy()` dit de combien. La fiche du travail revient dans `also`. `extrasOf()` donne ceux qui comptent, `quotedFor()` les lignes à facturer. Le client accepte à l'adresse `/accord#jeton` (`lib/addon-service.ts`) : ni adresse ni téléphone sur cette page, et `quit()` (`lib/quit.ts`) reçoit sa rétractation.
+
+**Travail confié.** Une fiche `errand` et un lien `/confie#jeton` (`lib/mission-service.ts`). `hidePrices()` (`app/mission.ts`) nettoie chaque texte qui sort : un champ de plus passe par là. Le confrère n'écrit jamais dans la fiche du travail, l'artisan relit et termine.
+
+**Arrivée en direct.** `lib/arrival-service.ts` garde une seule position, dans le lien, jamais dans une fiche. Elle demande `company.live` et la case cochée à ce trajet. `lib/records-service.ts` coupe le lien quand le travail démarre, finit, change de jour ou de lieu : cette suppression vient après `history.undone`, qui lit le résultat de l'écriture juste avant lui.
+
+**Dépannage urgent.** `callOut()` (`app/rush.ts`) écrit le travail à zéro et son devis `urgent` : l'accord apporte le prix. `surchargeAt()` (`app/surcharge.ts`) ne rend qu'une majoration, la plus forte, tirée des taux de l'entreprise. Aucun taux n'est proposé.
+
+**Paiement en ligne.** Fermé (D-136) : sans caisse, `useWork().cashier` est absent et aucun écran n'en parle. `duesFor()` (`app/checkout.ts`) dit ce qui se paie, pour l'écran comme pour le serveur. `settle()` (`lib/checkout-service.ts`) écrit la ligne du journal et la fiche `online` ensemble, avec `Tied`. Un argent arrivé trop tard ne s'invente pas de règlement : il passe à l'état `apart`. Une caisse est un objet `Cashier` (`lib/cashier.ts`) ; `pretending()` (`lib/till.ts`) garde la caisse simulée loin des vraies adresses.
 
 **Litiges.** `timeline()` (`app/dispute.ts`) relit les fiches et n'invente aucune étape : un fait sans fiche n'y est pas. `lateFees()` (`app/penalties.ts`) calcule avec le tableau `semesters`, jamais avec un taux supposé. Un nouveau semestre suit le README, « Les taux des retards de paiement ». Aucun texte ne conseille une action en justice : la lettre et le dossier disent des faits. Un document de catégorie `dossier` ne se montre jamais au client. Un document se transmet avec `lib/share-service.ts`, page `/document`.
 

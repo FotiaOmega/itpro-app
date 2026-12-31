@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {arrivalHours,arrivalText,delays,everySeconds,freshMinutes,givenName} from '../app/arrival.ts';
 import {tracker} from '../app/sharing.ts';
+import {french as clientWords} from '../app/clientWords.ts';
 import {newCompany} from '../app/company.ts';
 import {newPerson,newVisit,shift,today} from '../app/model.ts';
 import {offers} from '../app/plans.ts';
@@ -11,7 +12,7 @@ import {openSite,post} from './support/site.mjs';
 const day=today(),firm={...newCompany(),name:'Martin Plomberie',contact:'Paul Martin',address:'12 rue du Test\n68000 Colmar',phone:'0600000000',trade:'plombier',live:true};
 test('Le message dit qui arrive et vers quelle heure, avec le lien, et rien du travail',()=>{
   const text=arrivalText(firm,'Léa','14:20','https://arwetowa.test/suivi#abc').replace(/\u00a0/g,' ');
-  assert.match(text,/Léa, de Martin Plomberie, est en route/);assert.match(text,/vers 14:20/);assert.match(text,/suivi#abc/);assert.doesNotMatch(text,/undefined|Colmar/);
+  assert.match(text,/Léa, de Martin Plomberie, est en route/);assert.match(text,/vers 14 h 20\./);assert.deepEqual([clientWords.arrival.head('Léa','19:47'),clientWords.arrival.late('08:00')].map(t=>t.replace(/\u00a0/g,' ')),['Léa arrive vers 19 h 47','L’arrivée était prévue vers 8 h.']);assert.doesNotMatch(clientWords.arrival.map,/ il /);assert.match(text,/suivi#abc/);assert.doesNotMatch(text,/undefined|Colmar/);
   assert.deepEqual([givenName('Paul Martin'),givenName('  Marie-Claude  Durand'),givenName('')],['Paul','Marie-Claude','']);assert.deepEqual(delays,[10,15,20,30,45,60,90]);assert.deepEqual([arrivalHours,freshMinutes],[3,5]);
 });
 

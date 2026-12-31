@@ -39,7 +39,7 @@ export function PayLinkSheet({id,ready=''}:{id:string;ready?:string}){
  return <Sheet title="Faire payer en ligne" back={back}><h2>{found.label}</h2><ul className="plain-list">{found.dues.map(d=><li key={d.about}>{onlineAbouts[d.about]+'\u00a0: '+euros(d.amount)+(d.from>day?', à partir du '+pretty(d.from):'')}</li>)}</ul>
   <p>{due.about==='urgence'?p.name+' bloque la somme sur sa carte. Tu l’encaisses une fois le travail terminé, dans les sept jours.':p.name+' paie par carte'+(cashier.times?', en une ou plusieurs fois':'')+'. Le règlement s’inscrit tout seul dans ton journal'+(quote?', avec la facture d’acompte.':'.')}</p>
   {cashier.test&&<p className="warning">Caisse d’essai&nbsp;: aucun argent ne bouge.</p>}
-  <button className="btn primary full" data-help="online.make" disabled={working} onClick={()=>void make()}><MessageSquareText/>Préparer le lien</button><p className="hint">{'Le lien vaut '+payDays+' jours et ne montre que cette somme.'}</p><Notice message={info}/></Sheet>
+  <p className="hint">{'Le lien vaut '+payDays+' jours et ne montre que cette somme.'}</p><Notice message={info}/><button className="btn primary full" data-help="online.make" disabled={working} onClick={()=>void make()}><MessageSquareText/>Préparer le lien</button></Sheet>
 }
 // La fiche d'un paiement : ce qui s'est passé, et ce qu'il reste à faire quand la somme est bloquée ou à vérifier.
 export function OnlinePart({row:o}:{row:Online}){

@@ -1,4 +1,5 @@
 import type {Company} from './company';
+import {hourText} from './dates';
 import type {Visit} from './model';
 
 // « En route » : le client reçoit un lien avec l'heure prévue. La position ne s'y ajoute que si l'entreprise l'a ouverte dans ses réglages,
@@ -19,6 +20,6 @@ export type ArrivalView={
  left:number;total:number;spot:string;ago:number;
 };
 export const arrivalText=(company:Pick<Company,'name'>,by:string,eta:string,link:string)=>
- 'Bonjour,\n\n'+(by&&by!==company.name?by+', de '+company.name+',':company.name)+' est en route. Arrivée prévue vers '+eta+'.\n\nPour suivre son arrivée\u00a0:\n'+link+'\n\nÀ tout de suite,\n'+company.name;
+ 'Bonjour,\n\n'+(by&&by!==company.name?by+', de '+company.name+',':company.name)+' est en route. Arrivée prévue vers '+hourText(eta)+'.\n\nPour suivre son arrivée\u00a0:\n'+link+'\n\nÀ tout de suite,\n'+company.name;
 // Le jour même, sur place, avant de commencer : ailleurs, personne n'attend.
 export const canLeave=(v:Pick<Visit,'state'|'place'|'date'>,day:string)=>v.state==='plan'&&v.place==='onsite'&&v.date===day;

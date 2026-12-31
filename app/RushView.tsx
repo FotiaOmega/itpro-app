@@ -48,8 +48,8 @@ export function RushForm({client:first='',about='',ready=''}:{client?:string;abo
   <label data-help="rush.place">{'Adresse '+job.of+', si elle est différente'}<textarea rows={2} maxLength={320} value={address} onChange={e=>where(e.target.value)}/></label>
   {cashier?.hold&&!paid&&<label className="check" data-help="rush.card"><input type="checkbox" checked={card} onChange={e=>ask(e.target.checked)}/>Bloquer la somme sur sa carte avant de partir</label>}
   <p className="rush-total" role="status" data-help="rush.total"><span>Ton client paiera</span><b>{known?euros(work+travel+more):'…'}</b></p>
-  <Notice message={info}/><button className="btn primary full" data-help="rush.save" disabled={working||busy||!online}><MessageSquareText/>Enregistrer et préparer le SMS</button>
-  <p className="hint">{online?'Ton client accepte le prix avant ton départ. '+job.the[0].toUpperCase()+job.the.slice(1)+' entre au planning tout de suite.':'Il faut du réseau pour préparer le lien.'}</p></form></Sheet>
+  <p className="hint">{online?'Ton client accepte le prix avant ton départ. '+job.the[0].toUpperCase()+job.the.slice(1)+' entre au planning tout de suite.':'Il faut du réseau pour préparer le lien.'}</p>
+  <Notice message={info}/><button className="btn primary full" data-help="rush.save" disabled={working||busy||!online}><MessageSquareText/>Enregistrer et préparer le SMS</button></form></Sheet>
 }
 // Les majorations de l'entreprise. Vides au départ : aucun taux n'est proposé.
 export function SurchargeForm(){

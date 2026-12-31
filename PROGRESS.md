@@ -27,7 +27,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 19 | Espace client, signature à distance, rétractation en ligne et fil de chantier | Fait |
 | 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
 | 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
-| 22 | Ordre de mission sans prix, arrivée en direct, urgence, paiements de test | En cours : le point exact est à la fin de ce fichier |
+| 22 | Ordre de mission sans prix, arrivée en direct, dépannage urgent, paiement en ligne | Fait. Le paiement en ligne est écrit et essayé, fermé |
 
 ## État de départ, le 30 décembre 2026
 
@@ -428,13 +428,21 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Prochaine action.** Lot 22, la sous-traitance, l'arrivée en direct, l'urgence et les paiements de test.
 
-## Lot 22, en cours : ordre de mission, arrivée en direct, urgence et paiements de test
+## Lot 22 : ordre de mission, arrivée en direct, urgence et paiement en ligne
 
-Commencé le 31 décembre 2026 à 17 h. Ce plan sert à reprendre sans rien perdre. Chaque partie part sur la branche dès qu'elle est finie.
+**Travail terminé.** Un travail se confie à un confrère sans montrer un prix. Un client suit l'arrivée de son artisan. Un dépannage urgent s'accepte par lien avant le départ. Le paiement en ligne est écrit et essayé, et reste fermé.
 
-1. **Ordre de mission** (`mission`, module « Entraide ») : un lien temporaire pour un confrère, avec l'adresse, la date, le matériel prévu, les photos et les plans. Aucun prix : le serveur nomme chaque champ qui sort et cache les montants écrits dans un texte. Le confrère accepte ou refuse, envoie ses photos de fin de chantier et son compte rendu.
-2. **Arrivée en direct** (`arrival`) : « En route » prépare un SMS avec un lien. Le client voit l'heure prévue, et la position si la personne au volant l'accepte pour ce trajet. Une seule position à la fois, sans historique. Le lien s'éteint quand le travail démarre, ou après trois heures.
-3. **Urgence** : majorations du soir, du samedi, du dimanche et des jours fériés, fixées par l'artisan et jamais inventées. « Dépannage urgent » crée le travail et son devis, que le client accepte par lien. Pas de droit de rétractation dans ce cas, et le devis le dit.
-4. **Paiements de test** : payer un acompte ou une facture depuis l'espace client, laisser une empreinte de carte avant un dépannage, payer en trois ou quatre fois. Un seul connecteur, fermé par défaut, avec une simulation pour les essais. Aucun argent réel.
+**Modifications réalisées.**
 
-**Règles déjà vérifiées.** Un devis écrit est obligatoire dès le premier euro pour un dépannage chez un particulier, et les majorations s'annoncent TTC. Un dépannage urgent demandé par le client échappe au délai de rétractation et à l'interdiction d'encaisser pendant sept jours. Depuis le 20 novembre 2026, un paiement en trois ou quatre fois financé par un organisme est un crédit à la consommation. La position d'un salarié se partage pendant le travail seulement, il doit pouvoir la couper et en être informé (CNIL). À partir de 5 000 € HT, un sous-traitant remet son attestation de vigilance, puis tous les six mois.
+- **Ordre de mission** (`/confie`) : l'adresse, l'heure, le travail, le matériel, les photos et les plans choisis. Aucun prix ne sort, même écrit dans un texte. Le confrère répond, envoie ses photos et son compte rendu, que l'artisan relit avant de terminer (D-133).
+- **Arrivée en direct** (`/suivi`) : « En route » prépare un SMS avec l'heure prévue. La position demande deux accords, celui de l'entreprise et celui de la personne au volant, à chaque trajet. Une seule position à la fois, à cent mètres près, effacée à l'arrivée (D-134, `docs/juridique/arrivee.md`).
+- **Dépannage urgent** : la majoration du soir, du samedi, du dimanche ou d'un jour férié se calcule toute seule, avec les jours fériés d'Alsace. Le site affiche ces tarifs (D-135).
+- **Paiement en ligne** (`/payer`) : acompte, devis entier ou facture, en une, trois ou quatre fois, et somme bloquée avant un dépannage. Le règlement entre au journal avec sa facture d'acompte. Une seule forme de caisse, deux caisses écrites : une simulée et Stripe en mode test (D-136).
+- **Lancement sur l'ordinateur** : `npm run dev` lit maintenant les réglages facultatifs de `.dev.vars`. Avant, « Les abonnements » du README ne marchait pas, sans un mot d'erreur.
+- **Trois défauts corrigés** : une caisse simulée aurait répondu en ligne si quelqu'un l'avait allumée ; une entreprise pouvait prendre l'adresse « sous-traitance » pour son site ; les heures s'écrivaient de deux façons dans les messages aux clients.
+
+**Résultats des tests.** 1010 tests, tous passent. Quarante-sept fautes introduites exprès dans l'arrivée, l'urgence et les paiements : les tests complétés les arrêtent toutes, sauf deux, bloquées par une seconde barrière. L'essai `terrain` joue l'artisan, le confrère et le client, sur ordinateur et sur téléphone, avec la caisse simulée.
+
+**Problèmes restants.** Le paiement en ligne attend un prestataire et un compte par artisan (README, « Le paiement en ligne »). La somme bloquée et le paiement en trois ou quatre fois attendent l'avis d'un avocat (`docs/juridique/questions.md`, n° 28 à 30). La position s'arrête quand le téléphone se met en veille : c'est une limite des applications web, et l'écran le dit.
+
+**Prochaine action.** Lot 23 : syndics et mairies, trois langues, champs par métier.

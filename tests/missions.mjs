@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {french as clientWords} from '../app/clientWords.ts';
 import {newCompany} from '../app/company.ts';
 import {newRow} from '../app/kinds.ts';
 import {arrange,newPerson,newVisit,recordSchema,shift,today} from '../app/model.ts';
@@ -35,7 +36,7 @@ test('Un confrère ne se voit proposer que les photos et les plans de ce travail
 });
 test('Le message au confrère dit le travail, le jour et la commune, rien du client ni du prix',()=>{
   const v={...newVisit('2026-07-06','x'),label:'Douche, 1 200 €',time:'08:30',price:120000},text=missionText(firm,v,'68100 Mulhouse','https://arwetowa.test/confie#abc').replace(/\u00a0/g,' ');
-  assert.match(text,/Douche, \[prix caché\]/);assert.match(text,/6 juillet 2026 à 08:30/);assert.match(text,/68100 Mulhouse/);assert.match(text,/confie#abc/);assert.match(text,/Paul Martin/);assert.doesNotMatch(text,/1 200|undefined/);
+  assert.match(text,/Douche, \[prix caché\]/);assert.match(text,/6 juillet 2026 à 8 h 30/);assert.match(clientWords.mission.when('2026-07-06','08:30',90).replace(/\u00a0/g,' '),/6 juillet 2026 à 8 h 30, 1 h 30 environ/);assert.match(text,/68100 Mulhouse/);assert.match(text,/confie#abc/);assert.match(text,/Paul Martin/);assert.doesNotMatch(text,/1 200|undefined/);
 });
 
 async function shop({pay=seller}={}){

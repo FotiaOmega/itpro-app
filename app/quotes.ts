@@ -113,7 +113,7 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
   q.urgent&&urgentText,
   q.hold&&'Avant le départ, '+euros(quoteTotal(q))+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
   issuer.tax==='franchise'&&franchiseText(q.date),
-  'Règlement\u00a0: '+issuer.instructions,
+  'Règlement\u00a0: '+(q.hold?'par carte, une fois le travail terminé':issuer.instructions),
   q.waste&&'Déchets du chantier\u00a0: '+q.waste,
   ...certificates(q,q.signer||buyer),
   issuer.insurance&&'Assurance professionnelle\u00a0: '+issuer.insurance,

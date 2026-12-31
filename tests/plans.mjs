@@ -130,8 +130,8 @@ test('Les quotas du mois se comptent et ne se dépassent pas, même en deux dema
 const secret='whsec_essai',signed=(body,at=now,key=secret)=>({'Stripe-Signature':`t=${Math.floor(at/1000)},v1=${createHmac('sha256',key).update(Math.floor(at/1000)+'.'+body).digest('hex')}`});
 test('Une clé de production est refusée : aucun vrai paiement ne peut partir',()=>{
   assert.equal(stripeTill('sk_live_abc',secret),null);assert.equal(stripeTill('',secret),null);assert.ok(stripeTill('sk_test_abc',secret));
-  assert.equal(tillFor({}),null);assert.equal(tillFor({PAIEMENT:'simulation'}).name,'simulation');
-  assert.equal(tillFor({STRIPE_CLE:'sk_live_abc',STRIPE_SIGNATURE:secret}),null);
+  const home='http://localhost:5173/api/plan';assert.equal(tillFor({},home),null);assert.equal(tillFor({PAIEMENT:'simulation'},home).name,'simulation');
+  assert.equal(tillFor({STRIPE_CLE:'sk_live_abc',STRIPE_SIGNATURE:secret},home),null);
 });
 test('La page de paiement est celle de Stripe : aucun numéro de carte ne passe par Arwetowa',async()=>{
   const calls=[],till=stripeTill('sk_test_abc',secret,async(url,init)=>{calls.push([url,Object.fromEntries(new URLSearchParams(init.body)),init.headers]);return Response.json(url.includes('coupons')?{id:'x'}:{id:'cs_1',url:'https://checkout.stripe.com/c/1'})});
