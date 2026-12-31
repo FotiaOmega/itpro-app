@@ -2,7 +2,7 @@
 
 Phase 1 sur 6 : fondations, sécurité, design et hors connexion. Ce fichier est mis à jour à la fin de chaque lot.
 
-Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, donc rien n'est mis en ligne.
+Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Le lot 7 est venu après, sur la même branche.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Rien n'est envoyé sur `main`, 
 | 4 | Design, thème clair et sombre | Fait |
 | 5 | Hors connexion étendu, sans les photos | Fait |
 | 6 | Tests complets et documents | Fait |
+| 7 | Cinq pannes corrigées après la fusion | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -99,3 +100,17 @@ Pas fait : les photos en attente. Elles demandent un espace de stockage chez Clo
 - **Fautes introduites exprès** dans le hors connexion : elles ont révélé une fiche qui restait bloquée quand la demande n'atteignait jamais le serveur. Corrigé, avec un test et un essai.
 - **Ouverture** : la protection des pages l'avait ralentie. Le numéro se pose maintenant sur la page déjà prête (`worker/index.ts`), et un essai vérifie qu'un programme glissé dans la page ou dans son adresse ne s'exécute pas.
 - Documents créés : `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md`.
+
+## Lot 7 : cinq pannes corrigées
+
+Elles avaient été corrigées le 28 décembre sur la branche `corrections-campagne`, jamais fusionnée. Rejouées sur la phase 1, elles y étaient encore.
+
+- **Agenda importé** : une série « tous les 7 jours, le lundi » qui commence un autre jour figeait la page. Elle est signalée, et le reste se lit.
+- **PDF** : un nom polonais, « ≤ », une flèche ou une coche s'écrivent, sur les devis comme sur les factures (D-089).
+- **Acomptes** : plusieurs acomptes ne dépassent plus la part d'un taux de TVA. La facture finale déduit exactement ce que disent les factures d'acompte (D-088).
+- **Client effacé** : son nom ne reste plus dans un brouillon de facture (D-086).
+- **Logos** : trente au plus par entreprise (D-087).
+
+`tests/robustness.mjs` garde chaque cas, et `tests/navigateur/solidite.mjs` en rejoue trois à l'écran.
+
+Pas repris de cette branche : la limite de 50 Mo enregistrés par jour, qui demande de changer la page « Confidentialité », et la campagne de tests en masse.

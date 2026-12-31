@@ -77,6 +77,14 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
  };
 }
 
+// Un brouillon de facture porte le nom et l'adresse du client. Il part avec son travail, et avec son client si le travail en a changé.
+// À lancer juste après l'effacement, dans la même transaction. Un effacement refusé laisse la fiche, donc le brouillon.
+export function sweep(owner:string,r:Entry):Part[]{
+ const gone=" AND kind='billDraft' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
+ return r.kind==='visit'?[{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone,params:[owner,'draft:'+r.id,...rest]}]
+  :r.kind==='person'?[{sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone,params:[owner,r.id,...rest]}]:[];
+}
+
 // Une seule ligne par espace : la date du dernier fichier de sauvegarde téléchargé.
 export function markBackup(owner:string,at:string){
  return {

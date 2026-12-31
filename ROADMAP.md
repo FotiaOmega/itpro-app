@@ -2,9 +2,9 @@
 
 Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 à 6 ; ce document lui donne de quoi choisir.
 
-## Avant d'envoyer la phase 1 sur `main`
+## À finir pour la version d'essai
 
-Un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
+La phase 1 est sur `main` depuis le 31 décembre 2026, et un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
 
 1. Appliquer les migrations `0004_versions` et `0005_securite` à la base d'essai (README, « La version d'essai »). Sans elles, la nouvelle version ne marche pas.
 2. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.

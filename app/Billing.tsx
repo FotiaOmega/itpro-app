@@ -9,7 +9,7 @@ import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './PaymentsView';
-import {depositsOf,held,kept,paymentsOf} from './payments';
+import {held,kept,paymentsOf,quoteJournal} from './payments';
 import {deducted} from './deposits';
 import {lowered,rest} from './rebate';
 import {download} from './activity';
@@ -137,7 +137,7 @@ export function DraftForm({id}:{id:string}){
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
- const deposit=book.docs.find(b=>b.deposit&&b.draft.visitId===v.quote),paid=prepaid({deposits:deducted(depositsOf(rows,v))}).gross;
+ const deposit=book.docs.find(b=>b.deposit&&b.draft.visitId===v.quote),paid=prepaid({deposits:deducted(quoteJournal(rows,v))}).gross;
  const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit);
  const [error,warn]=useState('');
  const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
@@ -191,7 +191,7 @@ export function Issue({id}:{id:string}){
  const {book,rows,show,busy,day,billAction}=useWork();
  const [checked,confirm]=useState(false);
  const d=book.drafts.find(x=>x.visitId===id)!,s=useIssuer()!,v=rows.visits.find(x=>x.id===id)!;
- const deposits=deducted(depositsOf(rows,v)),seq=nextSeq(book),b=makeInvoice(s,d,v.date,day,seq,deposits);
+ const deposits=deducted(quoteJournal(rows,v)),seq=nextSeq(book),b=makeInvoice(s,d,v.date,day,seq,deposits);
  const error=issueProblem(s,d,v,day,deposits);
  async function send(){
   if(!checked||error)return;

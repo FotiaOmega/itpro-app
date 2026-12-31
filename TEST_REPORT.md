@@ -66,3 +66,15 @@ L'ouverture ne va pas plus vite qu'au départ. Le JavaScript passe de 283 à 294
 - **Un lecteur d'écran** : les noms, les rôles et le clavier sont contrôlés, mais personne n'a écouté l'application avec VoiceOver ou TalkBack.
 - **Cloudflare en vrai** : la base et le serveur ont tourné en local. Les temps de réponse en ligne ne sont pas connus.
 - **Beaucoup d'artisans en même temps** : aucun essai de charge.
+
+## Après la fusion : le lot 7, le 31 décembre 2026
+
+| Contrôle | Résultat |
+| --- | --- |
+| Tests | 640 sur 640 |
+| Types, règles d'écriture du code | Rien à signaler |
+| Essais dans Chromium | 23 sur 23. `deux-ecrans` a échoué une fois, lancé avec deux autres, puis réussi trois fois sur trois seul |
+
+Neuf des quatorze tests de `tests/robustness.mjs` échouent sur le code d'avant. Les cinq autres gardent ce qui marchait déjà.
+
+`deux-ecrans` échoue aussi sur l'ancienne version quand quatre exemplaires tournent en même temps : il dépend de la vitesse de la machine. Lance-le seul.

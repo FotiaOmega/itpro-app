@@ -4,6 +4,7 @@ import {parisStart} from './paris';
 import {shift} from './model';
 import type {Block} from './agenda';
 
+const weekdays=['SU','MO','TU','WE','TH','FR','SA'];
 function unix(t:InstanceType<typeof ICAL.Time>,zone:string){
  const key=t.toString();
  if(key.endsWith('Z')||zone==='UTC'||zone==='Etc/UTC')return Date.parse(key.endsWith('Z')?key:key+'Z');
@@ -38,6 +39,10 @@ export function readAvailability(source:string,day:string){
    // Prise en charge bornée des séries courantes. Les autres sont signalées.
    if(!/FREQ=(DAILY|WEEKLY)(;|$)/.test(rule)||rule.length>180||node.hasProperty('rdate')||
      !rule.split(';').every(term=>/^(?:FREQ=(?:DAILY|WEEKLY)|(?:COUNT|INTERVAL)=[1-9]\d{0,4}|UNTIL=[0-9TZ]+|WKST=[A-Z]{2}|BYDAY=[A-Z,]{2,20})$/.test(term)))throw Error();
+   // « Tous les 7 jours, le lundi » quand le premier jour n'est pas un lundi : aucun jour ne convient, et ical.js le chercherait sans fin.
+   // La limite de tours, plus bas, n'y peut rien : le premier tour ne finirait pas.
+   const every=Number(/INTERVAL=(\d+)/.exec(rule)?.[1]??1),days=/BYDAY=([A-Z,]+)/.exec(rule)?.[1].split(',');
+   if(days&&rule.includes('FREQ=DAILY')&&every%7===0&&!days.includes(weekdays[ev.startDate.dayOfWeek()-1]))throw Error();
    const seq=ev.iterator();
    let done=false;
    for(let i=0;i<3700&&steps<20000;i++){

@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {newCompany} from '../app/company';
 import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
-import {change,markBackup} from '../db/queries';
+import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
 import type {Given} from '../app/agreement';
@@ -95,8 +95,9 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     }
     const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
-    const {sql,params}=change(owner,row,remove,at,kept);
-    const [result]=await db.batch<{payload:string}>([db.prepare(sql).bind(...params),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[])]);
+    // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
+    const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params);
+    const [result]=await db.batch<{payload:string}>([run(change(owner,row,remove,at,kept)),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...(remove?sweep(owner,row).map(run):[])]);
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];

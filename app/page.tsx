@@ -302,6 +302,8 @@ export default function App(){
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
     heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
+    // Le serveur efface aussi le brouillon de facture, qui porte le nom du client.
+    if(remove)setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
     msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return {row:saved,status,issue:''};
   }catch{if(space.current!==expected)return null;setOnline(false);return {status:0,issue:'Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.'}}

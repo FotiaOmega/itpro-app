@@ -55,3 +55,9 @@ export async function send<T extends object>(path:string,body:unknown,space='',m
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};
   } finally {clearTimeout(timer)}
 }
+// Une police livrée avec l'application, pour écrire un PDF. La demande ne porte ni fiche ni cookie.
+export async function readFont(file:'dejavu-condensed.ttf'|'dejavu-condensed-bold.ttf'){
+ const answer=await fetch('/polices/'+file,{credentials:'omit'});
+ if(!answer.ok)throw Error('Police indisponible');
+ return answer.arrayBuffer();
+}
