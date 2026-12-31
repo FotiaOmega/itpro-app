@@ -9,7 +9,7 @@ import {activeModules,type Company} from './company';
 import {depositBill,depositCommand,depositDue,depositOpen} from './deposits';
 import {held,kept,nextEntry,paymentNumber,paymentsOf} from './payments';
 import {depositOf,firstPayment,jobOf,quoteTotal} from './quotes';
-import {currentBills,emptyBook,nextSeq,quoteOperation,reference,type Book} from './invoicing';
+import {currentBills,emptyBook,nextSeq,publicBuyer,quoteOperation,reference,type Book} from './invoicing';
 import {euros,parseMoney,pretty,type Quote} from './model';
 
 // La facture d'acompte porte l'identité légale de l'entreprise : elle est demandée avant, si elle manque.
@@ -32,7 +32,7 @@ export function DepositForm({id}:{id:string}){
  const got=kept(rows,id),most=quoteTotal(q)-got,due=depositDue(rows,q),from=firstPayment(q),issuer=has('billing')?book.issuer:null;
  // Le client de la dernière facture d'acompte, ou celui qui a signé le devis.
  const buyer=book.docs.find(b=>b.deposit&&b.draft.visitId===id)?.draft??{buyer:q.buyer,address:q.buyerAddress||[p.street,p.city].filter(Boolean).join('\n'),
-  business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',purchase:'',operation:quoteOperation(q)};
+  business:p.plan==='Professionnel',buyerSiren:p.siret?.slice(0,9)??'',buyerVat:'',purchase:q.po??'',operation:quoteOperation(q),...publicBuyer(p)};
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const f=new FormData(e.currentTarget),amount=parseMoney(String(f.get('amount'))),right=amount>0&&amount<=most;

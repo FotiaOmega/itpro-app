@@ -1,6 +1,6 @@
 'use client';
 import {useMemo,useState,type FormEvent} from 'react';
-import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
+import {Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
@@ -129,18 +129,23 @@ export function IssuerForm({next}:{next?:Panel}){
 }
 
 // Le client à facturer : les mêmes champs pour une facture et pour un acompte. « strict » : sans brouillon, tout est à remplir tout de suite.
-type Buyer=Pick<Draft,'buyer'|'address'|'business'|'buyerSiren'|'buyerVat'|'purchase'|'operation'>;
+type Buyer=Pick<Draft,'buyer'|'address'|'business'|'buyerSiren'|'buyerVat'|'buyerSiret'|'desk'|'ordered'|'purchase'|'operation'>;
 export function BuyerFields({d,strict=false}:{d:Buyer;strict?:boolean}){
  const [business,setBusiness]=useState(d.business);
  return <>
   <label data-help="buyer.name">Client à facturer<input name="buyer" required maxLength={150} defaultValue={d.buyer}/></label>
   <label data-help="buyer.address">Adresse de facturation<textarea name="address" rows={2} required={strict} maxLength={320} defaultValue={d.address}/></label>
   <label className="check" data-help="buyer.pro"><input type="checkbox" name="business" checked={business} onChange={e=>setBusiness(e.target.checked)}/>Client professionnel</label>
-  {business&&<div className="bill-filters"><label data-help="buyer.siren">SIREN du client<input name="buyerSiren" inputMode="numeric" required={strict} defaultValue={d.buyerSiren}/></label><label data-help="buyer.vat">TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
-  {strict&&business&&<label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label>}
+  {business&&<div className="bill-filters"><label data-help="buyer.siren">SIREN ou SIRET du client<input name="buyerSiren" inputMode="numeric" maxLength={20} required={strict} defaultValue={d.buyerSiret||d.buyerSiren}/></label><label data-help="buyer.vat">TVA du client<input name="buyerVat" defaultValue={d.buyerVat}/></label></div>}
+  {business&&d.desk!==undefined&&<label data-help="buyer.desk">Code du service<input name="desk" maxLength={100} defaultValue={d.desk}/></label>}
+  {strict&&business&&<label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} required={d.ordered} defaultValue={d.purchase}/></label>}
   <label data-help="buyer.kind">Nature de l’opération<select name="operation" required defaultValue={d.operation}>{operations.map(o=><option key={o}>{o}</option>)}</select></label></>
 }
-export const readBuyer=(f:FormData)=>({buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:compact(take(f,'buyerSiren')),buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')});
+// Quatorze chiffres : un SIRET, qui commence par le SIREN. L'artisan recopie celui qu'il a.
+export function readBuyer(f:FormData){
+ const number=compact(take(f,'buyerSiren')),whole=number.length===14;
+ return {buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:whole?number.slice(0,9):number,buyerSiret:whole?number:undefined,desk:take(f,'desk')||undefined,buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')};
+}
 export function DraftForm({id}:{id:string}){
  const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob(),money=useMoney();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
@@ -162,8 +167,8 @@ export function DraftForm({id}:{id:string}){
  return <Sheet title="Brouillon de facture" wide><form className="form" onSubmit={submit} onKeyDown={nextField}>
   <div className="info"><FileText/><span>{v.label} · {pretty(v.date)}<br/>Montant {job.of} · {euros(total(v))}{money(v).settled?' · Déjà réglé'+job.e:''}{paid>0&&<><br/>{'Acomptes déduits\u00a0: '+euros(paid)}</>}</span></div>
   <BuyerFields d={d}/>
-  <div className="bill-filters"><label data-help="draft.due">Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} defaultValue={d.purchase}/></label></div>
-  <label data-help="draft.delivery">Adresse de livraison si différente<input name="delivery" maxLength={320} defaultValue={d.delivery}/></label>
+  <div className="bill-filters"><label data-help="draft.due">Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} required={d.ordered} defaultValue={d.purchase}/></label></div>
+  <label data-help="draft.delivery">Adresse des travaux, si elle est différente<textarea name="delivery" rows={d.delivery.includes('\n')?4:2} maxLength={320} defaultValue={d.delivery}/></label>
   <h3>Prestations et matériel</h3>
   <LineEditor lines={lines} edit={edit} taxed={taxed}/>
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
@@ -208,7 +213,7 @@ function BillPDF({bill,logo,archive=false}:{bill:Bill;logo?:string;archive?:bool
  return <EnclosedPDF name={billFile(bill)} title={bill.number} content={JSON.stringify([bill,image])} draw={drawBill} only={bill.kind==='invoice'&&!archive?insured:none}/>
 }
 export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
- const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
+ const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),has=useModules(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
  const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
@@ -231,6 +236,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo} archive={archive}/>
   {!archive&&<div className="not-paper">
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
+  {b.draft.business&&has('estates')&&may('money')&&getPerson(b.draft.clientId)?.sector==='public'&&<button className="btn outline full" data-help="chorus.bill" onClick={()=>show({type:'chorus',id:b.number})}><Landmark/>Déposer sur Chorus Pro</button>}
   {live&&v&&may('money')&&<>{left>0&&<>
     <button className="btn outline full" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
     <a className="btn outline full" data-help="bill.chase" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>

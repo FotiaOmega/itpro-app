@@ -3,7 +3,7 @@ import {isKind,kindOf,kinds,noMore,titleOf,type Extra,type More} from './kinds';
 import {lineSchema,maxLines,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
-import {sellerSchema} from './seller';
+import {sellerSchema,validSiret} from './seller';
 import {outgoings} from './spending';
 
 const day = z.string().date();
@@ -11,6 +11,9 @@ const cents = z.number().int().min(0).max(99999999);
 const title = z.string().trim().min(1).max(120);
 const base = z.object({id:z.string().guid(), rev:z.number().int().min(0).max(2147483646)});
 export const plans = ['Particulier','Professionnel'] as const;
+// Un client professionnel qui paie souvent pour une autre adresse que la sienne. Une mairie reçoit ses factures par Chorus Pro.
+export const sectors={syndic:'Syndic de copropriété',agence:'Agence immobilière',public:'Mairie ou service public'} as const;
+export type Sector=keyof typeof sectors;
 export const modes = ['Carte','Virement','Espèces','Chèque','Stripe','Autre'] as const;
 export const categories = ['Matériel','Déplacement','Logiciel','Assurance','Communication','Autre'] as const;
 export const states = ['devis','plan','actif','fini','annule'] as const;
@@ -35,7 +38,9 @@ export const personSchema = base.extend({
   phone:z.string().max(35).regex(/^[0-9+ ().-]*$/),city:z.string().trim().max(100),
   street:z.string().trim().max(180), notes:z.string().max(1500),
   // Le suivi commercial. Facultatif : une fiche d'avant n'en a pas, et reste un client. « quiet » : il ne veut plus être relancé.
-  prospect:z.boolean().optional(),origin:text(60).optional(),tags:z.array(text(30).refine(t=>!!t)).max(12).optional(),quiet:z.boolean().optional()
+  prospect:z.boolean().optional(),origin:text(60).optional(),tags:z.array(text(30).refine(t=>!!t)).max(12).optional(),quiet:z.boolean().optional(),
+  // Un professionnel. « siret » : repris sur ses factures. « desk » : le code du service, sur Chorus Pro. « ordered » : pas de facture sans bon de commande.
+  siret:z.string().refine(v=>!v||validSiret(v)).optional(),sector:z.enum(Object.keys(sectors) as [Sector,...Sector[]]).optional(),desk:text(100).optional(),ordered:z.literal(true).optional()
 }).strict();
 const ink=z.string().max(22000).regex(/^[ML0-9 ,]*$/);
 const optionalDay=z.union([z.literal(''),day]);
@@ -49,7 +54,9 @@ const visitSchema=base.extend({
   // Le devis accepté dont ce travail est issu. Absent quand il n'y en a pas.
   quote:z.string().guid().optional(),
   // Les personnes à qui ce travail est confié, et son agence. Absents chez un artisan seul.
-  who:crewSchema.optional(),branch:z.string().max(40).optional()
+  who:crewSchema.optional(),branch:z.string().max(40).optional(),
+  // L'adresse du travail quand ce n'est pas celle du client, le lieu enregistré d'où elle vient, et le bon de commande du client.
+  site:text(320).optional(),estate:z.string().guid().optional(),po:text(50).optional()
 }).strict();
 // La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
 // « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
@@ -80,7 +87,9 @@ const quoteSchema=base.extend({
   // Un dépannage urgent, demandé par le client : son prix s'accepte avant de partir, et il n'a pas de délai de rétractation (« rush.ts »).
   urgent:z.literal(true).optional(),
   // Le client bloque cette somme sur sa carte avant le départ. Elle ne s'encaisse qu'à la fin du travail (« checkout.ts »).
-  hold:z.literal(true).optional()
+  hold:z.literal(true).optional(),
+  // Le lieu enregistré d'où vient « address », et le bon de commande du client.
+  estate:z.string().guid().optional(),po:text(50).optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -114,7 +123,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema,kinds.ask.schema,kinds.feed.schema,kinds.review.schema,kinds.mate.schema,kinds.relay.schema,kinds.doc.schema,kinds.counsel.schema,kinds.dispute.schema,kinds.errand.schema,kinds.online.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema,kinds.ask.schema,kinds.feed.schema,kinds.review.schema,kinds.mate.schema,kinds.relay.schema,kinds.doc.schema,kinds.counsel.schema,kinds.dispute.schema,kinds.errand.schema,kinds.online.schema,kinds.estate.schema,kinds.filing.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;

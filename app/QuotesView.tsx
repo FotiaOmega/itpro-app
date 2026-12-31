@@ -3,6 +3,7 @@ import {useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
 import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
+import {EstateField} from './EstateField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
 import {later} from './later';
@@ -28,8 +29,8 @@ const QuoteDoor=later(()=>import('./PortalView').then(m=>m.QuoteDoor));
 export function useNewQuote(){
  const {company,day,rows,book=emptyBook(),show}=useWork();
  // « label » : ce que le client a demandé, quand le devis part d'une demande.
- return (clientId='',service?:Service,label='')=>{
-  const row=newQuote(company,day,clientId,book.issuer,service,rows.quotes),next:Panel={type:'estimate',row:label?{...row,label}:row};
+ return (clientId='',service?:Service,label='',more:Partial<Quote>={})=>{
+  const row={...newQuote(company,day,clientId,book.issuer,service,rows.quotes),...more},next:Panel={type:'estimate',row:label?{...row,label}:row};
   show(book.issuer?next:{type:'issuer',next});
  }
 }
@@ -60,7 +61,7 @@ export function QuoteLine({q}:{q:Quote}){
 }
 const typed=(cents:number)=>cents?centsText(cents):'';
 export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
- const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
+ const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules();
  const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer);
  // Des travaux en plus : le client et le lieu sont ceux du travail, et il n'y a pas d'acompte.
  const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job;
@@ -80,7 +81,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   else if(place==='onsite'&&q.place!=='onsite'&&company.travel&&others.length===from.length&&from.length<30)edit([...from,typedLine(trip(company,sharedRate(from,usual)),taxed)]);
   else edit(from);
   if((place==='workshop')!==(q.place==='workshop'))setChosen(null);
-  update({place,address:place==='onsite'?q.address:''});
+  update({place,...(place==='onsite'?{}:{address:'',estate:undefined})});
  }
  // La première prestation du catalogue donne son lieu au devis, sauf si l'artisan l'a déjà changé.
  function pick(s:Service,next:EditLine[]){
@@ -112,7 +113,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
    {withdrawal!=='services'&&<small>{withdrawal?'Ton client a 14 jours après la livraison pour changer d’avis. Tu reprends alors le matériel à tes frais.':'À choisir seulement s’il signe dans tes locaux, ou pour une réparation urgente qu’il t’a demandée.'}</small>}</label><What topic="quote.withdrawal">C’est quoi la rétractation&nbsp;?</What></div>}
   <details className="fold" open={!!(row.deposit||!extra&&row.address||row.fee||row.note)} onInvalidCapture={e=>{e.currentTarget.open=true}}><summary data-help="quote.fold"><span className="grow">{extra?'Dates et note':'Lieu, dates, acompte, note'}<small>{facts}</small></span><ChevronDown size={18}/></summary><div className="form">
    {!extra&&<><label data-help="quote.place">Lieu<select value={q.place} onChange={e=>move(e.target.value as Place)}><PlaceOptions/></select></label>
-   {q.place==='onsite'&&<label data-help="quote.address">Adresse {job.of}, si elle est différente<textarea rows={2} maxLength={320} value={q.address} onChange={e=>update({address:e.target.value})}/></label>}</>}
+   {q.place==='onsite'&&<EstateField client={q.clientId} estate={q.estate} site={q.address} set={({estate,site})=>update({estate,address:site})} help="quote.address"/>}</>}
    <div className="pair dates"><label data-help="quote.date">Date du devis<input type="date" lang="fr" required min="2000-01-01" max={day} value={q.date} onChange={e=>{const date=e.target.value;update(date&&q.date&&q.until?{date,until:shift(date,daysApart(q.until,q.date))}:{date})}}/></label>
    <label data-help="quote.until">Valable jusqu’au<input type="date" lang="fr" required min={q.date||undefined} max="2099-12-31" value={q.until} onChange={e=>update({until:e.target.value})}/></label></div>
    {!extra&&<><div className="asked"><label data-help="quote.deposit">Acompte demandé (%)<input type="number" inputMode="numeric" min={0} max={100} value={q.deposit||''} placeholder="0" onChange={e=>update({deposit:Math.trunc(Number(e.target.value))})}/>{q.deposit>0&&<small>Soit {euros(depositOf({lines:ready,deposit:q.deposit}))}</small>}</label><What topic="quote.deposit">C’est quoi un acompte&nbsp;?</What></div>
@@ -203,7 +204,8 @@ export function Agreement({id}:{id:string}){
   e.preventDefault();const f=new FormData(e.currentTarget),get=(k:string)=>String(f.get(k)??'').trim();
   const problem=written?'':ink?inkProblem(ink):'Il manque la signature du client, ou la case d’un accord déjà donné par écrit.';
   warn(problem);if(problem)return;
-  if(await save(accept(q!,{accepted:written?get('date'):day,signer:get('signer'),signature:written?'':ink,early:f.has('early')},issuer!,p!)))back();
+  if(p!.ordered&&!get('po')){warn('Ce client demande un bon de commande\u00a0: écris son numéro.');return}
+  if(await save({...accept(q!,{accepted:written?get('date'):day,signer:get('signer'),signature:written?'':ink,early:f.has('early')},issuer!,p!),...(get('po')&&{po:get('po')})}))back();
  }
  return <Sheet title="Accord du client" back={back} wide>
   <QuotePaper q={q}/>
@@ -214,6 +216,7 @@ export function Agreement({id}:{id:string}){
    <label className="check" data-help="agree.written"><input type="checkbox" checked={written} onChange={e=>{setWritten(e.target.checked);warn('')}}/>Devis déjà signé sur papier, ou accepté par écrit</label>
    {written?<label data-help="agree.date">Date de l’accord<input type="date" name="date" lang="fr" required min={q.date} max={day} defaultValue={day}/><small>Le papier signé ou le message du client reste la preuve&nbsp;: il faut le garder.</small></label>
    :<SignaturePad label="Signature du client" ink={ink} draw={next=>{draw(next);warn('')}}/>}
+   {p.plan==='Professionnel'&&<label data-help="agree.po">Numéro de son bon de commande<input name="po" maxLength={50} defaultValue={q.po} autoComplete="off"/><small>{p.ordered?'Ce client le demande sur chaque facture.':'Laisse vide s’il n’en donne pas.'}</small></label>}
    {q.withdrawal&&<label className="check" data-help="agree.early"><input type="checkbox" name="early"/>{earlyRequest}</label>}
    <small>Une fois l’accord enregistré, le devis ne changera plus. Arwetowa garde l’heure, l’appareil, l’adresse internet et une empreinte du devis comme preuve.</small>
    {error&&<p className="errorblock" role="alert">{error}</p>}

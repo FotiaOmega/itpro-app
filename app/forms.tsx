@@ -2,13 +2,15 @@
 import {inkProblem} from './ink';
 import {SignaturePad} from './SignaturePad';
 import {useEffect,useEffectEvent,useLayoutEffect,useState,useRef,type FormEvent,type KeyboardEvent,type ReactNode} from 'react';
-import {Check,Trash2,Info} from 'lucide-react';
+import {Check,ChevronDown,Trash2,Info} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {holding,origins} from './deals';
 import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {CrewField} from './CrewField';
+import {EstateField} from './EstateField';
+import {validSiret} from './seller';
 import {BranchSelect} from './BranchSelect';
 import {PlaceOptions,useJob,useModules,useRole,useWork,Sheet} from './ui';
 import {useNote} from './assist';
@@ -16,7 +18,7 @@ import {changed,finished,resumed,type Report as Kept,type Said} from './pocket';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
-import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,plans,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,type Sector,plans,sectors,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -36,12 +38,14 @@ export function nextField(e:KeyboardEvent<HTMLFormElement>){
  (after.find(f=>!f.value)??after[0])?.focus();
 }
 export function PersonForm({row}:{row:Person}){
- const {show,save,rows}=useWork(),job=useJob(),has=useModules();
- const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
+ const {show,save,rows}=useWork(),job=useJob(),has=useModules(),estates=has('estates');
+ const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email),[plan,setPlan]=useState(row.plan),[sector,setSector]=useState<Sector|''>(row.sector??''),[error,warn]=useState(''),pro=plan==='Professionnel';
  const existing=similarClient(rows.people,row.id,phone,email);
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
-  e.preventDefault();const f=new FormData(e.currentTarget);
-  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes'),
+  e.preventDefault();const f=new FormData(e.currentTarget),siret=stringValue(f,'siret').replace(/\D/g,'');
+  if(pro&&siret&&!validSiret(siret)){warn('Vérifie le SIRET\u00a0: quatorze chiffres. Tu peux aussi laisser la case vide.');return}
+  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan,street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes'),
+   ...(pro&&{siret:siret||undefined}),...(pro&&estates&&{sector:sector||undefined}),...(pro&&estates&&has('billing')&&{desk:stringValue(f,'desk')||undefined,ordered:f.has('ordered')||undefined}),
    // Sans le module, ce qui était noté reste tel quel.
    ...(has('pipeline')&&{prospect:f.has('prospect'),quiet:f.has('quiet'),origin:stringValue(f,'origin'),tags:[...new Set(stringValue(f,'tags').split(',').map(t=>t.trim().slice(0,30)).filter(Boolean))].slice(0,12)})};
   if(await save(p))show({type:'contact',id:row.id})
@@ -49,18 +53,22 @@ export function PersonForm({row}:{row:Person}){
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={row.rev?()=>show({type:'contact',id:row.id}):undefined}>
  <form onSubmit={submit} className="form">
  <label data-help="client.full">Nom ou raison sociale<input name="name" required maxLength={120} defaultValue={row.name} autoComplete="name" placeholder="Nom du client"/></label>
- <label data-help="client.plan">Type de client<select name="plan" defaultValue={row.plan}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
+ <label data-help="client.plan">Type de client<select name="plan" value={plan} onChange={e=>setPlan(e.target.value as Person['plan'])}>{plans.map(p=><option key={p}>{p}</option>)}</select></label>
  <div className="pair contactfields"><label data-help="client.phone">Téléphone<input type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><label data-help="client.mail">E-mail<input type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} autoComplete="email"/></label></div>
  {existing&&<div className="warning" role="status" data-help="client.same">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label data-help="client.street">Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label data-help="client.city">Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
+ {pro&&<label data-help="client.siret">Son SIRET<input name="siret" inputMode="numeric" maxLength={20} defaultValue={row.siret} autoComplete="off" placeholder="14 chiffres" onChange={()=>warn('')}/></label>}
+ {pro&&estates&&<><label data-help="client.sector">Ce qu’il est<select name="sector" value={sector} onChange={e=>setSector(e.target.value as Sector|'')}><option value="">Une entreprise comme une autre</option>{Object.entries(sectors).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+  {sector==='public'&&has('billing')&&<label data-help="client.desk">Code de son service sur Chorus Pro<input name="desk" maxLength={100} defaultValue={row.desk} autoComplete="off"/></label>}
+  {has('billing')&&<label className="check" data-help="client.ordered"><input type="checkbox" name="ordered" defaultChecked={!!row.ordered}/>Pas de facture sans son bon de commande</label>}</>}
  <label data-help="client.notes">Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
  {has('pipeline')&&<details className="restore-list" data-help="client.follow" open={!row.rev&&!!row.prospect}><summary>Suivi commercial</summary><div className="form">
   <label className="check" data-help="client.prospect"><input type="checkbox" name="prospect" defaultChecked={row.prospect}/>Pas encore client</label>
   <label data-help="client.origin">D’où il vient<input name="origin" list="origins" maxLength={60} defaultValue={row.origin} autoComplete="off"/><datalist id="origins">{origins(rows).map(o=><option key={o} value={o}/>)}</datalist></label>
   <label data-help="client.tags">Étiquettes, séparées par une virgule<input name="tags" maxLength={200} defaultValue={row.tags?.join(', ')} autoComplete="off"/></label>
   <label className="check" data-help="client.quiet"><input type="checkbox" name="quiet" defaultChecked={row.quiet}/>Ne pas lui envoyer de relances</label></div></details>}
- <Submit row={row} help="client.save" canRemove={!holding(rows,row.id)}/>
+ {error&&<p className="errorblock" role="alert">{error}</p>}<Submit row={row} help="client.save" canRemove={!holding(rows,row.id)}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
@@ -75,6 +83,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  const external=scheduled&&[...sources.apple,...sources.google].some(b=>overlaps(b,range));
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
  const client=useClient(v.clientId,clientId=>update({clientId}));
+ const pro=client.who.plan==='Professionnel',strict=pro&&!!client.who.ordered;
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),service:services.some(s=>s.id===v.service),priced:total(v)>0});
  // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
  function reprice(next:Partial<Visit>){update(next);setEdit((prev):Record<string,string>=>prev.parts===undefined?{}:{parts:prev.parts})}
@@ -108,6 +117,9 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   <label data-help="job.minutes">Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
   {external&&<p className="warning" data-help="job.overlap">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning" data-help="job.overlap">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
+  {(v.place==='onsite'||pro)&&!isQuote&&<details className="fold" open={!!(row.site||row.po||strict)}><summary data-help="job.fold"><span className="grow">{pro?'Autre adresse, bon de commande':'Autre adresse'}<small>{[v.site?.split('\n')[0],v.po&&'commande '+v.po].filter(Boolean).join(' · ')}</small></span><ChevronDown size={18}/></summary><div className="form">
+   {v.place==='onsite'&&<EstateField client={v.clientId} estate={v.estate} site={v.site??''} known={signed?.address} set={({estate,site})=>update({estate,site:site||undefined})} help="job.site"/>}
+   {pro&&<label data-help="job.po">Numéro de son bon de commande<input maxLength={50} value={v.po??''} autoComplete="off" onChange={e=>update({po:e.target.value||undefined})}/>{strict&&!v.po&&<small>Ce client le demande sur chaque facture.</small>}</label>}</div></details>}
   <CrewField who={v.who??[]} set={who=>update({who})} date={scheduled?v.date:''} help="job.who"/>
   <BranchSelect value={v.branch??''} set={branch=>update({branch})} help="job.branch"/>
   {priced&&<section className="pricebox">

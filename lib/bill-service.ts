@@ -1,10 +1,10 @@
 import {recordSchema,today} from '../app/model';
-import {bookOf,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,prepaid,type BillingRow} from '../app/invoicing';
+import {bookOf,clientProblem,commandSchema,currentBills,issueProblem,makeCredit,makeInvoice,nextSeq,prepaid,type BillingRow} from '../app/invoicing';
 import {deducted} from '../app/deposits';
 import {kept,type Payment} from '../app/payments';
 import {lowered,makeRebate,rebateProblem} from '../app/rebate';
 import {branded} from '../app/seller';
-import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
+import {gather,lastOf,nameplate,stillOpen,theClient} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 import {stepped,type Step} from './version';
 
@@ -19,7 +19,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:stri
  const vid=cmd.action==='seller'?'':cmd.action==='draft'?cmd.value.visitId:cmd.visitId;
  const draftId='draft:'+vid;
  const last="SELECT MAX(revision) FROM records WHERE owner=? AND kind IN ('invoice','credit')";
- const {results}=await db.prepare(gather("id IN ('issuer',?2,'draft:'||?2)","client=?2 AND kind IN ('invoice','credit','payment')","client=("+quoteOf+") AND kind='payment'",lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
+ const {results}=await db.prepare(gather("id IN ('issuer',?2,'draft:'||?2)",theClient,"client=?2 AND kind IN ('invoice','credit','payment')","client=("+quoteOf+") AND kind='payment'",lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
    .bind(owner,vid).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const book=bookOf(records);
@@ -66,7 +66,7 @@ export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:stri
     // Les acomptes du devis, lus par le serveur. Un acompte noté ou annulé au même moment arrête l'émission.
     const paid=payments.filter(p=>p.target===visit.quote),deposits=deducted(paid);
     if(prepaid({deposits}).gross!==cmd.prepaid)return stale;
-    const problem=issueProblem(issuer,draft,visit,day,deposits);
+    const problem=clientProblem(draft,records.find(r=>r.kind==='person'))||issueProblem(issuer,draft,visit,day,deposits);
     if(problem)return reject(problem);
     requireJournal(visit.quote??'');
     item=makeInvoice(branded(issuer,front),draft,visit.date,day,cmd.seq,deposits);

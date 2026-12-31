@@ -28,6 +28,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
 | 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
 | 22 | Ordre de mission sans prix, arrivée en direct, dépannage urgent, paiement en ligne | Fait. Le paiement en ligne est écrit et essayé, fermé |
+| 23 | Syndics et mairies, trois langues, champs par métier | En cours : le point exact est à la fin de ce fichier |
 
 ## État de départ, le 30 décembre 2026
 
@@ -446,3 +447,11 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Le paiement en ligne attend un prestataire et un compte par artisan (README, « Le paiement en ligne »). La somme bloquée et le paiement en trois ou quatre fois attendent l'avis d'un avocat (`docs/juridique/questions.md`, n° 28 à 30). La position s'arrête quand le téléphone se met en veille : c'est une limite des applications web, et l'écran le dit.
 
 **Prochaine action.** Lot 23 : syndics et mairies, trois langues, champs par métier.
+
+## Lot 23, en cours : syndics et mairies, trois langues, champs par métier
+
+Commencé le 31 décembre 2026 à 19 h 30. Chaque partie part sur la branche dès qu'elle est finie.
+
+1. **Syndics, agences et mairies** (module `estates`) : le client qui paie, ses lieux, son bon de commande et son SIRET. **Écrit et testé** : lieux, adresse du travail, bon de commande vérifié par le serveur, liste à déposer. **Reste** : le fichier Factur-X pour Chorus Pro.
+2. **Devis en français avec une traduction** en allemand ou en anglais : devis en PDF, messages, espace client, et un glossaire des prestations des 73 métiers.
+3. **Champs par métier** : une architecture commune, des données seulement (garage, informatique, électricité, detailing, chauffage…).

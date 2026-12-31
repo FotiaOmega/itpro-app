@@ -9,6 +9,8 @@ export const nameplate="SELECT json_object('kind','nameplate','name',json_extrac
 // Plusieurs petites lectures en une seule requête, chaque fiche une fois. Chacune suit un index (« by_kind » ou « by_account_client ») :
 // réunies par des « OR », SQLite relirait toutes les fiches de l'entreprise. « ?1 » est toujours l'entreprise, « ?2 » la fiche demandée.
 // D1 refuse plus de cinq SELECT réunis d'un seul tenant : ils vont donc par paquets.
+// Le client d'un travail ou d'un devis (?2) : ce que sa fiche impose à une facture se relit au moment d'émettre.
+export const theClient="id=(SELECT json_extract(payload,'$.clientId') FROM records WHERE owner=?1 AND id=?2)";
 export function gather(...parts:string[]){
  const reads=parts.map(where=>'SELECT payload FROM records WHERE owner=?1 AND '+where),packs:string[]=[];
  for(let i=0;i<reads.length;i+=4)packs.push('SELECT payload FROM ('+reads.slice(i,i+4).join(' UNION ')+')');

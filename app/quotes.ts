@@ -66,6 +66,8 @@ export function newQuote(company:Company,day:string,clientId:string,issuer:Selle
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
  delete next.proof;delete next.chased;delete next.shared;
+ // Un bon de commande ne vaut que pour le travail qu'il a commandé.
+ delete next.po;
  // Refaire le devis d'une urgence en fait un devis ordinaire, sans son travail d'alors.
  if(next.urgent){delete next.urgent;delete next.job;delete next.hold}
  return next;
@@ -86,7 +88,8 @@ export function parties(q:Quote,issuer:Seller|null,person?:Person):Parties{
  return q.accepted?{issuer:q.issuer,buyer:q.buyer,address:q.buyerAddress}:{issuer,buyer:person?.name??'',address:home(person)};
 }
 // Le devis accepté devient un travail à planifier, au prix accepté. Le trajet est déjà dans ses lignes.
-export const jobFrom=(q:Quote,date:string):Visit=>({...newVisit(date,q.clientId),label:q.label,place:q.place,price:quoteTotal(q),quote:q.id});
+export const jobFrom=(q:Quote,date:string):Visit=>({...newVisit(date,q.clientId),label:q.label,place:q.place,price:quoteTotal(q),quote:q.id,
+ ...(q.estate&&{estate:q.estate,site:q.address}),...(q.po&&{po:q.po})});
 // Où se passe le travail, avec les mots que le client comprend.
 export const placeText=(q:Quote,trade:Trade)=>{
  if(q.place==='onsite')return q.address.replace(/\s*\n\s*/g,', ')||'à l’adresse du client';
@@ -148,6 +151,7 @@ export function agreementText(q:Quote){
  const {proof}=q;
  return [
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
+  q.po&&'Bon de commande du client\u00a0: '+q.po,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
   !q.signature&&!proof?.link&&'Accord donné par écrit, gardé par l’entreprise.',
   proof?.link&&'Accepté en ligne, avec le lien envoyé par l’entreprise.',

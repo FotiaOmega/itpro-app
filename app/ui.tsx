@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Scale} from 'lucide-react';
+import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Landmark,Scale} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
 import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
 import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
@@ -52,6 +52,7 @@ export const menu=[
  {id:'network',name:'Entraide',icon:Handshake},
  {id:'papers',name:'Documents',icon:FolderOpen},
  {id:'disputes',name:'Litiges',icon:Scale},
+ {id:'estates',name:'Syndics et mairies',icon:Landmark},
  {id:'team',name:'Équipe',icon:Contact},
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
@@ -79,7 +80,7 @@ export type Panel=
  // L'accès d'un client à son espace, avec le devis à signer s'il y en a un. Puis ses messages, ce qu'il voit, et une nouvelle de son chantier.
  |{type:'door',id:string,quote?:string}|{type:'thread'|'preview'|'feed',id:string}
  // Le site : une de ses parties, un avis à demander pour un travail, un chantier à passer (« ask » : la demande d'où il vient), et le montage avant et après.
- |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'notice'|'dossier'|'errand'|'arrival'|'paylink',id:string}|{type:'relay',id:string,ask?:string}
+ |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'notice'|'dossier'|'errand'|'arrival'|'paylink'|'chorus',id:string}|{type:'relay',id:string,ask?:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};

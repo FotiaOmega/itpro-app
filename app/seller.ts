@@ -7,6 +7,12 @@ export function validSiren(value:string){
  if(!/^\d{9}$/.test(value)||/^0{9}$/.test(value))return false;
  return [...value].reduce((sum,d,i)=>{const n=Number(d)*(i%2?2:1);return sum+n-(n>9?9:0)},0)%10===0;
 }
+// Un SIRET : le SIREN, puis cinq chiffres pour l'établissement. Les bureaux de La Poste ont leur propre clé.
+export function validSiret(value:string){
+ if(!/^\d{14}$/.test(value)||!validSiren(value.slice(0,9)))return false;
+ const digits=[...value].map(Number),sum=digits.reduce((n,d,i)=>{const x=d*(i%2?1:2);return n+x-(x>9?9:0)},0);
+ return sum%10===0||value.startsWith('356000000')&&digits.reduce((n,d)=>n+d,0)%5===0;
+}
 export const vat=/^FR[A-Z0-9]{2}\d{9}$/;
 export const sellerSchema=z.object({
  kind:z.literal('issuer'),rev:z.number().int().min(0).max(2147483646),legal:required(130),form:z.enum(['EI','Société']),companyType:text(40),capital:text(40),

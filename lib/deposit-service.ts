@@ -1,10 +1,10 @@
 import {euros,recordSchema,today,type Visit} from '../app/model';
-import {bookOf,buyerProblem,currentBills,isBilling,makeCredit,nextSeq,type Bill} from '../app/invoicing';
+import {bookOf,buyerProblem,clientProblem,currentBills,isBilling,makeCredit,nextSeq,type Bill} from '../app/invoicing';
 import {depositBill,depositCommand,makeDeposit,maxDeposits} from '../app/deposits';
 import {held,kept,paymentSchema,seal,type Payment} from '../app/payments';
 import {quoteTotal} from '../app/quotes';
 import {branded} from '../app/seller';
-import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
+import {gather,lastOf,nameplate,stillOpen,theClient} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 import type {Tied} from './payment-service';
 import {stepped,type Step} from './version';
@@ -18,7 +18,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:s
  if(!parsed.success)return reject('Vérifie le montant, la date, le motif et les champs de la facture.');
  const cmd=parsed.data;
  const theirs="kind IN ('invoice','credit','payment')",from=jobs('?1','?2');
- const {results}=await db.prepare(gather("id IN ('issuer',?2)",'id IN ('+from+')','client=?2 AND '+theirs,'client IN ('+from+') AND '+theirs,lastOf('payment'),lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
+ const {results}=await db.prepare(gather("id IN ('issuer',?2)",theClient,'id IN ('+from+')','client=?2 AND '+theirs,'client IN ('+from+') AND '+theirs,lastOf('payment'),lastOf('invoice'),lastOf('credit'))+' UNION ALL '+nameplate)
    .bind(owner,cmd.quote).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const found=recordSchema.safeParse(records.find(r=>r.id===cmd.quote));
@@ -44,7 +44,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:s
   if(cmd.bill){
    if(!issuer||!next(cmd.bill.seq))return stale;
    item=makeDeposit(branded(issuer,records.find(r=>r.kind==='nameplate')??{}),quote,cmd.bill,cmd,day,own);
-   const problem=buyerProblem(issuer,item.draft);
+   const problem=clientProblem(item.draft,records.find(r=>r.kind==='person'))||buyerProblem(issuer,item.draft);
    if(problem)return reject(problem);
   }
   entry=await seal({kind:'payment',action:'take',target:quote.id,doc:item?.number??'',day:cmd.day,method:cmd.method,amount:cmd.amount,total:quoteTotal(quote),lines:quote.lines,original:0,reason:''},previous,at);

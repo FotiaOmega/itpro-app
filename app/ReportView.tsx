@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useState} from 'react';
 import {FolderDown} from 'lucide-react';
+import {siteOf} from './activity';
 import {newRow} from './kinds';
 import type {Person,Visit} from './model';
 import {PDFButtons} from './paper';
@@ -16,8 +17,10 @@ import {jobFor,placeName} from './words';
 export function ReportFile({v,p,pictures}:{v:Visit;p:Person;pictures:boolean}){
  const {company,photos,rows,busy,msg,show}=useWork(),has=useModules(),lock=useLock('papers'),{can,on}=useRole(),issuer=useIssuer(),logo=useLogo(company.logo),filing=useFiling(),[lost,tell]=useState<string[]>([]),[info,say]=useState<Message|null>(null),[working,wait]=useState(false);
  const job=jobFor(company.trade),list=pictures?albumOf(photos?.list??[],v.id).flatMap(a=>a.list):[],name=job.report.replace(/[’ ]/g,'-')+'-'+v.date,label=(job.report+', '+v.label).slice(0,120);
+ // Chez un syndic ou une mairie, celui qui signe sur place n'est pas le client, et le lieu n'est pas son adresse.
+ const home=[p.street,p.city].filter(Boolean),site=siteOf(v,rows.quotes,p),place=v.place==='workshop'?job.onPaper:site.length&&site.join()!==home.join()?site.join(', '):placeName(v.place,company.trade);
  // Le PDF n'est refait que si son contenu change, pas à chaque actualisation des fiches.
- const content=JSON.stringify([v,{...ownerOf(company,issuer),logo},{name:v.signer||p.name,lines:v.place==='remote'?[]:[p.street,p.city].filter(Boolean)},v.place==='workshop'?job.onPaper:placeName(v.place,company.trade),coverUntil(v,company.cover),list,company.trade]);
+ const content=JSON.stringify([v,{...ownerOf(company,issuer),logo},{name:p.plan==='Professionnel'?p.name:v.signer||p.name,lines:v.place==='remote'?[]:home},place,coverUntil(v,company.cover),list,company.trade]);
  const build=useCallback(async()=>{
   const [v,owner,client,place,cover,list,trade]=JSON.parse(content),shots=[],away:string[]=[];
   for(const one of list)try{shots.push({...one,bytes:await readPhoto(one.id)})}catch{away.push('une photo')}

@@ -46,6 +46,7 @@ const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),Doss
 const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),OnlinesSheet=later(()=>import('./CheckoutView').then(m=>m.OnlinesSheet)),OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
+const ChorusSheet=later(()=>import('./EstatesView').then(m=>m.ChorusSheet)),ClientEstates=later(()=>import('./EstatesView').then(m=>m.ClientEstates)),JobPlace=later(()=>import('./EstatesView').then(m=>m.JobPlace));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
@@ -72,6 +73,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
   case 'arrival':return <ArrivalSheet key={panel.id} id={panel.id}/>;
+  case 'chorus':return <ChorusSheet key={panel.id} id={panel.id}/>;
   case 'errand':return <MissionSheet key={panel.id} id={panel.id}/>;
   case 'notice':return <NoticeSheet id={panel.id}/>;
   case 'dossier':return <DossierSheet key={panel.id} id={panel.id}/>;
@@ -214,6 +216,7 @@ function Contact({id}:{id:string}){
  {may('books')&&<div className="totals" data-help="contact.money"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>}
  <div className="tools split">{can('visit')&&<button className="btn primary" data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>}{has('estimates')&&can('quote')&&<button className="btn outline" data-help="new.quote" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
  {reads('device')&&<ClientCovers p={p}/>}
+ {has('estates')&&reads('estate')&&<ClientEstates p={p}/>}
  {quotes.length>0&&<h3>{'Devis · '+quotes.length}</h3>}{quotes.map(q=><QuoteLine key={q.id} q={q}/>)}
  {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3>{can('device')&&<button className="link" data-help="new.device" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button>}</div>}
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
@@ -264,6 +267,7 @@ function VisitDetail({id}:{id:string}){
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
  <button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} to={site}/>
+ {(v.estate||v.po||p.ordered)&&<JobPlace v={v} p={p}/>}
  {crew&&!!v.who?.length&&<p className="metainfo"><UsersRound/>{'Confié à '+v.who.map(id=>mateName(id,team,former)).join(', ')}{v.branch&&<><em>·</em>{v.branch}</>}</p>}
  {finished&&<CoverNote until={coverUntil(v,company.cover)} label={v.label} client={p.id}/>}
  {may('books')&&<Bill v={v}/>}
@@ -301,7 +305,7 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show,company,photos}=useWork(),{may}=useRole(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
+ const {getPerson,show,company,photos,rows}=useWork(),{may}=useRole(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
  const finished=v.state==='fini',album=finished?albumOf(photos?.list??[],v.id):[],total=album.reduce((n,{list})=>n+list.length,0);
  const [pictures,join]=useState(false),[drawn,count]=useState(0),loading=pictures&&drawn<total;
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
@@ -309,8 +313,9 @@ function Document({row:v}:{row:Visit}){
  {logo&&<LogoImage image={logo}/>}<h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
  <h2>{finished?job.report:'Estimation de prestation'}</h2>
  <p>{finished?cap(job.name)+' du':'Date envisagée'} {pretty(v.date)} à {v.time} · {readable(v.minutes)}</p>
- <h3>{v.signer||p?.name}</h3>
- {v.place!=='remote'&&<p>{[p?.street,p?.city].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>}
+ <h3>{p?.plan==='Professionnel'?p.name:v.signer||p?.name}</h3>
+ {v.place!=='remote'&&<p>{(v.place==='onsite'?siteOf(v,rows.quotes,p):[p?.street,p?.city]).filter(Boolean).map((line,i)=><span key={i}>{line}<br/></span>)}</p>}
+ {v.po&&<p>{'Bon de commande\u00a0: '+v.po}</p>}
  <h3>{v.label}</h3>
  <p>{v.place==='workshop'?job.onPaper:placeName(v.place,company.trade)}</p>
  {v.work&&<p className="notes">{v.work}</p>}

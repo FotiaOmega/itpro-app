@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {siteOf} from '../app/activity.ts';
 import {newCompany,companySchema} from '../app/company.ts';
 import {alsatian} from '../app/dates.ts';
 import {newDraft} from '../app/invoicing.ts';
@@ -46,6 +47,8 @@ test('Le devis sépare le travail, le déplacement et la majoration. Le travail 
   // Le déplacement se majore si l'entreprise l'a dit, sans déplacement il n'y a pas de ligne, et sans majoration non plus.
   const both=make({surcharge:{percent:100,reason:'dimanche',travel:true}}).quote.lines;assert.deepEqual([both.at(-1).unit,both.at(-1).label.replace(/\u00a0/g,' ')],[15500,'Majoration dimanche, 100 % du travail et du déplacement']);
   assert.equal(make({trip:0,surcharge:null}).quote.lines.length,1);assert.equal(make({price:9999,surcharge:{percent:33,reason:'samedi',travel:false}}).quote.lines.at(-1).unit,3300);
+  // Une panne chez quelqu'un d'autre : l'itinéraire mène là où ça fuit, pas chez celui qui appelle.
+  const away=make({address:'9 rue du Moulin\n68100 Mulhouse'}),owner={...newPerson(),street:'1 rue du Client',city:'68000 Colmar'};assert.deepEqual([siteOf(away.visit,[away.quote],owner),siteOf(visit,[quote],owner)],[['9 rue du Moulin','68100 Mulhouse'],['1 rue du Client','68000 Colmar']]);assert.equal(away.quote.address,'9 rue du Moulin\n68100 Mulhouse');assert.ok(!('site' in visit));
   // Une réparation à 10 % demande l'attestation du client.
   assert.deepEqual([make({rate:1000}).quote.housing,make({rate:2000}).quote.housing,make({rate:1000}).quote.lines.every(l=>l.rate===1000)],[true,false,true]);
   const lines=quoteTerms(quote,{...issuer,rev:1},'Alice').join('\n');assert.match(lines,/L221-28, 8°/);assert.match(lines,/strictement nécessaires/);assert.doesNotMatch(quoteTerms({...quote,urgent:undefined},{...issuer,rev:1},'Alice').join('\n'),/L221-28/);

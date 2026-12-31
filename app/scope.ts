@@ -15,8 +15,8 @@ type Row=Entry&{who?:string|string[];visitId?:string;clientId?:string};
 const mine=(row:Row,me:string)=>Array.isArray(row.who)?row.who.includes(me):row.who===me;
 // Une personne sans « voir tous les travaux » : ses travaux, les clients de ces travaux, et ce qui en dépend.
 export function within(rows:Entry[],me:string):Entry[]{
- const list=rows as Row[],jobs=new Set<string>(),people=new Set<string>();
- for(const r of list)if((r.kind==='visit'||r.kind==='task')&&mine(r,me)){if(r.kind==='visit')jobs.add(r.id);if(r.clientId)people.add(r.clientId)}
+ const list=rows as Row[],jobs=new Set<string>(),people=new Set<string>(),estates=new Set<string>();
+ for(const r of list)if((r.kind==='visit'||r.kind==='task')&&mine(r,me)){if(r.kind==='visit'){jobs.add(r.id);if(r.estate)estates.add(r.estate)}if(r.clientId)people.add(r.clientId)}
  const reach=(id:string|undefined,known:Set<string>)=>!id||known.has(id);
  return list.filter(r=>{
   if(r.kind==='visit')return jobs.has(r.id);
@@ -28,6 +28,8 @@ export function within(rows:Entry[],me:string):Entry[]{
   if(kindOf(r.kind).access==='mine')return mine(r,me);
   // Un papier de l'entreprise, un contrat ou une facture porte ce qu'un technicien n'a pas à lire : il a les documents de ses travaux.
   if(r.kind==='doc')return !!r.visitId&&jobs.has(r.visitId)&&!confidential.includes(r.cat);
+  // Un syndic a des dizaines d'adresses : une personne ne reçoit que celles où elle travaille.
+  if(r.kind==='estate')return estates.has(r.id);
   return reach(r.visitId,jobs)&&reach(r.clientId,people);
  });
 }

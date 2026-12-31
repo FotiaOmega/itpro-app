@@ -33,7 +33,7 @@ import {useWide} from './useWide';
 import {useClock} from './useClock';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
-const DisputesPanel=later(()=>import('./DisputeView').then(m=>m.DisputesPanel));
+const DisputesPanel=later(()=>import('./DisputeView').then(m=>m.DisputesPanel)),EstatesPanel=later(()=>import('./EstatesView').then(m=>m.EstatesPanel));
 const SitePanel=later(()=>import('./SiteView').then(m=>m.SitePanel)),CardPanel=later(()=>import('./CardView').then(m=>m.CardPanel)),NetworkPanel=later(()=>import('./NetworkView').then(m=>m.NetworkPanel)),PapersPanel=later(()=>import('./PapersView').then(m=>m.PapersPanel));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
 const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Team=later(()=>import('./TeamView').then(m=>m.Team)),Portal=later(()=>import('./PortalView').then(m=>m.Portal));
@@ -68,6 +68,7 @@ export function Screens(){
   case 'network':return <NetworkPanel/>;
   case 'papers':return <PapersPanel/>;
   case 'disputes':return <DisputesPanel/>;
+  case 'estates':return <EstatesPanel/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.

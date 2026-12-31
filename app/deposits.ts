@@ -11,7 +11,7 @@ import type {Seller} from './seller';
 const number=z.number().int().min(1).max(999999999);
 const day=z.string().date(),id=z.string().guid(),method=z.enum(modes),reason=required(300);
 // Ce que l'artisan confirme sur la facture d'acompte. « seq » est le numéro que son écran annonce.
-const billing=draftSchema.pick({buyer:true,address:true,business:true,buyerSiren:true,buyerVat:true,purchase:true,operation:true}).extend({seq:number});
+const billing=draftSchema.pick({buyer:true,address:true,business:true,buyerSiren:true,buyerVat:true,buyerSiret:true,desk:true,purchase:true,operation:true}).extend({seq:number});
 // « credit » est le numéro annoncé pour l'avoir de la facture d'acompte, quand il y en a une.
 export const depositCommand=z.discriminatedUnion('action',[
  z.object({action:z.literal('take'),seq:number,quote:id,day,method,amount:z.number().int().min(1).max(299999997),bill:billing.optional()}).strict(),

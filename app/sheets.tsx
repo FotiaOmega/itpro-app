@@ -50,7 +50,7 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   </div>
   <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
   {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
-  {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>Livraison à {d.delivery}</>}</p>
+  {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>{'Livraison à '+d.delivery.replace(/\n/g,', ')}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
   <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
   <b>{money(amounts(l).net)} HT</b></div>)}

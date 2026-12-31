@@ -16,6 +16,7 @@ async function draw({v,owner,client,job,place,cover,shots}:Content,letters:Lette
  page.parties(['ENTREPRISE',[owner.name,...owner.lines]],['CLIENT',[client.name,...client.lines]]);
  page.chapter(v.label);
  page.paragraph([pretty(v.date)+' à '+v.time,readable(v.minutes),place].filter(Boolean).join(' · '));
+ if(v.po)page.paragraph('Bon de commande du client\u00a0: '+v.po,true);
  if(v.work)page.paragraph(v.work);
  if(cover)page.paragraph('Garantie sur ce travail jusqu’au '+pretty(cover)+'.',true);
  page.gap(6);

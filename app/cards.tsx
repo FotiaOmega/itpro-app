@@ -3,6 +3,7 @@ import type {ComponentType} from 'react';
 import {ChargeSection,ContractSection} from './ContractsView';
 import {DealSection} from './DealsView';
 import type {KindId,Row} from './kinds';
+import {EstateSection,FilingSection} from './EstatesView';
 import {VehicleSection} from './FleetView';
 import {ItemSection,OrderSection} from './StockView';
 import {AskSection} from './PortalView';
@@ -16,4 +17,4 @@ import {DocSection} from './PapersView';
 import {TheftSection,ToolSection} from './ToolsView';
 
 // Ce que la fiche d'un module montre de plus que ses cases. Un genre absent n'a que ses cases.
-export const cards:{[K in KindId]?:ComponentType<{row:Row<K>}>}={deal:DealSection,item:ItemSection,order:OrderSection,tool:ToolSection,theft:TheftSection,vehicle:VehicleSection,contract:ContractSection,charge:ChargeSection,leave:LeaveSection,review:ReviewSection,relay:RelayPart,errand:MissionPart,online:OnlinePart,ask:AskSection,doc:DocSection,dispute:DisputeSection};
+export const cards:{[K in KindId]?:ComponentType<{row:Row<K>}>}={estate:EstateSection,filing:FilingSection,deal:DealSection,item:ItemSection,order:OrderSection,tool:ToolSection,theft:TheftSection,vehicle:VehicleSection,contract:ContractSection,charge:ChargeSection,leave:LeaveSection,review:ReviewSection,relay:RelayPart,errand:MissionPart,online:OnlinePart,ask:AskSection,doc:DocSection,dispute:DisputeSection};

@@ -2,7 +2,7 @@ import {z} from './zod';
 import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
 import {extraLines} from './extras';
 import {lineSchema,maxLines,rates,rateText,required,sums,text,type Line} from './lines';
-import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';
+import {franchiseText,sellerSchema,validSiren,validSiret,vat,type Seller} from './seller';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
 export * from './seller';
@@ -15,7 +15,9 @@ export const operations=['Prestations de services','Livraisons de biens','Presta
 export const draftSchema=z.object({
  kind:z.literal('billDraft'),rev,visitId:id,clientId:id,buyer:required(150),address:text(320),business:z.boolean(),
  buyerSiren:text(9),buyerVat:text(13),delivery:text(320),purchase:text(100),operation:z.enum(operations),
- due:date,note:text(600),lines:z.array(lineSchema).min(1).max(maxLines)
+ due:date,note:text(600),lines:z.array(lineSchema).min(1).max(maxLines),
+ // Ajoutés plus tard : le SIRET entier et le service d'un client public, et « ordered » quand le client refuse une facture sans bon de commande.
+ buyerSiret:text(14).refine(v=>!v||/^\d{14}$/.test(v)).optional(),desk:text(100).optional(),ordered:z.literal(true).optional()
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
@@ -87,18 +89,25 @@ export function visitLines(v:Visit,rate:number):Line[]{
 export const quoteOperation=(q:Quote)=>operations[q.withdrawal==='goods'?2:0];
 // Un travail issu d'un devis reprend ses lignes telles que le client les a acceptées. Le reste vient de sa facture d'acompte, déjà vérifiée.
 // « extras » : les ajouts acceptés en cours de route. Leur prix est déjà dans celui du travail : sans devis, il s'en retire pour retrouver le prix d'origine.
+export const publicBuyer=(p:Person)=>p.plan!=='Professionnel'?{}:{...(p.siret&&{buyerSiret:p.siret}),...(p.desk&&{desk:p.desk}),...(p.ordered&&{ordered:true as const})};
 export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:Bill,extras:Quote[]=[]):Draft{
  const added=extras.reduce((n,x)=>n+sums(x.lines).gross,0),base=q?q.lines:visitLines({...v,price:Math.max(0,v.price-added)},s.tax==='tva'?2000:0),said=(x:Quote)=>'devis '+quoteNumber(x)+' accepté le '+pretty(x.accepted);
  const draft:Draft={kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
- business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:q?.address??'',purchase:'',operation:q?quoteOperation(q):v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
+ business:p.plan==='Professionnel',buyerSiren:p.siret?.slice(0,9)??'',buyerVat:'',delivery:v.site||q?.address||'',purchase:v.po||q?.po||'',...publicBuyer(p),operation:q?quoteOperation(q):v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
  due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras)};
  if(!deposit)return draft;
- const {buyer,address,business,buyerSiren,buyerVat,purchase,operation}=deposit.draft;
- return {...draft,buyer,address,business,buyerSiren,buyerVat,purchase,operation};
+ const {buyer,address,business,buyerSiren,buyerVat,buyerSiret,purchase,operation}=deposit.draft;
+ return {...draft,buyer,address,business,buyerSiren,buyerVat,...(buyerSiret&&{buyerSiret}),purchase:draft.purchase||purchase,operation};
 }
 // Ce qu'une facture doit savoir du client et de la TVA, pour un travail comme pour un acompte.
+export const orderNeeded='Ce client demande un numéro de bon de commande sur ses factures. Écris-le dans «\u00a0Bon de commande\u00a0».';
+export const siretNeeded='Une mairie ou un service public se retrouve par son SIRET\u00a0: quatorze chiffres, écrits sur son bon de commande.';
+// Ce que la fiche du client impose. Le serveur la relit lui-même : le brouillon ne suffit pas à le prouver.
+export const clientProblem=(d:Draft,p?:Pick<Person,'plan'|'sector'|'ordered'>)=>p?.plan!=='Professionnel'?'':p.ordered&&!d.purchase?orderNeeded:p.sector==='public'&&!d.buyerSiret?siretNeeded:'';
 export function buyerProblem(s:Seller,d:Draft){
  if(!d.address)return 'Renseigne l’adresse de facturation du client.';
+ if(d.ordered&&!d.purchase)return orderNeeded;
+ if(d.buyerSiret&&(!validSiret(d.buyerSiret)||!d.buyerSiret.startsWith(d.buyerSiren)))return 'Vérifie le SIRET du client\u00a0: quatorze chiffres, qui commencent par son SIREN.';
  if(d.business&&!validSiren(d.buyerSiren))return 'Vérifie le SIREN du client professionnel.';
  if(d.business&&((s.tax==='tva'&&sums(d.lines).net>15000)||d.buyerVat)&&(!vat.test(d.buyerVat)||!d.buyerVat.endsWith(d.buyerSiren)))
   return 'Vérifie la TVA du client professionnel. Ce modèle est réservé aux opérations françaises prises en charge.';

@@ -342,7 +342,27 @@ const online=kind('online',{
  },
  title:r=>onlineStates[r.state],sub:r=>r.label,order:(a,b)=>b.at.localeCompare(a.at)
 });
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,online} as const;
+// Un lieu dont un autre paie les travaux : une résidence gérée par un syndic, un logement loué par une agence, une école de la commune.
+// Les longueurs tiennent ensemble dans l'adresse d'un devis ou d'une facture.
+const estate=kind('estate',{
+ one:'lieu',the:'le lieu',of:'du lieu',many:'lieux',e:'',module:'estates',feature:'public',access:'shown',fades:true,
+ fields:{
+  clientId:link('Client qui paie','person',{must:true}),label:text('Résidence ou bâtiment',100,{must:true,hint:'Ex. Résidence Les Tilleuls'}),lot:text('Bâtiment, étage ou lot',60,{hint:'Ex. Bât. B, 2e étage, lot 14'}),
+  street:text('Adresse',100,{must:true}),city:text('Code postal et ville',57,{must:true}),
+  contact:text('Personne sur place',100,{half:true,hint:'Ex. Gardien'}),phone:phone('Son téléphone',{half:true}),notes:long('Accès et consignes',600,{hint:'Ex. Clé chez le gardien, stationnement cour B'})
+ },
+ title:r=>r.label,sub:r=>[r.lot,r.city].filter(Boolean).join(' · '),order:(a,b)=>a.label.localeCompare(b.label,'fr')||a.lot.localeCompare(b.lot,'fr',{numeric:true})
+});
+// Une facture déposée sur Chorus Pro. L'artisan la dépose lui-même, puis note ce que le site en dit.
+export const filingStates={depose:'Déposée',suspendue:'Suspendue',rejetee:'Rejetée',payee:'Mise en paiement'} as const;
+const filing=kind('filing',{
+ one:'dépôt',the:'le dépôt',of:'du dépôt',many:'dépôts',e:'',module:'estates',feature:'public',access:'office',fades:true,
+ fields:{
+  clientId:link('Client','person',{must:true}),bill:text('Facture',36,{must:true}),date:date('Déposée le',{must:true,half:true}),state:choice('Où elle en est',filingStates,{half:true}),notes:text('Ce que dit Chorus Pro',300)
+ },
+ title:r=>r.bill,sub:r=>filingStates[r.state],order:byDate
+});
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,online,estate,filing} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Check,Clock3,MapPin,MapPinOff,Send,X} from 'lucide-react';
 import {siteOf} from './activity';
+import {onSpot} from './estates';
 import {arrivalHours,arrivalText,canLeave,delays} from './arrival';
 import {Compose} from './Compose';
 import {sharing,useSharing,type Sharing} from './sharing';
@@ -19,6 +20,8 @@ export function ArrivalSheet({id,ready=null,known=null,sends=null}:{id:string;re
  useEffect(()=>{if(!first.current||known||ready||lock)return;first.current=false;const start=setTimeout(()=>void act<Trip>('/api/arrival',{action:'state',visit:id},'live').then(({data})=>{if(data)set(data as Trip)}),0);return ()=>clearTimeout(start)});
  if(lock)return <Sheet title="En route"><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></Sheet>;
  if(!v||!p||!canLeave(v,day))return <Sheet title="Trajet terminé">{'Tu es arrivé'+(crew?'(e)':'')+', ou '+job.the+' n’est plus à faire aujourd’hui. Ton client ne suit plus rien.'}</Sheet>;
+ // Le gardien ou le locataire attend sur place, pas le syndic qui paie : c'est lui qu'on prévient.
+ const spot=onSpot(rows,v),name=spot?.contact||p.name,to=spot?.phone?{id:p.id,phone:spot.phone,email:''}:p;
  const back=()=>show({type:'detail',id}),site=siteOf(v,rows.quotes,p).join(', '),mine=shared?.visit===id&&!shared.problem;
  const push=async(spot:string)=>{const {data,problem}=await act<Trip>('/api/arrival',{action:'here',visit:id,spot},'live');if(problem)throw Error(problem);return !!data?.live};
  async function ask(action:'late'|'stop'|'hide',more={}){
@@ -32,21 +35,21 @@ export function ArrivalSheet({id,ready=null,known=null,sends=null}:{id:string;re
   const {data,problem}=await act<Made>('/api/arrival',{action:'go',visit:id,minutes},'token');busy(false);
   if(!data){tell({text:problem,error:true});return}
   keep(data as Made);set({live:true,eta:data.eta,by:data.by,mine:true});
-  if(share)sharing.start(id,p!.name,push);
+  if(share)sharing.start(id,name,push);
  }
  const hide=()=>{sharing.stop();void ask('hide')},stop=async()=>{if(await ask('stop')){if(shared?.visit===id)sharing.stop();show({type:'detail',id})}};
  const times=<fieldset data-help="arrival.delay"><legend>{trip?.live?'Nouvelle durée, à partir de maintenant':'Tu arrives dans combien de temps\u00a0?'}</legend><div className="choices">{delays.map(m=><button key={m} type="button" aria-pressed={minutes===m} className={minutes===m?'selected':''} onClick={()=>pick(m)}>{wait(m)}</button>)}</div></fieldset>;
- const position=company.live&&<div className="subsection">{mine?<><p className="info" role="status">{p.name+' voit ta position. Elle part tant qu’Arwetowa est ouvert à l’écran.'}</p><button type="button" className="btn outline full" data-help="arrival.hide" disabled={working} onClick={hide}><MapPinOff/>Ne plus montrer ma position</button></>
-   :trip?.mine&&<button type="button" className="btn outline full" data-help="arrival.show" disabled={working||!online} onClick={()=>sharing.start(id,p.name,push)}><MapPin/>Montrer ma position</button>}
+ const position=company.live&&<div className="subsection">{mine?<><p className="info" role="status">{name+' voit ta position. Elle part tant qu’Arwetowa est ouvert à l’écran.'}</p><button type="button" className="btn outline full" data-help="arrival.hide" disabled={working} onClick={hide}><MapPinOff/>Ne plus montrer ma position</button></>
+   :trip?.mine&&<button type="button" className="btn outline full" data-help="arrival.show" disabled={working||!online} onClick={()=>sharing.start(id,name,push)}><MapPin/>Montrer ma position</button>}
    {shared?.visit===id&&shared.problem&&<p className="warning" role="status">{shared.problem}</p>}</div>;
  if(trip?.live)return <Sheet title="En route" back={back}><h2>{'Arrivée annoncée vers '+trip.eta}</h2>
-  {made?<Compose person={p} subject={company.name+' est en route'} body={arrivalText(company,made.by,made.eta,(typeof location==='undefined'?'':location.origin)+'/suivi#'+made.token)}/>:<p>{(trip.by||'Quelqu’un')+' est en route chez '+p.name+'.'}</p>}
+  {made?<Compose person={to} subject={company.name+' est en route'} body={arrivalText(company,made.by,made.eta,(typeof location==='undefined'?'':location.origin)+'/suivi#'+made.token)}/>:<p>{(trip.by||'Quelqu’un')+' est en route chez '+name+'.'}</p>}
   {position}
   <form className="form subsection" onSubmit={e=>{e.preventDefault();void ask('late',{minutes})}}>{times}<button className="btn outline full" data-help="arrival.late" disabled={working||!online}><Clock3/>Changer l’heure annoncée</button></form>
   <button type="button" className="btn outline full" data-help="arrival.stop" disabled={working} onClick={()=>void stop()}><X/>Arrêter le suivi</button><p className="hint">{'Il s’arrête tout seul quand tu démarres '+job.the+', ou au bout de '+arrivalHours+' heures.'}</p><Notice message={info}/></Sheet>;
- return <Sheet title="En route" back={back}><h2>{p.name}</h2>{site&&<p>{site}</p>}<form className="form" onSubmit={go}>{times}
+ return <Sheet title="En route" back={back}><h2>{name}</h2>{site&&<p>{site}</p>}<form className="form" onSubmit={go}>{times}
   {company.live&&<label className="check" data-help="arrival.share"><input type="checkbox" checked={share} onChange={e=>agree(e.target.checked)}/>Montrer aussi ma position pendant ce trajet</label>}
-  {company.live&&share&&<p className="hint">{'Seul '+p.name+' la voit. Aucune n’est gardée, et tu l’arrêtes quand tu veux.'}</p>}
+  {company.live&&share&&<p className="hint">{'Seul '+name+' la voit. Aucune n’est gardée, et tu l’arrêtes quand tu veux.'}</p>}
   {!online&&<p className="hint">Il faut du réseau pour préparer le lien.</p>}<Notice message={info}/><button className="btn primary full" data-help="arrival.make" disabled={working||!online}><Send/>Préparer le message</button></form></Sheet>
 }
 // Le choix de l'entreprise : une heure seulement, ou une position aussi. Chaque personne décide ensuite, trajet par trajet.

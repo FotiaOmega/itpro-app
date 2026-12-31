@@ -13,7 +13,7 @@ async function drawBill(b:Bill,letters:Letters,logo?:string){
  page.paragraph(d.operation+'  ·  '+(b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+'  ·  '+b.deposit.method:'Réalisation le '+pretty(b.serviceDay)),true);
  if(credit||!b.deposit)page.paragraph(credit?creditText(b):'Échéance le '+pretty(d.due));
  if(d.purchase)page.paragraph('Bon de commande '+d.purchase);
- if(d.delivery)page.paragraph('Livraison à '+d.delivery);
+ if(d.delivery)page.paragraph('Livraison à '+d.delivery.replace(/\n/g,', '));
  page.gap(10);
  // Les factures sans unité gardent leur mise en page d'avant. Une quantité avec unité demande plus de place.
  page.table(d.lines.some(l=>l.measure)?176:201,
