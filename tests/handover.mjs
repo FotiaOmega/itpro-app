@@ -313,7 +313,7 @@ test('Un papier de prise en charge et un travail confié se lisent en clair, san
   const errand={...newRow('errand',{visitId:job.id,what:'Poser le ballon',date:day,things:[{label:'Ballon 200 L',qty:1,unit:'u'},{label:'Raccord',qty:2.5,unit:'m'}]}),rev:1};
   const {files}=await pack({rows:arrange([client,job,paper,errand]),book:emptyBook(),company:firm}),text=[...files].filter(([name])=>name.endsWith('.csv')).map(([,data])=>data.toString('utf8')).join('\n');
   assert.doesNotMatch(text,/\[object|undefined/);
-  const [row]=sheet(files,'prises-en-charge');assert.equal(row['Dégâts déjà là'].replace(/\u00a0/g,' '),'Côté droit : rayure, portière\nAvant : éclat');assert.match(row['Relevés à l’arrivée'],/Kilométrage/);
+  const [row]=sheet(files,'prises-en-charge');assert.equal(row['À signaler à l’arrivée'].replace(/\u00a0/g,' '),'Côté droit : rayure, portière\nAvant : éclat');assert.match(row['Relevés à l’arrivée'],/Kilométrage/);
   // Les deux signatures sont des dessins, chacune dans son fichier.
   assert.match(row.Signature,/^signatures\/.+\.svg$/);assert.notEqual(row.Signature,row['Signature au retour']);for(const name of [row.Signature,row['Signature au retour']])assert.ok(files.has(name),name);
   assert.equal(sheet(files,'travaux-confies')[0]['Matériel'],'Ballon 200 L\u00a0: 1\nRaccord\u00a0: 2,5 m');

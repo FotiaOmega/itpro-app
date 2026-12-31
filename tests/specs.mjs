@@ -5,7 +5,7 @@ import {boxes,sheetOf,sheets,specsSchema} from '../app/specs.ts';
 import {alertsOf,atHeart,careText,cleaned,historyOf,kmIn,needsKm,nextCare,objectOf,objectText,readingsOf,specText,specsText,withReadings} from '../app/followed.ts';
 import {newDevice,newPerson,newVisit,recordSchema,shift} from '../app/model.ts';
 import {arrange} from '../app/model.ts';
-import {newCompany} from '../app/company.ts';
+import {deviceFor,newCompany} from '../app/company.ts';
 import {accept,jobFrom,newQuote} from '../app/quotes.ts';
 import {makeInvoice,newDraft} from '../app/invoicing.ts';
 import {makePDF} from '../app/billPdf.ts';
@@ -138,4 +138,11 @@ test('Le kilométrage se demande aux métiers de la mécanique et de la tôlerie
   assert.deepEqual(Object.keys(trades).filter(needsKm).sort(),['carrossier','mecanicien','moto','pneus','preparateur','vitrageauto']);
   for(const trade of ['mecanicien','detailing','velo','informatique','smartphone','chauffagiste','toiletteur'])assert.ok(atHeart(trade),trade);
   for(const trade of ['peintre','carreleur','electricien','plombier','coiffeur','graphiste'])assert.ok(!atHeart(trade),trade);
+});
+
+test('Une fiche neuve porte le type le plus courant du métier : ses cases se voient sans rien chercher',()=>{
+  for(const [trade,{devices}] of followed){
+    const fresh=deviceFor({...newCompany(),trade},client.id);assert.equal(fresh.family,devices[0],trade);assert.equal(fresh.clientId,client.id);
+    assert.ok(sheetOf(trade,fresh.family).has.length>0,trade+' : '+fresh.family+' n’a aucune case');
+  }
 });

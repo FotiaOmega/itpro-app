@@ -3,7 +3,7 @@ import {useCallback,useState,type FormEvent} from 'react';
 import {Check,ClipboardCheck,PackageCheck,Plus,Trash2} from 'lucide-react';
 import {SignaturePad,inkProblem} from './forms';
 import {alertsOf,cleaned,notedOn,objectText} from './followed';
-import {asksUsed,giveBack,harmsOf,hasParts,intakeName,markText,takeIn,takesIn,zonesOf,type Intake} from './intake';
+import {asksUsed,exampleOf,giveBack,harmsOf,hasParts,intakeName,markText,takeIn,takesIn,zonesOf,type Intake} from './intake';
 import {kindOf,newRow} from './kinds';
 import {euros,pretty,recordSchema,total,type Device,type Entry,type Person,type Visit} from './model';
 import {PDFButtons} from './paper';
@@ -46,12 +46,12 @@ export function IntakeForm({id}:{id:string}){
  }
  return <Sheet title={title} back={()=>show({type:'detail',id})}><form className="form" onSubmit={submit}><h2>{d.label}</h2><p>{p.name}</p>
   {ids.length>0&&<SpecFields ids={ids} raw={raw} set={next=>{set(next);warn('')}} help="intake.reading"/>}{specs&&alertsOf(specs,d).map(text=><p className="warning" role="alert" key={text}>{text}</p>)}
-  {typedFields.slice(0,1).map(key=><FieldBox key={key} kind="intake" name={key} field={fields[key]} value={typed[key]} set={value=>type({...typed,[key]:String(value)})}/>)}
-  <fieldset className="lines" data-help="intake.marks"><legend>Dégâts déjà là</legend>{marks.map((m,i)=><div className="bill-row" key={i}><span className="grow">{markText(m)}</span><button type="button" className="iconbtn danger" data-help="record.drop" aria-label={'Enlever\u00a0: '+markText(m)} onClick={()=>mark(marks.filter((_,n)=>n!==i))}><Trash2/></button></div>)}
+  {typedFields.slice(0,1).map(key=><FieldBox key={key} kind="intake" name={key} field={{...fields[key],hint:exampleOf(trade,key)}} value={typed[key]} set={value=>type({...typed,[key]:String(value)})}/>)}
+  <fieldset className="lines" data-help="intake.marks"><legend>À signaler à l’arrivée</legend>{marks.map((m,i)=><div className="bill-row" key={i}><span className="grow">{markText(m)}</span><button type="button" className="iconbtn danger" data-help="record.drop" aria-label={'Enlever\u00a0: '+markText(m)} onClick={()=>mark(marks.filter((_,n)=>n!==i))}><Trash2/></button></div>)}
    <div className="pair"><label>Où<select value={spot.zone} onChange={e=>where({...spot,zone:e.target.value})}><option value="">Choisir</option>{zones.map(z=><option key={z}>{z}</option>)}</select></label><label>Quoi<select value={spot.harm} onChange={e=>where({...spot,harm:e.target.value})}><option value="">Choisir</option>{harmsOf(trade).map(h=><option key={h}>{h}</option>)}</select></label></div>
    <label>Précision<input maxLength={80} value={spot.note} placeholder="Facultatif" onChange={e=>where({...spot,note:e.target.value})}/></label>
-   <button type="button" className="btn outline" data-help="intake.add" disabled={!pending.length||marks.length>39} onClick={add}><Plus/>Ajouter ce dégât</button></fieldset>
-  {typedFields.slice(1).filter(key=>key==='price'?may('books'):key!=='used'&&key!=='old'||hasParts(trade)).map(key=><FieldBox key={key} kind="intake" name={key} field={fields[key]} value={typed[key]} set={value=>type({...typed,[key]:String(value)})}/>)}
+   <button type="button" className="btn outline" data-help="intake.add" disabled={!pending.length||marks.length>39} onClick={add}><Plus/>Ajouter à la liste</button></fieldset>
+  {typedFields.slice(1).filter(key=>key==='price'?may('books'):key!=='used'&&key!=='old'||hasParts(trade)).map(key=><FieldBox key={key} kind="intake" name={key} field={{...fields[key],hint:exampleOf(trade,key)}} value={typed[key]} set={value=>type({...typed,[key]:String(value)})}/>)}
   {asksUsed(trade)&&!typed.used&&<p className="info">Demande à ton client s’il accepte des pièces d’occasion, et note sa réponse&nbsp;: la loi te le demande avant de réparer.</p>}
   <label data-help="intake.signer">Nom du client qui signe<input maxLength={120} required={!!ink} value={signer} onChange={e=>name(e.target.value)}/></label>
   <SignaturePad label="Signature du client" help="intake.sign" ink={ink} draw={next=>{draw(next);warn('')}}/><small>Une fois signé, ce papier ne change plus. Seule la restitution s’y ajoute.</small>

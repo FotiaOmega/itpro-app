@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {atHeart,needsKm} from './followed';
 import type {TopicId} from './helpTexts';
-import {newDevice,type Device} from './model';
+import {deviceFor} from './company';
+import type {Device} from './model';
 import {trades} from './trades';
 import {useModules,useRole,useWork,useWords} from './ui';
 
@@ -16,7 +17,7 @@ export function useThing(client:string,id:string,choose:(id:string)=>void){
   thing:known??(fresh?.label.trim()?{...fresh,label:fresh.label.trim(),serial:fresh.serial.trim()}:undefined),
   pick(next:string){
    if(next!=='new'){set(null);choose(next);return}
-   const d={...newDevice(client),family:trades[company.trade].devices[0]};set(d);choose(d.id);
+   const d=deviceFor(company,client);set(d);choose(d.id);
   },
   write:(patch:Partial<Device>)=>set(old=>old&&{...old,...patch})
  };

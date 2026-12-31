@@ -335,9 +335,9 @@ const intake=kind('intake',{
  one:'prise en charge',the:'la prise en charge',of:'de la prise en charge',many:'prises en charge',e:'e',module:'devices',feature:'core',access:'all',parent:['visitId','visit'],fades:true,settles:['back','taken','receipt'],
  fields:{
   visitId:link('Travail','visit',{must:true,silent:true}),object:text('Ce qui est confié',200,{must:true,silent:true}),date:date('Reçu le',{must:true,silent:true}),time:time('Heure',{must:true,silent:true}),
-  asked:long('Ce qu’il demande',2000,{must:true,hint:'Ex. Bruit au freinage, vidange'}),state:long('État à l’arrivée',2000,{hint:'Ex. Propre, voyant moteur allumé'}),
-  marks:hidden('Dégâts déjà là',z.array(z.object({zone:z.string().trim().min(1).max(40),harm:z.string().trim().min(1).max(40),note:z.string().trim().max(80)}).strict()).max(40),[]),
-  left:text('Ce qu’il laisse avec',300,{hint:'Ex. Une clé, carte grise, chargeur'}),price:money('Coût estimé TTC (€)',{half:true,secret:true}),ready:date('Prêt le',{half:true}),
+  asked:long('Ce qu’il demande',2000,{must:true}),state:long('État à l’arrivée',2000),
+  marks:hidden('À signaler à l’arrivée',z.array(z.object({zone:z.string().trim().min(1).max(40),harm:z.string().trim().min(1).max(40),note:z.string().trim().max(80)}).strict()).max(40),[]),
+  left:text('Ce qu’il laisse avec',300),price:money('Coût estimé TTC (€)',{half:true,secret:true}),ready:date('Prêt le',{half:true}),
   used:choice('Pièces d’occasion ou reconditionnées',usedParts,{half:true}),old:choice('Pièces remplacées',oldParts,{half:true}),
   specs:hidden('Relevés à l’arrivée',specsSchema,{}),taker:text('Reçu par',120,{silent:true}),signer:text('Signé par',120,{silent:true}),signature:inked('Signature'),at:text('Enregistré le',30,{silent:true}),
   back:date('Rendu le',{silent:true}),taken:text('Rendu à',120,{silent:true}),receipt:inked('Signature au retour')

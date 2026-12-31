@@ -63,3 +63,15 @@ test('Un technicien reçoit et rend un véhicule sans voir le prix, et sans l’
   const seen=(await tech.read()).rows.find(r=>r.kind==='intake');assert.equal(seen.price,0);
   assert.equal((await write(tech,{...seen,back:day,taken:'Alice',receipt:''})).status,200);assert.equal((await boss.read()).rows.find(r=>r.kind==='intake').price,32000);
 });
+
+test('La fiche ne montre pas ce qui n’a pas été demandé, ni deux fois la même chose',async()=>{
+  const {render,company:shop}=await import('./support/everything.mjs'),flat=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  const dog={...newDevice(client.id),label:'Oslo',family:'Chien',rev:1},bath={...newVisit(day,client.id),label:'Bain',device:dog.id,rev:1},paper={...newRow('intake',{visitId:bath.id,object:'Animal\u00a0: Oslo',date:day,time:'09:00',asked:'Bain'}),rev:1};
+  assert.doesNotMatch(flat(render(shop('toiletteur'),{entries:[{...client,rev:1},dog,bath,paper],panel:{type:'card',kind:'intake',id:paper.id}})),/Pièces|Pas demandé/);
+  // Un chien n'a pas de voyant moteur : les exemples des cases vides parlent le métier.
+  const forms=Object.fromEntries([['toiletteur','Chien'],['informatique','PC fixe'],['mecanicien','Voiture'],['velo','Vélo']].map(([trade,family])=>{const thing={...dog,family};return [trade,render(shop(trade),{entries:[{...client,rev:1},thing,{...bath,device:thing.id}],panel:{type:'intake',id:bath.id}})]}));
+  assert.doesNotMatch(forms.toiletteur,/moteur|clé|freinage|Pièces|Dégât|dégât/);assert.doesNotMatch(forms.informatique,/moteur|freinage|carte grise/);assert.match(forms.mecanicien,/voyant moteur/);assert.doesNotMatch(forms.velo,/moteur|carte grise/);
+  // Le matériel d'un ticket a déjà sa ligne : il ne s'écrit pas une seconde fois au-dessus.
+  const pc={...newDevice(client.id),label:'PC du bureau',family:'PC fixe',rev:1},ticket={...newRow('ticket',{clientId:client.id,deviceId:pc.id,label:'Panne',date:day}),rev:1},card=flat(render(shop('informatique'),{entries:[{...client,rev:1},pc,ticket],panel:{type:'card',kind:'ticket',id:ticket.id}}));
+  assert.equal(card.match(/PC du bureau/g).length,1);
+});

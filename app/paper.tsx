@@ -94,7 +94,7 @@ export function PDFButtons({name,title,build,print=true}:{name:string;title:stri
  return <div className="not-paper pdf-buttons">
   {file?<><a className="btn primary full" data-help="pdf.download" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
     {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" data-help="pdf.share" onClick={share}><Share2/>Partager le PDF</button>}</>:
-    failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
+    failed?<Notice message={{text:print?'PDF direct indisponible pour ce texte. Utilise l’impression.':'Le PDF ne peut pas se faire avec ce texte. Enlève les signes inhabituels, comme un émoji, puis réessaie.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
   <Notice message={message?{text:message,error:true}:null}/>
   {print&&<PrintButton full/>}
  </div>

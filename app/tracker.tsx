@@ -3,7 +3,7 @@ import {later} from './later';
 import {asksNow} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
 import {LifeBuoy,AlarmClock,Archive,FolderOpen,HardDrive,Scale,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronDown,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,Landmark,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
-import {visitFor} from './company';
+import {deviceFor,visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
 import {CrewField} from './CrewField';
@@ -28,7 +28,7 @@ import {emptyBook} from './invoicing';
 import {loading,loadOf,shortages} from './stock';
 import {dueCharges,dueContracts,toTell} from './recurring';
 import {toCheck} from './tools';
-import {cap,custody,euros,filled,newDevice,newPerson,newTask,normalized,pretty,shift,shortDate,type Task,type Device} from './model';
+import {cap,custody,euros,filled,newPerson,newTask,normalized,pretty,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
 import {chaseReason,jobOf,quoteState,quoteTotal,toChase} from './quotes';
@@ -211,7 +211,7 @@ export function Devices(){
  const matches=rows.devices.filter(d=>matchesDevice(d,getPerson(d.clientId),q));
  const list=matches.filter(test);
  if(by)list.sort((a,b)=>a[by].localeCompare(b[by]));
- const add=()=>show(rows.people.length?{type:'device',row:newDevice()}:{type:'person',row:newPerson()});
+ const add=()=>show(rows.people.length?{type:'device',row:deviceFor(company)}:{type:'person',row:newPerson()});
  // Une étiquette d'Arwetowa, ou le numéro de série du fabricant.
  async function scanned(code:string){
   const token=tagIn(code);let id='';
@@ -266,7 +266,7 @@ export function DeviceEditor({row:d}:{row:Device}){
    {words.object&&<label data-help="device.status">Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
    <div className={words.object?'pair':undefined}>{words.object&&<label data-help="device.warranty">Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label data-help="device.care">{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
    <label data-help="device.every">Puis tous les (mois)<input type="number" name="every" inputMode="numeric" min={1} max={120} defaultValue={d.every} placeholder="Ex. 12"/>{law&&<small>{law}</small>}</label>
-   {own.length>0&&<details className="fold" open={!!d.specs}><summary data-help="device.specs"><span className="grow">Caractéristiques<small>{facts.length?facts.join(', '):own.slice(0,3).map(id=>boxes[id].label.toLocaleLowerCase('fr-FR')).join(', ')+(own.length>3?'…':'')}</small></span><ChevronDown size={18}/></summary><div className="form"><SpecFields ids={own} raw={raw} set={next=>{setRaw(next);warn('');setEdited(true)}} help="device.spec"/>{d.seen&&<p className="hint">{'Relevées le '+shortDate(d.seen)+'.'}</p>}</div></details>}
+   {own.length>0&&<details className="fold" open={!!d.specs}><summary data-help="device.specs"><span className="grow">Caractéristiques<small>{facts.length?facts.join(', '):own.slice(0,3).map(id=>boxes[id].label.toLocaleLowerCase('fr-FR')).join(', ')+(own.length>3?'…':'')}</small></span><ChevronDown size={18}/></summary><div className="form"><SpecFields ids={own} raw={raw} set={next=>{setRaw(next);warn('');setEdited(true)}} help="device.spec"/>{d.seen&&<p className="hint">{'Relevées le '+pretty(d.seen)+'.'}</p>}</div></details>}
    {others.length>0&&<p className="hint">{'Aussi noté\u00a0: '+others.map(({label,text})=>label+' '+text).join(', ')+'.'}</p>}
    <label data-help="device.notes">{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>
    {error&&<p className="errorblock" role="alert">{error}</p>}

@@ -72,6 +72,12 @@ test('Aucun signe ne passe seul à la ligne : « deux-points », point d’inter
     }
   assert.deepEqual([...alone],[]);
 });
+test('Aucune phrase ne finit par deux points : « 31 déc. » en porte déjà un',()=>{
+  const twice=new Set();
+  for(const trade of ['plombier','mecanicien','graphiste'])
+    for(const screen of everything(trade))for(const text of screen.replace(/<(style|script|textarea)[\s\S]*?<\/\1>/g,'').split(/<[^>]*>/)){const found=text.match(/.{0,30}(?<!\.)\.\.(?!\.)/);if(found)twice.add(found[0])}
+  assert.deepEqual([...twice],[]);
+});
 test('Aucun « 0 » perdu dans une page',()=>{
   // React écrit « 0 » quand une condition vaut zéro. Un vrai compte est seul dans son élément.
   for(const trade of ['plombier','coiffeur','graphiste'])

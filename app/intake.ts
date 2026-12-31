@@ -15,6 +15,12 @@ export const zonesOf=(trade:Trade)=>trade==='velo'?cycles:animal(trade)?pets:veh
 export const harms=['Rayure','Bosse','Éclat','Fêlure','Tache','Usure','Pièce manquante','Ne marche pas'];
 export const petHarms=['Nœuds','Rougeur','Plaie','Parasites','Sensible au toucher'];
 export const harmsOf=(trade:Trade)=>animal(trade)?petHarms:harms;
+// Un exemple qui parle le métier, dans chaque case vide : un chien n'a pas de voyant moteur.
+const examples={
+ vehicle:{asked:'Bruit au freinage, vidange',state:'Propre, voyant moteur allumé',left:'Une clé, carte grise'},cycle:{asked:'Freins à régler, roue voilée',state:'Propre, pneu arrière usé',left:'Antivol et sa clé, sacoche'},
+ thing:{asked:'Ne s’allume plus, écran noir',state:'S’allume, écran intact',left:'Chargeur, housse'},pet:{asked:'Bain, coupe courte',state:'Poil emmêlé, en forme',left:'Laisse, carnet de santé'}
+} as const;
+export const exampleOf=(trade:Trade,name:string)=>{const all:Record<string,string>=examples[trade==='velo'?'cycle':animal(trade)?'pet':vehicle(trade)?'vehicle':'thing'];return all[name]?'Ex. '+all[name]:undefined};
 type Mark=Intake['marks'][number];
 export const markText=({zone,harm,note}:Mark)=>zone+'\u00a0: '+harm.toLocaleLowerCase('fr-FR')+(note?', '+note:'');
 export const marksText=(marks:Mark[])=>marks.map(markText).join('\n');

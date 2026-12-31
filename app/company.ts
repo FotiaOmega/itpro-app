@@ -1,7 +1,7 @@
 import {z} from './zod';
 import {kindOf,type KindId} from './kinds';
 import {required,text} from './lines';
-import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
+import {newDevice,newVisit,normalized,parseMoney,places,withPlace,type Place,type Device,type Store,type Visit} from './model';
 import {tongueIds} from './tongues';
 import {modules,tradeIds,trades,type Module,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
@@ -75,6 +75,8 @@ export function visitFor(company:Company,date:string,clientId='',service?:Servic
  const {id,label,price,minutes,place}=service??{...newService(usualPlace(company)),id:'custom'};
  return {...newVisit(date,clientId),service:id,label,price:price??0,minutes,place,travel:place==='onsite'?company.travel:0};
 }
+// Une fiche suivie neuve, avec le type le plus courant du métier : ses cases se voient tout de suite. « Autre » n'en a aucune.
+export const deviceFor=({trade}:Pick<Company,'trade'>,clientId=''):Device=>({...newDevice(clientId),family:trades[trade].devices[0]??'Autre'});
 // Les modules d'un métier, avec ses mots. Un coiffeur n'a rien à suivre chez ses clients : il n'a pas ce module-là.
 export function modulesFor(trade:Trade){
  const {follow}=trades[trade],all:readonly Module[]=modules;

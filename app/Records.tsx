@@ -33,9 +33,9 @@ export function RecordList<K extends KindId>({items,none,end,sub,client}:{items:
   <Long items={found}>{row=><RecordLine key={row.id} row={row as Extra} end={end?.(row)} sub={sub?.(row)} client={client}/>}</Long>
   {!found.length&&<Empty title={items.length?'Rien ne correspond':none[0]}>{items.length?'Essaie un seul mot.':none[1]}</Empty>}</>
 }
-// Les valeurs d'une fiche, une par ligne. Ce qui est vide ne s'affiche pas, ni ce que le titre dit déjà.
+// Les valeurs d'une fiche, une par ligne. Ce qui est vide ne s'affiche pas, comme un choix resté à « Pas demandé », ni ce que le titre dit déjà. Une fiche suivie a sa propre ligne, plus bas.
 export function Values({row,skip=[]}:{row:Extra;skip?:string[]}){
- const {rows}=useWork(),list=Object.entries(kindOf(row.kind).fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&!skip.includes(name)).map(([name,f])=>[f.label.replace(/ \(€\)$/,''),shown(f,loose(row)[name],rows),f.is] as const).filter(([,text])=>text&&text!==titleOf(row));
+ const {rows}=useWork(),list=Object.entries(kindOf(row.kind).fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&f.to!=='device'&&loose(row)[name]!==''&&!skip.includes(name)).map(([name,f])=>[f.label.replace(/ \(€\)$/,''),shown(f,loose(row)[name],rows),f.is] as const).filter(([,text])=>text&&text!==titleOf(row));
  return list.length>0&&<dl className="values">{list.map(([label,text,is])=><div key={label} className={is==='long'||is==='lines'?'wide':''}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
 }
 // Toutes les fiches d'un genre : les fournisseurs, les lieux, les véhicules.

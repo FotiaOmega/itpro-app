@@ -24,13 +24,13 @@ import {JobPhotos,PhotoPages,PhotoSheet,SpotForm,useShown} from './PhotosView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote,useRush} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
-import {visitFor} from './company';
+import {deviceFor,visitFor} from './company';
 import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
 import {AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
+import {cap,nameOf,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
 import {jobTargets} from './checkout';
@@ -170,7 +170,7 @@ export function Dialogs({panel}:{panel:Panel}){
     {can('person')&&<button data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><span className="tile"><UsersRound/></span>Client</button>}
     {has('estimates')&&can('quote')&&<button data-help="new.quote" onClick={()=>draft()}><span className="tile"><FileText/></span>Devis</button>}
     {has('tasks')&&can('task')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile"><AlarmClock/></span>Rappel</button>}
-    {has('devices')&&can('device')&&<button data-help="new.device" onClick={()=>show({type:'device',row:newDevice()})}><span className="tile"><FollowIcon/></span>{words.name}</button>}
+    {has('devices')&&can('device')&&<button data-help="new.device" onClick={()=>show({type:'device',row:deviceFor(company)})}><span className="tile"><FollowIcon/></span>{words.name}</button>}
     {has('finance')&&can('expense')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile warm"><Receipt/></span>Dépense</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
@@ -224,7 +224,7 @@ function Contact({id}:{id:string}){
  {reads('device')&&<ClientCovers p={p}/>}
  {has('estates')&&reads('estate')&&<ClientEstates p={p}/>}
  {quotes.length>0&&<h3>{'Devis · '+quotes.length}</h3>}{quotes.map(q=><QuoteLine key={q.id} q={q}/>)}
- {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3>{can('device')&&<button className="link" data-help="new.device" onClick={()=>show({type:'device',row:newDevice(id)})}><Plus size={16}/>{words.name}</button>}</div>}
+ {has('devices')&&<div className="section-title subsection"><h3>{words.module} · {devices.length}</h3>{can('device')&&<button className="link" data-help="new.device" onClick={()=>show({type:'device',row:deviceFor(company,id)})}><Plus size={16}/>{words.name}</button>}</div>}
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3>{can('task')&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button>}</div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
