@@ -38,7 +38,7 @@ await journey({accounts:['garage@exemple.fr','ordi@exemple.fr','chien@exemple.fr
     await boss.open('Véhicules');await main.getByRole('button',{name:/Renault Clio IV/}).first().click();await dialog.getByRole('heading',{name:/^Carnet d’entretien/}).waitFor();await fits('la fiche du véhicule');await boss.capture('vehicule',{fullPage:true});await dialog.getByRole('button',{name:'Préparer le PDF'}).click();const book=await pdf();check(/Plaquettes avant changées/.test(book.text)&&!/180/.test(book.text),about+'le carnet raconte le passage, sans prix');
   }
   async function computers(size){
-    const {about,boss,page,main,dialog,fits,kept,says,press,shut,refresh}=await shop('ordi',size,'Dépanneur informatique','support'),who=customer({name:'Cabinet Weiss',plan:'Professionnel',notes:''});await put(page,who);await refresh();
+    const {about,boss,page,main,dialog,fits,kept,says,press,shut,refresh}=await shop('ordi',size,'Dépanneur informatique','support'),who=customer({name:'Cabinet Weiss',plan:'Professionnel',notes:''}),second=customer({name:'Bruno Klein',notes:''});await put(page,who,second);await refresh();
     // La fiche d'un ordinateur, avec ses caractéristiques.
     await boss.open('Clients');await main.getByRole('button',{name:/Cabinet Weiss/}).first().click();await dialog.locator('[data-help="new.device"]').click();await dialog.locator('[data-help="device.label"] input').fill('PC de l’accueil');await dialog.getByText('Caractéristiques').click();await dialog.getByLabel(/^Processeur/).fill('Ryzen 5 5600');await fits('la fiche d’un ordinateur');await boss.capture('fiche',{fullPage:true});await press(/^Enregistrer/,false);await dialog.waitFor({state:'detached'}).catch(()=>{});await shut();
     const pc=kept('device')[0];check(Object.values(pc.specs??{}).includes('Ryzen 5 5600'),about+'les caractéristiques sont rangées');
@@ -54,6 +54,9 @@ await journey({accounts:['garage@exemple.fr','ordi@exemple.fr','chien@exemple.fr
     check(await main.getByText('Aucun ticket en cours').count()===1&&kept('ticket')[0].closed===dayOf(0),about+'le ticket quitte la liste');
     // La panne suivante montre ce qui avait marché.
     const again={id:randomUUID(),rev:0,kind:'ticket',clientId:who.id,deviceId:pc.id,label:'Imprimante, encore',details:'',urgency:'normal',from:'telephone',date:dayOf(0),time:'11:00',due:'',state:'ouvert',solution:'',closed:'',visitId:''};await put(page,again);await refresh();await boss.open('SAV');await main.getByRole('button',{name:/Imprimante, encore/}).click();check(/Déjà réglé pour ce client/.test(await says())&&/Pilote réinstallé/.test(await says()),about+'la solution d’avant s’affiche');await boss.capture('deja-vu',{fullPage:true});
+    // Noté chez le mauvais client : le corriger enlève le matériel de l'autre.
+    await press('Modifier');await dialog.getByRole('button',{name:'Changer',exact:true}).click();await dialog.getByLabel('Client',{exact:true}).fill('Bruno');await dialog.locator('[data-help="client.list"]').first().click();check(await dialog.locator('[data-help="ticket.deviceId"]').count()===0,about+'le matériel d’un autre client ne se propose pas');await press('Enregistrer');await dialog.getByRole('button',{name:'C’est réglé'}).waitFor();
+    const moved=kept('ticket').find(t=>t.id===again.id);check(moved.clientId===second.id&&moved.deviceId==='',about+'le ticket change de client sans garder son matériel');
   }
   async function groomer(size){
     const {about,boss,page,main,dialog,fits,kept,says,press,refresh}=await shop('chien',size,'Toiletteur'),who=customer({name:'Alice Muller',notes:''}),dog={id:randomUUID(),rev:0,kind:'device',clientId:who.id,label:'Oslo',family:'Chien',serial:'',status:'Chez le client',warranty:'',maintenance:'',notes:''};

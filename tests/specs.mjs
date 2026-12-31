@@ -132,7 +132,7 @@ test('La facture reprend ce que l’on sait de plus récent : le relevé du jour
   assert.equal(kmIn(objectOf(rows,job(d,{specs:{km:84120}}),follow,q)),84120);assert.equal(objectOf(rows,job(d),follow,q),q.object);
   assert.equal(objectOf(rows,job(d),follow),'Véhicule\u00a0: Renault Clio IV, AB-123-CD');assert.equal(objectOf(rows,{...job(d),device:undefined},follow),'');
   // La fiche a été effacée : ce que le devis disait reste. Celle d'un autre client ne se montre pas.
-  assert.equal(objectOf(arrange([client]),job(d),follow,q),q.object);assert.equal(objectOf(arrange([client,{...d,clientId:client.id.replace(/^./,'0')}]),job(d),follow),'');
+  assert.equal(objectOf(arrange([client]),job(d),follow,q),q.object);assert.equal(objectOf(arrange([client,{...d,clientId:crypto.randomUUID()}]),job(d),follow),'');
 });
 test('Le kilométrage se demande aux métiers de la mécanique et de la tôlerie, et la fiche se propose là où elle est au cœur du travail',()=>{
   assert.deepEqual(Object.keys(trades).filter(needsKm).sort(),['carrossier','mecanicien','moto','pneus','preparateur','vitrageauto']);

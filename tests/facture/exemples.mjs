@@ -21,7 +21,9 @@ export const examples={
  franchise:bill(seller,draft([one('Dépannage',1,12000,0),one('Joints',12,37,0)])),taux:plain,mairie:bill(taxed,draft([one('Remplacement de la chaudière de l’école',1,1250000,2000,'forfait')],town,{operation:'Prestations de services et livraisons de biens'}),4),
  debits:bill({...taxed,debits:true},draft([one('Contrat d’entretien',12,4999,2000)]),5),biens:bill(taxed,draft([one('Radiateur',3,18990,2000)],pro,{operation:'Livraisons de biens'}),6),
  acompte:advance,finale:bill(taxed,draft(mixed),11,deducted([line])),remise:less,avoir:{...makeCredit(lowered(plain,[plain,less]),day,8,'Facture refaite au bon nom'),after:0},
- petites:bill(taxed,draft(Array.from({length:30},(_,i)=>one('Vis n° '+(i+1),1,3,2000)),pro),9),longue:bill({...taxed,form:'Société',companyType:'SARL',capital:'1 000 €',legal:'Martin Plomberie'},draft([one('Traduction',1500,12,2000,'mot'),one('Relecture',10.25,333,2000,'page')]),12)
+ petites:bill(taxed,draft(Array.from({length:30},(_,i)=>one('Vis n° '+(i+1),1,3,2000)),pro),9),longue:bill({...taxed,form:'Société',companyType:'SARL',capital:'1 000 €',legal:'Martin Plomberie'},draft([one('Traduction',1500,12,2000,'mot'),one('Relecture',10.25,333,2000,'page')]),12),
+ // Une réparation : le véhicule, sa plaque et son kilométrage doivent être sur la facture (décret 78-993).
+ garage:bill(taxed,draft([one('Plaquettes avant',1,15000,2000)],pro,{object:'Véhicule\u00a0: Renault Clio IV, AB-123-CD, 84\u202f120\u00a0km au compteur'}),13)
 };
 // « node --import tsx tests/facture/exemples.mjs dossier » : écrit chaque facture, en XML et en PDF.
 if(process.argv[2]){

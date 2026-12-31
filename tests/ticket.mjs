@@ -5,7 +5,7 @@ import {offers} from '../app/plans.ts';
 import {newRow} from '../app/kinds.ts';
 import {ticketLetter} from '../app/letters.ts';
 import {arrange,newDevice,newPerson,newVisit,recordSchema,shift} from '../app/model.ts';
-import {contractOf,fixed,late,pace,queue,reopened,solutionOf,ticketMessage,toTake,workOf} from '../app/ticket.ts';
+import {contractOf,fixed,late,pace,queue,reopened,seenBefore,solutionOf,ticketMessage,toTake,workOf} from '../app/ticket.ts';
 import {openSite,post} from './support/site.mjs';
 import {day} from './support/shop.mjs';
 
@@ -54,6 +54,14 @@ test('Le délai moyen se calcule sur de vrais tickets, et se tait quand ils sont
 test('Un contrat en cours se lit sur le ticket : c’est lui qui dit si le passage se facture',()=>{
   const pact=(more={})=>({...newRow('contract',{clientId:client.id,label:'Maintenance du parc',amount:9000,every:'m1',next:shift(day,10),start:shift(day,-100),...more}),rev:1}),t=ticket();
   assert.equal(contractOf(store(pact(),t),t,day)?.label,'Maintenance du parc');assert.equal(contractOf(store(pact({closed:shift(day,-1)}),t),t,day),undefined);assert.equal(contractOf(store(t),t,day),undefined);
+  // Celui d'un autre client ne couvre pas celui-ci.
+  assert.equal(contractOf(store(pact({clientId:crypto.randomUUID()}),t),t,day),undefined);
+});
+
+test('Les solutions déjà trouvées reviennent : la même fiche d’abord, jamais celles d’un autre client',()=>{
+  const solved=(label,more)=>ticket({label,state:'regle',closed:day,...more}),now=ticket({deviceId:pc.id}),other={...newDevice(client.id),label:'Imprimante',rev:1};
+  const rows=store(other,now,solved('Autre fiche',{deviceId:other.id}),solved('Même fiche',{deviceId:pc.id,date:shift(day,-9),closed:shift(day,-8)}),solved('Autre client',{clientId:crypto.randomUUID(),deviceId:pc.id}),ticket({label:'Encore ouvert',deviceId:pc.id}));
+  assert.deepEqual(seenBefore(rows,now).map(t=>t.label),['Même fiche','Autre fiche']);
 });
 
 test('Le message au client dit où en est sa demande, le vouvoie, et ne promet que ce qui est écrit',()=>{
