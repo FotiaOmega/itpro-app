@@ -28,7 +28,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
 | 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
 | 22 | Ordre de mission sans prix, arrivée en direct, dépannage urgent, paiement en ligne | Fait. Le paiement en ligne est écrit et essayé, fermé |
-| 23 | Syndics et mairies, trois langues, champs par métier | En cours : le point exact est à la fin de ce fichier |
+| 23 | Syndics et mairies, trois langues, champs par métier | Fait. Les traductions et le papier de prise en charge attendent une relecture |
 
 ## État de départ, le 30 décembre 2026
 
@@ -448,10 +448,22 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Prochaine action.** Lot 23 : syndics et mairies, trois langues, champs par métier.
 
-## Lot 23, en cours : syndics et mairies, trois langues, champs par métier
+## Lot 23 : syndics et mairies, trois langues, champs par métier
 
-Commencé le 31 décembre 2026 à 19 h 30. Chaque partie part sur la branche dès qu'elle est finie.
+**Travail terminé.** Un syndic, une agence ou une mairie paie pour ses lieux, avec son bon de commande. Un client lit son devis en allemand ou en anglais. Chaque métier a ses propres cases, un papier signé quand on lui laisse un objet, et des tickets pour les problèmes signalés.
 
-1. **Syndics, agences et mairies** (module `estates`) : le client qui paie, ses lieux, son bon de commande et son SIRET. **Terminé** : lieux, adresse du travail, bon de commande vérifié par le serveur, factures à déposer sur Chorus Pro, facture au format Factur-X contrôlée par un outil indépendant, essai dans le navigateur (`tests/navigateur/lieux.mjs`).
-2. **Devis en français avec une traduction** en allemand ou en anglais. **Terminé** : réglage, langue de chaque client, devis traduit d'un geste, PDF, factures, messages, e-mails, espace client, site et demandes, aide et essai dans le navigateur (`tests/navigateur/langues.mjs`). Reste une relecture par un traducteur et par un avocat (question 31).
-3. **Champs par métier**, une architecture commune et des données seulement (`app/specs.ts`). **Fait** : caractéristiques et relevés de chaque chose suivie dans les métiers qui en suivent une, travail et devis rattachés à un véhicule ou à un appareil, plaque et kilométrage sur le devis, le rapport et la facture, carnet d'entretien en PDF, prochain passage proposé, alerte sur le monoxyde de carbone. **Reste** : prise en charge signée (ordre de réparation), tickets de dépannage, essai dans le navigateur.
+**Modifications réalisées.**
+
+- **Syndics, agences et mairies** (module `estates`) : le client qui paie, ses lieux, la personne sur place, son SIRET et son bon de commande, que le serveur vérifie avant une facture. Les factures d'une mairie se suivent jusqu'à leur dépôt sur Chorus Pro, que l'artisan fait lui-même (D-137).
+- **Factur-X** : la facture d'un professionnel se télécharge avec ses données dedans, au profil EN 16931 (D-138). C'est la base de la facture électronique.
+- **Allemand et anglais** : réglage de l'entreprise, langue de chaque client, devis traduit d'un geste avec un vocabulaire rangé dans l'application, PDF, factures, messages, e-mails, espace client, site et demandes. Le français reste entier et fait seul foi (D-139).
+- **Cases par métier** (`app/specs.ts`) : environ 130 cases, rangées par type de chose, pour les 73 métiers. Travail et devis rattachés à un véhicule ou à un appareil, plaque et kilométrage sur le devis, le rapport et la facture, carnet en PDF sans prix, prochain passage proposé, alerte quand un compteur recule ou sur le monoxyde de carbone (D-140).
+- **Prise en charge signée** : ordre de réparation, bon de prise en charge ou fiche d'accueil selon le métier. Une fois enregistré, le papier ne change plus : seule la restitution s'y ajoute.
+- **Tickets SAV** (module `support`) : un problème signalé, son urgence, sa date promise, le travail qui en vient et ce qui l'a réglé (D-141).
+- **Quatre défauts corrigés** : le nom du client écrit deux fois sur chaque ligne de la page « Contrats » ; des noms de fichiers collés dans le dossier à emporter (« travauxconfies ») ; un écran qui conseillait l'impression sans en avoir le bouton ; un test qui échouait au hasard, une fois sur seize.
+
+**Résultats des tests.** 1085 tests, tous passent. Quatorze fautes introduites dans les langues et vingt-quatre dans les métiers : six passaient, les tests complétés les arrêtent. Trois essais nouveaux dans le navigateur, sur ordinateur et sur téléphone : `lieux`, `langues` et `metiers`. Douze factures relues par un outil indépendant, sans erreur, dont celle d'un garage.
+
+**Problèmes restants.** Les traductions n'ont été relues par aucun traducteur, ni par un avocat (question 31). Le papier de prise en charge attend l'avis d'un avocat (question 32). Rien n'est envoyé à Chorus Pro. Les photos avant et après, et celles d'un dégât, attendent le rangement chez Cloudflare (D-092). Les types et les cases des 73 métiers viennent de sources publiques : aucun artisan ne les a relus.
+
+**Prochaine action.** Lot 24 : facture électronique, API et services externes désactivés.
