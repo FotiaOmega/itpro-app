@@ -9,18 +9,21 @@ import type {Payment} from './payments';
 import {photoSchema,shotSchema,type Photo,type Shot} from './photos';
 import {pocket} from './pocket';
 import type {Marks} from './retention';
+import {alone,type Former,type Mate,type Me} from './scope';
 
 // Le coffre de l'appareil : une copie chiffrée des fiches, et les changements qui attendent le réseau. Il n'existe que si l'artisan l'a demandé sur cet appareil.
 // Une photo pas encore envoyée s'y range même sans cette demande : sans réseau, elle n'existe nulle part ailleurs. Une fois partie, rien n'en reste.
 // La clé est faite par le navigateur, qui ne la rend à personne : un fichier copié du disque ne se lit pas. Elle ne protège pas d'un téléphone trouvé déverrouillé.
 // Sans réponse du serveur pendant ce nombre de jours, la copie ne s'ouvre plus.
 export const keptDays=7;
-export type Copy={rows:Entry[];payments:Payment[];book:Book;company:Company;logos:Logos;marks:Marks|null;agreements:Given[];photos?:Photo[]|null};
+export type Copy={rows:Entry[];payments:Payment[];book:Book;company:Company;logos:Logos;marks:Marks|null;agreements:Given[];photos?:Photo[]|null;me:Me;team:Mate[];former:Former[]};
 // Tout ou rien : ce qui se range et ce qui part tiennent dans une seule écriture.
 export type Shelf={get(key:string):Promise<unknown>;keys():Promise<string[]>;write(set:[string,unknown][],gone?:string[]):Promise<void>;clear():Promise<void>};
 type Sealed={iv:Uint8Array<ArrayBuffer>;data:ArrayBuffer};
 
-const copySchema=z.object({rows:z.array(recordSchema),payments:z.array(z.looseObject({kind:z.literal('payment')})),book:z.looseObject({docs:z.array(z.unknown())}),company:z.looseObject({trade:z.string()}),logos:z.record(z.string(),z.string()),marks:z.unknown(),agreements:z.array(z.unknown()),photos:z.array(photoSchema).nullish()});
+const copySchema=z.object({rows:z.array(recordSchema),payments:z.array(z.looseObject({kind:z.literal('payment')})),book:z.looseObject({docs:z.array(z.unknown())}),company:z.looseObject({trade:z.string()}),logos:z.record(z.string(),z.string()),marks:z.unknown(),agreements:z.array(z.unknown()),photos:z.array(photoSchema).nullish(),
+ // Une copie d'avant l'équipe est celle d'un artisan seul.
+ me:z.looseObject({id:z.string(),role:z.string(),prefs:z.looseObject({hidden:z.array(z.string()),seen:z.number()})}).default(alone),team:z.array(z.looseObject({id:z.string(),name:z.string(),role:z.string()})).default([]),former:z.array(z.looseObject({id:z.string(),name:z.string()})).default([])});
 const opSchema=z.object({id:z.string().guid(),kind:z.string(),base:z.number().int(),rev:z.number().int(),row:recordSchema,remove:z.boolean(),at:z.number(),tried:z.string(),problem:z.string()});
 const sheet='fiches',clock='heure',lock='cle',prefix='op:',film='photo:',large='image:';
 

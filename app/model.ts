@@ -39,6 +39,7 @@ export const personSchema = base.extend({
 }).strict();
 const ink=z.string().max(22000).regex(/^[ML0-9 ,]*$/);
 const optionalDay=z.union([z.literal(''),day]);
+const crewSchema=z.array(z.string().guid()).max(20);
 const visitSchema=base.extend({
   kind:z.literal('visit'),clientId:z.string().guid(),label:title,service:z.string().max(50),
   date:day, time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), minutes:z.number().int().min(5).max(1440),
@@ -46,7 +47,9 @@ const visitSchema=base.extend({
   work:z.string().trim().max(3000), signature:ink,
   signer:z.string().max(120),
   // Le devis accepté dont ce travail est issu. Absent quand il n'y en a pas.
-  quote:z.string().guid().optional()
+  quote:z.string().guid().optional(),
+  // Les personnes à qui ce travail est confié, et son agence. Absents chez un artisan seul.
+  who:crewSchema.optional(),branch:z.string().max(40).optional()
 }).strict();
 // La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
 // « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
@@ -80,7 +83,8 @@ const deviceSchema=base.extend({
 }).strict();
 const taskSchema=base.extend({
   kind:z.literal('task'),clientId:z.union([z.literal(''),z.string().guid()]),label:title,
-  date:day,important:z.boolean(),completed:optionalDay,notes:z.string().max(1500)
+  date:day,important:z.boolean(),completed:optionalDay,notes:z.string().max(1500),
+  who:crewSchema.optional()
 }).strict();
 function quoteProblems(q:Quote){
   const {issuer}=q,agreed=!!q.accepted,frozen=!!(issuer||q.buyer||q.buyerAddress||q.buyerContact||q.signer||q.signature||q.early||q.proof);
@@ -95,7 +99,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;
@@ -137,6 +141,9 @@ export function monthStats(s:Store,month:string){
 }
 export function conflict(a:Visit,b:Visit){
  const active=(v:Visit)=>v.state==='plan'||v.state==='actif';
+ // En équipe, deux personnes travaillent à la même heure. Seule la même personne ne le peut pas.
+ const mine=a.who??[],others=b.who??[];
+ if((mine.length||others.length)&&!mine.some(id=>others.includes(id)))return false;
  if(a.id===b.id||!active(a)||!active(b)||Math.abs(Date.parse(a.date)-Date.parse(b.date))>2*86400000)return false;
  const x=parisStart(a)/60000,y=parisStart(b)/60000;
  return x<y+b.minutes&&y<x+a.minutes;

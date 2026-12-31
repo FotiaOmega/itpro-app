@@ -59,7 +59,10 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   renew:'Coche si le contrat continue sans nouvelle signature. Un client particulier doit alors être prévenu par écrit.',notice:'Combien de jours avant la fin ton client peut encore refuser. Mets 0 si le contrat ne dit rien.',
   closed:'Le contrat ne rappelle plus rien à partir de ce jour.',notes:'Ce que le contrat comprend, et ce qu’il ne comprend pas.'}},
  charge:{about:'Une dépense qui revient : un loyer, une assurance, un logiciel. Tu la notes en un geste à chaque échéance.',says:['loyer','abonnement logiciel','frais fixes'],fields:{
-  label:'Le nom qui apparaîtra dans tes dépenses.',amount:'Ce que tu paies à chaque échéance, taxes comprises.',every:'La prochaine échéance avance d’autant à chaque paiement noté.',next:'Le jour du prochain paiement.',category:'Celle de la dépense qui sera créée.',closed:'Plus rien ne se rappelle après ce jour.'}}
+  label:'Le nom qui apparaîtra dans tes dépenses.',amount:'Ce que tu paies à chaque échéance, taxes comprises.',every:'La prochaine échéance avance d’autant à chaque paiement noté.',next:'Le jour du prochain paiement.',category:'Celle de la dépense qui sera créée.',closed:'Plus rien ne se rappelle après ce jour.'}},
+ leave:{about:'Les jours où une personne ne travaille pas. Un collègue la demande, le bureau répond, et le planning la montre.',says:['congé','vacances','poser des jours','jour de repos'],fields:{
+  from:'Le premier jour sans travailler.',to:'Le dernier jour sans travailler. Pour une seule journée, mets la même date.',why:'Seuls la personne et le bureau le lisent. N’écris jamais de motif médical.'}},
+ post:{about:'Un mot pour toute l’équipe, ou à propos d’un travail. Tes clients ne le voient jamais.',says:['écrire à un collègue','prévenir mon équipe','messagerie'],fields:{text:'Ce que ton équipe doit savoir. Il ne se corrige pas : si tu te trompes, écris un autre message.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};

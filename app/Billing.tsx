@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useMemo,useState,type FormEvent} from 'react';
 import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {LineEditor,PDFButtons,PaperHead} from './paper';
@@ -32,7 +32,7 @@ export function BillLine({b,state}:{b:Bill;state?:string}){
  </button>
 }
 export function Billing(){
- const {book=emptyBook(),rows,day,show,getPerson}=useWork(),job=useJob(),money=useMoney();
+ const {book=emptyBook(),rows,day,show,getPerson}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
  const [query,search]=useState(''),[filter,select]=useState('Toutes');
  const [period,choose]=useState('');
  const current=useMemo(()=>currentBills(book),[book]);
@@ -55,7 +55,7 @@ export function Billing(){
   <div className="board">
    <div className="bill-stack">
    <section className="card pad">
-    <div className="section-title"><h2>Mes informations légales</h2><button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button></div>
+    <div className="section-title"><h2>Mes informations légales</h2>{may('money')&&<button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button>}</div>
     {book.issuer?<><p>{legalName(book.issuer)}<small>SIREN {book.issuer.siren}</small></p><div className="info"><ReceiptText/>Prochain numéro · {reference(book.issuer,nextSeq(book))}</div></>:<p className="hint">Configure ton identité, ta TVA et ta numérotation avant de préparer une facture.</p>}
     <p className="hint">Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
    </section>
@@ -64,10 +64,10 @@ export function Billing(){
     {!open.length&&<Empty title={job.none+' à facturer'}>Les {job.many} terminé{job.e}s avec un montant positif apparaissent ici.</Empty>}
     {open.map(v=>{
      const draft=book.drafts.find(d=>d.visitId===v.id);
-     return <button className="bill-row" data-help="bill.prepare" key={v.id} onClick={()=>show(book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
+     return <button className="bill-row" data-help={may('money')?'bill.prepare':'job.line'} key={v.id} onClick={()=>show(!may('money')?{type:'detail',id:v.id}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}>
       <span className="tile"><ClipboardList/></span><span className="grow"><b>{getPerson(v.clientId)?.name}</b>
       <small>{shortDate(v.date)} · {v.label}</small></span><span><b>{euros(total(v))}</b>
-      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':money(v).settled?'Déjà réglé'+job.e:'Préparer'}</small></span></button>
+      <small>{draft&&!cleared.has(v.id+':'+draft.rev)?'Brouillon':money(v).settled?'Déjà réglé'+job.e:may('money')?'Préparer':'À facturer'}</small></span></button>
     })}
    </section></div>
    <section id="ledger" className="card pad" data-help="billing.ledger">
@@ -220,7 +220,7 @@ function BillPDF({bill,logo}:{bill:Bill;logo?:string}){
  return <PDFButtons name={billFile(bill)} title={bill.number} build={build}/>
 }
 export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
- const {book,rows,show,busy,day,billAction,getPerson}=useWork(),job=useJob(),money=useMoney();
+ const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null);
  const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
@@ -243,7 +243,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo}/>
   {!archive&&<div className="not-paper">
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
-  {live&&v&&<>{left>0&&<>
+  {live&&v&&may('money')&&<>{left>0&&<>
     <button className="btn outline full" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
     <a className="btn outline full" data-help="bill.chase" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
     <button className="btn outline full" data-help="bill.copy" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
@@ -256,15 +256,15 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   {cancelled&&<p className="warning">Facture annulée par avoir.</p>}
   {linked.map(x=><button className="btn outline full" data-help="bill.linked" key={x.id} onClick={()=>show({type:'document',bill:x})}><FileText/>{(x.kind==='credit'?'Voir l’avoir ':'Voir la facture ')+x.number}</button>)}
   {quote&&<button className="btn outline full" data-help="job.quote" onClick={()=>show({type:'quote',id:quote.id})}><FileText/>Voir le devis</button>}
-  {entry&&!cancelled&&<button className="link minor full" data-help="deposit.correct" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
+  {entry&&!cancelled&&may('money')&&<button className="link minor full" data-help="deposit.correct" onClick={()=>show({type:'undo',seq:entry.seq})}>Corriger l’acompte</button>}
   {v&&<button className="btn outline full" data-help="job.line" disabled={busy} onClick={()=>show({type:'detail',id:v.id})}>Voir {job.the}</button>}
   </div>}
  </Sheet>
 }
 export function BillLink({v}:{v:Visit}){
- const {book=emptyBook(),show}=useWork(),has=useModules();
+ const {book=emptyBook(),show}=useWork(),has=useModules(),{may}=useRole();
  const b=active(book,v);
  // Une facture déjà émise reste accessible même si le module est désactivé.
- if(v.state!=='fini'||total(v)===0||!b&&!has('billing'))return null;
+ if(v.state!=='fini'||total(v)===0||!b&&!(has('billing')&&may('money')))return null;
  return <button className="btn outline" data-help={b?'bill.line':'bill.prepare'} onClick={()=>show(b?{type:'document',bill:b}:book.issuer?{type:'draft',id:v.id}:{type:'issuer',next:{type:'draft',id:v.id}})}><ReceiptText/>{b?'Facture '+b.number:'Préparer la facture'}</button>
 }

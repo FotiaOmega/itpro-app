@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat} from 'lucide-react';
+import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
 import {isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
@@ -8,10 +8,10 @@ import {cards} from './cards';
 import {cap,normalized,parseMoney,recordSchema,shortDate} from './model';
 import type {Field,Item} from './shapes';
 import {shown} from './values';
-import {Avatar,Empty,Long,SearchBox,Sheet,useWork} from './ui';
+import {Avatar,Empty,Long,SearchBox,Sheet,useRole,useWork} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -22,8 +22,8 @@ export function RecordLine({row,end,sub,client=false}:{row:Extra;end?:ReactNode;
   <span className="grow"><b>{titleOf(row)}</b>{below.length>0&&<small className="clip">{below.map((part,i)=><span key={i}>{i>0&&<em>·</em>}{part}</span>)}</small>}</span>{end!==undefined&&<strong>{end}</strong>}<ChevronRight size={17}/></button>
 }
 export function NewButton({kind,row,compact=true}:{kind:KindId;row:()=>Extra;compact?:boolean}){
- const {show}=useWork();
- return <button className={'btn '+(compact?'primary compact':'outline full')} data-help={kind+'.new'} onClick={()=>show({type:'record',row:row()})}><Plus/>{cap(kindOf(kind).one)}</button>
+ const {show}=useWork(),{can}=useRole();
+ return can(kind)&&<button className={'btn '+(compact?'primary compact':'outline full')} data-help={kind+'.new'} onClick={()=>show({type:'record',row:row()})}><Plus/>{cap(kindOf(kind).one)}</button>
 }
 // Une liste qui se cherche. « none » : ce qu'elle dit quand il n'y a encore rien.
 export function RecordList<K extends KindId>({items,none,end,sub,client}:{items:Row<K>[];none:[string,string];end?:(row:Row<K>)=>ReactNode;sub?:(row:Row<K>)=>ReactNode;client?:boolean}){
@@ -45,16 +45,18 @@ export function KindSheet({kind}:{kind:KindId}){
   <RecordList items={rows.more[kind] as Row<KindId>[]} none={[(e?'Aucune ':'Aucun ')+one,'Ajoute la première fiche avec le bouton du haut.']}/></Sheet>
 }
 export function RecordCard({kind,id}:{kind:KindId;id:string}){
- const {rows,show,busy,getPerson}=useWork(),row=(rows.more[kind] as Extra[]).find(r=>r.id===id),Section=cards[kind],{one,fixed}=kindOf(kind);
+ const {rows,show,busy,getPerson}=useWork(),{can,may}=useRole(),row=(rows.more[kind] as Extra[]).find(r=>r.id===id),Section=cards[kind],{one,fixed}=kindOf(kind);
  if(!row)return <Sheet title="Fiche indisponible"><p>Cette fiche n’existe plus. Actualise les données.</p></Sheet>;
  const person='clientId' in row?getPerson(row.clientId):undefined;
  return <Sheet title={cap(one)}><h2>{titleOf(row)}</h2>
   {person&&<button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:person.id})}><Avatar name={person.name}/><div className="grow"><b>{person.name}</b><small>{person.phone||person.city}</small></div><ChevronRight size={17}/></button>}
   <Values row={row}/>{Section&&<Section row={row as never}/>}
-  <div className="tools split foot">{!fixed&&<button className="btn outline" data-help="record.edit" disabled={busy} onClick={()=>show({type:'record',row})}><SquarePen/>Modifier</button>}
-   <button className="btn outline" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row})}><Trash2/>Supprimer</button></div>
+  <div className="tools split foot">{!fixed&&can(kind)&&!locked(row,may('everything'))&&<button className="btn outline" data-help="record.edit" disabled={busy} onClick={()=>show({type:'record',row})}><SquarePen/>Modifier</button>}
+   {can(kind,true)&&<button className="btn outline" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row})}><Trash2/>Supprimer</button>}</div>
  </Sheet>
 }
+// Une absence déjà accordée ne se rallonge pas toute seule : le bureau la corrige.
+const locked=(row:Extra,office:boolean)=>row.kind==='leave'&&!office&&row.state!=='demande';
 
 // Ce qui est tapé reste du texte jusqu'à l'enregistrement : « 12, » n'est pas encore un nombre.
 type TypedLine={item:string;label:string;qty:string;price:string};
@@ -93,7 +95,8 @@ function LinesBox({help,label,priced,list,set}:{help:string;label:string;priced:
   {list.length<60&&<button type="button" className="btn outline" data-help="record.more" onClick={()=>set([...list,blank()])}><Plus/>Ajouter une ligne</button>}</fieldset>
 }
 export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
- const {show,save}=useWork(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'),owned='clientId' in row&&!!def.fields.clientId.must;
+ // Un prix d'achat ne se demande pas à qui ne le voit pas : le serveur garde celui qui y est.
+ const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))),owned='clientId' in row&&!!def.fields.clientId.must;
  const [typed,type]=useState<Typed>(()=>Object.fromEntries(fields.map(([name,f])=>[name,write(f,loose(row)[name])]))),[error,warn]=useState('');
  const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id});
  async function submit(e:FormEvent){

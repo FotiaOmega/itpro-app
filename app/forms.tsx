@@ -6,7 +6,9 @@ import {similarClient} from './activity';
 import {holding,origins} from './deals';
 import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
-import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
+import {CrewField} from './CrewField';
+import {BranchSelect} from './BranchSelect';
+import {PlaceOptions,useJob,useModules,useRole,useWork,Sheet} from './ui';
 import {useNote} from './assist';
 import {changed,finished,resumed,type Report as Kept,type Said} from './pocket';
 import {lastWithdrawal,quoteTotal} from './quotes';
@@ -18,8 +20,9 @@ const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
 // « help » : l'explication du bouton, propre à chaque fiche.
 export function Submit({row,help,label='Enregistrer',canRemove=false}:{row:Entry;help:TopicId;label?:string;canRemove?:boolean}){
- const {busy,show}=useWork();
- return <div className="tools footer">{canRemove&&row.rev>0&&<button type="button" className="iconbtn danger" data-help="entry.remove" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" data-help={help} disabled={busy}><Check/>{label}</button></div>
+ const {busy,show}=useWork(),{can}=useRole();
+ if(!can(row.kind))return null;
+ return <div className="tools footer">{canRemove&&row.rev>0&&can(row.kind,true)&&<button type="button" className="iconbtn danger" data-help="entry.remove" aria-label="Supprimer" onClick={()=>show({type:'remove',row})}><Trash2/></button>}<button type="submit" className="btn primary grow" data-help={help} disabled={busy}><Check/>{label}</button></div>
 }
 // Entrée passe à la case vide suivante : une fiche à moitié écrite ne s'enregistre pas toute seule.
 export function nextField(e:KeyboardEvent<HTMLFormElement>){
@@ -59,11 +62,11 @@ export function PersonForm({row}:{row:Person}){
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
- const {rows,show,selectDate,company,sources=emptySources()}=useWork(),has=useModules(),job=useJob();
+ const {rows,show,selectDate,company,sources=emptySources()}=useWork(),{may,on}=useRole(),priced=may('books'),job=useJob();
  const [v,setV]=useState(row);
  const [err,setErr]=useState(''),[edit,setEdit]=useState<Record<string,string>>({});
  const isQuote=v.state==='devis',signed=rows.quotes.find(q=>q.id===v.quote);
- const services=has('rates')?company.services:[];
+ const services=on('rates')?company.services:[];
  const overlap=rows.visits.find(a=>conflict(a,v));
  const scheduled=v.state==='plan'||v.state==='actif';
  const range=period(v);
@@ -95,7 +98,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <ClientField client={client} locked={!!v.quote}/>
   {services.length>0&&!v.quote&&<label data-help="job.service">Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
-  {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select></label>}
+  {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null||!priced?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label data-help="job.label">Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>
   <div className="pair"><label data-help="job.state">Statut<select value={v.state} onChange={e=>update({state:e.target.value as Visit['state']})}>{Object.entries(stateNames(company.trade)).filter(([k])=>k!=='devis'||isQuote).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label data-help="job.place">Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
@@ -103,10 +106,12 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   <label data-help="job.minutes">Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
   {external&&<p className="warning" data-help="job.overlap">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning" data-help="job.overlap">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
-  <section className="pricebox">
+  <CrewField who={v.who??[]} set={who=>update({who})} date={scheduled?v.date:''} help="job.who"/>
+  <BranchSelect value={v.branch??''} set={branch=>update({branch})} help="job.branch"/>
+  {priced&&<section className="pricebox">
     <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts',job.parts+' (€)')}</div>
     <div className="billtotal" data-help="job.total"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
-  </section>
+  </section>}
   <label data-help="job.work">{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="visit.save" label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
  </form></Sheet>
@@ -114,7 +119,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
 // Les travaux les plus récents, et celui déjà choisi même s'il est ancien.
 export const recentJobs=(rows:Store,chosen='')=>rows.visits.filter((v,i,all)=>v.id===chosen||v.state!=='annule'&&v.state!=='devis'&&i>=all.length-80).reverse();
 export function ExpenseForm({row}:{row:Expense}){
- const {save,show,day,rows,book}=useWork(),has=useModules(),taxed=book?.issuer?.tax==='tva';
+ const {save,show,day,rows,book}=useWork(),has=useModules(),{can}=useRole(),taxed=book?.issuer?.tax==='tva';
  const [err,setErr]=useState('');
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget),amount=parseMoney(stringValue(f,'amount'));
@@ -124,14 +129,14 @@ export function ExpenseForm({row}:{row:Expense}){
   if(tax!==undefined&&!(tax>=0&&tax<amount)){setErr('La TVA est plus petite que le montant payé.');return}
   if(await save({...row,label:stringValue(f,'label'),category:stringValue(f,'category') as Expense['category'],notes:stringValue(f,'notes'),amount,date:stringValue(f,'date'),...(tax!==undefined&&{tax}),...(visitId!==undefined&&{visitId})}))show(null)
  }
- return <Sheet title={row.rev?'Modifier la dépense':'Nouvelle dépense'}><form onSubmit={submit} className="form">
+ return <Sheet title={!can('expense')?'Dépense':row.rev?'Modifier la dépense':'Nouvelle dépense'}><form onSubmit={submit} className="form"><fieldset className="plain" disabled={!can('expense')}>
  <label data-help="expense.label">Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Achat de fournitures"/></label>
  <div className="pair"><label data-help="expense.amount">Montant (€)<input name="amount" required inputMode="decimal" placeholder="0,00" defaultValue={row.amount?centsText(row.amount):''}/></label>
  <label data-help="expense.date">Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
  <label data-help="expense.category">Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  {taxed&&has('profit')&&<label data-help="expense.tax">Dont TVA (€)<input name="tax" inputMode="decimal" placeholder="0,00" defaultValue={row.tax?centsText(row.tax):''}/></label>}
  {has('profit')&&<label data-help="expense.visit">Pour quel travail<select name="visit" defaultValue={row.visitId??''}><option value="">Aucun en particulier</option>{recentJobs(rows,row.visitId).map(v=><option key={v.id} value={v.id}>{shortDate(v.date)+' · '+v.label}</option>)}</select></label>}
- <label data-help="expense.notes">Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
+ <label data-help="expense.notes">Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label></fieldset>{err&&<p className="errorblock" role="alert">{err}</p>}
  <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }
 // Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
@@ -191,12 +196,12 @@ export function ReportForm({blank,begun,rev,top,keep,done,back,children}:{blank:
  {back?<div className="tools footer"><button type="button" className="btn outline" data-help="pocket.back" onClick={back}>Retour</button>{children}</div>:children}</form>
 }
 export function Report({row}:{row:Visit}){
- const {show,save,getPerson,pocket}=useWork(),job=useJob();
+ const {show,save,getPerson,pocket}=useWork(),{may}=useRole(),job=useJob();
  const back=()=>show({type:'detail',id:row.id});
  // Ce qu'il avait commencé à écrire sur cet appareil revient. L'entraînement et une fenêtre seule n'ont rien à reprendre.
  const blank={work:row.work,signer:getPerson(row.clientId)?.name??'',signature:''},begun=pocket?.reports.find(r=>r.id===row.id);
  return <Sheet title="Compte rendu" back={back}>
- <ReportForm blank={blank} begun={begun} rev={row.rev} top={<div className="billtotal"><span>{row.label}</span><b>{euros(total(row))}</b></div>}
+ <ReportForm blank={blank} begun={begun} rev={row.rev} top={<div className="billtotal"><span>{row.label}</span>{may('books')&&<b>{euros(total(row))}</b>}</div>}
   keep={said=>pocket?.draft(row,said)} done={async said=>{if(await (pocket?pocket.finish(row,said):save(finished(row,said))))back()}}>
   <Submit row={row} help="report.save" label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/>
  </ReportForm></Sheet>

@@ -8,7 +8,7 @@ import {emptyBook} from './invoicing';
 import {cap,euros,newExpense,parseMoney,pretty,shortDate,today} from './model';
 import {paymentNumber} from './payments';
 import {lockOf} from './plans';
-import {Empty,Long,Notice,Sheet,useWork,type Message} from './ui';
+import {Empty,Long,Notice,Sheet,useRole,useWork,type Message} from './ui';
 
 // Deux lignes peuvent être identiques : leur place les distingue.
 const placed=<T,>(list:T[])=>list.map((item,at)=>({item,at}));
@@ -41,11 +41,11 @@ export function BankSheet(){
    {found.missing.length>0&&<div data-help="bank.missing"><h3>Notés ici, absents du relevé</h3><p className="hint">Un chèque refusé, un virement jamais arrivé&nbsp;? Un paiement par carte arrive souvent groupé, moins les frais.</p>{found.missing.map(p=><button key={p.seq} className="clientline" data-help="entry.line" onClick={()=>show({type:'entry',seq:p.seq})}><span className="grow"><b>{paymentNumber(p)+' · '+p.method}</b><small>{shortDate(p.day)}</small></span><strong>{euros(p.amount)}</strong></button>)}</div>}</>}</Sheet>
 }
 function LineOf({f:{line,is,jobs,charge},busy,show}:{f:Found;busy:boolean;show:ReturnType<typeof useWork>['show']}){
- const note=({label,amount,date}:BankLine)=>({...newExpense(date),label:label.slice(0,120),amount:-amount});
+ const {may,can}=useRole(),note=({label,amount,date}:BankLine)=>({...newExpense(date),label:label.slice(0,120),amount:-amount});
  return <div className="bank-line"><div className="clientline"><span className="grow"><b>{line.label}</b><small>{shortDate(line.date)}<em>·</em>{words[is]}</small></span><strong className={line.amount<0?'':'good-text'}>{(line.amount<0?'− ':'+ ')+euros(Math.abs(line.amount))}</strong></div>
-  {jobs?.slice(0,3).map(v=><button key={v.id} className="btn outline compact" data-help="bank.job" disabled={busy} onClick={()=>show({type:'payment',row:v})}><Check/>{v.label}</button>)}
+  {may('money')&&jobs?.slice(0,3).map(v=><button key={v.id} className="btn outline compact" data-help="bank.job" disabled={busy} onClick={()=>show({type:'payment',row:v})}><Check/>{v.label}</button>)}
   {charge&&<button className="btn outline compact" data-help="bank.charge" onClick={()=>show({type:'card',kind:'charge',id:charge.id})}><Check/>{charge.label}</button>}
-  {is==='out'&&<button className="btn outline compact" data-help="bank.expense" onClick={()=>show({type:'expense',row:note(line)})}><Plus/>Noter la dépense</button>}</div>
+  {is==='out'&&can('expense')&&<button className="btn outline compact" data-help="bank.expense" onClick={()=>show({type:'expense',row:note(line)})}><Plus/>Noter la dépense</button>}</div>
 }
 export function AccountsSheet(){
  const {rows,company,book=emptyBook(),logos,day}=useWork(),year=Number(day.slice(0,4)),[span,pick]=useState<'month'|'quarter'|'year'>('month'),before=today(new Date(Date.parse(day.slice(0,7)+'-01T12:00:00Z')-86_400_000)),[period,choose]=useState(before.slice(0,7)),[ready,set]=useState<{url:string;name:string;failed:string[]}|null>(null),[info,tell]=useState<Message|null>(null),[working,work]=useState(false);

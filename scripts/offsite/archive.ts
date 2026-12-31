@@ -6,9 +6,10 @@ import {signedText} from '../../app/quotes';
 import {digest} from '../../app/seal';
 
 // Ce qui part dans une copie. Une table passe avant celles qui en dépendent.
-export const tables=['accounts','companies','members','agreements','factors','events','subscriptions','usage','promos','records'] as const;
+export const tables=['accounts','companies','members','agreements','factors','events','subscriptions','usage','promos','alumni','changes','records'] as const;
 // Ce qui n'y part jamais : une copie ne doit connecter personne. Après une restauration, chaque appareil demande un nouveau code.
-export const left=['sessions','login_codes','limits'] as const;
+// Une invitation non plus : elle ouvrirait l'entreprise à quelqu'un que l'administrateur a peut-être retiré depuis.
+export const left=['sessions','login_codes','limits','invites'] as const;
 // Refaite par la base elle-même quand les fiches reviennent : la comparer ne dirait rien.
 export const remade=['versions'] as const;
 // Celles que cette base a vraiment. Une copie faite avant l'ajout d'une table ne la connaît pas, et doit se relire quand même.

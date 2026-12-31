@@ -1,5 +1,5 @@
 import {maxMini,maxPhoto,perCompany,perJob,photoId,plain,removalSchema,sentSchema,type PhotoRow} from '../app/photos';
-import {mayRead,mayWrite} from '../app/roles';
+import {may,mayRead,mayWrite} from '../app/roles';
 import {stillOpen} from '../db/queries';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {cleanJpeg} from './jpeg';
@@ -20,10 +20,13 @@ const digest=async(bytes:Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(awa
 const jpeg={httpMetadata:{contentType:'image/jpeg'}};
 
 // Ce qui empêche une photo d'entrer, avec les mêmes règles avant l'envoi de l'image et dans l'écriture de sa fiche.
-const job="EXISTS (SELECT 1 FROM records v WHERE v.owner=? AND v.id=? AND v.kind='visit')";
+// « who » : la personne qui demande, vide quand elle voit tous les travaux. Les autres n'ont que les photos des leurs.
+const theirs="(?='' OR EXISTS (SELECT 1 FROM json_each(v.payload,'$.who') w WHERE w.value=?))";
+const job="EXISTS (SELECT 1 FROM records v WHERE v.owner=? AND v.id=? AND v.kind='visit' AND "+theirs+')';
+const shown="EXISTS (SELECT 1 FROM records v WHERE v.owner=records.owner AND v.id=json_extract(records.payload,'$.visit') AND v.kind='visit' AND "+theirs+')';
 const own="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo')",here="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=?)";
-async function look(db:Db,owner:string,{id,visit,when,hash}:PhotoRow){
-  const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own').bind(owner,id,owner,visit,owner,visit,owner)
+async function look(db:Db,owner:string,{id,visit,when,hash}:PhotoRow,who:string){
+  const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own').bind(owner,id,owner,visit,who,who,owner,visit,owner)
     .first<{mine:string|null;job:number;here:number;own:number}>(),mine=now?.mine&&JSON.parse(now.mine) as PhotoRow;
   // La réponse d'un premier envoi s'est perdue : la photo est déjà là.
   if(mine)return mine.kind==='photo'&&mine.visit===visit&&mine.when===when&&mine.hash===hash?{photo:plain(mine)}:{refusal:error('Cette photo existe déjà. Actualise les données.',409)};
@@ -41,10 +44,10 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
     if(!(reading?sameApp:fromApp)(request))return error('Requête refusée.',403);
     if(!owner)return moved();
     if(!store)return error('Les photos ne sont pas encore disponibles.',503);
-    const {searchParams}=new URL(request.url);
+    const {searchParams}=new URL(request.url),who=may(user.role,'everything')?'':user.account;
     if(reading){
       const id=searchParams.get('id')??'',key=keyOf(owner,id);
-      const known=guid.test(id)&&mayRead(user.role,'visit')&&await db.prepare("SELECT 1 FROM records WHERE owner=? AND id=? AND kind='photo'").bind(owner,photoId(id)).first();
+      const known=guid.test(id)&&mayRead(user.role,'visit')&&await db.prepare("SELECT 1 FROM records WHERE owner=? AND id=? AND kind='photo' AND "+shown).bind(owner,photoId(id),who,who).first();
       const found=known&&(searchParams.has('mini')&&await store.get(small(key))||await store.get(key));
       if(!found)return error('Photo introuvable.',404);
       const headers=privacyHeaders(true);
@@ -62,7 +65,7 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
       if(!gone.success)return error('Vérifie les champs du formulaire.',422);
       const id=gone.data.remove,key=keyOf(owner,id);
       // La fiche d'abord : si l'image résiste, la nuit s'en charge.
-      const {change,step}=await stepped(db,owner,db.prepare("DELETE FROM records WHERE owner=? AND id=? AND kind='photo'").bind(owner,photoId(id)));
+      const {change,step}=await stepped(db,owner,db.prepare("DELETE FROM records WHERE owner=? AND id=? AND kind='photo' AND "+shown).bind(owner,photoId(id),who,who));
       if(change.meta.changes)await store.delete([key,small(key)]).catch(cause=>failed('photo_left',cause));
       return reply({removed:id,...step});
     }
@@ -74,17 +77,17 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
     if(!mini||!image||mini.length>maxMini||image.length>maxPhoto)return error('Cette photo ne convient pas. Choisis une photo JPEG, PNG ou WebP.',422);
     // L'heure de l'appareil, car une photo prise sans réseau arrive plus tard. Une horloge en avance ne la met pas dans le futur.
     const row:PhotoRow={kind:'photo',id:photoId(id),visit,when,at:new Date(Math.min(Date.parse(at),now)).toISOString(),size:image.length,hash:await digest(image)},key=keyOf(owner,id);
-    const before=await look(db,owner,row);
+    const before=await look(db,owner,row,who);
     if(before.refusal)return before.refusal;
     if(before.photo)return reply({photo:before.photo});
     if(!await countVolume(db,owner,bytes.length,now))return heavyDay();
     // Les images d'abord : une fiche ne montre jamais une photo qui n'existe pas. Un refus de la base les laisse à la nuit.
     await Promise.all([store.put(key,image,jpeg),store.put(small(key),mini,jpeg)]);
     const {change,step}=await stepped(db,owner,db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'photo',NULL,1,? WHERE "+stillOpen+' AND '+job+' AND '+here+'<? AND '+own+'<? ON CONFLICT(owner,id) DO NOTHING')
-      .bind(owner,row.id,JSON.stringify(row),owner,owner,visit,owner,visit,perJob,owner,perCompany));
+      .bind(owner,row.id,JSON.stringify(row),owner,owner,visit,who,who,owner,visit,perJob,owner,perCompany));
     if(change.meta.changes)return reply({photo:plain(row),...step});
     // Un autre appareil est passé entre-temps, ou un second onglet a envoyé la même.
-    const after=await look(db,owner,row);
+    const after=await look(db,owner,row,who);
     return after.refusal??(after.photo?reply({photo:after.photo}):error('Cette fiche a changé. Actualise les données.',409));
   });
 }

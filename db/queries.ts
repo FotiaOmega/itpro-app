@@ -1,4 +1,4 @@
-import {fading,parentOf} from '../app/kinds';
+import {fading,isKind,kindOf,parentOf} from '../app/kinds';
 import type { Entry,Quote,Visit } from '../app/model';
 
 type Part={sql:string;params:(string|number|null)[]};
@@ -38,19 +38,39 @@ const free="(kind!='visit' OR (json_extract(payload,'$.signature')='' AND NOT EX
  " AND COALESCE((SELECT SUM(json_extract(pay.payload,'$.amount')) FROM records pay WHERE pay.owner=records.owner AND pay.client=records.id AND pay.kind='payment'),0)=0))";
 // Ce qui part avec sa fiche : les échanges d'un client, le matériel prévu d'un travail. Rien n'oblige à les garder.
 const faded=fading.map(kind=>"'"+kind+"'").join();
+// Une personne qui ne voit que ses travaux n'écrit que dans ceux-là. « who » : son compte. « keep » : les cases que la base garde, quoi qu'elle envoie (« app/scope.ts »).
+export type Reach={who:string;own:boolean;keep:string[]};
+const hers=(where:string)=>" AND EXISTS (SELECT 1 FROM records job,json_each(job.payload,'$.who') w WHERE job.owner=? AND job."+where+"=? AND job.kind='visit' AND w.value=?)";
+function reached(owner:string,r:Entry,{who,own}:Reach):Part{
+ if(!own)return {sql:'',params:[]};
+ if((r.kind==='visit'||r.kind==='task')&&r.rev)return {sql:" AND EXISTS (SELECT 1 FROM json_each(payload,'$.who') w WHERE w.value=?)",params:[who]};
+ // Un client se corrige par qui travaille chez lui. Une dépense ne lui est pas montrée.
+ if(r.kind==='person'&&r.rev)return {sql:hers('client'),params:[owner,r.id,who]};
+ if(r.kind==='expense'&&r.rev)return {sql:' AND 0',params:[]};
+ const row=r as unknown as Record<string,unknown>,parts:Part[]=[];
+ for(const [name,to] of isKind(r.kind)?Object.entries(kindOf(r.kind).fields).flatMap(([name,f])=>f.to==='visit'||f.to==='person'?[[name,f.to]]:[]):[['clientId','person']]){
+  const id=row[name];
+  if(typeof id==='string'&&id)parts.push({sql:hers(to==='visit'?'id':'client'),params:[owner,id,who]});
+ }
+ // Sa ligne, et une absence seulement tant que le bureau n'a pas répondu.
+ if(r.rev&&(r.kind==='stint'||r.kind==='leave'))parts.push({sql:" AND json_extract(payload,'$.who')=?"+(r.kind==='leave'?" AND json_extract(payload,'$.state')='demande'":''),params:[who]});
+ return {sql:parts.map(p=>p.sql).join(''),params:parts.flatMap(p=>p.params)};
+}
+const everywhere:Reach={who:'',own:false,keep:[]};
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
 // « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
-export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString(),kept=r){
- const link=parentOf(r),client=link?.id??null;
+export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString(),kept=r,reach=everywhere){
+ const link=parentOf(r),client=link?.id??null,near=reached(owner,r,reach);
+ // Effacer suit la même règle qu'écrire : ce qui n'est pas confié à cette personne ne part pas non plus.
  // Un client supprimé perd toutes ses données. Son identifiant aléatoire et la date restent :
  // la clé primaire empêche ensuite une ancienne sauvegarde de recréer sa fiche ou ses dossiers.
  if(remove&&r.kind==='person')return {
-  sql:"UPDATE records SET kind='erased',client=NULL,revision=revision+1,payload=? WHERE "+stillOpen+" AND owner=? AND id=? AND kind='person' AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+'))',
-  params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id]
+  sql:"UPDATE records SET kind='erased',client=NULL,revision=revision+1,payload=? WHERE "+stillOpen+" AND owner=? AND id=? AND kind='person' AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+'))'+near.sql,
+  params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id,...near.params]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
-  params:[owner,owner,r.id,r.kind,r.rev,owner,r.id]
+  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')"+near.sql,
+  params:[owner,owner,r.id,r.kind,r.rev,owner,r.id,...near.params]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});
  // Le compte est ouvert, et la fiche dont celle-ci dépend est dans cette entreprise : son client, son article, son véhicule.
@@ -69,15 +89,27 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   };
  }
  if(r.rev===0)return {
-  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+origin.sql+' ON CONFLICT(owner,id) DO NOTHING',
-  params:[owner,r.id,r.kind,client,value,...family,...origin.params]
+  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+origin.sql+near.sql+' ON CONFLICT(owner,id) DO NOTHING',
+  params:[owner,r.id,r.kind,client,value,...family,...origin.params,...near.params]
  };
+ // Une case que cette personne ne voit pas garde sa valeur, copiée par la base elle-même. La fiche relue dit ce qui est vraiment enregistré.
+ const {keep}=reach,safe=keep.length?'json_set(?'+keep.map(name=>",'$."+name+"',json(COALESCE(payload->'$."+name+"','"+(name==='who'?'[]':'0')+"'))").join('')+')':'?';
  // Le devis d'origine d'un travail ne change pas après coup.
  return {
-  sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+origin.sql+
-   " AND (kind!='visit' OR json_extract(payload,'$.quote') IS ?) AND "+free,
-  params:[value,client,owner,r.id,r.kind,r.rev,...family,...origin.params,r.kind==='visit'?r.quote??null:null]
+  sql:'UPDATE records SET payload='+safe+',client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+origin.sql+
+   " AND (kind!='visit' OR json_extract(payload,'$.quote') IS ?) AND "+free+near.sql+(keep.length?' RETURNING payload':''),
+  params:[value,client,owner,r.id,r.kind,r.rev,...family,...origin.params,r.kind==='visit'?r.quote??null:null,...near.params]
  };
+}
+
+// Qui a changé quoi, écrit avant le changement : la base compare elle-même l'ancienne fiche et la nouvelle, case par case, sans garder aucune valeur.
+// « undone » retire la ligne si le changement est ensuite refusé. À lancer juste après lui.
+// « keep » : les cases que cette personne ne change pas, quoi qu'elle envoie.
+export function noted(owner:string,r:Entry,remove:boolean,value:Entry,who:string,at:number,keep:string[]=[]):{before:Part;undone:Part}{
+ const id=crypto.randomUUID(),head='INSERT INTO changes (id,company,record,account,at,what) ',undone:Part={sql:'DELETE FROM changes WHERE id=? AND changes()=0',params:[id]};
+ if(remove||!r.rev)return {undone,before:{sql:head+'VALUES (?,?,?,?,?,?)',params:[id,owner,r.id,who,at,remove?'-':'+']}};
+ return {undone,before:{sql:head+"SELECT ?,?,?,?,?,COALESCE((SELECT group_concat(n.key) FROM json_each(?) n LEFT JOIN json_each(r.payload) o ON o.key=n.key WHERE n.key!='rev' AND n.key NOT IN (SELECT value FROM json_each(?)) AND n.value IS NOT o.value),'') FROM records r WHERE r.owner=? AND r.id=? AND r.revision=?",
+  params:[id,owner,r.id,who,at,JSON.stringify(value),JSON.stringify(keep),owner,r.id,r.rev]}};
 }
 
 // Les photos d'un travail partent avec lui : la nuit efface ensuite leurs images.

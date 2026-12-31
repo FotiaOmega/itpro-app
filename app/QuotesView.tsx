@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
-import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useWork,type Panel} from './ui';
+import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
@@ -148,7 +148,7 @@ export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  return <PDFButtons name={'Devis-'+name} title={'Devis '+name} build={build} print={print}/>
 }
 export function QuoteDetail({id}:{id:string}){
- const {rows,getPerson,show,save,busy,day,company,training,vault,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
+ const {rows,getPerson,show,save,busy,day,company,training,vault,book=emptyBook()}=useWork(),has=useModules(),{may,can}=useRole(),job=useJob();
  const q=rows.quotes.find(r=>r.id===id),p=getPerson(q?.clientId??''),name=useName(q);
  if(!q||!p)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
  const state=quoteState(q,day),work=jobOf(rows,q),pending=state==='waiting'||state==='expired',{issuer}=parties(q,book.issuer,p);
@@ -156,9 +156,10 @@ export function QuoteDetail({id}:{id:string}){
  const last=lastChase(q),past=pending?[state==='waiting'&&chaseReason(q,day),last&&'Relancé le '+pretty(last)].filter(Boolean).map(line=>line+'.').join(' '):'';
  // Module désactivé : le devis signé reste lisible depuis le travail qui en vient, sans autre action.
  // Écrit sans réseau : la base donne le numéro à l'arrivée. Sans lui, ni accord, ni envoi, ni PDF.
- const own=has('estimates'),numbered=!!q.seq||!vault?.ops.some(o=>o.id===id),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
+ // Qui lit les devis sans les écrire n'a aucun de ces boutons.
+ const own=has('estimates')&&can('quote'),numbered=!!q.seq||!vault?.ops.some(o=>o.id===id),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
  // L'acompte passe devant le reste dès que la loi permet de l'encaisser. Sans acompte demandé, il se note en bas de la fiche.
- const due=own?depositDue(rows,q):0,first=due>0&&depositNow(rows,q,day)>0,got=kept(rows,id),more=own&&!due&&depositOpen(rows,q)&&got<quoteTotal(q);
+ const due=own&&may('money')?depositDue(rows,q):0,first=due>0&&depositNow(rows,q,day)>0,got=kept(rows,id),more=own&&may('money')&&!due&&depositOpen(rows,q)&&got<quoteTotal(q);
  const deposit=()=>show(depositPanel(company,q,book)),main='btn '+(first?'outline':'primary');
  return <Sheet title={name} wide>
   <div className="not-paper">
@@ -184,7 +185,7 @@ export function QuoteDetail({id}:{id:string}){
    </div>
   </div>
   {!numbered?<p className="info" role="status">Ce devis attend le réseau. Il recevra son numéro en arrivant&nbsp;: tu pourras alors le montrer, l’envoyer et le faire signer.</p>:issuer?<><QuotePaper q={q}/>{training?<p className="hint">Sur un vrai devis, tu trouves ici les boutons pour télécharger, partager ou imprimer le PDF.</p>:<QuotePDF q={q}/>}</>:
-   <div className="info"><Building2/><span>Tes informations légales manquent pour afficher et envoyer ce devis. <button className="link" data-help="quote.issuer" onClick={()=>show({type:'issuer',next:{type:'quote',id}})}>Les remplir</button></span></div>}
+   <div className="info"><Building2/><span>Tes informations légales manquent pour afficher et envoyer ce devis. {may('money')&&<button className="link" data-help="quote.issuer" onClick={()=>show({type:'issuer',next:{type:'quote',id}})}>Les remplir</button>}</span></div>}
   {own&&<div className="not-paper stack">
    {pending&&<><button className="link minor" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy size={16}/>Dupliquer</button>
    <button className="link minor" data-help="quote.refused" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Refusé par le client</button></>}

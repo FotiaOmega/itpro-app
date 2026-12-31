@@ -20,13 +20,13 @@ export function HandoverSheet({closing}:{closing?:boolean}){
     if(progress||file)return;
     warn('');advance({done:0,total:0});
     try{
-      const {day,rows:all,company,book,logos,photos}=await snapshot(),{payments}=all;
+      const {day,rows:all,company,book,logos,photos,team,former}=await snapshot(),{payments}=all;
       // Le journal garde la trace de chaque archive, avant même que le dossier soit prêt. Rien de neuf depuis la dernière : elle suffit.
       const trace=payments.length?archivedAll(payments)??await payAction({action:'archive',seq:nextEntry(all),period:'',last:payments.at(-1)!.seq}):undefined;
       if(trace===null||!open.current)return;
       const [{handover},{zip}]=await Promise.all([import('./handover'),import('./zip')]),at=new Date().toISOString();
       let shown=0;
-      const made=await handover({rows:all,company,book,logos,photos},{at,trace,photo:readPhoto,step:async(done,total)=>{
+      const made=await handover({rows:all,company,book,logos,photos,team,former},{at,trace,photo:readPhoto,step:async(done,total)=>{
         // L'écran respire dix fois par seconde. Fermer la fenêtre arrête tout.
         if(performance.now()-shown>100){advance({done,total});await new Promise(next=>setTimeout(next));shown=performance.now()}
         return open.current;

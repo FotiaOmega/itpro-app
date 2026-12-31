@@ -32,10 +32,10 @@ test('Chaque genre a une fiche de départ, un formulaire complet et une aide pou
   }
 });
 test('Chacun lit et écrit ce que son rôle permet, quel que soit le genre',()=>{
-  const rules={all:['gbt','gbt','gb'],shown:['gbt','gb','gb'],office:['gb','gb','gb'],owner:['g','g','g']};
+  const rules={all:['grbtc','grbt','grb'],mine:['grbtc','grbt','grb'],shown:['grbtc','grb','grb'],office:['grbc','grb','grb'],owner:['g','g','g']};
   for(const id of kindIds){
-    const [reads,writes,erases]=rules[kindOf(id).access];
-    for(const role of ['gerant','bureau','terrain'])assert.deepEqual([mayRead(role,id),mayWrite(role,id),mayWrite(role,id,true)],[reads,writes,erases].map(who=>who.includes(role[0])),id+' '+role);
+    const [reads,writes,erases]=rules[kindOf(id).access].map(who=>kindOf(id).apart?who.replace('c',''):who);
+    for(const role of ['gerant','responsable','bureau','terrain','comptable'])assert.deepEqual([mayRead(role,id),mayWrite(role,id),mayWrite(role,id,true)],[reads,writes,erases].map(who=>who.includes(role[0])),id+' '+role);
     assert.deepEqual([mayRead('stagiaire',id),mayWrite('stagiaire',id)],[false,false],'un rôle inconnu n’ouvre rien');
   }
 });
@@ -68,7 +68,8 @@ test('Une formule sans le module refuse d’y écrire, mais laisse lire et effac
   assert.ok((await me.read()).rows.some(r=>r.kind==='deal'));assert.equal((await me.write({...row,rev:1},space,true)).status,200);
 });
 test('Ce qui part avec une fiche en dépend toujours, et une ligne d’historique ne part pas toute seule',()=>{
-  for(const id of fading){const def=kindOf(id);assert.ok(def.fields[def.parent?.[0]??'clientId']?.must,id);assert.ok(!def.fixed,id)}
+  // Un message sur un travail parle du client : il part avec lui. Celui de toute l'équipe n'est lié à rien et reste.
+  for(const id of fading.filter(id=>id!=='post')){const def=kindOf(id);assert.ok(def.fields[def.parent?.[0]??'clientId']?.must,id);assert.ok(!def.fixed,id)}
   // Un prix d'achat caché à un salarié ne revient pas à zéro quand il enregistre la fiche.
   for(const id of kindIds){const {fields,access,fixed}=kindOf(id);if(Object.values(fields).some(f=>f.secret))assert.ok(access!=='all'||fixed,id)}
 });

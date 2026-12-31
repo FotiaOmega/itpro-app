@@ -6,7 +6,7 @@ import {nameOf,today,type Entry} from './model';
 import {actOf,differences,type Op} from './outbox';
 import {parisTime} from './paris';
 import {WaitingPhoto} from './PhotosView';
-import {Empty,Sheet,useJob,useWords,useWork} from './ui';
+import {Empty,Sheet,useJob,useModules,useWords,useWork} from './ui';
 import {keptDays} from './vault';
 
 const moment=(at:number,day:string)=>relative(today(new Date(at)),day).toLowerCase()+' à '+parisTime(new Date(at).toISOString());
@@ -27,10 +27,10 @@ export function NetworkState(){
 }
 // Proposé une seule fois par appareil, à l'accueil. Rien ne se garde sans ce oui : l'ordinateur est peut-être partagé.
 export function OfflineOffer(){
- const {vault,online,rows,busy,msg}=useWork(),[error,warn]=useState('');
+ const {vault,online,rows,busy,msg}=useWork(),has=useModules(),[error,warn]=useState('');
  if(!vault||vault.on||vault.asked||!online||!rows.people.length)return null;
  return <section className="card pad offline-offer"><span className="tile"><FolderLock/></span>
-  <div className="grow"><h2>Garder tes fiches sans réseau&nbsp;?</h2><p>Dans une cave ou en zone blanche, tu retrouveras tous tes clients, ton planning et tes devis sur cet appareil. Ils y sont chiffrés, et s’effacent quand tu te déconnectes.</p>
+  <div className="grow"><h2>Garder tes fiches sans réseau&nbsp;?</h2><p>Dans une cave ou en zone blanche, tu retrouveras {has('estimates')?'tous tes clients, ton planning et tes devis':'tes clients et ton planning'} sur cet appareil. Ils y sont chiffrés, et s’effacent quand tu te déconnectes.</p>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="tools"><button className="btn primary" data-help="vault.keep" disabled={busy} onClick={async()=>{const problem=await vault.turn(true);warn(problem);if(!problem)msg('Tes fiches sont gardées sur cet appareil')}}>Garder sur cet appareil</button>
   <button className="btn outline" data-help="vault.later" disabled={busy} onClick={()=>vault.turn(false)}>Pas sur cet appareil</button></div></div>

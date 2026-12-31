@@ -43,9 +43,11 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
     `Pour ton compte et le profil de ton entreprise, c’est ${publisher.name} (${publisher.brand}), ${publisher.address}. Tu peux écrire à ${mail} ou appeler le ${publisher.phone}.`,
-    'Pour les fiches de tes clients, c’est toi. Arwetowa les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.']},
+    'Pour les fiches de tes clients, c’est toi. Arwetowa les garde pour toi et suit tes instructions. Le [contrat de sous-traitance](/sous-traitance) fixe les règles.',
+    'Si une entreprise t’a invité dans son équipe, c’est elle qui répond de tes travaux, de tes heures, de tes absences et de tes messages. Adresse-toi à elle pour les consulter ou les corriger.']},
   {title:'Ce qui est gardé, et combien de temps',level:2,body:[]},
   {title:'Ton compte',level:3,body:['Ton adresse e-mail et la date de création, pour te connecter. Tant que ton compte est ouvert, puis 30 jours. Si tu ne crées pas d’entreprise, il s’efface quand ta connexion prend fin. Ton adresse est aussi sur la liste des invités : elle en est retirée dans le mois qui suit l’effacement.']},
+  {title:'Ta place dans une équipe',level:3,body:['Une invitation garde ton nom, ton adresse e-mail et ton rôle pendant 14 jours, puis elle s’efface. Dans l’équipe, tes responsables voient ton nom, ton adresse e-mail, ton rôle, le coût d’une heure s’ils l’écrivent, tes travaux, tes heures, tes absences, tes messages et les fiches que tu changes. Quand tu pars, ton accès s’arrête tout de suite. Ton nom reste 5 ans au plus sur ce que tu as fait, puis il disparaît. La liste de qui a changé une fiche s’efface au bout de 12 mois.']},
   {title:'Ton accord',level:3,body:['Quand tu acceptes les conditions et le contrat : la date, l’heure et la version des textes, pour en garder la preuve. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ton entreprise',level:3,body:['Le nom, le contact, l’adresse, le métier, les tarifs et les mentions de tes documents (SIREN, TVA, assureur, médiateur), pour préparer tes devis et tes factures. Tant que ton compte est ouvert, puis 30 jours.']},
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
@@ -106,10 +108,10 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
       'La bêta est réservée aux professionnels invités, installés en France, qui s’en servent pour leur travail.',
       'Ton entreprise doit être en franchise de TVA. Une entreprise qui facture la TVA à des particuliers doit pouvoir montrer une attestation de l’éditeur de son logiciel, et celle d’Arwetowa n’est pas encore signée.',
       'Les métiers de la santé et du droit ne sont pas prévus.',
-      'L’invitation vaut pour une seule adresse e-mail. Garde ton accès pour toi.'
+      'Chaque personne se connecte avec sa propre adresse e-mail. L’administrateur de l’entreprise invite son équipe et retire les accès. Ne partage jamais un code de connexion.'
     ]]},
   {title:'Ton accord',level:2,body:[
-    'Tu donnes ton accord en cochant la case, au moment d’ouvrir ton espace. Il vaut pour ces conditions et pour le [contrat de sous-traitance](/sous-traitance).',
+    'Tu donnes ton accord en cochant la case, au moment d’ouvrir ton espace. Il vaut pour ces conditions et pour le [contrat de sous-traitance](/sous-traitance). Dans une équipe, l’administrateur le donne pour toute l’entreprise.',
     `Arwetowa garde la date, l’heure et la version de ces textes. Tu les retrouves dans les réglages. Tu peux aussi imprimer ces pages ou les enregistrer. Pour relire une ancienne version, écris à ${mail}.`]},
   {title:'Gratuit pendant la bêta',level:2,body:[
     'Tu ne paies rien et tu ne donnes pas de carte bancaire. La bêta ne devient jamais payante toute seule.',
@@ -130,6 +132,7 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
       'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Arwetowa.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
+      'Tu préviens chaque personne de ton équipe avant de suivre ses heures ou ses absences, comme le demande le code du travail (article L. 1222-4). Tu retires l’accès de ceux qui partent.',
       ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.']:[]),
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
@@ -178,7 +181,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Les clients et les prospects du responsable du traitement, et leurs contacts quand le client est une entreprise.',
       'Les personnes qui signent un devis ou un compte rendu.',
       'Ses fournisseurs et leurs contacts.',
-      'Les personnes qui travaillent pour lui, quand il note qui a un outil ou un véhicule.',
+      'Les personnes qui travaillent pour lui, ou qui ont travaillé pour lui.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
   {title:'Catégories de données',level:3,body:[
@@ -194,14 +197,15 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Outils et véhicules de l’entreprise : numéro de série ou immatriculation, achat, contrôles, assurance, tickets, personne qui les utilise.',
       'Déclarations de vol : date, lieu, faits, numéros de plainte et de contrat. L’application demande de ne pas y nommer une personne soupçonnée.',
       ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
+      'Équipe : nom, adresse e-mail, rôle et permissions, agence, coût d’une heure, travaux et rappels confiés, temps passé, absences (dates et motif général), messages internes. Qui a changé une fiche, quand et quelles cases, pendant 12 mois.',
       'Rappels, dépenses et charges fixes.'
     ]]},
   {title:'Données sensibles',level:3,body:[
-    'Aucune n’est prévue. Les conditions d’utilisation interdisent d’en écrire dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},
+    'Aucune n’est prévue. Une absence n’a pas de motif médical : l’application propose « Autre absence ». Les conditions d’utilisation interdisent d’écrire une donnée sensible dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},
   {title:'Nature du traitement',level:3,body:[
     'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Sauvegarder et effacer.']},
   {title:'Finalités',level:3,body:[
-    'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Protéger et réparer le service.']},
+    'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Organiser le travail de son équipe. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
     ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard.']:[]),
@@ -211,6 +215,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
     [
       'Chaque entreprise a ses propres données. Le serveur reconnaît l’entreprise à sa connexion, jamais à ce que l’appareil demande. Des tests automatiques le vérifient à chaque changement.',
       'L’accès se fait sur invitation. Elle est revérifiée à chaque demande : la retirer coupe l’accès aussitôt.',
+      'Dans une équipe, le rôle de chaque personne décide de ce que le serveur lui envoie. Un technicien ne reçoit que les travaux qui lui sont confiés et leurs clients, sans les prix.',
       'La connexion demande un code à 8 chiffres envoyé par e-mail. Il dure 10 minutes, sert une seule fois et accepte 5 essais. Un contrôle anti-robot précède l’envoi.',
       'L’artisan peut ajouter une double vérification : un code de son téléphone, en plus de celui reçu par e-mail.',
       'Les abus sont freinés : 4 codes par adresse e-mail et 12 demandes par connexion internet, en 15 minutes.',

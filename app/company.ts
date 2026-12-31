@@ -27,15 +27,17 @@ export const companySchema=z.object({
  stages:z.array(z.object({id:required(40),label:required(40)}).strict()).max(12).refine(list=>unique(list.map(s=>s.id))).default([]),
  travel:cents,
  // De quoi estimer les cotisations (« pay.ts »). Vide tant que l'artisan n'a rien choisi : aucun taux ne s'invente.
- pay:z.object({basis:z.enum(['','takings','profit']),rate:z.number().min(0).max(80)}).strict().default({basis:'',rate:0})
+ pay:z.object({basis:z.enum(['','takings','profit']),rate:z.number().min(0).max(80)}).strict().default({basis:'',rate:0}),
+ // Les agences, pour trier le planning. Vide : un seul endroit.
+ branches:z.array(required(40)).max(10).refine(unique).default([])
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0}});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[]});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});
 // « Ton prénom et ton nom » : le premier mot sert à saluer.
-export const firstName=(company:Company)=>company.contact.split(' ')[0];
+export const firstName=({contact}:Pick<Company,'contact'>)=>contact.split(' ')[0];
 // Un indépendant travaille souvent sous son propre nom : il n'est pas répété.
 export const signature=(company:Company)=>[...new Set([company.contact,company.name])].join(' · ');
 // Prestations proposées par le métier et absentes du catalogue.

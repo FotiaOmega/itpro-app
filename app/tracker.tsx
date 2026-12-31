@@ -1,10 +1,12 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat} from 'lucide-react';
+import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
-import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
+import {CrewField} from './CrewField';
+import {mateName,toAnswer,toAssign,unread} from './crew';
+import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {due} from './deals';
@@ -35,20 +37,22 @@ export function Shortcuts(){
 }
 // Tout ce qui attend l'artisan, compté à un seul endroit : l'accueil le montre, l'icône de l'application en donne le nombre.
 function useTodo(){
- const {day,rows,marks,pocket,vault,photos}=useWork(),has=useModules(),kept=useKept(),reports=pocket?.reports??[];
- const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
- const backup=backupNotice(marks,filled(rows),day);
- const follow=has('pipeline')?due(rows,day):[];
+ const {day,rows,marks,pocket,vault,photos}=useWork(),has=useModules(),{me,crew,on,may,can}=useRole(),kept=useKept(),reports=pocket?.reports??[];
+ // En équipe, chacun ne voit ici que ce qu'il peut faire : ses rappels, et ce que son rôle permet.
+ const pending=dueTasks(rows,day).filter(t=>!crew||!t.who?.length||t.who.includes(me.id)),chase=has('estimates')&&can('quote')?toChase(rows.quotes,day):[];
+ const backup=may('backup')?backupNotice(marks,filled(rows),day):'';
+ const follow=has('pipeline')&&can('deal')?due(rows,day):[];
  const truck=has('loading')?loading(rows,day).flatMap(l=>l.things).filter(t=>!loadOf(rows,day).done.includes(t.key)).length:0;
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
- const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id));
- const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
- const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
- const years=archiveMissing(rows.payments,day);
+ const missed=can('visit')?rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id)):[];
+ const agreed=has('estimates')&&can('visit')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
+ const unpaid=has('estimates')&&may('money')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
+ const years=may('money')?archiveMissing(rows.payments,day):[];
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;
  // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
- const more=[{help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts' as const,icon:FileSignature,text:'Contrats à planifier',n:has('contracts')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts' as const,icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit' as const,icon:Repeat,text:'Charges fixes à payer',n:has('profit')?dueCharges(rows,day).length:0},{help:'focus.clock',page:'profit' as const,icon:Timer,text:'Chronos à corriger',n:has('profit')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')?toCheck(rows,day).length:0},
-  {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')?shortages(rows).length:0}].filter(m=>m.n);
+ const more=[{help:'focus.post',page:'team' as const,icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team' as const,icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar' as const,icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
+  {help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts' as const,icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts' as const,icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit' as const,icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit' as const:'team' as const,icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
+  {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0}].filter(m=>m.n);
  const count=stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  return {stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
 }
@@ -84,8 +88,8 @@ export function Focus(){
 }
 
 export function TaskLine({item:t}:{item:Task}){
- const {getPerson,day,show,save,busy}=useWork(),[sending,wait]=useState(false);
- const name=t.clientId?getPerson(t.clientId)?.name:'';
+ const {getPerson,day,show,save,busy,team=[],former=[]}=useWork(),{crew,me}=useRole(),[sending,wait]=useState(false);
+ const whose=crew&&t.who?.length&&!t.who.includes(me.id)?t.who.map(id=>mateName(id,team,former)).join(', '):'',name=[t.clientId&&getPerson(t.clientId)?.name,whose].filter(Boolean).join(' · ');
  return <div className={'task-line'+(t.completed?' complete':'')}>
   <button disabled={busy} className="check-button" data-help="task.check" aria-label={(t.completed?'Rouvrir ':'Terminer ')+t.label}
    onClick={async()=>{wait(true);await save({...t,completed:t.completed?'':day});wait(false)}}>{t.completed?<Check/>:<Circle/>}</button>
@@ -132,12 +136,12 @@ export function TaskEditor({row:t}:{row:Task}){
  const [date,setDate]=useState(t.date);
  const [client,setClient]=useState(t.clientId);
  // L'heure de l'alerte se lit une fois, à l'ouverture de la fiche.
- const [label,write]=useState(t.label),[now]=useState(()=>Date.now()),at=ringing(date||day,now),told={...t,label:label.trim()};
+ const [label,write]=useState(t.label),[who,give]=useState(t.who??[]),[now]=useState(()=>Date.now()),at=ringing(date||day,now),told={...t,label:label.trim()};
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget);
   const toggle=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('name')==='toggle';
   const completed=toggle?(t.completed?'':day):t.completed;
-  if(await save({...t,date,completed,clientId:client,label:String(f.get('label')).trim(),notes:String(f.get('notes')).trim(),important:f.has('important')}))show(null);
+  if(await save({...t,date,completed,clientId:client,label:String(f.get('label')).trim(),notes:String(f.get('notes')).trim(),important:f.has('important'),...((t.who||who.length)&&{who})}))show(null);
  }
  return <Sheet title={t.rev?'Modifier le rappel':'Nouveau rappel'}>
   <form className="form" onSubmit={submit}>
@@ -145,6 +149,7 @@ export function TaskEditor({row:t}:{row:Task}){
    <label data-help="task.client">Client<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Sans client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label data-help="task.date">Échéance<input type="date" required min="2000-01-01" max="2099-12-31" value={date} onChange={e=>setDate(e.target.value)}/></label>
    <div className="choices" data-help="task.soon">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
+   <CrewField who={who} set={give} date={date} help="task.who"/>
    <label className="check" data-help="task.important"><input type="checkbox" name="important" defaultChecked={t.important}/>Prioritaire</label>
    <label data-help="task.notes">Notes internes<textarea name="notes" maxLength={1500} defaultValue={t.notes}/></label>
    <Submit row={t} help="task.save" canRemove/>
@@ -175,7 +180,7 @@ export function DeviceLine({device:d,maintenance=false}:{device:Device;maintenan
 }
 export function Devices(){
  const {day,rows,show,getPerson,company}=useWork(),words=useWords(),name=words.name.toLowerCase();
- const [q,setQ]=useState(''),[chosen,choose]=useState(0);
+ const {can}=useRole(),[q,setQ]=useState(''),[chosen,choose]=useState(0);
  const filters:{name:string;test:(d:Device)=>boolean;by?:'maintenance'|'warranty';hint?:string}[]=[{name:'Tous',test:()=>true},{name:words.care,test:d=>needsService(d,day),by:'maintenance',hint:words.soon}];
  if(words.object){
   filters.splice(1,0,{name:jobFor(company.trade).workshop,test:d=>d.status!=='Chez le client'});
@@ -190,17 +195,17 @@ export function Devices(){
   download('Arwetowa-'+normalized(words.module)+'-'+day+'.csv',csv(deviceTable(list,rows.people,words)),'text/csv;charset=utf-8');
  }
  return <section className="card pad">
-  <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2><button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button></div>
+  <div className="section-title"><h2>{words.stock} <span className="count">{list.length}</span></h2>{(rows.people.length?can('device'):can('person'))&&<button className="btn primary compact" data-help={rows.people.length?'new.device':'new.person'} onClick={add}><Plus/>{rows.people.length?words.name:'Client'}</button>}</div>
   <SearchBox value={q} set={setQ} placeholder={words.name+', client, '+(words.unique?'numéro…':'référence…')}/>
   <div className="choices filter-chips" data-help="device.filter">{filters.map(({name,test},i)=><button className={chosen===i?'selected':''} key={name} onClick={()=>choose(i)} aria-pressed={i===chosen}>{name} · {matches.filter(test).length}</button>)}</div>
   {hint&&<p className="muted">{hint}</p>}
   <Long items={list}>{d=><DeviceLine key={d.id} device={d}/>}</Long>
-  {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&<button className="link" data-help={rows.people.length?'new.device':'new.person'} onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
+  {!list.length&&<Empty title={'Aucun '+name+(rows.devices.length?' correspondant':' enregistré')}>{!rows.devices.length&&(rows.people.length?can('device'):can('person'))&&<button className="link" data-help={rows.people.length?'new.device':'new.person'} onClick={add}>{rows.people.length?'Ajouter le premier '+name:'Créer d’abord une fiche client'}</button>}</Empty>}
   {list.length>0&&<button className="link full" data-help="device.csv" onClick={exportList}><Download size={17}/>Exporter la sélection en CSV</button>}
  </section>
 }
 export function DeviceEditor({row:d}:{row:Device}){
- const {day,rows,show,save,company}=useWork(),has=useModules(),words=useWords(),job=useJob();
+ const {day,rows,show,save,company}=useWork(),has=useModules(),{can}=useRole(),words=useWords(),job=useJob();
  const types=[...new Set([...trades[company.trade].devices,d.family])];
  const [serial,setSerial]=useState(d.serial),[edited,setEdited]=useState(false);
  const [client,setClient]=useState(d.clientId);
@@ -217,7 +222,7 @@ export function DeviceEditor({row:d}:{row:Device}){
  return <Sheet title={d.rev?'Fiche '+words.name.toLowerCase():words.fresh} back={d.clientId?()=>show({type:'contact',id:d.clientId}):undefined}>
   {d.rev>0&&!edited&&<div className="tools split device-actions"><button className="btn outline" data-help="device.visit" onClick={visit}><CalendarPlus/>{cap(job.name)}</button>
    {has('tasks')&&<button className="btn outline" data-help="device.task" onClick={()=>show({type:'task',row:newTask(d.maintenance||day,d.clientId,'Suivi · '+d.label)})}><AlarmClock/>Rappel</button>}</div>}
-  {!rows.people.length?<Empty title="Crée d’abord une fiche client"><button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button></Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
+  {!rows.people.length?<Empty title={can('person')?'Crée d’abord une fiche client':'Aucun client pour l’instant'}>{can('person')&&<button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button>}</Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
    <label data-help="device.client">Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label data-help="device.label">{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>
    <label data-help="device.family">Type<select name="family" defaultValue={d.family}>{types.map(l=><option key={l}>{l}</option>)}</select></label>

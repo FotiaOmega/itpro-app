@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {FolderDown,LogOut,UserCheck,UserX} from 'lucide-react';
-import {Brand,Explorable,Notice,Sheet,useWork} from './ui';
+import {Brand,Explorable,Notice,Sheet,useRole,useWork} from './ui';
 import {archivedAll} from './payments';
 import {keptDays,lastDay} from './closing';
 import {filled,pretty,shift} from './model';
@@ -41,19 +41,19 @@ export function ClosingSheet(){
 
 // Tout ce que montre un compte fermé, sur n'importe quel appareil, jusqu'à l'effacement.
 export function ClosedAccount(){
-  const {closed,rows,busy,show,closeAccount,signOut,pocket}=useWork(),[error,warn]=useState('');
+  const {closed,rows,busy,show,closeAccount,signOut,pocket}=useWork(),{may}=useRole(),[error,warn]=useState('');
   const title=useRef<HTMLHeadingElement>(null);
   // Le lecteur d'écran annonce le changement : l'écran d'avant a disparu.
   useEffect(()=>{title.current?.focus()},[]);
   return <Explorable as="main" className="access-page" at="access"><section className="card access-card">
     <Brand/>
-    <h1 ref={title} tabIndex={-1}>Ton compte est fermé</h1>
-    <p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tes fiches sont effacées.</p>
+    <h1 ref={title} tabIndex={-1}>{may('close')?'Ton compte est fermé':'Cette entreprise a fermé son compte'}</h1>
+    {!may('close')?<p>Son administrateur peut encore le rouvrir. Tes travaux ne se modifient plus d’ici là.</p>:<><p>Jusqu’au {pretty(lastDay(closed!))} inclus, tu peux emporter tes fiches ou rouvrir ton compte. La nuit suivante, tes fiches sont effacées.</p>
     {filled(rows)&&<Keep/>}
     {!!pocket?.reports.length&&<div className="warning" role="status">Un compte rendu attend encore sur cet appareil. Rouvre ton compte pour l’enregistrer.</div>}
     <Notice message={error?{text:error,error:true}:null}/>
     <button className="btn primary full" data-help="handover.open" disabled={busy} onClick={()=>show({type:'handover'})}><FolderDown/>Emporter mes fiches</button>
-    <button className="btn outline full" data-help="closing.reopen" disabled={busy} onClick={async()=>{warn('');warn(await closeAccount(false))}}><UserCheck/>Rouvrir mon compte</button>
+    <button className="btn outline full" data-help="closing.reopen" disabled={busy} onClick={async()=>{warn('');warn(await closeAccount(false))}}><UserCheck/>Rouvrir mon compte</button></>}
     <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
   </section></Explorable>
 }

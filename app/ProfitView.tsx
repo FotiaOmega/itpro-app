@@ -10,7 +10,8 @@ import {byClient,byLabel,finished,jobProfit,spanOf,type Group} from './profit';
 import {RecordLine} from './Records';
 import {MonthSelect} from './screens';
 import {useClock} from './useClock';
-import {Empty,Long,Notice,Sheet,useJob,useWork,type Message} from './ui';
+import {mateName} from './crew';
+import {Empty,Long,Notice,Sheet,useJob,useRole,useWork,type Message} from './ui';
 
 const percent=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:3})+'\u00a0%';
 // La jauge : l'argent reçu, découpé en ce qui part et ce qui reste. Les mots et les montants disent la même chose que les couleurs.
@@ -20,6 +21,8 @@ export function Take({kept}:{kept:Kept}){
   {sum>0&&<div className="gauge" aria-hidden="true">{shown.map(([id,,n])=><span key={id} className={'of-'+id} style={{width:100*n/sum+'%'}}/>)}</div>}
   <dl className="values legend"><div><dt>Argent reçu</dt><dd>{euros(inflow)}</dd></div>{parts.slice(0,3).filter(([id,,n])=>n||id==='spent').map(([id,name,n])=><div key={id}><dt><i className={'of-'+id}/>{name}</dt><dd>{'− '+euros(n)}</dd></div>)}<div><dt><i className="of-left"/>Ce qui reste</dt><dd>{euros(left)}</dd></div></dl></>
 }
+// Ce que coûte une heure de chacun, réglé dans « Équipe ». Zéro tant que rien n'est écrit.
+const useHourly=()=>{const {team=[]}=useWork();return (who:string)=>team.find(m=>m.id===who)?.hourly??0};
 const useKeep=(period:string)=>{const {rows,company,book=emptyBook()}=useWork();return keep(rows,company,book.issuer,period)};
 // Sur l'accueil : le mois en cours, en un coup d'œil.
 export function KeepCard(){
@@ -28,19 +31,19 @@ export function KeepCard(){
  return <section className="card pad" data-help="profit.card"><div className="section-title"><h2>Vrai salaire net du mois</h2><button className="link" data-help="page.profit" onClick={()=>go('profit')}>Rentabilité</button></div><Take kept={kept}/>{!kept.ready&&<Unset/>}</section>
 }
 function Unset(){
- const {show}=useWork();
- return <><p className="hint">Tes cotisations ne sont pas encore comptées.</p><button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button></>
+ const {show}=useWork(),{may}=useRole();
+ return <><p className="hint">Tes cotisations ne sont pas encore comptées.</p>{may('profile')&&<button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button>}</>
 }
 const tabs=['Travaux','Clients','Prestations'];
 export function Profit(){
- const {rows,day,show,book=emptyBook(),company}=useWork(),job=useJob(),[m,select]=useState(day.slice(0,7)),[whole,widen]=useState(false),[tab,turn]=useState(0),period=whole?m.slice(0,4)+'-':m,kept=useKeep(period);
- const list=finished(rows,book,period,day).sort((a,b)=>(b.share.left??-Infinity)-(a.share.left??-Infinity)),groups=tab===1?byClient(rows,book,period,day):tab===2?byLabel(rows,book,period,day):[],{basis,rate}=company.pay;
+ const {rows,day,show,book=emptyBook(),company}=useWork(),{may}=useRole(),hourly=useHourly(),job=useJob(),[m,select]=useState(day.slice(0,7)),[whole,widen]=useState(false),[tab,turn]=useState(0),period=whole?m.slice(0,4)+'-':m,kept=useKeep(period);
+ const list=finished(rows,book,period,day,hourly).sort((a,b)=>(b.share.left??-Infinity)-(a.share.left??-Infinity)),groups=tab===1?byClient(rows,book,period,day,hourly):tab===2?byLabel(rows,book,period,day,hourly):[],{basis,rate}=company.pay;
  return <div className="finances"><section className="card pad"><div className="section-title" data-help="profit.month"><MonthSelect m={m} select={select}/></div>
   <div className="tabs" data-help="profit.span">{['Ce mois','Toute l’année'].map((name,i)=><button key={name} className={whole===!!i?'on':''} aria-pressed={whole===!!i} onClick={()=>widen(!!i)}>{name}</button>)}</div>
   <h2 data-help="profit.keep">Vrai salaire net, estimé</h2><Take kept={kept}/>
   {!kept.ready?<Unset/>:<><p className="hint">{basis==='takings'?'Cotisations\u00a0: '+percent(rate)+' de l’argent reçu, hors TVA.':'Cotisations\u00a0: '+percent(rate)+' de ce qui reste après la TVA et les achats.'} Le vrai montant est celui de ta déclaration.</p>
    {basis==='takings'&&Number(day.slice(0,4))>official.year&&<p className="info" role="status">{'Taux de '+official.year+', relus le '+pretty(official.checked)+'. Vérifie ceux de '+day.slice(0,4)+' sur autoentrepreneur.urssaf.fr.'}</p>}
-   <button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button></>}
+   {may('profile')&&<button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button>}</>}
   <div className="tools split"><button className="btn outline" data-help="forecast.open" onClick={()=>show({type:'forecast'})}><TrendingUp/>Prévision</button><button className="btn outline" data-help="charge.list" onClick={()=>show({type:'list',kind:'charge'})}><Repeat/>Charges fixes</button></div></section>
  <section className="card pad"><div className="tabs" data-help="profit.tabs">{tabs.map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>turn(i)}>{name}</button>)}</div>
   <p className="hint">Ce que chaque travail laisse après les pièces, les achats et la route.</p>
@@ -54,15 +57,15 @@ function GroupLine({g,open}:{g:Group;open?:()=>void}){
 }
 // Sur la fiche d'un travail : le temps passé à côté du temps prévu, puis ce que ce travail laisse.
 export function JobTime({v}:{v:Visit}){
- const {rows,day,show,busy,book=emptyBook()}=useWork(),clock=useClock(v),share=jobProfit(rows,v,book,day),over=clock.minutes>v.minutes,open=v.state==='actif'||v.state==='fini';
+ const {rows,day,show,busy,book=emptyBook(),team=[],former=[]}=useWork(),{may,can,crew,me}=useRole(),books=may('books'),clock=useClock(v),share=jobProfit(rows,v,book,day,useHourly()),over=clock.minutes>v.minutes,open=v.state==='actif'||v.state==='fini';
  if(!open&&!clock.list.length)return null;
  return <section className="subsection"><h3>Temps passé</h3>
-  <div className="totals" data-help="clock.time"><div><small>Prévu</small><b>{readable(v.minutes)}</b></div><div><small>Réel</small><b className={over?'alert-text':''}>{clock.minutes?readable(clock.minutes):'—'}</b></div><div><small>Gagné par heure</small><b>{share.perHour===null?'—':euros(share.perHour)}</b></div></div>
+  <div className="totals" data-help="clock.time"><div><small>Prévu</small><b>{readable(v.minutes)}</b></div><div><small>Réel</small><b className={over?'alert-text':''}>{clock.minutes?readable(clock.minutes):'—'}</b></div>{books&&<div><small>Gagné par heure</small><b>{share.perHour===null?'—':euros(share.perHour)}</b></div>}</div>
   {clock.late.map(s=><div key={s.id} className="warning"><p>{'Un chrono est resté ouvert depuis le '+pretty(s.date)+' à '+s.start+'. Son temps n’est pas compté.'}</p><button className="link" data-help="clock.fix" onClick={()=>show({type:'record',row:s})}>Écrire l’heure de fin</button></div>)}
-  {open&&<div className="tools split">{clock.running&&!clock.late.includes(clock.running)?<button className="btn primary" data-help="clock.stop" disabled={busy} onClick={()=>clock.stop()}><Pause/>Arrêter le chrono</button>:<button className="btn outline" data-help="clock.start" disabled={busy} onClick={()=>clock.start()}><Play/>{clock.list.length?'Reprendre':'Démarrer le chrono'}</button>}
-   <button className="btn outline" data-help="stint.new" onClick={()=>show({type:'record',row:newRow('stint',{visitId:v.id,date:v.date>day?day:v.date,start:v.time})})}><Plus/>Écrire un temps</button></div>}
-  {clock.list.length>0&&<Long items={clock.list} step={4}>{s=><RecordLine key={s.id} row={s} sub={[shortDate(s.date),s.notes].filter(Boolean).join(' · ')} end={s.end?readable(spanOf(s)):'En cours'}/>}</Long>}
-  {v.state==='fini'&&<dl className="values" data-help="clock.left"><div><dt>Prix hors taxes</dt><dd>{share.billed===null?'Taux de TVA inconnu':euros(share.billed)}</dd></div>{([['Pièces du stock',share.parts],['Achats pour ce travail',share.bought],['Route',share.trips],['Salaires',share.labour]] as const).filter(([,n])=>n).map(([name,n])=><div key={name}><dt>{name}</dt><dd>{'− '+euros(n)}</dd></div>)}{share.left!==null&&<div><dt>Ce qui reste</dt><dd className={share.left<0?'alert-text':''}>{euros(share.left)}</dd></div>}</dl>}</section>
+  {open&&can('stint')&&<div className="tools split">{clock.running&&!clock.late.includes(clock.running)?<button className="btn primary" data-help="clock.stop" disabled={busy} onClick={()=>clock.stop()}><Pause/>Arrêter le chrono</button>:<button className="btn outline" data-help="clock.start" disabled={busy} onClick={()=>clock.start()}><Play/>{clock.list.length?'Reprendre':'Démarrer le chrono'}</button>}
+   <button className="btn outline" data-help="stint.new" onClick={()=>show({type:'record',row:newRow('stint',{visitId:v.id,date:v.date>day?day:v.date,start:v.time,who:crew?me.id:''})})}><Plus/>Écrire un temps</button></div>}
+  {clock.list.length>0&&<Long items={clock.list} step={4}>{s=><RecordLine key={s.id} row={s} sub={[crew&&mateName(s.who,team,former),shortDate(s.date),s.notes].filter(Boolean).join(' · ')} end={s.end?readable(spanOf(s)):'En cours'}/>}</Long>}
+  {books&&v.state==='fini'&&<dl className="values" data-help="clock.left"><div><dt>Prix hors taxes</dt><dd>{share.billed===null?'Taux de TVA inconnu':euros(share.billed)}</dd></div>{([['Pièces du stock',share.parts],['Achats pour ce travail',share.bought],['Route',share.trips],['Salaires',share.labour]] as const).filter(([,n])=>n).map(([name,n])=><div key={name}><dt>{name}</dt><dd>{'− '+euros(n)}</dd></div>)}{share.left!==null&&<div><dt>Ce qui reste</dt><dd className={share.left<0?'alert-text':''}>{euros(share.left)}</dd></div>}</dl>}</section>
 }
 // De quoi estimer les cotisations : un taux officiel et daté, ou celui du comptable. L'artisan décide toujours.
 export function PaySheet(){

@@ -1,7 +1,8 @@
 'use client';
 import {useState} from 'react';
 import {AlarmClock,Check,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
-import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useWork,type Message} from './ui';
+import {forWhom} from './crew';
+import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useRole,useWork,type Message} from './ui';
 import {cap,euros,newTask,pretty,shift,type Visit} from './model';
 import {live} from './payments';
 import {download,duplicate,messageFor,monthGrid,movements,reportYear,shiftMonth} from './activity';
@@ -12,15 +13,15 @@ import {chaseReason,chasing,lastChase,parties,quoteMessage} from './quotes';
 import {depositDue} from './deposits';
 import {emptyBook} from './invoicing';
 export function VisitTools({v}:{v:Visit}){
- const {day,show}=useWork(),has=useModules(),money=useMoney();
+ const {day,show}=useWork(),has=useModules(),{can}=useRole(),money=useMoney();
  const title=money(v).owed?'Relancer le règlement':v.state==='devis'?'Relancer le devis':v.state==='fini'?'Prendre des nouvelles':'Confirmer le rendez-vous';
  const duplicateDate=v.date>day?v.date:day;
  return <div className="visit-extras">
   <CalendarExport items={[v]}/>
-  {v.state!=='annule'&&<button className="btn outline" data-help="job.message" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
+  {v.state!=='annule'&&can('visit')&&<button className="btn outline" data-help="job.message" onClick={()=>show({type:'message',id:v.id})}><Mail/>{title}</button>}
   <div className="tools split">
-  <button className="btn outline" data-help="job.copy" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>
-  {has('tasks')&&<button className="btn outline" data-help="job.task" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>}
+  {can('visit')&&<button className="btn outline" data-help="job.copy" onClick={()=>show({type:'visit',row:duplicate(v,duplicateDate),keepPrice:true})}><Copy/>Dupliquer</button>}
+  {has('tasks')&&can('task')&&<button className="btn outline" data-help="job.task" onClick={()=>show({type:'task',row:newTask(shift(day,1),v.clientId,(v.state==='annule'?'Recontacter le client':title)+' · '+v.label)})}><AlarmClock/>Rappel</button>}
   </div>
  </div>
 }
@@ -57,10 +58,10 @@ export function DraftMessage({id}:{id:string}){
  </Sheet>
 }
 
-export function MonthCalendar(){
+export function MonthCalendar({who=''}:{who?:string}){
  const {rows,day,date,selectDate,show}=useWork(),has=useModules(),job=useJob();
  const m=date.slice(0,7);
- const list=rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis');
+ const list=forWhom(rows.visits,who).filter(v=>v.state!=='annule'&&v.state!=='devis');
  const chosen=list.filter(v=>v.date===date);
  const tasks=rows.tasks.filter(t=>!t.completed);
  const keys=monthGrid(date);

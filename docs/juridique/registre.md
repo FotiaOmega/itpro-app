@@ -1,6 +1,6 @@
 # Registre des données personnelles
 
-> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetowa garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 30 décembre 2026.
+> **Brouillon, à faire relire.** Le RGPD demande deux registres : un pour les données dont ITPRO68 est responsable (article 30.1), un pour celles qu'Arwetowa garde pour les artisans (article 30.2). Les voici. Chaque ligne décrit ce que fait le code au 31 décembre 2026.
 
 Une règle européenne votée en novembre 2026 (« Omnibus IV ») devrait dispenser les petites entreprises d'une partie de ce registre. Elle n'est pas encore publiée. Garde-le : un artisan ou la CNIL peut demander à le voir.
 
@@ -45,6 +45,20 @@ Nom, adresse et contact : ceux de `app/publisher.ts`, affichés sur la page « M
 | Qui les reçoit | Cloudflare (hébergement) |
 | Hors de l'Union européenne | Comme pour les comptes |
 | Durée | Activité : douze mois, puis effacée la nuit suivante. Double vérification : jusqu'à son arrêt. Tout s'efface aussi avec le compte |
+
+### Équipe et invitations
+
+| Point | Réponse |
+| --- | --- |
+| But | Ouvrir l'accès d'une entreprise à ses collègues, chacun avec son rôle |
+| Personnes | Les personnes invitées par l'administrateur ou un responsable d'une entreprise |
+| Données | Invitation : nom, adresse e-mail, rôle, permissions, agence. Membre : les mêmes, plus la date d'arrivée, le coût d'une heure si l'entreprise l'écrit, et les cartes masquées sur son accueil. Personne partie : son nom et la date de son départ |
+| Base légale | Le contrat avec l'entreprise (article 6.1.b), et l'intérêt légitime de protéger ses fiches (article 6.1.f) |
+| Qui les reçoit | Les responsables de l'entreprise. Cloudflare (hébergement), Brevo (code de connexion) |
+| Hors de l'Union européenne | Comme pour les comptes |
+| Durée | Invitation : 14 jours. Membre : jusqu'à son départ. Son nom reste ensuite 5 ans au plus sur ce qu'il a fait. La CNIL demande de ne pas garder les données de suivi du temps plus de 5 ans après le départ ([cnil.fr](https://www.cnil.fr/fr/cnil-direct/question/controle-des-horaires-combien-de-temps-sont-conservees-les-donnees), relu le 31 décembre 2026) |
+
+Les heures, les absences, les messages et l'historique des fiches appartiennent à l'entreprise : ils sont dans la seconde partie. L'employeur doit prévenir chaque salarié avant de les suivre (code du travail, article L. 1222-4). L'application le lui rappelle sur l'écran des heures, et les conditions le lui demandent.
 
 ### Journal des pannes
 

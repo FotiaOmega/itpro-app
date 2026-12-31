@@ -28,6 +28,9 @@ test('Sur le terrain : le planning et les clients, jamais l’argent, ni à la l
   assert.equal((await me.write({...newQuote(firm,day,job.clientId,null),label:'Devis secret',lines:[{label:'Déplacement',qty:1,unit:2500,rate:0}]})).status,200);
   assert.equal((await me.pay(take(job,{rate:2000}))).status,200);
   role(me,'terrain');
+  // Un travail qui ne lui est pas confié ne se montre pas. Le bureau le lui confie.
+  const {rows:none,me:{id}}=await me.read();assert.deepEqual(none,[]);
+  me.site.sqlite.prepare("UPDATE records SET payload=json_set(payload,'$.who',json(?)) WHERE kind='visit'").run(JSON.stringify([id]));
   const seen=await me.read();
   assert.deepEqual([...new Set(seen.rows.map(row=>row.kind))].sort(),['person','visit']);
   assert.deepEqual([seen.payments,seen.book.docs,seen.book.issuer??null],[[],[],null]);

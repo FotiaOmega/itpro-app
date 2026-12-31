@@ -2,6 +2,8 @@ import {activeModules,type Company} from './company';
 import {cap} from './model';
 import {device,trades,type ModuleId,type Trade} from './trades';
 import {jobFor,spaced} from './words';
+import {may,mayOpen,mayWrite} from './roles';
+import {alone} from './scope';
 import type {KindScreen} from './helpKinds';
 import type {Confirmed,Page,Panel,Plain,Work} from './ui';
 
@@ -52,7 +54,8 @@ export type Topic={
 };
 // Ce que l'aide dit d'un écran : sa tâche, ses questions, ses gestes importants et comment corriger une erreur.
 type Kind='form'|'record'|'final'|'list'|'choice';
-export type ScreenHelp={title:Said;about:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
+// « staff » : la même phrase pour une personne qui ne voit pas l'argent.
+export type ScreenHelp={title:Said;about:string;staff?:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
 // Un texte, ou celui que l'état du dossier demande.
 export type Said=string|((scene:Scene)=>string);
 export const told=(text:Said,scene:Scene)=>typeof text==='string'?text:text(scene);
@@ -74,12 +77,24 @@ export function fill(text:string,trade:Trade){
 }
 // Le module d'une explication, quand l'entreprise l'a masqué ou que son métier ne l'a pas. « gone » : ce métier ne l'a jamais.
 // « photos » : cet espace a des photos. L'aide n'en promet pas tant que leur rangement n'est pas ouvert.
-export function moduleState(topic:Pick<Topic,'module'|'photos'>,company?:Company,photos=false):'on'|'off'|'gone'{
+// « closed » : le module est là, mais pas pour ce rôle.
+export function moduleState(topic:Pick<Topic,'module'|'photos'>,company?:Company,photos=false,role=alone.role):'on'|'off'|'gone'|'closed'{
  if(topic.photos!==undefined&&topic.photos!==photos)return 'gone';
  if(!topic.module||!company)return 'on';
  if(topic.module==='devices'&&!trades[company.trade].follow)return 'gone';
- return activeModules(company).includes(topic.module)?'on':'off';
+ return !activeModules(company).includes(topic.module)?'off':mayOpen(role,topic.module)?'on':'closed';
 }
+// Les gestes qu'un rôle ne fait pas, d'après le nom de leur explication ou de leur guide. L'aide ne les propose pas, et dit pourquoi à qui les cherche.
+const locks:[RegExp,(role:string)=>boolean][]=[
+ [/^(settings\.(company|modules)|company\.|logo\.|modules\.|trade\.|rate\.(new|prices|save|remove|suggested|label|price|minutes|place)|prices|travel\.|stages\.|take\.|branches\.)/,role=>may(role,'profile')],
+ [/^(issuer|draft\.|issue\.|bill(\.(prepare|rebate|credit|chase|copy|reason|check|reverse))?$|buyer\.|rebate|pay(\.|$)|collect|deposit\.|correct|undo\.|archive\.save|entry\.correct|quote\.collect)/,role=>may(role,'money')],
+ [/^(backup|restore\.|handover\.|closing\.)/,role=>may(role,'backup')],[/^plan\./,role=>may(role,'plan')],[/^team\.(invite|line|cancel|role|rights|name|mail|branch|cost|save|send|remove)/,role=>may(role,'team')],
+ [/^(leave\.(who|yes|no)|job\.(who|branch)|task\.who|history\.)/,role=>may(role,'everything')],
+ [/^(new\.person|person|import|clients\.import|client\.(new|save|follow|prospect|origin|tags|quiet)|contact\.edit)/,role=>mayWrite(role,'person')],
+ [/^(new\.quote|quote$|send$|agree|quote\.(new|edit|agree|send|copy|refused|dropped|remove|reopen|plan)|line\.|training)/,role=>mayWrite(role,'quote')],
+ [/^(new\.expense|expense$)/,role=>mayWrite(role,'expense')],[/^(new\.visit|visit|finish|job\.(plan|start|finish|edit|copy))/,role=>mayWrite(role,'visit')],[/^(new\.task|task$)/,role=>mayWrite(role,'task')]
+];
+export const shut=(id:string,role=alone.role)=>locks.some(([name,open])=>name.test(id)&&!open(role));
 
 // Cet espace a des photos. Sans réseau, c'est la journée gardée qui le dit.
 export const pictured=({work,facts}:Pick<Scene,'work'|'facts'>)=>!!work?.photos||facts.camera===true;

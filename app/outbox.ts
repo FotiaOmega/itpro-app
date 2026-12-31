@@ -70,6 +70,9 @@ export function actOf({kind,base,remove}:Pick<Op,'kind'|'base'|'remove'>,job:str
  const name=isKind(kind)?kindOf(kind).one:{person:'client',device:follow,quote:'devis',visit:job,task:'rappel',expense:'dépense'}[kind];
  return name[0].toUpperCase()+name.slice(1)+(remove?' à supprimer':base?' à modifier':' à ajouter');
 }
+// Le nom d'une case dans l'historique d'une fiche. Ce qu'elle contient n'y est jamais.
+const links:Record<string,string>={who:'Confié à',branch:'Agence',clientId:'Client',place:'Lieu',service:'Prestation',signature:'Signature',signer:'Signataire',quote:'Devis',accepted:'Accord',chased:'Relance',deposit:'Acompte',withdrawal:'Rétractation',address:'Adresse du chantier',family:'Type',visitId:'Travail',tax:'TVA',tags:'Étiquettes',origin:'Origine',prospect:'Client ou prospect',quiet:'Relances'};
+export const fieldName=(kind:string,key:string)=>isKind(kind)?kindOf(kind).fields[key]?.label.replace(/ \(€\)$/,'')??'':links[key]??names[key]??'';
 export function differences(mine:Entry,theirs:Entry,trade:Trade):{name:string;mine:string;theirs:string}[]{
  const a=mine as unknown as Record<string,unknown>,b=theirs as unknown as Record<string,unknown>,keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['id','rev','kind','seq'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
  // Le lien vers une autre fiche n'est qu'un numéro : il reste sous « Autres détails ».

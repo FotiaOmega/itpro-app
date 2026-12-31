@@ -19,6 +19,8 @@ import {AgreementAsked} from '../../app/AgreementView.tsx';
 import {Pairing,SecurityState,SpareList} from '../../app/SecurityView.tsx';
 import {Welcome} from '../../app/Welcome.tsx';
 import {PlanState} from '../../app/PlanView.tsx';
+import {Absences,Changes,HoursTab,InviteReady,People,Talk} from '../../app/TeamView.tsx';
+import {InviteChoice} from '../../app/InviteChoice.tsx';
 import {warm} from '../../app/later.tsx';
 import {offers as selling,rightsOf} from '../../app/plans.ts';
 import {MonthCalendar} from '../../app/operations.tsx';
@@ -62,9 +64,9 @@ export const shown=new Map();
 // Les écrans qui se chargent à la demande sont tous prêts avant le premier dessin.
 await warm();
 export const beta=rightsOf(null,0),act=async()=>({problem:''});
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null,me,team,former}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,rights,plan,statement,act,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -178,7 +180,7 @@ function plans(firm){
 }
 // Les fiches simples des modules : chaque formulaire vide puis rempli, chaque fiche, et la page du module avec et sans elles.
 const filledRow=(id,links={})=>({...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?f.to==='person'?client.id:f.to==='visit'?started.id:links[f.to]??'':f.is==='date'?day:f.is==='time'?name==='end'?'10:30':'09:00':f.is==='money'?12000:f.is==='number'?Math.min(f.max??3,Math.max(f.min??1,3)):f.is==='choice'?Object.keys(f.options).at(-1):f.is==='check'?true:f.is==='lines'?[{item:links.item??'',label:'Essai article',qty:3,price:1200},{item:'',label:'Autre chose',qty:1,price:0}]:f.is==='phone'?'0600000000':f.is==='mail'?'essai@exemple.fr':'Essai '+id]))});
-const samples={};for(const id of kindIds)samples[id]=filledRow(id,Object.fromEntries(Object.entries(samples).map(([k,r])=>[k,r.id])));
+export const samples={};for(const id of kindIds)samples[id]=filledRow(id,Object.fromEntries(Object.entries(samples).map(([k,r])=>[k,r.id])));
 const deals=['new','meeting'].map((stage,i)=>({...samples.deal,id:crypto.randomUUID(),stage,next:i?day:''})),closedDeals=[{...samples.deal,id:crypto.randomUUID(),closed:day,next:''},{...samples.deal,id:crypto.randomUUID(),closed:day,next:'',lost:'Trop cher'}];
 const former={...client,id:crypto.randomUUID(),name:'Ancienne cliente',phone:'0600000000',origin:'Google',tags:['fidèle']},old={...done,id:crypto.randomUUID(),clientId:former.id,date:'2025-02-03'},twin={...former,id:crypto.randomUUID(),name:'Ancienne Cliente',quiet:true};
 // Le stock : un article sous son seuil, une commande dans chaque état, un matériel prévu et un autre déjà sorti.
@@ -193,6 +195,23 @@ const purchase={...newExpense(day),id:crypto.randomUUID(),rev:1,label:'Achat pou
 // Ce qui revient : un contrat à planifier, un autre à annoncer, un troisième en retard, déjà annoncé, terminé ou arrêté, et des charges.
 const pacts=[{next:shift(day,10)},{term:shift(day,60),notice:0},{term:shift(day,20),notice:0},{term:shift(day,60),notice:0,told:day},{term:shift(day,-2)},{closed:shift(day,-1)},{renew:false,last:planned.id}].map((more,i)=>({...samples.contract,id:crypto.randomUUID(),label:'Contrat '+(i+1),closed:'',next:shift(day,200),...more})),charges=[{next:day},{next:shift(day,40)},{closed:shift(day,-1)}].map((more,i)=>({...samples.charge,id:crypto.randomUUID(),label:'Charge '+(i+1),closed:'',...more}));
 const statement={name:'releve.csv',skipped:1,lines:[{date:day,label:'VIR CLIENTE',amount:9000},{date:day,label:'CB INCONNU',amount:-700},{date:day,label:'VIR INCONNU',amount:12300},{date:day,label:'PRLV',amount:-12000},{date:shift(day,-30),label:'ANCIEN',amount:-100}]};
+// Une équipe : l'administrateur, un technicien à qui des travaux sont confiés, une secrétaire et une personne partie.
+export const crew=[{id:'11111111-1111-4111-8111-111111111111',name:'Léa Martin',role:'gerant',branch:'',hourly:0},{id:'22222222-2222-4222-8222-222222222222',name:'Tom',role:'terrain',branch:'Colmar',hourly:2500},{id:'33333333-3333-4333-8333-333333333333',name:'Ana',role:'bureau',branch:'',hourly:0}],
+  left=[{id:'44444444-4444-4444-8444-444444444444',name:'Zoé'}],as=(i,prefs={})=>({id:crew[i].id,name:crew[i].name,role:crew[i].role,prefs:{hidden:[],seen:0,...prefs}});
+const lent={...planned,id:crypto.randomUUID(),label:'Visite confiée',who:[crew[1].id],branch:'Colmar'},aways=['ok','demande','non'].map((state,i)=>({...samples.leave,id:crypto.randomUUID(),who:crew[1].id,state,from:shift(day,i-1),to:shift(day,i+1)})),talks=[{who:crew[1].id},{who:crew[0].id,visitId:lent.id},{who:left[0].id}].map((more,i)=>({...samples.post,id:crypto.randomUUID(),visitId:'',at:shift(day,i-2)+'T08:00:00.000Z',...more}));
+const worked=[{who:crew[1].id,visitId:lent.id},{who:'',visitId:done.id},{who:left[0].id,visitId:done.id,end:''}].map(more=>({...samples.stint,id:crypto.randomUUID(),date:day,...more})),shared=[...rows,lent,...aways,...talks,...worked,{...task,id:crypto.randomUUID(),who:[crew[1].id]}];
+function together(plain){
+  const firm={...plain,branches:['Colmar','Mulhouse']},draw=(options,i=0)=>render(firm,{entries:shared,team:crew,former:left,me:as(i),...options}),roster={members:crew.map(m=>({...m,rights:'',email:'a@exemple.fr'})),invites:[{id:'55555555-5555-4555-8555-555555555555',email:'neuf@exemple.fr',name:'Neuf',role:'terrain',rights:'',branch:'',expires:Date.parse(shift(day,9)+'T12:00:00Z')}],limit:10};
+  const parts=[()=>el(People,{known:roster}),Absences,HoursTab,Talk];
+  return [
+    ...menuFor(firm).map(m=>draw({page:m.id})),draw({}),draw({view:Shell}),draw({},2),...parts.map(view=>draw({page:'team',view})),...parts.map(view=>draw({page:'team',view},1)),draw({page:'team',view:Absences,entries:rows}),draw({page:'team',view:Talk,entries:rows}),
+    ...[{type:'detail',id:lent.id},{type:'visit',row:lent},{type:'visit',row:planned},{type:'contact',id:client.id},{type:'task',row:task},{type:'invite'},{type:'branches'},{type:'widgets'},...crew.map(({id})=>({type:'member',id})),{type:'member',id:'absent'},{type:'history',id:lent.id},...aways.map(({id})=>({type:'card',kind:'leave',id})),{type:'card',kind:'post',id:talks[0].id}].flatMap(panel=>[draw({panel}),draw({panel},2)]),
+    draw({panel:{type:'invite'},view:()=>el(InviteReady,{invite:roster.invites[0]})}),draw({panel:{type:'history',id:lent.id},view:()=>el(Changes,{id:lent.id,list:[{who:crew[1].id,at:Date.parse(day+'T08:00:00Z'),what:'state,work'},{who:crew[0].id,at:1,what:'+'}]})}),
+    html(el(InviteChoice,{list:[{id:'a',company:'Studio Martin',role:'terrain'}],join(){},alone(){}})),
+    // Le téléphone d'un technicien : ses pages, son travail, et aucun prix.
+    ...menuFor(firm,crew[1].role).map(m=>draw({page:m.id,entries:[client,lent,...aways.slice(0,1),...talks]},1)),...[{type:'detail',id:lent.id},{type:'visit',row:lent},{type:'new'},{type:'more'},{type:'contact',id:client.id},{type:'report',row:lent}].map(panel=>draw({panel,entries:[client,lent]},1))
+  ];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -209,6 +228,7 @@ function added(firm){
   ];
 }
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
+export {bill};
 export function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
   const visits=[quote,planned,started,late,done,paid,dropped];
@@ -228,7 +248,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

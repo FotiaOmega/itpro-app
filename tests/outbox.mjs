@@ -85,7 +85,7 @@ function shelf(){
   return {map,get:async k=>map.get(k),keys:async()=>[...map.keys()],clear:async()=>map.clear(),
     write:async(set,gone=[])=>{for(const k of gone)map.delete(k);for(const [k,v] of set)map.set(k,v)}};
 }
-const mine='a'.repeat(64),other='b'.repeat(64),copy={rows:[client,job],payments:[],book:{docs:[],drafts:[],issuer:null},company,logos:{},marks:null,agreements:[]};
+const mine='a'.repeat(64),other='b'.repeat(64),copy={rows:[client,job],payments:[],book:{docs:[],drafts:[],issuer:null},company,logos:{},marks:null,agreements:[],me:{id:'compte',name:'Léa',role:'terrain+books',prefs:{hidden:['month'],seen:3}},team:[{id:'compte',name:'Léa',role:'terrain+books',branch:''}],former:[{id:'parti',name:'Tom'}]};
 const [op]=put([],[client,job],{...job,label:'Secret'}),put1=(vault,op)=>vault.change(mine,op.id,()=>op);
 
 test('Le coffre rend les fiches et la file, et n’écrit rien en clair',async()=>{

@@ -83,7 +83,7 @@ test('Les tableaux disent les mêmes montants et les mêmes états que l’écra
   const {all,done,signed}=await busy(),{files}=await pack(all);
   const job=sheet(files,'interventions').find(row=>row.Identifiant===done.id);
   assert.deepEqual(job,{Date:day,Heure:'09:00','Durée en minutes':'60',Client:client.name,'Intitulé':'Dépannage',Statut:'Terminée',Lieu:'Sur place','Prix EUR':'65,00','Déplacement EUR':'10,00','Pièces EUR':'0,00',
-    'Total EUR':'75,00','Enlevé par avoir EUR':'0,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
+    'Total EUR':'75,00','Enlevé par avoir EUR':'0,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Confié à':'',Agence:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
     Identifiant:done.id,'Identifiant du client':client.id});
   assert.deepEqual(sheet(files,'interventions').filter(row=>row.Devis).map(row=>[row.Devis,row.Statut,row['Total EUR'],row['Reste à payer EUR']]),[['D-000001','Planifiée','250,00','0,00']]);
   const [first,second]=sheet(files,'devis');
@@ -101,11 +101,12 @@ test('Les tableaux disent les mêmes montants et les mêmes états que l’écra
 });
 
 test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté plus tard',async()=>{
-  const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
+  const team=[['un','Léa'],['autre','Tom']].map(([id,name])=>({id,name,role:'terrain',branch:''}));
+  const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({team,rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
-  const change=(key,value)=>others[key]??(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
+  const others={branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':others[key]??(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
   // « left » : ce qui ne sert qu'au logiciel, ou recopie une autre fiche. C'est dans tout.json.
   async function each(row,left,wrap){
     const before=await tables(wrap(row));
@@ -114,11 +115,11 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   }
   const alone=row=>({rows:[row]});
   await each({...newPerson(),name:'Essai'},[],alone);
-  await each({...newVisit(day,client.id),label:'Essai'},['service'],alone);
+  await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar'},['service'],alone);
   await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day},['issuer','buyerAddress','buyerContact'],alone);
   await each({...newExpense(day),label:'Essai',amount:1000,tax:10,visitId:client.id},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
-  await each(newTask(day,client.id,'Essai'),[],alone);
+  await each({...newTask(day,client.id,'Essai'),who:['un']},[],alone);
   // Les fiches des modules, d'après leur description : la liste se complète toute seule.
   for(const id of kindIds)await each({...newRow(id),...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>f.to||f.is==='date').map(([name,f])=>[name,f.is==='date'?day:f.to==='person'?client.id:'']))},[],alone);
   await each(firm,['modules'],company=>({company}));

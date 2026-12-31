@@ -7,12 +7,12 @@ import {newRow} from './kinds';
 import {euros,pretty,shortDate,type Person} from './model';
 import {newQuote} from './quotes';
 import {NewButton,RecordLine,RecordList} from './Records';
-import {Avatar,Contacts,Empty,Long,Notice,Sheet,useModules,useWork,type Message} from './ui';
+import {Avatar,Contacts,Empty,Long,Notice,Sheet,useModules,useRole,useWork,type Message} from './ui';
 import {relative} from './activity';
 
 const when=(d:Deal,day:string)=>d.next?'À relancer '+relative(d.next,day).toLocaleLowerCase('fr-FR'):'Reçue le '+shortDate(d.date);
 export function Pipeline(){
- const {rows,company,day,show}=useWork(),{stages,hoped,open,won,rate}=funnel(rows,company,day),late=due(rows,day);
+ const {rows,company,day,show}=useWork(),{may}=useRole(),{stages,hoped,open,won,rate}=funnel(rows,company,day),late=due(rows,day);
  const [at,setAt]=useState(0),{list,sum,stage}=stages[Math.min(at,stages.length-1)],past=rows.more.deal.filter(d=>d.closed),sources=byOrigin(rows).filter(o=>o.origin);
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Prospects <span className="count">{open}</span></h2><NewButton kind="deal" row={()=>newRow('deal',{date:day,stage:stages[0].stage.id})}/></div>
   {late.length>0&&<div className="subsection first"><h3>À relancer</h3>{late.map(d=><RecordLine key={d.id} row={d} client sub={d.label+' · '+when(d,day)} end={d.amount?euros(d.amount):undefined}/>)}</div>}
@@ -27,7 +27,7 @@ export function Pipeline(){
   <div className="actionrows">
    <button data-help="dormant.open" onClick={()=>show({type:'dormant'})}><span className="tile"><MoonStar/></span>Clients à recontacter</button>
    <button data-help="twins.open" onClick={()=>show({type:'twins'})}><span className="tile"><Copy/></span>Fiches en double</button>
-   <button data-help="stages.open" onClick={()=>show({type:'stages'})}><span className="tile"><ListOrdered/></span>Mes étapes</button></div>
+   {may('profile')&&<button data-help="stages.open" onClick={()=>show({type:'stages'})}><span className="tile"><ListOrdered/></span>Mes étapes</button>}</div>
  </section></div>
 }
 // Ce qu'une affaire permet, sous ses informations : avancer, chiffrer, classer, et ce qui s'est dit.
@@ -60,8 +60,8 @@ function Talks({person}:{person:string}){
 }
 // Le suivi, sur la fiche du client.
 export function ClientFollow({p}:{p:Person}){
- const {rows,day,company}=useWork(),deals=rows.more.deal.filter(d=>d.clientId===p.id);
- return <><div className="section-title subsection"><h3>{'Affaires · '+deals.length}</h3></div>{deals.map(d=><RecordLine key={d.id} row={d} sub={stateOf(d)==='open'?stageOf(company,d).label:stateOf(d)==='won'?'Gagnée':'Perdue'} end={d.amount?euros(d.amount):undefined}/>)}
+ const {rows,day,company}=useWork(),{reads}=useRole(),deals=rows.more.deal.filter(d=>d.clientId===p.id);
+ return <>{reads('deal')&&<div className="section-title subsection"><h3>{'Affaires · '+deals.length}</h3></div>}{deals.map(d=><RecordLine key={d.id} row={d} sub={stateOf(d)==='open'?stageOf(company,d).label:stateOf(d)==='won'?'Gagnée':'Perdue'} end={d.amount?euros(d.amount):undefined}/>)}
   <NewButton kind="deal" compact={false} row={()=>newRow('deal',{clientId:p.id,date:day,stage:stagesOf(company)[0].id})}/><Talks person={p.id}/></>
 }
 // Remplir le mois : les clients qu'on n'a pas vus depuis un ou deux ans, un message à la fois.

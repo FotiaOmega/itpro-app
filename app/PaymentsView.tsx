@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {Archive,Ban,Check,ChevronRight,Download,Info,ReceiptText,ShieldCheck,Undo2} from 'lucide-react';
-import {Avatar,Empty,Long,Notice,Sheet,useMoney,useWork,type Message} from './ui';
+import {Avatar,Empty,Long,Notice,Sheet,useMoney,useRole,useWork,type Message} from './ui';
 import {centsText} from './forms';
 import {actions,archiveCsv,archiveMissing,brokenAt,closures,detail,kept,lastTake,mendable,moment,nextEntry,paymentNumber,paymentsOf,readArchive,yearList,type Payment} from './payments';
 import {amounts,quantity,rateText,rates} from './lines';
@@ -30,17 +30,17 @@ export function EntryLine({p,full=false}:{p:Payment;full?:boolean}){
 // Où en est l'argent d'un travail : réglé, en partie, rendu ou à rendre. « e » accorde le mot « réglé ».
 const returned=(cents:number)=>euros(cents)+(cents<200?' rendu':' rendus')+' au client';
 export function MoneyState({v,e}:{v:Visit;e:string}){
- const {rows,book=emptyBook(),show}=useWork(),{settled:done,due,owed:left,payable,back,over}=useMoney()(v),price=total(v);
+ const {rows,book=emptyBook(),show}=useWork(),{may}=useRole(),{settled:done,due,owed:left,payable,back,over}=useMoney()(v),price=total(v);
  // « missing » : l'argent rendu que la facture demande encore. Tout rendre, sans acompte, c'est annuler la facture.
  const bill=currentBills(book).get(v.id),missing=bill?payable-left:0,whole=!!bill&&!bill.deposits&&missing===billTotal(lowered(bill,book.docs)),taken=lastTake(paymentsOf(rows,v.id));
  return <>{due<price&&<div className="info">{'Montant ramené de '+euros(price)+' à '+euros(due)+' par avoir.'}</div>}
   {done?<div className="info ok"><Check/>{'Réglé'+e+' le '+pretty(done.day)+' · '+done.method}</div>:left>0&&left<price&&<div className="info">{'Reste à régler '+euros(left)}</div>}
   {back>0&&<div className="info">{returned(back)}</div>}
   {over>0&&taken&&<><p className="warning">{'Ton client a payé '+euros(over)+' de trop. Rends-lui cette somme, puis note-la ici.'}</p>
-   <button className="btn outline full" data-help="pay.refund" onClick={()=>show({type:'correct',seq:taken.seq,refund:true})}><Undo2/>Noter l’argent rendu</button></>}
+   {may('money')&&<button className="btn outline full" data-help="pay.refund" onClick={()=>show({type:'correct',seq:taken.seq,refund:true})}><Undo2/>Noter l’argent rendu</button>}</>}
   {bill&&missing>0&&(whole?<p className="warning">{'Tu as tout rendu. Il reste à annuler la facture '+bill.number+' par un avoir intégral.'}</p>:<>
    <p className="warning">{'Il manque un avoir de '+euros(missing)+'\u00a0: tu as rendu cette somme, mais la facture '+bill.number+' la demande encore.'}</p>
-   <button className="btn outline full" data-help="bill.rebate" onClick={()=>show({type:'rebate',id:v.id,amount:missing})}><ReceiptText/>Faire l’avoir</button></>)}</>
+   {may('money')&&<button className="btn outline full" data-help="bill.rebate" onClick={()=>show({type:'rebate',id:v.id,amount:missing})}><ReceiptText/>Faire l’avoir</button>}</>)}</>
 }
 export const ModeField=()=><label data-help="pay.method">Mode de règlement<select name="method" required defaultValue=""><option value="">Choisir</option>{modes.map(m=><option key={m}>{m}</option>)}</select></label>;
 export const method=(f:FormData)=>f.get('method') as typeof modes[number];
@@ -71,7 +71,7 @@ export function PaymentForm({row:v}:{row:Visit}){
 }
 // Le détail d'une ligne du journal, avec ce qu'elle corrige ou ce qui la corrige.
 export function EntrySheet({seq}:{seq:number}){
- const {rows,getPerson,show,book=emptyBook()}=useWork(),p=rows.payments.find(x=>x.seq===seq);
+ const {rows,getPerson,show,book=emptyBook()}=useWork(),{may}=useRole(),p=rows.payments.find(x=>x.seq===seq);
  if(!p)return <Sheet title="Règlement indisponible">Actualise les données.</Sheet>;
  const v=rows.visits.find(x=>x.id===p.target),q=rows.quotes.find(x=>x.id===p.target),row=v??q,name=getPerson(row?.clientId??'')?.name??'Client';
  const own=paymentsOf(rows,p.target),undone=own.find(x=>x.original===seq),bill=q&&depositBill(book.docs,p);
@@ -87,7 +87,7 @@ export function EntrySheet({seq}:{seq:number}){
    <div className="billtotal"><span>{q?'Total du devis':p.doc?'Facture '+p.doc:'Total du travail'}</span><b>{euros(p.total)}</b></div></div>
    {bill&&<button className="btn outline full" data-help="bill.line" onClick={()=>show({type:'document',bill})}><ReceiptText/>{'Facture d’acompte '+bill.number}</button>}</>}
   <p className="hint">{'Enregistré le '+moment(p.at)+'. Cette ligne ne se modifie plus.'}{p.restored&&' Restaurée depuis une sauvegarde le '+moment(p.restored)+'.'}</p>
-  {mendable(rows,p)&&<button className="btn outline full" data-help="entry.correct" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
+  {may('money')&&mendable(rows,p)&&<button className="btn outline full" data-help="entry.correct" onClick={()=>show({type:q?'undo':'correct',seq})}><Undo2/>Corriger</button>}
  </Sheet>
 }
 // « refund » : l'artisan vient noter l'argent qu'il a rendu, et rien d'autre.
@@ -121,7 +121,7 @@ export function CorrectForm({seq,refund:giving=false}:{seq:number;refund?:boolea
 
 // Toutes les lignes, les clôtures et l'archive. La suite entière est vérifiée à chaque ouverture.
 export function Journal(){
- const {rows:{payments:list},day,book=emptyBook(),company,payAction,busy}=useWork(),years=archiveMissing(list,day);
+ const {rows:{payments:list},day,book=emptyBook(),company,payAction,busy}=useWork(),{may}=useRole(),years=archiveMissing(list,day);
  const [broken,setBroken]=useState<number|null>(null),[tab,setTab]=useState(0);
  const [period,choose]=useState(''),[made,tell]=useState<Message|null>(null),[checked,report]=useState<Message|null>(null);
  useEffect(()=>{let current=true;void brokenAt(list).then(n=>{if(current)setBroken(n)});return ()=>{current=false}},[list]);
@@ -154,12 +154,12 @@ export function Journal(){
    <div className="tabs journal-tabs" data-help="journal.tabs">{['Lignes','Jours','Mois','Années'].map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</div>
    {!tab&&<div data-help="journal.lines"><Long items={[...list].reverse()}>{p=><EntryLine key={p.seq} p={p} full/>}</Long></div>}
    <Long key={tab} items={periods}>{c=><div className="bill-row" key={c.period}><span className="grow"><b>{named(c.period)}</b><small>{plural(c.count,'ligne')+' · Cumul '+signed(c.ever)}</small></span><span><b>{signed(c.total)}</b></span></div>}</Long>
-   <div className="subsection form"><h3>Archive</h3>
+   {may('money')&&<div className="subsection form"><h3>Archive</h3>
     <p className="hint">Le fichier à garder et à montrer en cas de contrôle. Fais-en un au moins une fois par an et garde-le six ans.</p>
     {years.length>0&&<p className="warning">Il manque l’archive de {yearList(years)}.</p>}
     <label data-help="archive.period">Période<select value={period} onChange={e=>choose(e.target.value)}><option value="">Depuis le début</option>{closures(list,'year').map(c=><option key={c.period} value={c.period}>{scope(c.period)}</option>)}</select></label>
     <button className="btn primary" data-help="archive.save" disabled={busy} onClick={archive}><Download/>Télécharger l’archive</button>
-    <Notice message={made}/></div></>}
+    <Notice message={made}/></div>}</>}
   <div className="subsection form"><label data-help="archive.verify">Vérifier une archive<input type="file" accept=".csv,text/csv" onChange={e=>void verify(e.target.files?.[0])}/></label>
    <Notice message={checked}/></div>
  </Sheet>

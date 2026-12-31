@@ -193,8 +193,10 @@ test('Le repère de version suit une photo : l’appareil qui l’envoie n’a r
   const gone=await drop(added.photo.id);assert.equal(gone.was,added.version);assert.equal((await me.read()).version,gone.version);
 });
 
-test('Le terrain voit et ajoute des photos, un rôle inconnu non',async()=>{
-  const {add,see,me,site}=await ready(),{photo}=await add(),role=name=>site.sqlite.prepare('UPDATE members SET role=?').run(name);
-  role('terrain');assert.equal((await me.read()).photos.length,1);assert.equal((await see(photo.id)).status,200);assert.equal((await add()).status,200);
+test('Le terrain voit et ajoute les photos de ses travaux, pas celles des autres, et un rôle inconnu aucune',async()=>{
+  const {add,see,drop,me,site}=await ready(),{photo}=await add(),role=name=>site.sqlite.prepare('UPDATE members SET role=?').run(name);
+  role('terrain');assert.deepEqual((await me.read()).photos,[]);assert.equal((await see(photo.id)).status,404);assert.equal((await add()).status,409);await drop(photo.id);assert.equal(site.count('records WHERE kind=\'photo\''),1,'elle reste');
+  const {id}=site.sqlite.prepare('SELECT account AS id FROM members').get();site.sqlite.prepare("UPDATE records SET payload=json_set(payload,'$.who',json(?)) WHERE kind='visit'").run(JSON.stringify([id]));
+  assert.equal((await me.read()).photos.length,1);assert.equal((await see(photo.id)).status,200);assert.equal((await add()).status,200);
   role('inconnu');assert.deepEqual((await me.read()).photos,[]);assert.equal((await see(photo.id)).status,404);assert.equal((await add()).status,422);
 });

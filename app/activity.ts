@@ -45,7 +45,7 @@ export const siteOf=(v:Visit,quotes:Quote[],p?:Person)=>v.place!=='onsite'?[]:
  (v.quote&&quotes.find(q=>q.id===v.quote)?.address||[p?.street,p?.city].join('\n')).split('\n').map(line=>line.trim()).filter(Boolean);
 export function duplicate(v:Visit,date:string):Visit{
  return {...newVisit(date,v.clientId),service:v.service,label:v.label,place:v.place,
-  minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts};
+  minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts,...(v.who&&{who:v.who}),...(v.branch&&{branch:v.branch})};
 }
 export function needsService(d:Device,day:string){return !!d.maintenance&&d.maintenance<=shift(day,30)}
 export function endingWarranty(d:Device,day:string){return !!d.warranty&&d.warranty>=day&&d.warranty<=shift(day,30)}

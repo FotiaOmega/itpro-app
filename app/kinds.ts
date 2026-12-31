@@ -9,12 +9,14 @@ type Fields=Record<string,Field>;
 type Shape<F extends Fields>={[N in keyof F]:F[N] extends Field<infer S>?S:never};
 type Values<F extends Fields>={[N in keyof F]:z.infer<Shape<F>[N]>};
 type Base={id:string;rev:number};
-// Qui la lit et l'écrit. « all » : toute l'équipe. « office » : le gérant et le bureau. « shown » : toute l'équipe la lit, le bureau l'écrit. « owner » : le gérant seul.
-export type Access='all'|'office'|'shown'|'owner';
+// Qui la lit et l'écrit. « all » : toute l'équipe. « office » : le gérant et le bureau. « shown » : toute l'équipe la lit, le bureau l'écrit. « mine » : chacun les siennes, le bureau toutes. « owner » : l'administrateur seul.
+export type Access='all'|'mine'|'office'|'shown'|'owner';
 type Info<F extends Fields>={
  // Les mots de cette fiche : « affaire », « l’affaire », « de l’affaire », « affaires ». « e » : elle est au féminin.
  one:string;the:string;of:string;many:string;e:''|'e';
  module:ModuleId|null;feature:FeatureId;access:Access;fields:F;
+ // Ce que le comptable n'a pas à lire : le suivi commercial et la préparation des chantiers.
+ apart?:true;
  title:(row:Values<F>&Base)=>string;sub?:(row:Values<F>&Base)=>string;
  order:(a:Values<F>&Base,b:Values<F>&Base)=>number;
  // Le champ qui désigne la fiche dont elle dépend, quand ce n'est pas « clientId ». Tant qu'elle existe, l'autre ne s'efface pas.
@@ -39,7 +41,7 @@ const byDate=(a:{date:string},b:{date:string})=>b.date.localeCompare(a.date);
 
 export const ways={appel:'Appel',sms:'SMS',mail:'E-mail',visite:'Visite',note:'Note'} as const;
 const deal=kind('deal',{
- one:'affaire',the:'l’affaire',of:'de l’affaire',many:'affaires',e:'e',module:'pipeline',feature:'crm',access:'office',fades:true,
+ one:'affaire',the:'l’affaire',of:'de l’affaire',many:'affaires',e:'e',module:'pipeline',feature:'crm',access:'office',apart:true,fades:true,
  fields:{
   clientId:link('Client','person',{must:true}),label:text('Ce qu’il demande',120,{must:true,hint:'Ex. Refaire la salle de bains'}),
   // L'étape, définie par l'entreprise. Une étape effacée plus tard range l'affaire dans la première.
@@ -52,7 +54,7 @@ const deal=kind('deal',{
  check:r=>r.lost&&!r.closed?'Une affaire en cours n’a pas de motif de perte.':''
 });
 const exchange=kind('exchange',{
- one:'échange',the:'l’échange',of:'de l’échange',many:'échanges',e:'',module:'pipeline',feature:'crm',access:'all',fades:true,
+ one:'échange',the:'l’échange',of:'de l’échange',many:'échanges',e:'',module:'pipeline',feature:'crm',access:'all',apart:true,fades:true,
  fields:{
   clientId:link('Client','person',{must:true}),way:choice('Comment',ways),date:date('Date',{must:true,half:true}),time:time('Heure',{half:true}),
   notes:long('Ce qui s’est dit',2000,{must:true,hint:'Ex. Il rappelle lundi, il veut un devis avant la fin du mois'})
@@ -102,12 +104,12 @@ const order=kind('order',{
 });
 // Le matériel prévu pour un travail, et ce qui a été coché dans le camion un matin donné.
 const kit=kind('kit',{
- one:'liste à emporter',the:'la liste à emporter',of:'de la liste à emporter',many:'listes à emporter',e:'e',module:'loading',feature:'loading',access:'all',fades:true,parent:['visitId','visit'],
+ one:'liste à emporter',the:'la liste à emporter',of:'de la liste à emporter',many:'listes à emporter',e:'e',module:'loading',feature:'loading',access:'all',apart:true,fades:true,parent:['visitId','visit'],
  fields:{visitId:link('Pour quel travail','visit',{must:true}),lines:lines('Ce qu’il faut emporter',{must:true}),used:date('Validé le',{silent:true})},
  title:r=>r.lines.map(l=>l.label).slice(0,3).join(', ')+(r.lines.length>3?'…':''),order:()=>0
 });
 const load=kind('load',{
- one:'chargement',the:'le chargement',of:'du chargement',many:'chargements',e:'',module:'loading',feature:'loading',access:'all',
+ one:'chargement',the:'le chargement',of:'du chargement',many:'chargements',e:'',module:'loading',feature:'loading',access:'all',apart:true,
  fields:{date:date('Jour',{must:true}),done:hidden('Déjà dans le camion',z.array(z.string().max(120)).max(400),[])},
  title:r=>r.date,order:(a,b)=>b.date.localeCompare(a.date)
 });
@@ -153,10 +155,10 @@ const drive=kind('drive',{
 
 // Le temps passé sur un travail. Un chrono en cours n'a pas d'heure de fin (« profit.ts »).
 const stint=kind('stint',{
- one:'pointage',the:'le pointage',of:'du pointage',many:'pointages',e:'',module:'profit',feature:'profit',access:'all',parent:['visitId','visit'],fades:true,
+ one:'pointage',the:'le pointage',of:'du pointage',many:'pointages',e:'',module:'profit',feature:'profit',access:'mine',parent:['visitId','visit'],fades:true,
  fields:{
   visitId:link('Travail','visit',{must:true}),date:date('Date',{must:true}),start:time('Début',{must:true,half:true}),end:time('Fin',{half:true}),notes:text('Note',160),
-  // La personne qui a travaillé, vide pour le gérant.
+  // La personne qui a travaillé. Vide : l'artisan seul, avant d'avoir une équipe.
   who:text('Qui',60,{silent:true})
  },
  title:r=>r.end?r.start+' à '+r.end:'Depuis '+r.start,sub:r=>r.notes,order:(a,b)=>(b.date+b.start).localeCompare(a.date+a.start),
@@ -188,8 +190,24 @@ const charge=kind('charge',{
  title:r=>r.label,sub:r=>r.closed?'Arrêtée':rhythms[r.every],order:(a,b)=>a.next.localeCompare(b.next)
 });
 
+// L'équipe. Une absence se demande, le bureau répond. Aucun motif médical : « Autre absence » suffit, le reste se dit de vive voix.
+export const leaves={'':'Non précisé',conges:'Congés',recup:'Récupération',formation:'Formation',autre:'Autre absence'} as const;
+export const answers={demande:'Demandée',ok:'Accordée',non:'Refusée'} as const;
+const leave=kind('leave',{
+ one:'absence',the:'l’absence',of:'de l’absence',many:'absences',e:'e',module:'team',feature:'team',access:'all',
+ fields:{from:date('Du',{must:true,half:true}),to:date('Au',{must:true,half:true}),why:choice('Pourquoi',leaves),who:text('Qui',60,{silent:true}),state:choice('Réponse',answers,{silent:true})},
+ title:r=>r.why?leaves[r.why]:'Absence',sub:r=>answers[r.state],order:(a,b)=>b.from.localeCompare(a.from),
+ check:r=>r.to<r.from?'Le dernier jour vient après le premier.':''
+});
+// Un message à l'équipe, ou sous un travail. Le serveur écrit son auteur et son heure. Il ne se corrige pas : une erreur se dit dans un autre message.
+const post=kind('post',{
+ one:'message',the:'le message',of:'du message',many:'messages',e:'',module:'team',feature:'team',access:'all',parent:['visitId','visit'],fades:true,fixed:true,
+ fields:{visitId:link('Travail concerné','visit',{silent:true}),text:long('Message',1000,{must:true}),who:text('Qui',60,{silent:true}),at:text('Envoyé le',30,{silent:true})},
+ title:r=>r.text,order:(a,b)=>b.at.localeCompare(a.at)
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

@@ -7,13 +7,17 @@ import type {Payment} from './payments';
 import type {Subscription} from './plans';
 import {photoPath,type Photo} from './photos';
 import type {Marks} from './retention';
+import {alone,type Former,type Mate,type Me} from './scope';
 
 export type Step='email'|'code'|'company'|'reload';
+export type Offer={id:string;company:string;role:string};
 // L'espace affiché n'est plus le bon. « step » désigne l'écran à ouvrir.
 // « reload » : un autre compte est maintenant ouvert dans ce navigateur.
 export class SessionChanged extends Error {
   step:Step;
-  constructor(step:Step){super();this.step=step}
+  // Les entreprises qui invitent cette personne, quand elle n'en a pas encore.
+  invites:Offer[];
+  constructor(step:Step,invites:Offer[]=[]){super();this.step=step;this.invites=invites}
 }
 
 // « known » : le repère des fiches déjà affichées. S'il n'a pas changé, le serveur répond « same » et n'envoie rien.
@@ -26,17 +30,17 @@ export async function readSpace(expected:string,sessionOnly:boolean,known='') {
       headers:expected&&known?{'X-App-Version':known}:undefined
     });
     if([401,403,409].includes(r.status)){
-      const {code,setup}=await r.json().catch(()=>({})) as {code?:boolean,setup?:boolean};
+      const {code,setup,invites}=await r.json().catch(()=>({})) as {code?:boolean,setup?:boolean,invites?:Offer[]};
       if(r.status!==409) throw new SessionChanged(code?'code':'email');
-      if(setup) throw new SessionChanged('company');
+      if(setup) throw new SessionChanged('company',invites);
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],plan?:Subscription|null,open?:boolean};
+    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],plan?:Subscription|null,open?:boolean,me?:Me,team?:Mate[],former?:Former[]};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     const same=!!known&&data.same===true;
     if(!sessionOnly && !same && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos};
+    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos,me:data.me??alone,team:data.team??[],former:data.former??[]};
   } finally {clearTimeout(timer)}
 }
 

@@ -7,27 +7,27 @@ import {PDFButtons} from './paper';
 import {NewButton,RecordLine} from './Records';
 import {ownerOf} from './seller';
 import {claimProblems,deadline,held,pickable,pieces,stolen,theftRows,toCheck,worthOf,type Theft,type Tool} from './tools';
-import {Empty,Long,SearchBox,useIssuer,useLogo,useWork} from './ui';
+import {Empty,Long,SearchBox,useIssuer,useLogo,useRole,useWork} from './ui';
 
 export function Tools(){
- const {rows,day,show}=useWork(),[q,setQ]=useState(''),[gone,see]=useState(false),here=held(rows),checks=toCheck(rows,day),worth=worthOf(here);
+ const {rows,day,show}=useWork(),{can,reads}=useRole(),[q,setQ]=useState(''),[gone,see]=useState(false),here=held(rows),checks=toCheck(rows,day),worth=worthOf(here);
  const list=rows.more.tool.filter(t=>here.includes(t)!==gone&&normalized([t.label,t.brand,t.serial,t.holder].join(' ')).includes(normalized(q))),out=rows.more.tool.length-here.length;
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Outils <span className="count">{here.length}</span></h2><NewButton kind="tool" row={()=>newRow('tool')}/></div>
   {rows.more.tool.length>5&&<SearchBox value={q} set={setQ} placeholder="Nom, marque ou numéro de série"/>}
   {out>0&&<div className="tabs" data-help="tools.tabs">{[false,true].map(v=><button key={String(v)} className={gone===v?'on':''} aria-pressed={gone===v} onClick={()=>see(v)}>{v?'Volés ou vendus · '+out:'Présents'}</button>)}</div>}
   <Long items={list}>{t=><RecordLine key={t.id} row={t} end={t.serial?undefined:<span className="alert-text">Sans numéro</span>}/>}</Long>
   {!list.length&&<Empty title={q?'Aucun outil trouvé':gone?'Aucun outil volé ou vendu':'Aucun outil pour l’instant'} icon={Drill}>{q?'Essaie un seul mot.':'Note tes outils avec leur numéro de série et leur preuve d’achat\u00a0: en cas de vol, ton dossier est déjà prêt.'}</Empty>}</section>
- <section className="card pad"><h2>En cas de vol</h2>{worth>0&&<div className="totals two" data-help="tools.worth"><div><small>Payés à l’achat</small><b>{euros(worth)}</b></div><div><small>Sans numéro de série</small><b>{here.filter(t=>!t.serial).length}</b></div></div>}
-  <button className="btn outline full" data-help="theft.new" onClick={()=>show({type:'record',row:newRow('theft',{date:day})})}><ShieldAlert/>Déclarer un vol</button>
+ {(reads('theft')||checks.length>0)&&<section className="card pad">{reads('theft')&&<h2>En cas de vol</h2>}{worth>0&&<div className="totals two" data-help="tools.worth"><div><small>Payés à l’achat</small><b>{euros(worth)}</b></div><div><small>Sans numéro de série</small><b>{here.filter(t=>!t.serial).length}</b></div></div>}
+  {can('theft')&&<button className="btn outline full" data-help="theft.new" onClick={()=>show({type:'record',row:newRow('theft',{date:day})})}><ShieldAlert/>Déclarer un vol</button>}
   <Long items={rows.more.theft}>{t=><RecordLine key={t.id} row={t} end={t.tools.length?t.tools.length+(t.tools.length>1?' outils':' outil'):undefined}/>}</Long>
-  {checks.length>0&&<><h3>À faire vérifier</h3>{checks.map(t=><RecordLine key={t.id} row={t} sub={'avant le '+shortDate(t.revision)}/>)}</>}</section></div>
+  {checks.length>0&&<><h3>À faire vérifier</h3>{checks.map(t=><RecordLine key={t.id} row={t} sub={'avant le '+shortDate(t.revision)}/>)}</>}</section>}</div>
 }
 export function ToolSection({row}:{row:Tool}){
- const {rows,day,show}=useWork(),claim=rows.more.theft.find(t=>t.tools.includes(row.id));
+ const {rows,day,show}=useWork(),{can}=useRole(),claim=rows.more.theft.find(t=>t.tools.includes(row.id));
  return <>{row.state!=='ok'&&<p className={row.state==='vole'?'warning':'info'} role="status">{toolStates[row.state]+(row.holder&&row.state==='prete'?'\u00a0: '+row.holder:'')}</p>}
   {(!row.serial||!row.bill)&&row.state!=='vendu'&&<p className="hint">{!row.serial&&!row.bill?'Ajoute le numéro de série et celui de la facture':!row.serial?'Ajoute le numéro de série':'Ajoute le numéro de la facture'}&nbsp;: l’assureur les demande après un vol.</p>}
   {claim?<button className="btn outline full" data-help="tool.claim" onClick={()=>show({type:'card',kind:'theft',id:claim.id})}><ShieldAlert/>Voir la déclaration de vol</button>
-   :row.state!=='vendu'&&<button className="link minor" data-help="theft.new" onClick={()=>show({type:'record',row:newRow('theft',{date:day,tools:[row.id]})})}>On me l’a volé</button>}</>
+   :row.state!=='vendu'&&can('theft')&&<button className="link minor" data-help="theft.new" onClick={()=>show({type:'record',row:newRow('theft',{date:day,tools:[row.id]})})}>On me l’a volé</button>}</>
 }
 export function TheftSection({row}:{row:Theft}){
  const {rows,saveAll,busy,company}=useWork(),[picked,pick]=useState<string[]|null>(null),issuer=useIssuer(),logo=useLogo(company.logo);

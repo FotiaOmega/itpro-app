@@ -1,9 +1,9 @@
 import {z} from 'zod';
 import {newCompany} from '../app/company';
-import {recordSchema, renewed, today, withPlace} from '../app/model';
+import {recordSchema, renewed, today, withPlace, type Entry} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
-import {isKind,kindIds,kindOf} from '../app/kinds';
-import {change,markBackup,sweep} from '../db/queries';
+import {isKind,kindOf} from '../app/kinds';
+import {change,markBackup,noted,sweep,type Reach} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
 import {photosOf} from '../app/photos';
@@ -19,9 +19,11 @@ import type {Refusal} from './outcome';
 import {sealQuote} from './quote-proof';
 import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayRead,mayWrite} from '../app/roles';
+import {keptFields,signed,veil,veilCompany,veiled,within} from '../app/scope';
 import {closedAccount,error,hasty,heavyDay,notAllowed,readBody,reply,rushed,sameApp,spaceFor} from './requests';
 import {trace} from './trace';
-import {mark,stepped} from './version';
+import {invitesFor,teamOf,type Seat} from './team-service';
+import {mark,stepped,steppedAfter} from './version';
 import {countVolume} from './volume';
 
 type Db=Pick<D1Database,'prepare'|'batch'>;
@@ -29,9 +31,6 @@ const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
 // Plusieurs fiches écrites ensemble : une réception et ses entrées en stock. Un devis attend son numéro, il passe donc seul.
 const together=z.array(recordSchema.refine(row=>row.kind!=='quote')).min(1).max(80);
-// Les fiches qui portent un prix d'achat ou un salaire.
-const secrets=Object.fromEntries(kindIds.map(id=>[id,Object.entries(kindOf(id).fields).filter(([,f])=>f.secret)]).filter(([,list])=>list.length)) as Record<string,[string,{start:unknown}][]>;
-const veiled=<T extends {kind:string}>(row:T):T=>({...row,...Object.fromEntries((secrets[row.kind]??[]).map(([name,{start}])=>[name,start]))});
 // Une demande qui n'a qu'un seul champ : { billing: … }, { payment: … }, { deposit: … }, { logo: … } ou { backup: true }.
 const only=<K extends string>(value:unknown,key:K):value is Record<K,unknown> => !!value && typeof value==='object' && key in value && Object.keys(value).length===1;
 type Write=(db:Db,owner:string,command:unknown,note:()=>D1PreparedStatement)=>Promise<object|Refusal>;
@@ -44,22 +43,38 @@ const commands:Record<string,Write>={
 const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','photo','erased','backup']),old=/"(?:remote|paid)":/;
 
 type Options={pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number};
-type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
-async function readAll(db:Db,owner:string,space:string,known:string|null,{role,sub}:User,album:boolean,{open}:Offers){
+type User=Pick<Account,'account'|'email'|'company'|'closed'|'role'|'sub'|'crew'>;
+async function readAll(db:Db,owner:string,space:string,known:string|null,{account,role,sub}:User,album:boolean,{open}:Offers){
   if(known&&(await mark(db,owner).first<{mark:string}>())?.mark===known)return reply({space,same:true});
-  const [records,companies,agreements,versions]=await db.batch<{kind:string;payload:string;closed:number|null;mark:string}&Given>([
+  const [records,companies,agreements,versions,seats,gone]=await db.batch<{kind:string;payload:string;closed:number|null;mark:string}&Given&Seat>([
     db.prepare('SELECT kind,payload FROM records WHERE owner=?').bind(owner),
     db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner),
-    given(db,owner),mark(db,owner)
+    given(db,owner),mark(db,owner),...teamOf(db,owner)
   ]);
-  // Sans le droit « argent », ni facture, ni règlement, ni identité bancaire ne sort de la base. Le logo reste, et les photos suivent les travaux.
-  const all=records.results.filter(r=>read.has(r.kind)&&(r.kind==='photo'?album&&mayRead(role,'visit'):may(role,'money')||r.kind==='logo')).map(r=>JSON.parse(r.payload));
-  const rows=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)).map(({kind,payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):secrets[kind]&&!may(role,'money')?JSON.stringify(veiled(JSON.parse(payload))):payload);
+  // Sans « voir l'argent », ni facture, ni règlement, ni identité bancaire ne sort de la base. Le logo reste, et les photos suivent les travaux.
+  const books=may(role,'books'),whole=may(role,'everything');
+  let all=records.results.filter(r=>read.has(r.kind)&&(r.kind==='photo'?album&&mayRead(role,'visit'):books||r.kind==='logo')).map(r=>JSON.parse(r.payload)),rows:string[];
+  const mine=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)),me={id:account,role};
+  if(whole)rows=mine.map(({kind,payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):veiled(kind,role)?JSON.stringify(veil(JSON.parse(payload),me)):payload);
+  else{
+    // Cette personne ne reçoit que ses travaux, et l'argent de ceux-là si elle peut le voir.
+    const seen=within(mine.map(r=>renewed(JSON.parse(r.payload)) as Entry),account),jobs=new Set(seen.map(r=>r.id));
+    rows=seen.map(r=>JSON.stringify(veil(r,me)));
+    all=all.filter(r=>r.kind==='logo'||r.kind==='issuer'&&books||jobs.has(r.visit??r.target??r.visitId??r.draft?.visitId));
+  }
   // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
-  const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
-  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
+  const [own]=companies.results,company=veilCompany({...newCompany(),...JSON.parse(own.payload)},role),team=seats.results,self=team.find(s=>s.id===account);
+  const named=({id,name,role:base,rights,branch,hourly}:Seat)=>({id,name:name||(base==='gerant'?company.contact:''),role:base+rights,branch,...(books&&{hourly})});
+  const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,
+    me:{id:account,name:self?named(self).name:'',role,prefs:{hidden:[],seen:0,...JSON.parse(self?.prefs||'{}')}},team:team.map(named),former:gone.results.map(({id,name})=>({id,name})),agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
     book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all)})});
   return reply(rest.slice(0,-1)+',"rows":['+rows.join()+']}');
+}
+
+// Le travail, ou le devis, dont parle une demande d'argent est confié à cette personne.
+async function ownsTarget(db:Db,owner:string,who:string,command:unknown){
+  const ask=(command??{}) as Record<string,unknown>,id=[ask.target,ask.visitId,(ask.value as {visitId?:unknown}|undefined)?.visitId].find(x=>typeof x==='string');
+  return typeof id==='string'&&!!await db.prepare("SELECT 1 FROM records r,json_each(r.payload,'$.who') w WHERE r.owner=?1 AND r.kind='visit' AND (r.id=?2 OR json_extract(r.payload,'$.quote')=?2) AND w.value=?3").bind(owner,id,who).first();
 }
 
 // « album » : le rangement des photos est ouvert. Sans lui, la réponse n'en parle pas.
@@ -70,7 +85,7 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     if(!account) return reply({message:'Connexion requise.',code:awaitingCode(request)},401);
     if(!sameApp(request)) return error('Requête refusée.',403);
     const owner=account.company,{role}=account;
-    if(!owner) return reply({message:'Crée d’abord ton entreprise.',setup:true},409);
+    if(!owner) return reply({message:'Crée d’abord ton entreprise.',setup:true,invites:await invitesFor(db,account.email,now)},409);
     const space=await spaceFor(owner);
     if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),account,album,offers);
     if(request.method!=='POST') return error('Méthode refusée.',405);
@@ -91,6 +106,8 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     // Une facture, un règlement, un acompte ou un logo. L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
     for(const [name,write] of Object.entries(commands))if(only(data.value,name)){
       if(!may(role,name==='logo'?'profile':'money'))return notAllowed();
+      // Encaisser ses propres travaux, et ceux-là seulement.
+      if(name!=='logo'&&!may(role,'everything')&&!await ownsTarget(db,owner,account.account,data.value[name]))return notAllowed();
       const outcome=await write(db,owner,data.value[name],()=>trace(db,request,account,'issuer'));
       return 'message' in outcome?error(outcome.message,outcome.status):reply(outcome);
     }
@@ -109,16 +126,19 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
       const {feature,fixed}=kindOf(row.kind),lock=lockOf(rights,feature);
       return lock?error(lock,402):fixed&&row.rev?error('Cette ligne ne se corrige pas. Ajoute-en une autre.',422):null;
     };
-    const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params);
+    const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params),me={id:account.account,role};
+    const reachOf=(kind:string):Reach=>({who:account.account,own:!may(role,'everything'),keep:keptFields(kind,role)});
+    // À plusieurs, chaque changement laisse une ligne : qui, quand, quelles cases. Un artisan seul n'en a pas besoin.
+    const past=(row:Entry,remove:boolean,value:Entry)=>{if(account.crew<2)return {before:[],undone:[]};const {before,undone}=noted(owner,row,remove,value,account.account,Date.parse(at),keptFields(row.kind,role));return {before:[run(before)],undone:[run(undone)]}};
     if(only(data.value,'rows')){
       const {data:rows}=together.safeParse(data.value.rows);
       if(!rows)return error('Vérifie les champs du formulaire.',422);
       for(const row of rows){const no=held(row,false);if(no)return no}
-      const safe=may(role,'money')?rows:rows.map(veiled);
+      const safe=rows.map(row=>veil(signed(row,me,at),me));
       // Une écriture sans effet arrête tout : « json » refuse ce texte, et la base annule ce qui précède.
       const sure=db.prepare("SELECT CASE WHEN changes()=0 THEN json('refus') END AS sure");
       try{
-        const {step}=await stepped(db,owner,...safe.flatMap(row=>[run(change(owner,row,false,at)),sure]));
+        const {step}=await stepped(db,owner,...safe.flatMap(row=>[...past(row,false,row).before,run(change(owner,row,false,at,row,reachOf(row.kind))),sure]));
         return reply({rows:safe.map(row=>({...row,rev:row.rev+1})),...step});
       }catch(cause){
         if(!/malformed JSON/i.test(String(cause)))throw cause;
@@ -127,7 +147,7 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     }
     const parsed=mutation.safeParse(data.value);
     if(!parsed.success) return error('Vérifie les champs du formulaire.',422);
-    const {remove}=parsed.data,row=may(role,'money')?parsed.data.row:veiled(parsed.data.row),no=held(row,remove);
+    const {remove}=parsed.data,row=remove?parsed.data.row:veil(signed(parsed.data.row,me,at),me),no=held(row,remove);
     if(no)return no;
     if(remove && row.rev===0) return error('Fiche non enregistrée.',422);
     if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
@@ -136,10 +156,11 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
     // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
-    const {change:result,step}=await stepped<{payload:string}>(db,owner,run(change(owner,row,remove,at,kept)),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...(remove?sweep(owner,row).map(run):[]));
+    const history=past(row,remove,kept);
+    const {change:result,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind))),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];
-    return reply({row:saved?JSON.parse(saved.payload):{...kept,rev:row.rev+1},...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});
+    return reply({row:saved?veil(JSON.parse(saved.payload),me):{...kept,rev:row.rev+1},...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});
   });
 }

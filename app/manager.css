@@ -595,3 +595,25 @@ form.filters{margin-bottom:12px}
 .gauge>span{min-width:3px}
 .of-vat{background:var(--plan-fill)}.of-levies{background:var(--offer-fill)}.of-spent{background:var(--warn-fill)}.of-left{background:var(--ok-fill)}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px}
+/* L'équipe : à qui un travail est confié, une semaine d'heures et les messages. */
+fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min-width:0}
+.crew-field{gap:8px}
+.crew-field legend{font-weight:600;margin-bottom:8px}
+.crew-field .choices{margin:0}
+.crew-field .choices button{flex:0 1 auto;padding-inline:14px}
+.field{display:grid;gap:6px;margin:12px 0;font-size:.875rem;font-weight:600}
+.team>.tabs{margin-bottom:18px}
+.hours{padding:14px 0;border-bottom:1px solid var(--stroke)}
+.hours .section-title{margin:0 0 8px}
+.hours h3{margin:0}
+.week-hours{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.week-hours small{display:block;color:var(--muted)}
+.week-hours b{font-variant-numeric:tabular-nums}
+.talk{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.talk li{justify-self:start;max-width:min(88%,34rem);padding:10px 14px;border-radius:14px;background:var(--quiet-tint)}
+.talk li.mine{justify-self:end;background:var(--tint)}
+.talk p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.talk small{display:block;margin-top:4px;color:var(--muted)}
+.talk .tools{justify-content:space-between;margin-top:4px}
+.talk .link{min-height:36px}
+.invite{margin:18px 0 14px}

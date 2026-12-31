@@ -9,12 +9,16 @@ import {ClosedAccount} from './ClosingView';
 import {AgreementAsked} from './AgreementView';
 import {current as terms,pending,type Given} from './agreement';
 import {Assist} from './assist';
+import {myJobs} from './crew';
+import {InviteChoice} from './InviteChoice';
+import {may} from './roles';
+import {alone as nobody,type Former,type Mate,type Me,type Prefs} from './scope';
 import {Brand,Explorable,Workspace,menuFor,type Page,type Panel,type View,type Work} from './ui';
 import type {Marks} from './retention';
 import {IconCount} from './tracker';
 import {Shell} from './Shell';
 import {Dialogs} from './dialogs';
-import {readSpace,send,SessionChanged,type Step} from './session';
+import {readSpace,send,SessionChanged,type Offer,type Step} from './session';
 import {emptySources} from './agenda';
 import {useToday} from './useToday';
 import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from './invoicing';
@@ -53,6 +57,8 @@ export default function App(){
  // L'abonnement, et ce qu'il ouvre aujourd'hui : un essai peut finir sans que rien ne change dans la base.
  const owns=useRef<{sub:Subscription|null;open:boolean}>({sub:null,open:false}),[owned,own]=useState(()=>({...{sub:null as Subscription|null,open:false},rights:rightsOf(null,0)}));
  const [agreements,setAgreements]=useState<Given[]>([]),[waiting,setWaiting]=useState(false);
+ // Qui se sert de l'application, et avec qui. « invited » : les entreprises qui l'attendent, tant qu'il n'en a aucune.
+ const [crew,setCrew]=useState<{me:Me;team:Mate[];former:Former[]}>({me:nobody,team:[],former:[]}),{me}=crew,[invited,invite]=useState<Offer[]>([]);
  // Toutes les fiches gardées sur cet appareil, si l'artisan l'a voulu, et les changements qui attendent le réseau.
  const [safe,keepSafe]=useState<''|'oui'|'non'>(''),[ops,setOps]=useState<Op[]>([]),vaulted=safe==='oui';
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
@@ -86,7 +92,8 @@ export default function App(){
  }
  function go(p:Page,next?:View){show(null);setView(next);setPage(p);window.scrollTo(0,0)}
  // Efface toutes les données de la page, puis ouvre l'écran demandé par le serveur.
- const leave=useCallback((step:Step)=>{
+ const leave=useCallback((step:Step,offers:Offer[]=[])=>{
+  invite(offers);setCrew({me:nobody,team:[],former:[]});
   ++sequence.current;
   space.current='';activate('');version.current='';
   editing.current=false;holding.current=false;keepSafe('');setOps([]);
@@ -106,7 +113,7 @@ export default function App(){
   own(old=>data.same&&old.rights.state===rights.state?old:{...owns.current,rights});
   if(data.same)return;
   version.current=data.version;
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos);setClosed(data.closed);setAgreements(data.agreements);setCrew({me:data.me,team:data.team,former:data.former});if(data.marks)setMarks(data.marks);
  }
  // Relit ce qui attend, sur l'appareil : un autre onglet a pu y écrire.
  async function recount(owner=activeSpace){const list=await vault.ops(owner);if(space.current!==owner)return;setOps(old=>JSON.stringify(old)===JSON.stringify(list)?old:list);await album.recount(owner)}
@@ -118,7 +125,7 @@ export default function App(){
   const copy=await vault.open(owner,Date.now());
   if(!copy||space.current||pocket.opened()!==owner)return;
   space.current=owner;activate(owner);heard.current=copy.at;
-  setLive(copy.rows);setPayments(copy.payments);setBook(copy.book);setCompany(copy.company);setLogos(copy.logos);album.fill(copy.photos);setMarks(copy.marks);setAgreements(copy.agreements);
+  setLive(copy.rows);setPayments(copy.payments);setBook(copy.book);setCompany(copy.company);setLogos(copy.logos);album.fill(copy.photos);setMarks(copy.marks);setAgreements(copy.agreements);setCrew({me:copy.me,team:copy.team,former:copy.former});
   await settle(owner);if(space.current!==owner)return;
   setOnline(false);setAccess('ready');setLoading(false);
  }
@@ -130,7 +137,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
    fill(data);
-   return {space:expected,rows:arrange(overlay(data.rows,ops),data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,photos:data.photos,erased:data.marks?.erased};
+   return {space:expected,rows:arrange(overlay(data.rows,ops),data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,photos:data.photos,team:data.same?crew.team:data.team,former:data.same?crew.former:data.former,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -152,14 +159,15 @@ export default function App(){
    setAccess('ready');fill(data);count(n=>n+1);
    if(explicit)msg('Données actualisées');
   }catch(e){if(n===sequence.current&&!holding.current){
-   if(e instanceof SessionChanged)leave(e.step);
+   if(e instanceof SessionChanged)leave(e.step,e.invites);
    else {setOnline(false);await openKept();if(explicit)msg('Connexion indisponible. Réessaie plus tard.')}
   }}finally{
    --asking.current;if(n===sequence.current)setLoading(false);if(explicit)spin(false)
   }
  }
  // Les textes ont changé : leur page remplace l'application, sauf si l'artisan a choisi de répondre plus tard et que leur date n'est pas passée.
- const missing=pending(agreements,day),asked=missing?.later&&waiting?null:missing;
+ // Seul l'administrateur les accepte, pour toute l'entreprise.
+ const missing=may(me.role,'agree')?pending(agreements,day):null,asked=missing?.later&&waiting?null:missing;
  // Un compte fermé, un accord à donner ou l'entraînement n'ont que leur propre page : la recherche au clavier ne s'y ouvre pas.
  const alone=!!closed||!!asked||training;
  // Une fiche ouverte garde sa saisie : on vérifie seulement que la session est toujours la même.
@@ -296,6 +304,12 @@ export default function App(){
   }catch{return {problem:doubt}}
  },[activeSpace,leave]);
  const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':close&&album.shots.length?undeveloped+'Attends qu’elles soient envoyées, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{go('home');setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
+ // Un réglage d'écran, propre à cette personne. Renvoie le problème à afficher, ou un texte vide.
+ async function keepPrefs(next:Partial<Prefs>):Promise<string>{
+  const prefs={...me.prefs,...next},{data,problem}=await act<{prefs:Prefs}>('/api/team',{action:'prefs',prefs},'prefs');
+  if(data)setCrew(old=>({...old,me:{...old.me,prefs:data.prefs}}));
+  return problem;
+ }
  const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{go('home');setAgreements(data.agreements);msg('Accord enregistré')});
  const removePhoto=(id:string)=>decide<{removed:string;was:string;version:string}>('/api/photos',{remove:id},'removed','Effacement non confirmé. Vérifie ta connexion et réessaie.',data=>{album.removed(id);caughtUp(data);msg('Photo effacée')});
  async function signOut(everywhere:boolean){
@@ -385,7 +399,7 @@ export default function App(){
   }finally{setBusy(false)}
  }
  const rows=useMemo(()=>visible(arrange(overlay(live,ops),payments),company),[live,ops,payments,company]);
- const entries=useMemo(()=>menuFor(company),[company]);
+ const entries=useMemo(()=>menuFor(company,me.role),[company,me.role]);
  const clients=useMemo(()=>new Map(rows.people.map(p=>[p.id,p])),[rows.people]);
  const getPerson=(id:string)=>clients.get(id);
  // Un travail terminé. Le compte rendu est d'abord gardé sur l'appareil : ni une coupure ni une fermeture ne le perd.
@@ -453,7 +467,7 @@ export default function App(){
   if(!on&&ops.length)return queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.';
   // Les photos pas encore envoyées n'ont pas besoin de ce choix : elles restent.
   const wipe=()=>album.shots.length?vault.forget():vault.clear();
-  if(on&&!await vault.keep(owner,{rows:live,payments,book,company,logos,marks,agreements,photos:album.list},heard.current)){await wipe();return 'Cet appareil refuse de garder tes fiches. Il manque peut-être de place, ou tu navigues en privé.'}
+  if(on&&!await vault.keep(owner,{rows:live,payments,book,company,logos,marks,agreements,photos:album.list,...crew},heard.current)){await wipe();return 'Cet appareil refuse de garder tes fiches. Il manque peut-être de place, ou tu navigues en privé.'}
   if(space.current!==owner)return '';
   if(!on)await wipe();
   // Le navigateur garde mieux ce qu'on lui a demandé de garder.
@@ -500,15 +514,15 @@ export default function App(){
   const at=heard.current,day=today(new Date(at));
   // Une fiche changée sans réseau, des jours plus tard, ne ramène pas une journée déjà effacée.
   if(closed||day!==today()&&shift(day,1)!==today())pocket.forgetDay();
-  else pocket.keepDay({space:activeSpace,trade:company.trade,day,at,jobs:jobsFor(rows,day),...(pictured&&{photos:true})});
- },[access,activeSpace,closed,rows,company.trade,reads,pictured]);
+  else pocket.keepDay({space:activeSpace,trade:company.trade,day,at,jobs:jobsFor({...rows,visits:myJobs(rows.visits,crew.me,crew.team.length>1)},day),...(pictured&&{photos:true})});
+ },[access,activeSpace,closed,rows,company.trade,reads,pictured,crew]);
  // Le coffre suit les fiches du serveur, jamais l'inverse. Un compte fermé n'y laisse rien.
  useEffect(()=>{
   if(!vaulted||access!=='ready'||!activeSpace||!online)return;
   if(closed){void vault.forget();return}
-  const timer=window.setTimeout(()=>void vault.keep(activeSpace,{rows:live,payments,book,company,logos,marks,agreements,photos},heard.current),300);
+  const timer=window.setTimeout(()=>void vault.keep(activeSpace,{rows:live,payments,book,company,logos,marks,agreements,photos,me:crew.me,team:crew.team,former:crew.former},heard.current),300);
   return ()=>window.clearTimeout(timer);
- },[vaulted,access,activeSpace,online,closed,live,payments,book,company,logos,marks,agreements,photos]);
+ },[vaulted,access,activeSpace,online,closed,live,payments,book,company,logos,marks,agreements,photos,crew]);
  const mark=useEffectEvent(()=>{if(vaulted&&online&&!closed)void vault.touch(activeSpace,heard.current)});
  // Après la copie : une heure plus récente que les fiches ferait croire qu'elles sont à jour.
  useEffect(()=>{if(!reads)return;const timer=window.setTimeout(mark,1500);return ()=>window.clearTimeout(timer)},[reads]);
@@ -539,6 +553,9 @@ export default function App(){
        <p>Impossible de charger tes données. Vérifie ta connexion internet et réessaie.</p>
        <button className="btn outline full" data-help="offline.retry" onClick={()=>load(true)} disabled={refreshing}><RefreshCw className={refreshing?'spin':''}/>Réessayer</button></>}
       {notice&&<p role="alert">{notice}</p>}
+     </>:access==='company'&&invited.length?<>
+      <InviteChoice list={invited} join={()=>load()} alone={()=>invite([])}/>
+      <button className="link full" data-help="settings.signout" disabled={busy} onClick={()=>signOut(false)}><LogOut size={16}/>Se déconnecter</button>
      </>:access==='company'?<>
       {!!kept.reports.length&&<div className="info" role="status">{waits}Créer ton entreprise avec cette adresse l’effacera. Pour l’enregistrer, déconnecte-toi, puis connecte-toi avec l’adresse de ton entreprise.</div>}
       <Welcome submit={(next,agreed)=>saveCompany(next,undefined,agreed?terms.version:undefined)}/>
@@ -552,7 +569,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,...crew,keepPrefs,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

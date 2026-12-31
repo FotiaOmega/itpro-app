@@ -1,8 +1,10 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature} from 'lucide-react';
+import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
+import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
+import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
 import type {Op} from './outbox';
@@ -41,17 +43,18 @@ export const menu=[
  {id:'vehicles',name:'Carnet de bord',icon:Car},
  {id:'profit',name:'Rentabilité',icon:Gauge},
  {id:'contracts',name:'Contrats',icon:FileSignature},
+ {id:'team',name:'Équipe',icon:Contact},
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
 export type Page=typeof menu[number]['id'];
-// Le menu ne montre que les modules actifs, avec les mots du métier : un garage suit des véhicules, pas du matériel.
-export function menuFor(company:Company){
- const own=modulesFor(company.trade),active=activeModules(company),animals=trades[company.trade].follow?.object===false;
+// Le menu ne montre que les modules actifs et ceux que ce rôle peut ouvrir, avec les mots du métier : un garage suit des véhicules, pas du matériel.
+export function menuFor(company:Company,role=alone.role){
+ const own=modulesFor(company.trade),active=activeModules(company).filter(id=>mayOpen(role,id)),animals=trades[company.trade].follow?.object===false;
  return menu.filter(({id})=>!modules.some(m=>m.id===id)||active.some(m=>m===id))
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -62,6 +65,8 @@ export type Panel=
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  // Une fiche d'un module : son formulaire, ou ce qu'elle contient.
  |{type:'record',row:Extra}|{type:'card',kind:KindId,id:string}|{type:'list',kind:KindId}|{type:'receive'|'transfer'|'place',id:string}
+ // Une personne de l'équipe, et ce qui a changé sur une fiche.
+ |{type:'member'|'history',id:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
@@ -94,7 +99,7 @@ export type Work={
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
  depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
- snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,photos?:Photo[],erased?:string[]}>;
+ snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,photos?:Photo[],team?:Mate[],former?:Former[],erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
  // Ce que la formule ouvre, et l'abonnement lui-même. « open » : les formules se vendent. Sinon, tout est ouvert.
@@ -102,6 +107,8 @@ export type Work={
  // Une demande que seul le serveur peut décider. « key » : ce que sa réponse doit contenir. Rend la réponse, ou le problème à afficher.
  act:<T extends object>(path:string,body:object,key:keyof T&string|'')=>Promise<{data?:T;problem:string}>;
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;
+ // Qui se sert de l'application, avec son rôle, puis toute l'équipe. « former » : ceux qui sont partis, pour garder leur nom sur ce qu'ils ont fait.
+ me:Me;team:Mate[];former:Former[];keepPrefs:(prefs:Partial<Prefs>)=>Promise<string>;
  // Chaque version des conditions et du contrat que l'artisan a acceptée. « agree » accepte celle du jour.
  agreements:Given[];agree:()=>Promise<string>;
 };
@@ -131,9 +138,17 @@ export function useKept(){
  const {pocket}=useWork();
  return (id:string)=>pocket?.reports.find(r=>r.id===id)
 }
+// Les modules que cette personne peut ouvrir.
 export function useModules(){
- const active=activeModules(useWork().company);
- return (id:ModuleId)=>active.includes(id)
+ const {company,me=alone}=useWork(),active=activeModules(company);
+ return (id:ModuleId)=>active.includes(id)&&mayOpen(me.role,id)
+}
+// Ce que cette personne peut faire. Le serveur le vérifie de son côté : ici, un bouton qui ne marcherait pas ne se montre pas.
+// « crew » : ils sont plusieurs. « can » : écrire une sorte de fiche, ou l'effacer.
+export function useRole(){
+ const {me=alone,team=[],company,rows}=useWork();
+ // Un technicien planifie chez ses clients : sans aucun, il n'aurait personne à choisir.
+ return {me,crew:team.length>1,plans:mayWrite(me.role,'visit')&&(mayWrite(me.role,'person')||rows.people.length>0),on:(id:ModuleId)=>activeModules(company).includes(id),may:(right:Right)=>may(me.role,right),can:(kind:Kind,remove=false)=>mayWrite(me.role,kind,remove),reads:(kind:Kind)=>mayRead(me.role,kind)}
 }
 export const PlaceOptions=()=>{
  const {company}=useWork();

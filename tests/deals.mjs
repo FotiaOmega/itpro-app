@@ -88,8 +88,10 @@ test('Un travail retient encore son client, même avec des échanges, et rien ne
 test('Le bureau tient les affaires, le terrain note seulement ce qui se dit',async()=>{
   const site=openSite('a@exemple.fr'),one=await site.enter('a@exemple.fr');await one.company({...newCompany(),name:'Martin',contact:'Léa'});
   const {space}=await one.read(),client={...newPerson(),name:'Léa'};await one.write(client,space);await one.write(newRow('deal',{clientId:client.id,date:day,label:'Pose'}),space);
+  // Un technicien ne parle qu'avec les clients de ses travaux.
+  const {me}=await one.read();assert.equal((await one.write({...newVisit(day,client.id),label:'Pose',who:[me.id]},space)).status,200);
   site.sqlite.exec("UPDATE members SET role='terrain'");
   assert.equal((await one.write(newRow('exchange',{clientId:client.id,date:day,notes:'Oui'}),space)).status,200);
   assert.equal((await one.write(newRow('deal',{clientId:client.id,date:day,label:'Pose'}),space)).status,422);
-  assert.deepEqual((await one.read()).rows.map(r=>r.kind).sort(),['exchange','person'],'le terrain ne voit pas les montants espérés');
+  assert.deepEqual((await one.read()).rows.map(r=>r.kind).sort(),['exchange','person','visit'],'le terrain ne voit pas les montants espérés');
 });

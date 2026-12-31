@@ -1,4 +1,4 @@
-import {index, integer, primaryKey, sqliteTable, text} from 'drizzle-orm/sqlite-core';
+import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
 
 // Une personne qui se connecte avec son adresse e-mail.
 export const accounts = sqliteTable('accounts', {
@@ -21,9 +21,49 @@ export const companies = sqliteTable('companies', {
 export const members = sqliteTable('members', {
   account: text('account').primaryKey().references(() => accounts.id),
   company: text('company').notNull().references(() => companies.id),
-  // Ce que cette personne peut faire (« app/roles.ts »). Personne n'invite encore : chacun est gérant de son entreprise.
-  role: text('role').notNull().default('gerant')
-});
+  // Ce que cette personne peut faire (« app/roles.ts »). Celle qui crée l'entreprise en est la gérante. « rights » : ce qui s'ajoute ou s'enlève à son rôle, « +books-money ».
+  role: text('role').notNull().default('gerant'),
+  rights: text('rights').notNull().default(''),
+  // Vide pour celle qui a créé l'entreprise : le profil donne déjà son nom.
+  name: text('name').notNull().default(''),
+  // L'établissement où elle travaille, et ce qu'une heure de son travail coûte, en centimes.
+  branch: text('branch').notNull().default(''),
+  hourly: integer('hourly').notNull().default(0),
+  since: integer('since'),
+  // Ses réglages d'écran, lus par elle seule.
+  prefs: text('prefs').notNull().default('{}')
+}, table => [index('members_by_company').on(table.company)]);
+
+// Une personne invitée, tant qu'elle n'a pas répondu. Elle entre avec cette adresse, sans lien ni mot de passe. Quatorze jours, puis la nuit l'efface.
+export const invites = sqliteTable('invites', {
+  id: text('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  email: text('email').notNull(),
+  name: text('name').notNull(),
+  role: text('role').notNull(),
+  rights: text('rights').notNull().default(''),
+  branch: text('branch').notNull().default(''),
+  expires: integer('expires').notNull()
+}, table => [uniqueIndex('invites_once').on(table.company, table.email), index('invites_by_email').on(table.email)]);
+
+// Une personne partie : son nom seul, pour que ses heures et ses messages restent lisibles.
+export const alumni = sqliteTable('alumni', {
+  company: text('company').notNull().references(() => companies.id),
+  account: text('account').notNull(),
+  name: text('name').notNull(),
+  gone: integer('gone').notNull()
+}, table => [primaryKey({columns: [table.company, table.account]})]);
+
+// Qui a changé quelle fiche, et quand. « what » : les noms des cases changées, « + » pour une création, « - » pour un effacement. Jamais une valeur.
+// Écrit seulement quand l'entreprise a plusieurs personnes. Douze mois.
+export const changes = sqliteTable('changes', {
+  id: text('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  record: text('record').notNull(),
+  account: text('account').notNull(),
+  at: integer('at').notNull(),
+  what: text('what').notNull()
+}, table => [index('changes_by_record').on(table.company, table.record, table.at)]);
 
 // L'accord de l'artisan sur les conditions et le contrat : quelle version, et quand. Une ligne par version acceptée, jamais modifiée.
 export const agreements = sqliteTable('agreements', {

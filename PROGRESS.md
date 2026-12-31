@@ -21,6 +21,9 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 13 | Formules, essai, quotas, codes et paiement de test | Écrit et essayé, fermé : tout reste ouvert et gratuit |
 | 14 | Prospects, échanges, relances, clients à recontacter, doublons | Fait |
 | 15 | Stock, fournisseurs, commandes, inventaire et chargement du camion | Fait |
+| 16 | Outillage, dossier de vol et carnet de bord des véhicules | Fait |
+| 17 | Rentabilité, vrai salaire net, contrats, prévision, banque et comptable | Fait |
+| 18 | Équipe : invitations, rôles, permissions, absences, heures, messages et agences | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -328,3 +331,27 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les taux de 2027 ne sont pas confirmés par une page officielle : plusieurs sites les annoncent inchangés, l'écran demande de vérifier. La taxe de la chambre de commerce (0,015 % à la vente) vient de la fiche service-public F37483 relue le 29 décembre. L'Acre n'est pas comptée. Les cotisations se calculent au mois, même pour qui déclare au trimestre. Aucun relevé d'une vraie banque n'a encore été essayé.
 
 **Prochaine action.** Lot 18, l'équipe.
+
+## Lot 18 : équipe
+
+**Travail terminé.** Plusieurs personnes travaillent dans la même entreprise, chacune avec sa propre adresse e-mail. Le serveur n'envoie à chacun que ce qui sert à son travail.
+
+**Modifications réalisées.**
+
+- **Invitations** : un nom, une adresse, un rôle. La personne se connecte, lit son rôle, puis touche « Rejoindre ». Une invitation dure 14 jours et s'annule. Le nombre de personnes suit la formule, invitations comprises.
+- **Cinq rôles** : administrateur, responsable, secrétaire, technicien, comptable. Cinq permissions s'ajoutent ou s'enlèvent pour une personne : voir les prix, encaisser, voir tous les travaux, changer les tarifs, supprimer (D-109).
+- **Technicien** : ses travaux, leurs clients et rien d'autre. Aucun prix, aucun salaire et aucun tarif ne sort de la base. Le prix d'un travail qu'il termine reste intact, sans qu'il l'ait vu.
+- **Planning** : un travail se confie à une ou plusieurs personnes. Deux personnes travaillent à la même heure, une seule ne le peut pas. Un collègue absent s'annonce au moment de choisir.
+- **Absences** : demandées par chacun, accordées par le bureau. Aucun motif médical (D-110).
+- **Heures** : le total par jour et par personne vient des chronos, avec un export pour la paie. Le coût d'une heure entre dans la rentabilité.
+- **Messages** : à toute l'équipe ou sur un travail. L'accueil annonce ceux qui ne sont pas lus.
+- **Historique** : qui a changé quelles cases, et quand, sans garder les anciennes valeurs. Douze mois.
+- **Agences** : un repère pour trier le planning et l'équipe (D-111).
+- **Accueil** : chacun masque les cartes qui ne lui servent pas.
+- **Départ** : l'accès s'arrête tout de suite, sur tous les appareils. Le nom reste cinq ans au plus sur ce qui a été fait.
+
+**Résultats des tests.** 37 tests nouveaux. Trente-deux fautes introduites exprès : neuf passaient, les tests sont complétés, toutes sont attrapées. L'essai `equipe` joue un patron sur ordinateur et un technicien au téléphone, puis l'inverse, de l'invitation au départ.
+
+**Problèmes restants.** Une personne ne peut faire partie que d'une entreprise. Les messages arrivent quand l'application s'ouvre ou se relit, sans sonner. Une agence n'a ni sa comptabilité, ni son numéro Siret à part. La migration `0007_equipe` s'ajoute à `0006_abonnements` : les deux seront à appliquer avant de fusionner.
+
+**Prochaine action.** Lot 19, l'espace client.

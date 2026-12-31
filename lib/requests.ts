@@ -19,7 +19,7 @@ export const hasty = () => error('Trop d’enregistrements d’un coup. Attends 
 export const heavyDay = () => error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
 
 // Un droit qui manque n'est pas une connexion perdue : l'écran affiche ce message et reste ouvert.
-export const notAllowed = () => error('Ton rôle dans cette entreprise ne permet pas ce geste. Demande au gérant.',422);
+export const notAllowed = () => error('Ton rôle ne permet pas ce geste. Demande à un administrateur de ton entreprise.',422);
 
 // Repère de l'entreprise ouverte dans l'onglet. Il détecte un changement de compte entre lecture et écriture.
 // Il ne donne aucun droit : seule la session désigne l'entreprise dans les requêtes SQL.

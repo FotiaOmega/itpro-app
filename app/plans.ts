@@ -29,7 +29,7 @@ export const features={
  vehicles:{name:'Véhicules, échéances et coût au kilomètre',plan:'pro',ready:true},
  profit:{name:'Rentabilité et estimation du salaire net',plan:'pro',ready:true},
  contracts:{name:'Contrats d’entretien et factures qui reviennent',plan:'pro',ready:true},
- team:{name:'Équipe, rôles, absences et heures',plan:'pro',ready:false},
+ team:{name:'Équipe, rôles, absences et heures',plan:'pro',ready:true},
  portal:{name:'Espace client et signature à distance',plan:'pro',ready:false},
  site:{name:'Site internet, demandes et parrainage',plan:'pro',ready:false},
  mission:{name:'Ordre de mission pour un sous-traitant, sans tes prix',plan:'pro',ready:false},
@@ -42,9 +42,9 @@ export const features={
  public:{name:'Syndics, agences et mairies',plan:'entreprise',ready:false},
  prices:{name:'Indice des prix fournisseurs',plan:'entreprise',ready:false},
  forecast:{name:'Prévision de trésorerie',plan:'entreprise',ready:true},
- permissions:{name:'Droits choisis personne par personne',plan:'entreprise',ready:false},
+ permissions:{name:'Droits choisis personne par personne',plan:'entreprise',ready:true},
  routes:{name:'Ordre de la tournée',plan:'entreprise',ready:false},
- branches:{name:'Plusieurs établissements',plan:'entreprise',ready:false},
+ branches:{name:'Plusieurs agences',plan:'entreprise',ready:true},
  api:{name:'Accès pour tes autres logiciels',plan:'entreprise',ready:false},
  phone:{name:'Secrétaire téléphonique',plan:'entreprise',ready:false}
 } as const satisfies Record<string,{name:string;plan:PlanId;ready:boolean}>;

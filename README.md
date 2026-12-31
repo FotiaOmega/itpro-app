@@ -24,6 +24,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - rentabilité, si l'artisan allume ce module : chrono, ce que laisse chaque travail, chaque client et chaque prestation, vrai salaire net estimé, charges fixes et prévision sur trois mois ;
 - contrats, si l'artisan allume ce module : passages à planifier, facture sans passage, renouvellement à annoncer à temps ;
 - dans les finances : relevé de banque comparé aux fiches sans être enregistré, et dossier du comptable pour un mois, un trimestre ou une année ;
+- équipe, si l'artisan allume ce module : invitations, cinq rôles et des permissions par personne, travaux confiés, absences, heures avec export, messages, agences et historique de chaque fiche. Un technicien ne reçoit que ses travaux, sans aucun prix ;
 - échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
@@ -64,7 +65,6 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.

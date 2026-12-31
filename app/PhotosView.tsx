@@ -6,7 +6,7 @@ import {albumOf,moments,perJob,photoPath,type Moment,type Photo,type Shot} from 
 import {markDay} from './retention';
 // Jamais chargé à la demande : sans réseau, ce programme ne viendrait pas, et la photo serait refusée.
 import {shrinkPhoto,type Picture} from './shrink';
-import {Sheet,useWork} from './ui';
+import {Sheet,useRole,useWork} from './ui';
 
 // Une photo du serveur, ou une qui attend encore sur cet appareil : elle a alors sa petite image avec elle.
 type Shown=Photo&Partial<Shot>;
@@ -22,7 +22,7 @@ const describe=(p:Photo)=>'Photo '+taken(p).toLowerCase();
 
 // Les deux boutons et les photos d'un travail. « add » range une photo et renvoie le problème à afficher, ou un texte vide.
 // Le téléphone propose lui-même l'appareil photo ou une image déjà prise.
-export function PhotoBox({photos,visit,busy=false,stalled,bare=false,add,open}:{photos:Shown[];visit:string;busy?:boolean;stalled:boolean;bare?:boolean;add:(visit:string,when:Moment,picture:Picture)=>Promise<string>;open?:(id:string)=>void}){
+export function PhotoBox({photos,visit,busy=false,stalled,bare=false,locked=false,add,open}:{photos:Shown[];visit:string;busy?:boolean;stalled:boolean;bare?:boolean;locked?:boolean;add:(visit:string,when:Moment,picture:Picture)=>Promise<string>;open?:(id:string)=>void}){
  const album=albumOf(photos,visit),full=album.reduce((n,{list})=>n+list.length,0)>=perJob;
  const [error,warn]=useState(''),[state,tell]=useState('');
  // Une à la fois : la première qui échoue arrête la suite, et celles d'avant sont déjà gardées.
@@ -38,7 +38,7 @@ export function PhotoBox({photos,visit,busy=false,stalled,bare=false,add,open}:{
   tell('');
  }
  return <section className="photo-box" data-help="photo.box">{!bare&&<h3>Photos</h3>}
-  {full?<p className="hint">{perJob+' photos au maximum. Efface celles qui ne servent pas pour en ajouter.'}</p>:
+  {locked?null:full?<p className="hint">{perJob+' photos au maximum. Efface celles qui ne servent pas pour en ajouter.'}</p>:
   <div className="tools split">{(['before','after'] as const).map(when=><label key={when} className={'btn outline photo-pick'+(busy||state?' off':'')} data-help={'photo.'+when}><Camera/>{'Photo '+moments[when].toLowerCase()}
    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy||!!state} onChange={e=>pick(when,e.currentTarget)}/></label>)}</div>}
   {state&&<p role="status">{state}</p>}
@@ -57,8 +57,8 @@ export function useShown():Shown[]{
  return photos?[...photos.list,...photos.shots.filter(s=>!photos.list.some(p=>p.id===s.id))]:[];
 }
 export function JobPhotos({visit}:{visit:string}){
- const {photos,busy,show}=useWork(),list=useShown();
- return photos?<PhotoBox photos={list} visit={visit} busy={busy} stalled={photos.stalled} add={photos.add} open={id=>show({type:'photo',id})}/>:null;
+ const {photos,busy,show}=useWork(),{can}=useRole(),list=useShown(),locked=!can('visit');
+ return photos&&(!locked||list.some(p=>p.visit===visit))?<PhotoBox photos={list} visit={visit} locked={locked} busy={busy} stalled={photos.stalled} add={photos.add} open={id=>show({type:'photo',id})}/>:null;
 }
 // La grande image d'une photo qui attend : elle n'est que sur cet appareil, sous clé.
 function Local({id,mini,alt}:{id:string;mini:string;alt:string}){
@@ -72,7 +72,7 @@ function Local({id,mini,alt}:{id:string;mini:string;alt:string}){
  return <Picture src={src} alt={alt}/>;
 }
 export function PhotoSheet({id}:{id:string}){
- const {photos,show,busy}=useWork(),[sure,ask]=useState(false),[error,warn]=useState(''),p=useShown().find(one=>one.id===id);
+ const {photos,show,busy}=useWork(),{can}=useRole(),[sure,ask]=useState(false),[error,warn]=useState(''),p=useShown().find(one=>one.id===id);
  if(!p||!photos)return <Sheet title="Photo indisponible">Ferme cette fenêtre et actualise les données.</Sheet>;
  const back=()=>show({type:'detail',id:p.visit}),waits=p.mini!==undefined;
  async function erase(){
@@ -85,7 +85,7 @@ export function PhotoSheet({id}:{id:string}){
   {waits&&(p.problem?<p className="warning">{p.problem}</p>:<p className="info" role="status"><CloudUpload/>Pas encore envoyée. Elle est gardée sur cet appareil, et part toute seule avec du réseau.</p>)}
   {error&&<p className="errorblock" role="alert">{error}</p>}
   {p.problem&&<button className="btn primary full" data-help="photo.retry" onClick={()=>photos.retry(id)}><CloudUpload/>Réessayer l’envoi</button>}
-  {sure?<div className="unsaved" role="alert" data-help="photo.remove"><strong>Effacer cette photo pour de bon&nbsp;?</strong><div className="tools split"><button className="btn outline" onClick={()=>ask(false)}>Garder</button><button className="btn delete" disabled={busy} onClick={erase}>Effacer</button></div></div>
+  {!can('visit')?null:sure?<div className="unsaved" role="alert" data-help="photo.remove"><strong>Effacer cette photo pour de bon&nbsp;?</strong><div className="tools split"><button className="btn outline" onClick={()=>ask(false)}>Garder</button><button className="btn delete" disabled={busy} onClick={erase}>Effacer</button></div></div>
    :<button className="btn outline full" data-help="photo.remove" onClick={()=>ask(true)}><Trash2/>Effacer cette photo</button>}
  </Sheet>
 }

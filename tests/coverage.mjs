@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import {begin,fill,holes,moduleState,rootsOf,screenOf,settle,startsHere,targetsOf,told,wordsOf} from '../app/help.ts';
+import {begin,fill,holes,moduleState,rootsOf,screenOf,settle,shut,startsHere,targetsOf,told,wordsOf} from '../app/help.ts';
 import {moments,topics} from '../app/helpTexts.ts';
 import {screens} from '../app/helpScreens.ts';
 import {guides} from '../app/guides.ts';
@@ -75,7 +75,8 @@ test('« Fais-le avec moi » part du bon geste, depuis chaque écran qui le prop
     if(trade!=='plombier')continue;
     for(const one of list){
       const {marks,launch}=from(one);
-      for(const id of new Set([screens[screen]?.guide,...[...marks].map(m=>topics[m].guide)].filter(Boolean))){
+      // Un guide que ce rôle ne peut pas suivre ne se propose pas.
+      for(const id of new Set([screens[screen]?.guide,...[...marks].map(m=>topics[m].guide)].filter(id=>id&&!shut(id,one.scene.work?.me?.role)))){
         const run=launch(id);
         // Le seul guide qui peut finir tout de suite dit que personne ne doit d'argent.
         if(run.over?id!=='due':!run.lost&&!run.on&&!topics[run.target].when&&!empty.includes(run.target)&&/<(input|select|textarea)/.test(one.html))wrong.add(name+' : '+id+(run.over?' est déjà fini':' cherche « '+run.target+' »'));
@@ -124,7 +125,7 @@ test('Deux réponses ne portent jamais le même nom, ni dans la recherche, ni su
 });
 
 // Tous les textes de l'aide, tels qu'un métier les lit. Les mots que l'artisan tape peuvent être ceux d'un autre métier : ils ne s'affichent pas.
-const files=['helpTexts.ts','helpWork.ts','helpMoney.ts','helpSettings.ts','helpScreens.ts','helpSales.ts','helpField.ts','helpKinds.ts','guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
+const files=['helpTexts.ts','helpWork.ts','helpMoney.ts','helpSettings.ts','helpScreens.ts','helpSales.ts','helpField.ts','helpTeam.ts','helpKinds.ts','guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
 const written=files.flatMap(file=>textsIn('app/'+file).map(line=>[file,line]));
 test('Les textes prennent les mots du métier, sans trou ni accord de travers',()=>{
   const names=new Set(Object.keys(wordsOf('plombier')));

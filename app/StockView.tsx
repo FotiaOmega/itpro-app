@@ -6,7 +6,7 @@ import {newRow,orderStates} from './kinds';
 import {cap,euros,pretty,shift,shortDate,type Visit} from './model';
 import {NewButton,RecordLine,RecordList} from './Records';
 import {amount,askSupplier,average,counted,effect,findCode,levels,loading,loadOf,margin,matches,placed,received,shortages,toOrder,transferred,worth,type Article,type Kit,type Order} from './stock';
-import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useWork,type Message} from './ui';
+import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useRole,useWork,type Message} from './ui';
 
 const number=(text:string)=>text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0,good=(n:number)=>Number.isFinite(n)&&n>=0&&n<=99999&&Math.round(n*100)/100===n;
 const text=(n:number)=>String(n).replace('.',','),blank='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
@@ -27,7 +27,7 @@ function Scan({found}:{found:(code:string)=>void}){
  return able&&<label className="btn outline compact filebtn" data-help="stock.scan"><ScanBarcode/>Scanner<input type="file" accept="image/*" capture="environment" onChange={e=>{void read(e.target.files?.[0]);e.target.value=''}}/></label>
 }
 export function Stock(){
- const {rows,show}=useWork(),[q,setQ]=useState(''),[low,only]=useState(false),[info,tell]=useState<Message|null>(null),all=levels(rows),missing=new Set(shortages(rows).map(s=>s.item.id)),coming=rows.more.order.filter(o=>o.state==='brouillon'||o.state==='envoyee').length;
+ const {rows,show}=useWork(),{may,can,reads}=useRole(),[q,setQ]=useState(''),[low,only]=useState(false),[info,tell]=useState<Message|null>(null),all=levels(rows),missing=new Set(shortages(rows).map(s=>s.item.id)),coming=rows.more.order.filter(o=>o.state==='brouillon'||o.state==='envoyee').length;
  const list=rows.more.item.filter(i=>(!low||missing.has(i.id))&&matches(i,q)),supplier=(id:string)=>rows.more.supplier.find(s=>s.id===id)?.label;
  function scanned(code:string){const one=findCode(rows,code);if(one)show({type:'card',kind:'item',id:one.id});else tell({text:code?'Aucun article ne porte le code '+code+'.':'Aucun code lisible sur cette photo.',error:true})}
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Articles <span className="count">{rows.more.item.length}</span></h2><NewButton kind="item" row={()=>newRow('item')}/></div>
@@ -36,39 +36,39 @@ export function Stock(){
   <Long items={list}>{i=><RecordLine key={i.id} row={i} sub={[i.ref,supplier(i.supplierId)].filter(Boolean).join(' · ')} end={<span className={missing.has(i.id)?'alert-text':''}>{amount(all.get(i.id)!.free,i.unit)}</span>}/>}</Long>
   {!list.length&&<Empty title={q?'Aucun article trouvé':low?'Rien à commander':'Aucun article pour l’instant'} icon={Boxes}>{q?'Essaie un seul mot, ou la référence entière.':low?'Tous tes articles sont au-dessus de leur seuil.':'Un article garde sa référence, ses prix et ce qu’il t’en reste.'}</Empty>}
  </section>
- <section className="card pad"><h2>Gérer</h2><div className="totals two" data-help="stock.worth"><div><small>Valeur du stock</small><b>{euros(worth(rows))}</b></div><div><small>Commandes en cours</small><b>{coming}</b></div></div>
-  <div className="actionrows"><button data-help="orders.open" onClick={()=>show({type:'orders'})}><span className="tile"><ShoppingCart/></span>Commandes</button>
-   <button data-help="count.open" onClick={()=>show({type:'count'})}><span className="tile"><ClipboardCheck/></span>Faire l’inventaire</button>
+ <section className="card pad"><h2>Gérer</h2>{reads('order')&&<div className="totals two" data-help="stock.worth">{may('books')&&<div><small>Valeur du stock</small><b>{euros(worth(rows))}</b></div>}<div><small>Commandes en cours</small><b>{coming}</b></div></div>}
+  <div className="actionrows">{reads('order')&&<button data-help="orders.open" onClick={()=>show({type:'orders'})}><span className="tile"><ShoppingCart/></span>Commandes</button>}
+   {can('move')&&<button data-help="count.open" onClick={()=>show({type:'count'})}><span className="tile"><ClipboardCheck/></span>Faire l’inventaire</button>}
    <button data-help="stock.suppliers" onClick={()=>show({type:'list',kind:'supplier'})}><span className="tile"><Store/></span>Fournisseurs</button>
    <button data-help="stock.spots" onClick={()=>show({type:'list',kind:'spot'})}><span className="tile"><MapPinned/></span>Lieux de stock</button>
    <button data-help="stock.labels" onClick={()=>show({type:'labels'})}><span className="tile"><QrCode/></span>Étiquettes</button></div></section></div>
 }
 export function ItemSection({row}:{row:Article}){
- const {rows,day,show}=useWork(),level=levels(rows).get(row.id)!,rate=margin(row),name=(id:string)=>id?rows.more.spot.find(s=>s.id===id)?.label??'Lieu effacé':'Dépôt',moves=rows.more.move.filter(m=>m.itemId===row.id);
+ const {rows,day,show}=useWork(),{can}=useRole(),level=levels(rows).get(row.id)!,rate=margin(row),name=(id:string)=>id?rows.more.spot.find(s=>s.id===id)?.label??'Lieu effacé':'Dépôt',moves=rows.more.move.filter(m=>m.itemId===row.id);
  return <><div className="totals" data-help="stock.level"><div><small>En stock</small><b>{amount(level.total,row.unit)}</b></div><div><small>Réservé</small><b>{amount(level.held,row.unit)}</b></div><div><small>Disponible</small><b>{amount(level.free,row.unit)}</b></div></div>
   {level.spots.length>0&&<dl className="values">{level.spots.map(id=><div key={id}><dt>{name(id)}</dt><dd>{amount(level.at(id),row.unit)}</dd></div>)}</dl>}
   {(average(rows,row)>0||rate!==null)&&<dl className="values">{average(rows,row)>0&&<div><dt>Prix moyen payé</dt><dd>{euros(average(rows,row))}</dd></div>}{rate!==null&&<div><dt>Marge sur le prix de vente</dt><dd>{rate+'\u00a0%'}</dd></div>}</dl>}
-  <div className="stack"><button className="btn primary" data-help="move.new" onClick={()=>show({type:'record',row:newRow('move',{itemId:row.id,date:day,cost:row.buy})})}><Plus/>Entrée ou sortie</button>
+  {can('move')&&<div className="stack"><button className="btn primary" data-help="move.new" onClick={()=>show({type:'record',row:newRow('move',{itemId:row.id,date:day,cost:row.buy})})}><Plus/>Entrée ou sortie</button>
    <div className="tools split"><button className="btn outline" data-help="transfer.open" onClick={()=>show({type:'transfer',id:row.id})}><ArrowLeftRight/>Changer de lieu</button>
-    <button className="btn outline" data-help="stock.order" onClick={()=>show({type:'record',row:newRow('order',{supplierId:row.supplierId,date:day,lines:[{item:row.id,label:row.label,qty:Math.max(1,row.target-level.free),price:row.buy}]})})}><ShoppingCart/>Commander</button></div></div>
+    {can('order')&&<button className="btn outline" data-help="stock.order" onClick={()=>show({type:'record',row:newRow('order',{supplierId:row.supplierId,date:day,lines:[{item:row.id,label:row.label,qty:Math.max(1,row.target-level.free),price:row.buy}]})})}><ShoppingCart/>Commander</button>}</div></div>}
   <h3>{'Mouvements · '+moves.length}</h3><Long items={moves} step={8}>{m=><RecordLine key={m.id} row={m} sub={[shortDate(m.date),name(m.spotId),m.notes].filter(Boolean).join(' · ')} end={(effect(m)>0?'+':'−')+amount(m.qty,row.unit)}/>}</Long></>
 }
 export function OrdersSheet(){
- const {rows,day,saveAll,busy,show}=useWork(),missing=shortages(rows).length,name=(o:Order)=>rows.more.supplier.find(s=>s.id===o.supplierId)?.label??'Fournisseur à choisir';
+ const {rows,day,saveAll,busy,show}=useWork(),{can}=useRole(),missing=shortages(rows).length,name=(o:Order)=>rows.more.supplier.find(s=>s.id===o.supplierId)?.label??'Fournisseur à choisir';
  const sum=(o:Order)=>o.lines.reduce((n,l)=>n+Math.round(l.qty*l.price),0),order={brouillon:0,envoyee:1,recue:2,annulee:3},list=[...rows.more.order].sort((a,b)=>order[a.state]-order[b.state]);
  return <Sheet title="Commandes"><div className="section-title"><h2>{list.length+(list.length>1?' commandes':' commande')}</h2><NewButton kind="order" row={()=>newRow('order',{date:day})}/></div>
-  {missing>0&&<button className="btn outline full" data-help="orders.fill" disabled={busy} onClick={async()=>{const made=await saveAll(toOrder(rows,day));if(made?.length===1)show({type:'card',kind:'order',id:made[0].id})}}><ShoppingCart/>{'Préparer ce qui manque · '+missing}</button>}
+  {missing>0&&can('order')&&<button className="btn outline full" data-help="orders.fill" disabled={busy} onClick={async()=>{const made=await saveAll(toOrder(rows,day));if(made?.length===1)show({type:'card',kind:'order',id:made[0].id})}}><ShoppingCart/>{'Préparer ce qui manque · '+missing}</button>}
   <RecordList<'order'> items={list} none={['Aucune commande','Une commande garde ce que tu as demandé, puis entre en stock à la réception.']} sub={o=>[name(o),orderStates[o.state],shortDate(o.date)].join(' · ')} end={o=>sum(o)?euros(sum(o)):undefined}/></Sheet>
 }
 export function OrderSection({row}:{row:Order}){
- const {rows,company,save,busy,show}=useWork(),[writing,write]=useState(false),supplier=rows.more.supplier.find(s=>s.id===row.supplierId),items=new Map(rows.more.item.map(i=>[i.id,i]));
+ const {rows,company,save,busy,show}=useWork(),{can}=useRole(),[writing,write]=useState(false),supplier=rows.more.supplier.find(s=>s.id===row.supplierId),items=new Map(rows.more.item.map(i=>[i.id,i]));
  return <><p className={row.state==='recue'?'info ok':'info'} role="status">{'Commande '+orderStates[row.state].toLocaleLowerCase('fr-FR')+(row.state==='envoyee'&&row.due?', prévue le '+pretty(row.due):'')}</p>
   <table className="plain"><thead><tr><th>Article</th><th>Quantité</th><th>Reçu</th></tr></thead><tbody>{row.lines.map((l,i)=><tr key={i}><td>{l.label}</td><td>{amount(l.qty,items.get(l.item)?.unit)}</td><td>{amount(l.got??0,items.get(l.item)?.unit)}</td></tr>)}</tbody></table>
   {writing&&<Compose person={supplier&&{id:'',phone:supplier.phone,email:supplier.mail}} subject={'Commande de '+company.name} body={askSupplier(company,row,rows)}/>}
-  <div className="stack">{row.state==='brouillon'&&<>{!writing&&<button className="btn primary" data-help="order.write" onClick={()=>write(true)}><Send/>Préparer le message</button>}
+  {can('order')&&<div className="stack">{row.state==='brouillon'&&<>{!writing&&<button className="btn primary" data-help="order.write" onClick={()=>write(true)}><Send/>Préparer le message</button>}
     <button className={'btn '+(writing?'primary':'outline')} data-help="order.sent" disabled={busy} onClick={()=>save({...row,state:'envoyee'})}><Check/>Commande envoyée</button></>}
    {row.state==='envoyee'&&<button className="btn primary" data-help="order.receive" onClick={()=>show({type:'receive',id:row.id})}><PackageCheck/>Recevoir</button>}
-   {(row.state==='brouillon'||row.state==='envoyee')&&<button className="link minor" data-help="order.cancel" disabled={busy} onClick={()=>save({...row,state:'annulee'})}><Ban size={16}/>Annuler la commande</button>}</div></>
+   {(row.state==='brouillon'||row.state==='envoyee')&&<button className="link minor" data-help="order.cancel" disabled={busy} onClick={()=>save({...row,state:'annulee'})}><Ban size={16}/>Annuler la commande</button>}</div>}</>
 }
 // Trois fenêtres au même dessin : des quantités à vérifier, un lieu, puis tout s'enregistre ensemble.
 function Quantities({title,hint,list,start,help,spot,button,submit,back}:{title:string;hint:string;list:{name:string;unit:string}[];start:number[];help:string;spot:string;button:string;submit:(qty:number[],spot:string)=>Promise<void>;back:()=>void}){
@@ -136,7 +136,7 @@ export function LabelsSheet(){
 }
 // Sur la fiche d'un travail : le matériel prévu, puis ce qui a été posé.
 export function VisitKit({v}:{v:Visit}){
- const {rows,show}=useWork(),has=useModules(),kits=rows.more.kit.filter(k=>k.visitId===v.id),open=v.state==='plan'||v.state==='actif';
+ const {rows,show}=useWork(),has=useModules(),{can}=useRole(),kits=rows.more.kit.filter(k=>k.visitId===v.id),open=can('kit')&&(v.state==='plan'||v.state==='actif');
  if(!kits.length&&!open)return null;
  return <section className="subsection"><h3>À emporter</h3>{kits.map(k=><KitLine key={k.id} k={k} ready={has('stock')&&v.state!=='plan'&&!k.used&&k.lines.some(l=>l.item)}/>)}
   {open&&!kits.some(k=>!k.used)&&<button className="btn outline full" data-help="kit.new" onClick={()=>show({type:'record',row:newRow('kit',{visitId:v.id})})}><Plus/>Prévoir ce qu’il faut emporter</button>}</section>

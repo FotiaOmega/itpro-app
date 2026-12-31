@@ -88,7 +88,7 @@ const unchanged='Tes documents déjà enregistrés gardent leur prix.';
 
 export const screens:Record<ScreenId,ScreenHelp>={
  // Les pages.
- home:{title:'L’accueil',about:'Ici, tu vois ton prochain travail, puis ce qui attend une réponse. L’argent du mois est plus bas.',asks:['new.quote','home.next','focus.all','new.person','nav.search'],kind:'list',next:'Touche « Ajouter » pour créer une fiche, ou ouvre celle qui t’attend.'},
+ home:{title:'L’accueil',about:'Ici, tu vois ton prochain travail, puis ce qui attend une réponse. L’argent du mois est plus bas.',staff:'Ici, tu vois ton prochain travail, puis ce qui attend une réponse et ton planning.',asks:['new.quote','home.next','focus.all','new.person','nav.search'],kind:'list',next:'Touche « Ajouter » pour créer une fiche, ou ouvre celle qui t’attend.'},
  calendar:{title:'Ton planning',about:'Tes {many}, jour par jour. Touche un jour pour voir ce qui est prévu.',asks:['new.visit','slots.duration','diary.open','calendar.filter'],guide:'visit',kind:'list',next:'Touche un jour, puis la fiche à ouvrir. Pour en ajouter une, touche « {Name} ».'},
  clients:{title:'Tes clients',about:'Toutes les fiches de tes clients. Ouvre-en une pour appeler, trouver l’adresse ou revoir ce que tu as fait.',asks:['new.person','client.line','clients.import'],guide:'person',kind:'list',next:'Touche un nom pour ouvrir sa fiche, ou « Client » pour en ajouter un.'},
  finance:{title:'Tes finances',about:'L’argent reçu et dépensé, mois par mois, et ce que tes clients te doivent encore.',asks:['money.due','finance.totals','new.expense','finance.csv'],guide:'due',kind:'list',
@@ -100,7 +100,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  estimates:{title:'Tes devis',about:'Tous tes devis sont ici, rangés selon la réponse de ton client.',asks:['new.quote','quote.copy','quote.tabs'],guide:'quote',kind:'list',next:'Touche « Devis » pour en faire un, ou ouvre un devis de la liste.'},
  rates:{title:'Ton catalogue',about:'Tes prestations et leurs prix. Ils remplissent tes devis et tes fiches, pour ne pas tout réécrire.',asks:['rate.prices','rate.new','rate.travel'],guide:'prices',kind:'list',
   fix:'Touche la prestation, corrige-la, puis enregistre. '+unchanged,next:({work})=>work?.company.services.length?'Touche une prestation pour l’ouvrir, ou « Régler mes prix » pour les voir tous.':'Touche « Prestation » pour ajouter un travail que tu fais souvent.'},
- settings:{title:'Tes réglages',about:'Ton entreprise, ce que montre ton menu, tes sauvegardes et ta connexion.',asks:['settings.company','settings.modules','backup.open','ask.phone'],kind:'list',fix:'Touche le réglage à corriger, change-le, puis enregistre.',next:'Touche le réglage à ouvrir.'},
+ settings:{title:'Tes réglages',about:'Ton entreprise, ce que montre ton menu, tes sauvegardes et ta connexion.',staff:'Ta connexion, ce que montre ton accueil et ce que cet appareil garde.',asks:['settings.company','settings.modules','backup.open','widgets.open','ask.phone'],kind:'list',fix:'Touche le réglage à corriger, change-le, puis enregistre.',next:'Touche le réglage à ouvrir.'},
 
  // Ajouter, chercher, se déplacer.
  new:{title:'Ajouter une fiche',about:'Choisis ce que tu veux créer. Rien n’est enregistré tant que tu n’as pas rempli et enregistré la fiche.',asks:['new.quote','new.visit','new.person'],guide:'quote',kind:'choice',next:'Touche le nom de la fiche à créer.'},
@@ -109,7 +109,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
  install:{title:'Installer Arwetowa',about:'Mets Arwetowa à côté de tes autres applications. Il n’y a rien à acheter.',asks:['install.open','install.steps','ask.phone'],guide:'install',kind:'choice',next:'Choisis ton appareil, puis suis les étapes affichées.'},
 
  // Les clients et leur matériel.
- contact:{title:'La fiche de ton client',about:'Ses coordonnées, ses devis et tout ce que tu as fait pour lui.',asks:['contact.call','contact.route','new.quote','new.visit','contact.edit'],kind:'record',
+ contact:{title:'La fiche de ton client',about:'Ses coordonnées, ses devis et tout ce que tu as fait pour lui.',staff:'Ses coordonnées, et tes travaux chez lui.',asks:['contact.call','contact.route','new.quote','new.visit','contact.edit'],kind:'record',
   fix:'Touche le crayon, à côté du nom. Change ce qu’il faut, puis enregistre.',fixes:['contact.edit'],next:'Appelle, prépare un devis, ou ouvre un travail déjà fait.'},
  person:{title:either('Modifier un client','Ajouter un client'),about:'Le nom suffit pour commencer. Tu pourras ajouter le téléphone et l’adresse plus tard.',asks:['client.plan','client.notes','client.street'],guide:'person',acts:['client.save'],kind:'form',next:'Écris le nom, puis enregistre.'},
  import:{title:'Importer des clients',about:'Ajoute d’un coup les clients d’un fichier. Tu vois la liste et les doublons avant d’ajouter qui que ce soit.',asks:['import.where','import.tabs','ask.file'],guide:'import',acts:['import.add'],kind:'form',
@@ -117,8 +117,8 @@ export const screens:Record<ScreenId,ScreenHelp>={
  device:{title:either('Modifier une fiche','Ajouter {athing}'),about:'Ce que tu suis pour un client, avec la prochaine date à ne pas manquer.',asks:['device.care','device.status','device.serial'],acts:['device.save'],kind:'form',next:'Choisis le client, écris le nom, puis enregistre.'},
 
  // Le travail.
- visit:{title:either('Modifier {a}','Planifier {a}'),about:'Choisis le client, le jour et l’heure. Mets le prix avant de faire signer.',asks:['job.price','job.state','slots.duration'],guide:'visit',acts:['visit.save'],kind:'form',next:'Choisis le client, vérifie le jour et l’heure, puis enregistre.'},
- detail:{title:'La fiche {of}',about:'Tout ce qui concerne ce travail : le client, le prix, ce que tu as fait et l’argent reçu.',asks:['job.finish','pay.new','bill.prepare','job.edit','job.message','job.print','pocket.kept'],
+ visit:{title:either('Modifier {a}','Planifier {a}'),about:'Choisis le client, le jour et l’heure. Mets le prix avant de faire signer.',staff:'Choisis le client, le jour et l’heure. Le bureau ajoutera le prix.',asks:['job.price','job.state','slots.duration'],guide:'visit',acts:['visit.save'],kind:'form',next:'Choisis le client, vérifie le jour et l’heure, puis enregistre.'},
+ detail:{title:'La fiche {of}',about:'Tout ce qui concerne ce travail : le client, le prix, ce que tu as fait et l’argent reçu.',staff:'Tout ce qui concerne ce travail : le client, l’adresse, ce que tu as fait et les messages de l’équipe.',asks:['job.finish','pay.new','bill.prepare','job.edit','job.message','job.print','pocket.kept'],
   acts:['job.start','job.finish','pocket.send','job.edit','pay.new','bill.prepare','job.message'],kind:scene=>sealed(scene)?'final':'record',
   fix:scene=>jobIn(scene)?seals[sealed(scene)]:'Cette fiche n’existe plus : il n’y a rien à y corriger.',fixes:['job.edit','job.copy','entry.correct','bill.rebate'],next:nextOnJob},
  report:{title:'Le compte rendu',about:'Écris ce que tu as fait. Si ton client est là, il peut signer avec son doigt.',asks:['report.sign','report.work','report.signer'],guide:'finish',acts:['report.save'],kind:'form',
@@ -210,6 +210,12 @@ export const screens:Record<ScreenId,ScreenHelp>={
  profit:{title:'La page « Rentabilité »',about:'Ce qu’il te reste vraiment, puis ce que laisse chaque travail, chaque client et chaque prestation.',asks:['profit.keep','take.open','profit.tabs','stint.new'],kind:'list',fix:'Un travail te paraît faux ? Ouvre-le et vérifie son temps et ses achats.',next:'Touche un travail, s’il y en a, pour voir le détail.'},
  take:{title:'Régler l’estimation',about:'De quoi estimer tes cotisations. Rien n’est déclaré à ta place.',asks:['take.rate','profit.keep'],acts:['take.save'],kind:'form',next:'Choisis ton statut, vérifie le pourcentage, puis enregistre.'},
  contracts:{title:'La page « Contrats »',about:'Les travaux qui reviennent chez tes clients. À côté, les passages et les renouvellements à prévoir.',asks:['contract.new','contracts.year','contract.bill','contract.tell'],kind:'list',fix:'Ouvre le contrat à corriger, modifie-le, puis enregistre.',next:'Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un.'},
+ team:{title:'La page « Équipe »',about:'Les personnes qui travaillent avec toi, leurs absences, leurs heures et les messages.',asks:['team.invite','leave.ask','hours.line','talk.text'],kind:'list',fix:'Touche un nom pour corriger son rôle, ou l’absence à changer.',next:'Choisis une partie en haut, puis touche la ligne à ouvrir.'},
+ invite:{title:'Inviter une personne',about:'Son adresse ouvre l’accès, et son rôle décide de ce qu’elle voit. Rien ne part tout seul : tu lui envoies le message.',asks:['team.role','team.mail','team.rights'],acts:['team.send'],kind:'form',fix:'Mauvaise adresse ? Ferme cette fenêtre, annule l’invitation dans la liste, puis recommence.',next:'Écris son nom et son adresse, choisis son rôle, puis touche le bouton du bas.'},
+ member:{title:'Une personne de l’équipe',about:'Son nom, son rôle, ce qu’elle peut faire en plus, et de quoi retirer son accès.',asks:['team.role','team.rights','team.remove','team.cost'],acts:['team.save','team.remove'],kind:'form',next:'Corrige ce qu’il faut, puis touche le bouton du bas.'},
+ branches:{title:'Tes agences',about:'Les lieux où travaille ton équipe, pour trier le planning.',asks:['branches.open','team.role'],acts:['branches.save'],kind:'form',next:'Écris un nom par agence, puis enregistre.'},
+ history:{title:'L’historique d’une fiche',about:'Qui a changé cette fiche, quel jour, et quelles cases.',asks:['history.open','team.role'],kind:'record',fix:'L’historique ne se corrige pas. Ouvre la fiche pour changer ce qu’elle contient.',next:'Lis les changements, puis ferme cette fenêtre.'},
+ widgets:{title:'Ton accueil',about:'Les cartes que montre ton accueil. Ton choix ne change rien pour les autres.',asks:['widgets.open','settings.modules'],acts:['widgets.save'],kind:'form',next:'Coche ce que tu veux voir, puis enregistre.'},
  forecast:{title:'La prévision sur trois mois',about:'Ce qui doit entrer et sortir, d’après tes fiches. Rien n’est deviné.',asks:['forecast.open','charge.list'],kind:'list',next:'Écris ce que tu as sur ton compte pour voir le jour le plus bas.'},
  bank:{title:'Ta banque et tes fiches',about:'Le relevé de ta banque, comparé à ce que tu as noté. Il ne s’enregistre nulle part.',asks:['bank.open','bank.missing'],kind:'list',fix:'Un mauvais fichier ? Choisis-en un autre : il remplace le premier.',next:'Choisis ton relevé, puis regarde chaque ligne pas encore notée.'},
  accounts:{title:'Le dossier du comptable',about:'Recettes, achats, factures et TVA d’une période, dans un seul dossier.',asks:['accounts.open','bank.open'],acts:['accounts.make'],kind:'form',next:'Choisis la période, puis prépare le dossier.'},
@@ -259,7 +265,8 @@ export const moduleOff:Record<ModuleId,string>={
  tools:'L’outillage est désactivé dans ton espace. Tes outils et tes déclarations enregistrés sont conservés.',
  vehicles:'Le carnet de bord est désactivé dans ton espace. Tes véhicules et leurs tickets enregistrés sont conservés.',
  profit:'La rentabilité est désactivée dans ton espace. Tes pointages enregistrés sont conservés.',
- contracts:'Les contrats sont désactivés dans ton espace. Tes contrats enregistrés sont conservés.'
+ contracts:'Les contrats sont désactivés dans ton espace. Tes contrats enregistrés sont conservés.',
+ team:'L’équipe est désactivée dans ton espace. Les accès, les absences et les messages enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={

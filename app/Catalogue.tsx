@@ -5,23 +5,23 @@ import {newPrices,newService,suggestions,usualPlace,type Service} from './compan
 import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {trades} from './trades';
-import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useWork} from './ui';
+import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useRole,useWork} from './ui';
 import {placeName} from './words';
 
 const typed=(cents:number)=>String(cents/100).replace('.',',');
 export function Catalogue(){
- const {company,show,saveCompany,busy}=useWork(),job=useJob();
+ const {company,show,saveCompany,busy}=useWork(),{may}=useRole(),edits=may('profile'),job=useJob();
  const [q,setQ]=useState(''),[error,warn]=useState('');
  const list=company.services.filter(s=>normalized(s.label).includes(normalized(q))),missing=suggestions(company);
- return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2><button className="btn primary compact" data-help="rate.new" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button></div>
+ return <section className="card pad"><div className="section-title"><h2>Mes prestations <span className="count">{company.services.length}</span></h2>{edits&&<button className="btn primary compact" data-help="rate.new" onClick={()=>show({type:'service',row:newService(usualPlace(company))})}><Plus/>Prestation</button>}</div>
   <SearchBox value={q} set={setQ} placeholder="Rechercher une prestation…"/>
   <p className="hint">Tes prix remplissent tes nouvelles fiches. Tu peux les ajuster à chaque fois.</p>
-  {company.services.length>0&&!q&&<button className="btn outline full price-open" data-help="rate.prices" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
-  {list.map(s=><button className="rate" data-help="rate.line" key={s.id} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}<ChevronRight size={17}/></button>)}
+  {edits&&company.services.length>0&&!q&&<button className="btn outline full price-open" data-help="rate.prices" onClick={()=>show({type:'prices'})}><Euro/>Régler mes prix</button>}
+  {list.map(s=><button className="rate" data-help="rate.line" key={s.id} disabled={!edits} onClick={()=>show({type:'service',row:s})}><span className="grow">{s.label}<small>{readable(s.minutes)}{s.place!=='onsite'&&' · '+placeName(s.place,company.trade)}</small></span>{s.price===null?<span className="muted">Prix à définir</span>:<b>{euros(s.price)}</b>}{edits&&<ChevronRight size={17}/>}</button>)}
   {!list.length&&<Empty title={q?'Aucun résultat':'Aucune prestation enregistrée'} icon={BookOpen}>{q?'Essaie un seul mot.':'Une prestation garde son nom, sa durée et son prix. Tu la choisis ensuite en un geste dans un devis.'}</Empty>}
-  {missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
+  {edits&&missing.length>0&&!q&&<button className="link full" data-help="rate.suggested" disabled={busy} onClick={async()=>warn(await saveCompany({...company,services:[...company.services,...missing]},'Prestations ajoutées'))}><Plus size={16}/>Ajouter les prestations proposées · {trades[company.trade].name} ({missing.length})</button>}
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <div className="subsection"><button className="rate" data-help="rate.travel" onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b><ChevronRight size={17}/></button></div>
+  <div className="subsection"><button className="rate" data-help="rate.travel" disabled={!edits} onClick={()=>show({type:'travel'})}><span className="grow">Déplacement<small>Proposé pour chaque {job.name} sur place</small></span><b>{euros(company.travel)}</b>{edits&&<ChevronRight size={17}/>}</button></div>
  </section>
 }
 // Enregistre une modification du catalogue, puis ferme la fenêtre si elle est confirmée.
