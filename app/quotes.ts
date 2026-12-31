@@ -38,7 +38,7 @@ export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>(q.job?v.id===q.job
 export const addsTo=(q:Quote|null|undefined)=>q?.job&&q.accepted&&!q.refused?quoteTotal(q):0;
 export const extrasOf=(rows:Pick<Store,'quotes'>,job:string)=>rows.quotes.filter(q=>q.job===job&&q.accepted&&!q.refused);
 export function moreWork(company:Company,day:string,v:Visit,issuer:Seller|null,main?:Quote):Quote{
- return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',lines:[{label:'',qty:1,unit:0,rate:usualRate(issuer)}]};
+ return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',...(v.device&&{device:v.device}),...(main?.object&&{object:main.object}),lines:[{label:'',qty:1,unit:0,rate:usualRate(issuer)}]};
 }
 // Le devis d'un travail, avec les lignes de ses ajouts : ce que reprennent la facture et le journal des règlements.
 // Un dépannage urgent n'a pas d'autre devis que le sien : il en tient lieu.
@@ -88,7 +88,7 @@ export function parties(q:Quote,issuer:Seller|null,person?:Person):Parties{
 }
 // Le devis accepté devient un travail à planifier, au prix accepté. Le trajet est déjà dans ses lignes.
 export const jobFrom=(q:Quote,date:string):Visit=>({...newVisit(date,q.clientId),label:q.label,place:q.place,price:quoteTotal(q),quote:q.id,
- ...(q.estate&&{estate:q.estate,site:q.address}),...(q.po&&{po:q.po})});
+ ...(q.estate&&{estate:q.estate,site:q.address}),...(q.po&&{po:q.po}),...(q.device&&{device:q.device})});
 // Où se passe le travail, avec les mots que le client comprend.
 export const placeText=(q:Quote,trade:Trade)=>{
  if(q.place==='onsite')return q.address.replace(/\s*\n\s*/g,', ')||'à l’adresse du client';

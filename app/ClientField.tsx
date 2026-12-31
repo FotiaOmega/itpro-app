@@ -4,7 +4,7 @@ import {Plus} from 'lucide-react';
 import {Avatar,holdStill,useAim,useRole,useWork} from './ui';
 import {findClients,similarClient} from './activity';
 import type {Extra} from './kinds';
-import {newPerson,plans,recordSchema,type Person,type Quote,type Visit} from './model';
+import {newPerson,plans,recordSchema,type Device,type Person,type Quote,type Visit} from './model';
 
 // Le client d'un devis ou d'un travail. On tape son nom : il est déjà là, ou sa fiche se remplit sur place.
 // « id » : la fiche choisie. « choose » : ce que le formulaire fait d'une autre.
@@ -25,8 +25,10 @@ export function useClient(id:string,choose:(id:string)=>void){
   start(){setFresh(true);warn(null)},
   choose(next:string){setDraft(newPerson());setFresh(false);warn(null);choose(next)},
   // Range d'abord la fiche du nouveau client, puis « row ». Une fiche que le serveur refuserait ne laisse pas un client derrière elle.
-  async store(row:Visit|Quote|Extra&{clientId:string}){
-   if(known)return save({...row,clientId:known.id} as typeof row);
+  // « thing » : un véhicule ou un appareil écrit sur place, rangé entre les deux. Un second essai ne le range pas deux fois.
+  async store(row:Visit|Quote|Extra&{clientId:string},thing?:Device|null){
+   const put=async(clientId:string)=>thing&&!rows.devices.some(d=>d.id===thing.id)&&!await save({...thing,clientId})?null:save({...row,clientId} as typeof row);
+   if(known)return put(known.id);
    if(!creating){warn({text:!adds?'Choisis un client de la liste. Le bureau ajoute les nouveaux.':found.length?'Choisis le client dans la liste, ou touche «\u00a0Nouveau client\u00a0».':'Écris le nom du client.'});return null}
    const next={...row,clientId:draft.id} as typeof row;
    if(recordSchema.safeParse(next).success){
@@ -34,7 +36,7 @@ export function useClient(id:string,choose:(id:string)=>void){
     if(!await save(draft)&&!await snapshot().then(data=>data.rows.people.some(p=>p.id===draft.id),()=>false))return null;
     choose(draft.id);
    }
-   return save(next);
+   return put(draft.id);
   }
  };
 }

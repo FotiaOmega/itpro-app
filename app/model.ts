@@ -4,6 +4,7 @@ import {lineSchema,maxLines,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
 import {sellerSchema,validSiret} from './seller';
+import {specsSchema} from './specs';
 import {tongueIds} from './tongues';
 import {outgoings} from './spending';
 
@@ -59,7 +60,9 @@ const visitSchema=base.extend({
   // Les personnes à qui ce travail est confié, et son agence. Absents chez un artisan seul.
   who:crewSchema.optional(),branch:z.string().max(40).optional(),
   // L'adresse du travail quand ce n'est pas celle du client, le lieu enregistré d'où elle vient, et le bon de commande du client.
-  site:text(320).optional(),estate:z.string().guid().optional(),po:text(50).optional()
+  site:text(320).optional(),estate:z.string().guid().optional(),po:text(50).optional(),
+  // La chose suivie sur laquelle porte le travail, et ce qui y a été relevé ce jour-là (« specs.ts »).
+  device:z.string().guid().optional(),specs:specsSchema.optional()
 }).strict();
 // La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
 // « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
@@ -94,7 +97,9 @@ const quoteSchema=base.extend({
   // Le lieu enregistré d'où vient « address », et le bon de commande du client.
   estate:z.string().guid().optional(),po:text(50).optional(),
   // La langue du client et la traduction de ce que l'artisan a écrit. Celle de chaque ligne est dans la ligne. Le français fait foi.
-  tongue:z.enum(tongueIds).optional(),also:z.object({label:text(200),timing:text(240),waste:text(700),note:text(800)}).strict().optional()
+  tongue:z.enum(tongueIds).optional(),also:z.object({label:text(200),timing:text(240),waste:text(700),note:text(800)}).strict().optional(),
+  // La chose suivie dont parle ce devis, et la ligne qui la nomme : elle reste écrite telle quelle, même si sa fiche change.
+  device:z.string().guid().optional(),object:text(200).optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -105,7 +110,9 @@ export const custody=['Chez le client','À l’atelier','En attente de pièce','
 const deviceSchema=base.extend({
   kind:z.literal('device'),clientId:z.string().guid(),label:title,
   family:z.string().trim().min(1).max(40),serial:z.string().trim().max(100),status:z.enum(custody),
-  warranty:optionalDay,maintenance:optionalDay,notes:z.string().max(2000)
+  warranty:optionalDay,maintenance:optionalDay,notes:z.string().max(2000),
+  // Ses caractéristiques (« specs.ts »), le jour du dernier relevé, et le rythme de son entretien, en mois.
+  specs:specsSchema.optional(),seen:day.optional(),every:z.number().int().min(1).max(120).optional()
 }).strict();
 const taskSchema=base.extend({
   kind:z.literal('task'),clientId:z.union([z.literal(''),z.string().guid()]),label:title,

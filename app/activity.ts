@@ -3,6 +3,7 @@ import {outgoings} from './spending';
 import {parisStart} from './paris';
 import {live} from './payments';
 import {signature,type Company} from './company';
+import {specsText} from './followed';
 import {device,trades,type Trade} from './trades';
 import {jobFor,placeName} from './words';
 
@@ -77,8 +78,8 @@ export function matchesDevice(d:Device,p:Person|undefined,q:string){
 // Lignes du fichier exporté. Un animal n'a ni situation, ni garantie.
 export function deviceTable(devices:Device[],people:Person[],words:typeof device){
  const names=new Map(people.map(p=>[p.id,p.name]));
- return [['Client',words.name,'Catégorie',words.serial,...(words.object?['Situation','Fin de garantie']:[]),words.care],
-  ...devices.map(d=>[names.get(d.clientId)||'',d.label,d.family,d.serial,...(words.object?[d.status,d.warranty]:[]),d.maintenance])];
+ return [['Client',words.name,'Catégorie',words.serial,...(words.object?['Situation','Fin de garantie']:[]),words.care,'Rythme en mois','Caractéristiques','Relevé le'],
+  ...devices.map(d=>[names.get(d.clientId)||'',d.label,d.family,d.serial,...(words.object?[d.status,d.warranty]:[]),d.maintenance,d.every?String(d.every):'',specsText(d.specs).join('\n'),d.seen??''])];
 }
 // « left » : ce que le client doit encore pour ce travail.
 export function messageFor(v:Visit,company:Company,left:number){

@@ -69,7 +69,7 @@ export function facturxXml(b:Bill):string{
   tag('rsm:ExchangedDocument',[words('ram:ID',b.number),words('ram:TypeCode',typeCode(b)),date('ram:IssueDateTime',b.day),
    // Les trois mentions que chaque facture entre professionnels doit porter, puis celles de l'entreprise.
    note('PMD','Pénalités de retard dès le lendemain de l’échéance : taux de refinancement de la Banque centrale européenne, majoré de 10 points.'),note('PMT','Indemnité forfaitaire pour frais de recouvrement en cas de retard : 40 euros.'),note('AAB','Aucun escompte pour paiement anticipé.'),
-   note('AAI',[b.reason&&'Motif : '+b.reason,s.insurance&&'Assurance professionnelle : '+s.insurance,s.mentions,d.note].filter(Boolean).join('\n'))]),
+   note('AAI',[d.object,b.reason&&'Motif : '+b.reason,s.insurance&&'Assurance professionnelle : '+s.insurance,s.mentions,d.note].filter(Boolean).join('\n'))]),
   tag('rsm:SupplyChainTradeTransaction',[...list.map(line),
    tag('ram:ApplicableHeaderTradeAgreement',[words('ram:BuyerReference',d.desk),seller,buyer,tag('ram:BuyerOrderReferencedDocument',[words('ram:IssuerAssignedID',d.purchase)])]),
    '<ram:ApplicableHeaderTradeDelivery>'+(d.delivery?tag('ram:ShipToTradeParty',[address(d.delivery)]):'')+tag('ram:ActualDeliverySupplyChainEvent',[date('ram:OccurrenceDateTime',b.serviceDay)])+'</ram:ApplicableHeaderTradeDelivery>',settlement])

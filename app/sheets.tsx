@@ -26,7 +26,7 @@ export function QuoteSheet({q,title,issuer:s,buyer,address,image,where,sample=fa
    <div><small>Entreprise</small><b>{legalName(s)}</b><div>{s.address}</div>{'SIREN '+s.siren}{s.vatId&&<div>{'TVA '+s.vatId}</div>}<div>{s.phone}</div><div>{s.email}</div></div>
    <div><small>Client</small><b>{buyer}</b><div>{address}</div></div>
   </div>
-  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu\u00a0: '+where}</p>
+  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu\u00a0: '+where}{q.object&&<><br/>{q.object}</>}</p>
   {q.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
    <small>{quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?' · TVA '+rateText(l.rate):'')}</small></div><b>{euros(amounts(l).gross)+ttc}</b></div>)}
   {taxed&&<><div className="bill-line"><span>Total HT</span><b>{euros(t.net)}</b></div>
@@ -48,7 +48,7 @@ export function OtherSheet({t,issuer:s,buyer,address}:{t:Translation;issuer:Sell
   <div className="section-title"><strong>{headName(s)}</strong><h2>{t.title}</h2></div>
   <p className="paper-note">{w.note+(t.partial?' '+w.left:'')}</p>
   <div className="bill-parties"><div><small>{w.firm}</small><b>{legal}</b>{firm.map((line,i)=><div key={i}>{line}</div>)}</div><div><small>{w.client}</small><b>{buyer}</b><div>{address}</div></div></div>
-  <p><b>{t.label}</b><br/>{t.dated}<br/>{t.place}</p>
+  <p><b>{t.label}</b><br/>{t.dated}<br/>{t.place}{t.object&&<><br/>{t.object}</>}</p>
   {t.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}<small>{l.qty+' × '+l.unit+(l.rate?' · '+w.vat+' '+l.rate:'')}</small></div><b>{l.total}</b></div>)}
   {t.totals.map((x,i)=>x.strong?<div className="billtotal" key={i}>{x.label}<b>{x.value}</b></div>:<div className="bill-line" key={i}><span>{x.label}</span><b>{x.value}</b></div>)}
   <div className="bill-terms">{t.terms.map((line,i)=><p key={i}>{line}</p>)}</div>
@@ -66,7 +66,7 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   </div>
   <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
   {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
-  {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>{placeLine(d)}</>}</p>
+  {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>{placeLine(d)}</>}{d.object&&<><br/>{d.object}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}{l.also&&<span className="told-line" lang={d.tongue}>{l.also}</span>}
   <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
   <b>{money(amounts(l).net)} HT</b></div>)}

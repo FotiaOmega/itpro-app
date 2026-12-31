@@ -15,6 +15,7 @@ async function drawQuote(q:Quote,letters:Letters,{issuer:s,buyer,address,place,l
  page.parties(['ENTREPRISE',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.phone??'',s.email].filter(Boolean)],['CLIENT',[buyer,address]]);
  page.paragraph(q.label,true);
  page.paragraph('Lieu\u00a0: '+place);
+ if(q.object)page.paragraph(q.object);
  page.gap(10);
  page.table(taxed?176:230,taxed?[{name:'QTÉ',right:290},{name:'PRIX TTC',right:388,size:9},{name:'TVA',right:445,size:9},{name:'TOTAL TTC',right:547,strong:true}]
   :[{name:'QTÉ',right:354},{name:'PRIX UNITAIRE',right:450,size:9},{name:'TOTAL',right:547,strong:true}],
@@ -42,7 +43,7 @@ function drawOther(page:Awaited<ReturnType<typeof openPaper>>,t:Translation,s:Se
  page.start();
  page.chapter(t.title);page.paragraph(w.note+(t.partial?' '+w.left:''),true);page.gap(4);
  page.parties([up(w.firm),firmLines(s,w)],[up(w.client),client]);
- page.paragraph(t.label,true);page.paragraph(t.dated);page.paragraph(t.place);page.gap(10);
+ page.paragraph(t.label,true);page.paragraph(t.dated);page.paragraph(t.place);if(t.object)page.paragraph(t.object);page.gap(10);
  page.table(taxed?176:230,taxed?[{name:up(w.qty),right:290},{name:up(w.price),right:388,size:9},{name:up(w.vat),right:445,size:9},{name:up(w.total),right:547,strong:true}]:[{name:up(w.qty),right:354},{name:up(w.price),right:450,size:9},{name:up(w.total),right:547,strong:true}],
   t.lines.map(l=>({label:l.label,cells:[l.qty,l.unit,...(taxed?[l.rate]:[]),l.total]})),up(w.item));
  page.totals(49+t.totals.length*18,t.totals);

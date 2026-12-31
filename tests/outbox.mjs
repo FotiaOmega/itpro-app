@@ -2,10 +2,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {newPerson,newVisit,newTask} from '../app/model.ts';
+import {newDevice,newPerson,newVisit,newTask,recordSchema} from '../app/model.ts';
 import {newQuote} from '../app/quotes.ts';
 import {newCompany} from '../app/company.ts';
-import {alike,differences,ordered,overlay,plan,refusal,stash} from '../app/outbox.ts';
+import {alike,differences,fieldName,ordered,overlay,plan,refusal,stash} from '../app/outbox.ts';
 import {keptDays,openVault} from '../app/vault.ts';
 
 const day='2026-12-30',company=newCompany();
@@ -207,4 +207,13 @@ test('Un appareil plein ne fait pas croire qu’une photo est gardée, et n’en
   assert.equal(await vault.shoot(mine,shot(),pixels),false);assert.deepEqual(await vault.shots(mine),[]);
   assert.equal(await openVault(null,()=>mine).shoot(mine,shot(),pixels),false);
   const liar={...shelf(),write:async()=>{}};assert.equal(await openVault(liar,()=>mine).shoot(mine,shot(),pixels),false);
+});
+
+test('Chaque case d’une fiche a un nom clair dans l’historique et dans un conflit',()=>{
+  // « seq » et « proof » sont écrits par le serveur. Le reste change sous la main de quelqu'un.
+  const shapes=recordSchema.def.out.def.options.filter(o=>['person','visit','quote','device','task','expense'].includes(o.shape.kind.def.values[0])),nameless=[];
+  for(const {shape} of shapes)for(const key of Object.keys(shape))if(!['id','rev','kind','seq','proof','issuer','buyer','buyerAddress','buyerContact'].includes(key)&&!fieldName(shape.kind.def.values[0],key))nameless.push(shape.kind.def.values[0]+'.'+key);
+  assert.deepEqual(nameless,[]);
+  const a={...newDevice(client.id),label:'Clio',rev:1,specs:{km:84000}},[one]=differences(a,{...a,specs:{km:85000}},'mecanicien');
+  assert.deepEqual([one.name,...[one.mine,one.theirs].map(t=>t.replace(/[\u00a0\u202f]/g,' '))],['Caractéristiques','Kilométrage : 84 000 km','Kilométrage : 85 000 km']);
 });

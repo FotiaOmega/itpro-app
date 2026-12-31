@@ -1,5 +1,6 @@
 import {tints} from './tints';
 import {csv,deviceTable} from './activity';
+import {specsText} from './followed';
 import {makePDF} from './billPdf';
 import type {Company} from './company';
 import {mateName} from './crew';
@@ -68,21 +69,22 @@ function tablesOf({rows,company,book,logos,photos=[],team=[],former=[]}:Everythi
   const people=new Map(rows.people.map(p=>[p.id,p.name])),visits=new Map(rows.visits.map(v=>[v.id,v])),quotes=[...rows.quotes].reverse(),docs=[...book.docs].reverse();
   const known=new Map(quotes.map(q=>[q.id,q])),client=(id='')=>people.get(id)??'',whom=(ids:string[]=[])=>ids.map(id=>mateName(id,team,former)).join(', ');
   const places=new Map(rows.more.estate.map(e=>[e.id,[e.label,e.lot].filter(Boolean).join(', ')])),spot=(id='')=>places.get(id)??'';
+  const things=new Map(rows.devices.map(d=>[d.id,d.label])),thing=(id='')=>things.get(id)??'';
   const followed=deviceTable(rows.devices,rows.people,words),money=(v:Visit)=>balance(rows,v,book.docs);
   return [
     table('clients','tes clients',['Nom ou raison sociale','Type de client','Téléphone','E-mail','Adresse','Code postal et ville','Notes internes','Prospect','Origine','Étiquettes','Pas de relance','SIRET','Il paie pour d’autres','Code du service','Bon de commande obligatoire','Langue','Identifiant'],
       rows.people.map(p=>[p.name,p.plan,p.phone,p.email,p.street,p.city,p.notes,yes(!!p.prospect),p.origin??'',p.tags?.join(', ')??'',yes(!!p.quiet),p.siret??'',p.sector?sectors[p.sector]:'',p.desk??'',yes(!!p.ordered),p.lang?tongues[p.lang]:'',p.id])),
     table(job.many,'tes '+job.many,['Date','Heure','Durée en minutes','Client','Intitulé','Statut','Lieu','Prix EUR','Déplacement EUR',job.parts+' EUR','Total EUR','Enlevé par avoir EUR','Reçu EUR','Reste à payer EUR',
-      'Devis','Adresse si elle est différente','Lieu enregistré','Bon de commande','Confié à','Agence','Compte rendu','Signé par','Signature','Identifiant','Identifiant du client'],
+      'Devis','Adresse si elle est différente','Lieu enregistré','Bon de commande',words.name,'Relevés','Confié à','Agence','Compte rendu','Signé par','Signature','Identifiant','Identifiant du client'],
       rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(total(v)-money(v).due),euro(money(v).paid),euro(money(v).owed),
-        quoteNumber(known.get(v.quote??'')??{seq:0}),v.site??'',spot(v.estate),v.po??'',whom(v.who),v.branch??'',v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
+        quoteNumber(known.get(v.quote??'')??{seq:0}),v.site??'',spot(v.estate),v.po??'',thing(v.device),specsText(v.specs).join('\n'),whom(v.who),v.branch??'',v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
     table('photos','la liste de tes photos',['Prise le','Moment','Client','Intitulé','Fichier','Identifiant','Identifiant du travail'],photos.map(p=>{const v=visits.get(p.visit);return [moment(p.at),moments[p.when],client(v?.clientId),v?.label??'',photoFile(p,v),p.id,p.visit]})),
     table('devis','tes devis',['Numéro','Date du devis','Valable jusqu’au','État','Client','Objet du devis','Lieu','Adresse si elle est différente','Total HT EUR','TVA EUR','Total TTC EUR','Acompte demandé (%)','Prix de ce devis EUR',
-      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Traduit en','Traduction','Lieu enregistré','Bon de commande','Dépannage urgent','Somme bloquée avant le départ','Relancé le','Ouvert en ligne le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client','Identifiant du travail auquel il s’ajoute'],
+      'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Traduit en','Traduction','Lieu enregistré','Bon de commande',words.name,'Ce dont il parle','Dépannage urgent','Somme bloquée avant le départ','Relancé le','Ouvert en ligne le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client','Identifiant du travail auquel il s’ajoute'],
       quotes.map(q=>{
         const {net,tax,gross}=sums(q.lines),seq=quoteNumber(q);
         return [seq,q.date,q.until,quoteStates[quoteState(q,day)],q.buyer||client(q.clientId),q.label,placeName(q.place,trade),q.address,euro(net),euro(tax),euro(gross),String(q.deposit),euro(q.fee),
-          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.tongue?tongues[q.tongue]:'',quoteTexts.map(name=>q.also?.[name]).filter(Boolean).join('\n'),spot(q.estate),q.po??'',yes(!!q.urgent),yes(!!q.hold),q.chased??'',q.shared??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId,q.job??''];
+          q.timing,q.waste,yes(q.housing),forms[q.withdrawal],yes(q.early),q.note,q.tongue?tongues[q.tongue]:'',quoteTexts.map(name=>q.also?.[name]).filter(Boolean).join('\n'),spot(q.estate),q.po??'',thing(q.device),q.object??'',yes(!!q.urgent),yes(!!q.hold),q.chased??'',q.shared??'',q.accepted,q.signer,q.refused,q.proof?moment(q.proof.at):'',q.proof?.hash??'',signature('devis-'+seq,q.signature),q.id,q.clientId,q.job??''];
       })),
     table('devis-lignes','le détail de tes devis',['Devis',...lineTitles],quotes.flatMap(q=>q.lines.map(l=>[quoteNumber(q),...lineCells(l)]))),
     {name:'factures',about:'tes factures et tes avoirs',count:docs.length,data:bookCsv(docs,id=>{const v=visits.get(id);return v?money(v).settled?.day??'':''})},

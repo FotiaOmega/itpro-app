@@ -2,8 +2,9 @@
 import {useMemo,useState,type FormEvent} from 'react';
 import {Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {TongueTabs} from './TongueTabs';
-import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,useWords,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {useMessage,useReader} from './useMessage';
+import {needsKm,objectOf} from './followed';
 import {retoldLines} from './retell';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
@@ -152,12 +153,13 @@ export function readBuyer(f:FormData){
  return {buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:whole?number.slice(0,9):number,buyerSiret:whole?number:undefined,desk:take(f,'desk')||undefined,buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')};
 }
 export function DraftForm({id}:{id:string}){
- const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob(),money=useMoney(),reads=useReader();
+ const {book,rows,day,getPerson,show,busy,billAction,company}=useWork(),job=useJob(),money=useMoney(),reads=useReader(),words=useWords();
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
  const deposit=book.docs.find(b=>b.deposit&&b.draft.visitId===v.quote),paid=prepaid({deposits:deducted(quoteJournal(rows,v))}).gross;
- const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit,extrasOf(rows,v.id));
+ const said=rows.quotes.find(q=>q.id===v.quote),d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,said,deposit,extrasOf(rows,v.id),objectOf(rows,v,words,said));
+ const [object,name]=useState(d.object??''),strict=needsKm(company.trade);
  const [error,warn]=useState('');
  const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
  const t=sums(lines.filter(complete).map(readLine));
@@ -166,7 +168,7 @@ export function DraftForm({id}:{id:string}){
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
   // La facture suit la langue du devis, ou celle de la fiche du client.
   const tongue=d.tongue??(prev?'':reads(p.lang)),kept=written(lines).map(readLine);
-  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
+  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),object:object.trim()||undefined,lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});
   if(out)show({type:'issue',id});
@@ -176,6 +178,7 @@ export function DraftForm({id}:{id:string}){
   <BuyerFields d={d}/>
   <div className="bill-filters"><label data-help="draft.due">Échéance<input name="due" type="date" required defaultValue={d.due}/></label><label data-help="buyer.order">Bon de commande<input name="purchase" maxLength={100} required={d.ordered} defaultValue={d.purchase}/></label></div>
   <label data-help="draft.delivery">Adresse des travaux, si elle est différente<textarea name="delivery" rows={d.delivery.includes('\n')?4:2} maxLength={320} defaultValue={d.delivery}/></label>
+  {(object||d.object!==undefined||strict)&&<label data-help="draft.object">{strict?'Véhicule, plaque et kilométrage':words.name+' dont parle la facture'}<input maxLength={200} value={object} onChange={e=>name(e.target.value)}/>{strict&&!/\d\s*km\b/i.test(object)&&<small>{'Écris aussi le kilométrage au compteur\u00a0: la loi le demande sur la facture d’une réparation. Ex.\u00a0: Véhicule\u00a0: Renault Clio, AB-123-CD, 84\u00a0000\u00a0km au compteur'}</small>}</label>}
   <h3>Prestations et matériel</h3>
   <LineEditor lines={lines} edit={edit} taxed={taxed}/>
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}

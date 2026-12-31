@@ -22,7 +22,9 @@ export const draftSchema=z.object({
  // Ajoutés plus tard : le SIRET entier et le service d'un client public, et « ordered » quand le client refuse une facture sans bon de commande.
  buyerSiret:text(14).refine(v=>!v||/^\d{14}$/.test(v)).optional(),desk:text(100).optional(),ordered:z.literal(true).optional(),
  // La langue du client : la facture reste en français, avec le nom de ses lignes traduit et un résumé (« quoteWords.ts »).
- tongue:z.enum(tongueIds).optional()
+ tongue:z.enum(tongueIds).optional(),
+ // De quoi parle la facture : le véhicule, sa plaque et son kilométrage, ou l'appareil et son numéro (« followed.ts »).
+ object:text(200).optional()
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
@@ -95,11 +97,11 @@ export const quoteOperation=(q:Quote)=>operations[q.withdrawal==='goods'?2:0];
 // Un travail issu d'un devis reprend ses lignes telles que le client les a acceptées. Le reste vient de sa facture d'acompte, déjà vérifiée.
 // « extras » : les ajouts acceptés en cours de route. Leur prix est déjà dans celui du travail : sans devis, il s'en retire pour retrouver le prix d'origine.
 export const publicBuyer=(p:Person)=>p.plan!=='Professionnel'?{}:{...(p.siret&&{buyerSiret:p.siret}),...(p.desk&&{desk:p.desk}),...(p.ordered&&{ordered:true as const})};
-export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:Bill,extras:Quote[]=[]):Draft{
+export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:Bill,extras:Quote[]=[],object=q?.object??''):Draft{
  const added=extras.reduce((n,x)=>n+sums(x.lines).gross,0),base=q?q.lines:visitLines({...v,price:Math.max(0,v.price-added)},s.tax==='tva'?2000:0),said=(x:Quote)=>'devis '+quoteNumber(x)+' accepté le '+pretty(x.accepted);
  const draft:Draft={kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
  business:p.plan==='Professionnel',buyerSiren:p.siret?.slice(0,9)??'',buyerVat:'',delivery:v.site||q?.address||'',purchase:v.po||q?.po||'',...publicBuyer(p),operation:q?quoteOperation(q):v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
- due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras),...(q?.tongue&&{tongue:q.tongue})};
+ due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras),...(q?.tongue&&{tongue:q.tongue}),...(object&&{object})};
  if(!deposit)return draft;
  const {buyer,address,business,buyerSiren,buyerVat,buyerSiret,purchase,operation}=deposit.draft;
  return {...draft,buyer,address,business,buyerSiren,buyerVat,...(buyerSiret&&{buyerSiret}),purchase:draft.purchase||purchase,operation};
@@ -166,14 +168,14 @@ export function terms(b:Bill){
 // « paidOn » donne le jour où un travail a été entièrement réglé.
 export function bookCsv(docs:Bill[],paidOn:(visitId:string)=>string){
  const reversed=reversedBills(docs);
- const rows=[['Numéro','Type','Émission','Prestation','Échéance','Client','SIREN','HT EUR','TVA EUR','TTC EUR','Règlement','Référence corrigée','Acomptes déduits EUR','Factures d’acompte']];
+ const rows=[['Numéro','Type','Émission','Prestation','Échéance','Client','SIREN','HT EUR','TVA EUR','TTC EUR','Règlement','Référence corrigée','Acomptes déduits EUR','Factures d’acompte','Ce dont elle parle']];
  for(const b of docs){
   // Une facture finale ne compte que son reste : ses acomptes ont déjà leur ligne.
   const whole=sums(b.draft.lines),before=prepaid(b),credit=b.kind==='credit',deposits=(b.deposits??[]).filter(d=>!d.credit),paid=prepaid({deposits}).gross;
   const euro=(n:number)=>((credit?-n:n)/100).toFixed(2).replace('.',',');
   rows.push([b.number,billName(b),b.day,b.serviceDay,credit||b.deposit?'':b.draft.due,b.draft.buyer,b.draft.buyerSiren,
     euro(whole.net-before.net),euro(whole.tax-before.tax),euro(whole.gross-before.gross),credit||reversed.has(b.number)?'':b.deposit?.day??paidOn(b.draft.visitId),b.original,
-    paid?euro(paid):'',deposits.map(d=>d.number).filter(Boolean).join(', ')]);
+    paid?euro(paid):'',deposits.map(d=>d.number).filter(Boolean).join(', '),b.draft.object??'']);
  }
  return '\ufeff'+rows.map((row,i)=>row.map((x,j)=>i&&(j>=7&&j<=9||j===12)?x:csvCell(x)).join(';')).join('\r\n');
 }

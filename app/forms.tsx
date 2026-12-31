@@ -10,6 +10,7 @@ import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {CrewField} from './CrewField';
 import {EstateField} from './EstateField';
+import {ThingField,useThing} from './ThingField';
 import {isTongue,tongues} from './tongues';
 import {validSiret} from './seller';
 import {BranchSelect} from './BranchSelect';
@@ -87,6 +88,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  const external=scheduled&&[...sources.apple,...sources.google].some(b=>overlaps(b,range));
  function update(next:Partial<Visit>){setV(prev=>({...prev,...next}));setErr('')}
  const client=useClient(v.clientId,clientId=>update({clientId}));
+ const thing=useThing(v.clientId,v.device??'',id=>update({device:id||undefined}));
  const pro=client.who.plan==='Professionnel',strict=pro&&!!client.who.ordered;
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),service:services.some(s=>s.id===v.service),priced:total(v)>0});
  // Un prix repris du catalogue remplace la saisie en cours. Les pièces ne changent pas.
@@ -104,7 +106,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   if(!Number.isFinite(parisStart(v))){setErr('Cette heure n’existe pas à Paris. Choisis une autre heure.');return}
   if(!Number.isFinite(total(v))){setErr('Renseigne des prix positifs avec au plus deux décimales.');return}
   if(isQuote&&!total(v)){setErr('Indique au moins un montant pour ce devis.');return}
-  if(await client.store(v)){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
+  if(await client.store({...v,device:thing.thing?.id},thing.fresh&&thing.thing)){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
  }
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} onKeyDown={nextField} className="form">
@@ -112,6 +114,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <ClientField client={client} locked={!!v.quote}/>
+  <ThingField thing={thing} help="job.device"/>
   {services.length>0&&!v.quote&&<label data-help="job.service">Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>
   {services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null||!priced?'':' · '+euros(s.price))}</option>)}</select></label>}
   <label data-help="job.label">Intitulé<input required maxLength={120} value={v.label} onChange={e=>update({label:e.target.value})}/></label>

@@ -66,6 +66,13 @@ export const sheets:Record<Tongue,Sheet>={
    written:'Agreement given in writing, kept by the business.',link:'Accepted online, with the link sent by the business.',remote:(to,day,time)=>'Signed remotely, after a code sent to '+to+' and typed on '+day+' at '+time+'.',
    proof:(day,time,restored)=>'Agreement recorded by Arwetowa on '+day+' at '+time+(restored&&', restored from a backup on '+restored)+'.',print:'Fingerprint: '}}
 };
+// « Véhicule : Renault Clio, AB-123-CD, 84 000 km au compteur » (« followed.ts »). Un nom propre ne se traduit pas, les mots autour, oui. Un texte écrit à la main reste tel quel.
+const followedNames:Record<Tongue,Record<string,string>>={de:{Véhicule:'Fahrzeug',Appareil:'Gerät',Élément:'Bauteil',Animal:'Tier'},en:{Véhicule:'Vehicle',Appareil:'Appliance',Élément:'Item',Animal:'Animal'}};
+export function objectIn(tongue:Tongue,text:string){
+ const [,name='',rest='']=text.match(/^(\S+)\s:\s(.*)$/)??[],de=tongue==='de';
+ if(!Object.hasOwn(followedNames[tongue],name))return text;
+ return followedNames[tongue][name]+': '+rest.replace(/, nº /,de?', Nr. ':', no. ').replace(/, réf\. /,de?', Ref. ':', ref. ').replace(/, (\d[\d\s]*km) au compteur$/,de?', Kilometerstand $1':', odometer reading $1');
+}
 const or=(text:string,also='')=>also||(text&&text+' *');
 // Le devis avec les mots du client à la place des siens. Un astérisque marque ce qui est resté en français.
 export const spoken=(q:Quote):Quote=>({...q,label:or(q.label,q.also?.label),timing:or(q.timing,q.also?.timing),waste:or(q.waste,q.also?.waste),note:or(q.note,q.also?.note),lines:q.lines.map(l=>({...l,label:or(l.label,l.also)}))});
@@ -73,7 +80,7 @@ export const spoken=(q:Quote):Quote=>({...q,label:or(q.label,q.also?.label),timi
 export function translation(q:Quote,s:Seller,buyer:string){
  if(!q.tongue)return null;
  const w=sheets[q.tongue],t=spoken(q),taxed=s.tax==='tva',{net,gross,byRate}=sums(q.lines),{terms}=w,all=quoteTerms(t,s,buyer,terms);
- return {w,tongue:q.tongue,title:w.name+' '+quoteNumber(q),label:t.label,dated:w.dated(terms.day(q.date)),place:w.place+(q.place==='onsite'?q.address.replace(/\s*\n\s*/g,', ')||w.home:q.place==='workshop'?w.workshop:w.remote),
+ return {w,tongue:q.tongue,title:w.name+' '+quoteNumber(q),label:t.label,object:q.object?objectIn(q.tongue,q.object):'',dated:w.dated(terms.day(q.date)),place:w.place+(q.place==='onsite'?q.address.replace(/\s*\n\s*/g,', ')||w.home:q.place==='workshop'?w.workshop:w.remote),
   lines:t.lines.map(l=>({label:l.label,qty:counted(q.tongue!,l),unit:unitPrice(l.unit),rate:taxed?rateText(l.rate):'',total:euros(amounts(l).gross)})),
   totals:taxed?[{label:w.net,value:euros(net)},...[...byRate].map(([rate,part])=>({label:w.tax(rateText(rate),euros(part.net)),value:euros(part.tax)})),{label:w.all,value:euros(gross),strong:true}]:[{label:w.total,value:euros(gross),strong:true}],
   terms:all,agreed:q.accepted?agreementText(q,terms):[],rights:q.withdrawal?w.notice(t,s):[],form:q.withdrawal?w.lines(t,s):[],partial:[t.label,...all,...t.lines.map(l=>l.label)].some(text=>text.endsWith(' *'))};
@@ -93,7 +100,7 @@ export function billWords(b:Bill):string[]{
  const {draft:d,issuer:s}=b;if(!d.tongue)return [];
  const w=gist[d.tongue],day=(at:string)=>dated(d.tongue!,at),credit=b.kind==='credit',less=prepaid(b),whole=sums(d.lines),sum=euros(whole.gross-less.gross);
  return [w.note,w.names[credit?'credit':b.deposit?'deposit':'invoice']+' '+b.number+w.of(day(b.day))+(credit?w.about(b.original,day(b.originalDay||b.day)):'')+'.',
-  credit?w.back(sum):b.deposit?w.taken(sum,day(b.deposit.day)):w.pay(sum,day(d.due)),
+  ...(d.object?[objectIn(d.tongue,d.object)]:[]),credit?w.back(sum):b.deposit?w.taken(sum,day(b.deposit.day)):w.pay(sum,day(d.due)),
   ...(less.gross&&!credit?[w.less(euros(less.gross))]:[]),
   s.tax==='franchise'?legalFree[d.tongue](b.day):w.vat(euros(whole.tax-less.tax)),
   ...(credit||b.deposit?[]:[sheets[d.tongue].terms.pay+s.instructions])];

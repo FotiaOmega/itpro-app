@@ -543,10 +543,10 @@ test('Le registre compte chaque euro une seule fois',async()=>{
   const done=await planned(me,q,{state:'fini'});
   await invoice(me,done,{quote:q});
   const {book:{docs}}=await me.read(),rows=bookCsv(docs,id=>id===done.id?'2026-12-24':'').replace('\ufeff','').split('\r\n').map(line=>line.split(';').map(x=>x.replaceAll('"','')));
-  assert.deepEqual(rows[0].slice(-3),['Référence corrigée','Acomptes déduits EUR','Factures d’acompte']);
+  assert.deepEqual(rows[0].slice(-4),['Référence corrigée','Acomptes déduits EUR','Factures d’acompte','Ce dont elle parle']);
   const [final,deposit,back,wrong]=rows.slice(1);
-  assert.deepEqual([final[0],final[1],...final.slice(7,11),...final.slice(12)],['F-000004','Facture','493,19','66,81','560,00','2026-12-24','240,00','F-000003']);
-  assert.deepEqual([deposit[0],deposit[1],deposit[4],...deposit.slice(7,11),...deposit.slice(12)],['F-000003','Facture d’acompte','','211,36','28,64','240,00',past,'','']);
+  assert.deepEqual([final[0],final[1],...final.slice(7,11),...final.slice(12)],['F-000004','Facture','493,19','66,81','560,00','2026-12-24','240,00','F-000003','']);
+  assert.deepEqual([deposit[0],deposit[1],deposit[4],...deposit.slice(7,11),...deposit.slice(12)],['F-000003','Facture d’acompte','','211,36','28,64','240,00',past,'','','']);
   assert.deepEqual([back[1],back[9],back[10],wrong[1],wrong[9],wrong[10]],['Avoir','-7,00','','Facture d’acompte','7,00','']);
   const sum=i=>Math.round(rows.slice(1).reduce((n,row)=>n+Number(row[i].replace(',','.')),0)*100);
   assert.deepEqual([sum(7),sum(8),sum(9)],[70455,9545,80000],'le total du devis, HT, TVA et TTC');

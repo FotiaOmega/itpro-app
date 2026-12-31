@@ -2,7 +2,7 @@
 import {later} from './later';
 import {asksNow} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,FolderOpen,HardDrive,Scale,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,Landmark,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
+import {AlarmClock,Archive,FolderOpen,HardDrive,Scale,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronDown,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,Landmark,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -12,6 +12,9 @@ import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long
 import {tagIn} from './scan';
 import {ScanButton} from './ScanButton';
 import {jobFor} from './words';
+import {careText,cleaned,notedOn} from './followed';
+import {SpecFields,rawOf,unreadable} from './SpecFields';
+import {boxIds,boxes,sheetOf} from './specs';
 import {Submit} from './forms';
 import {due,silent} from './deals';
 import {dueIn} from './fleet';
@@ -32,7 +35,7 @@ import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
 import {reminderFile,reminderLink,ringing} from './reminder';
 
-const CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote));
+const CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),ThingBook=later(()=>import('./FollowedView').then(m=>m.ThingBook));
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -232,12 +235,17 @@ export function DeviceEditor({row:d}:{row:Device}){
  const {day,rows,show,save,company,training}=useWork(),has=useModules(),{can}=useRole(),words=useWords(),job=useJob();
  const types=[...new Set([...trades[company.trade].devices,d.family])];
  const [serial,setSerial]=useState(d.serial),[edited,setEdited]=useState(false);
- const [client,setClient]=useState(d.clientId);
+ const [client,setClient]=useState(d.clientId),[family,setFamily]=useState(d.family),[raw,setRaw]=useState(()=>rawOf(boxIds,d.specs)),[error,warn]=useState('');
+ // Les cases de ce type de fiche. Ce qu'un autre type ou un ancien métier y a noté reste, et se lit en dessous.
+ const {has:own}=sheetOf(company.trade,family),others=notedOn(d.specs).filter(f=>!own.includes(f.id)),facts=own.flatMap(id=>raw[id]?[boxes[id].label.toLocaleLowerCase('fr-FR')]:[]),law=careText(company.trade,family);
  const same=words.unique&&serial.trim()&&rows.devices.find(s=>s.id!==d.id&&normalized(s.serial)===normalized(serial));
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget);
-  const field=(k:string)=>String(f.get(k)||'').trim();
-  const next={...d,clientId:client,serial:serial.trim(),label:field('label'),family:field('family'),maintenance:field('maintenance'),notes:field('notes'),
+  const field=(k:string)=>String(f.get(k)||'').trim(),noted=cleaned(Object.fromEntries(own.map(id=>[id,raw[id]]))),every=Math.trunc(Number(field('every')));
+  if(noted===null){warn(unreadable);return}
+  const specs={...Object.fromEntries(others.map(({id})=>[id,d.specs?.[id]])),...noted},moved=own.some(id=>noted?.[id]!==d.specs?.[id]);
+  const next={...d,clientId:client,serial:serial.trim(),label:field('label'),family,maintenance:field('maintenance'),notes:field('notes'),
+   specs:Object.keys(specs).length?specs:undefined,seen:moved?noted?day:undefined:d.seen,every:every||undefined,
    // Un champ que le métier ne montre pas garde sa valeur.
    ...(words.object?{status:field('status') as Device['status'],warranty:field('warranty')}:{})};
   if(await save(next))show({type:'contact',id:client});
@@ -251,14 +259,19 @@ export function DeviceEditor({row:d}:{row:Device}){
   {!rows.people.length?<Empty title={can('person')?'Crée d’abord une fiche client':'Aucun client pour l’instant'}>{can('person')&&<button className="btn primary" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Nouveau client</button>}</Empty>:<form className="form" onSubmit={submit} onChange={()=>setEdited(true)}>
    <label data-help="device.client">Client<select required value={client} onChange={e=>setClient(e.target.value)}><option value="">Choisir un client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label data-help="device.label">{words.label}<input required name="label" placeholder={words.hint} defaultValue={d.label} maxLength={120}/></label>
-   <label data-help="device.family">Type<select name="family" defaultValue={d.family}>{types.map(l=><option key={l}>{l}</option>)}</select></label>
+   <label data-help="device.family">Type<select name="family" value={family} onChange={e=>setFamily(e.target.value)}>{types.map(l=><option key={l}>{l}</option>)}</select></label>
    <label data-help="device.serial">{words.serial}<input value={serial} onChange={e=>setSerial(e.target.value)} maxLength={100} autoComplete="off" autoCapitalize="none"/></label>
    {same&&<div className="warning">Ce numéro figure déjà sur la fiche «&nbsp;{same.label}&nbsp;».</div>}
    {words.object&&<label data-help="device.status">Situation<select name="status" defaultValue={d.status}>{custody.map(l=><option key={l} value={l}>{custodyName(l,company.trade)}</option>)}</select></label>}
    <div className={words.object?'pair':undefined}>{words.object&&<label data-help="device.warranty">Fin de garantie<input type="date" name="warranty" min="1990-01-01" max="2099-12-31" defaultValue={d.warranty}/></label>}<label data-help="device.care">{words.care}<input type="date" name="maintenance" min="2000-01-01" max="2099-12-31" defaultValue={d.maintenance}/></label></div>
+   <label data-help="device.every">Puis tous les (mois)<input type="number" name="every" inputMode="numeric" min={1} max={120} defaultValue={d.every} placeholder="Ex. 12"/>{law&&<small>{law}</small>}</label>
+   {own.length>0&&<details className="fold" open={!!d.specs}><summary data-help="device.specs"><span className="grow">Caractéristiques<small>{facts.length?facts.join(', '):own.slice(0,3).map(id=>boxes[id].label.toLocaleLowerCase('fr-FR')).join(', ')+(own.length>3?'…':'')}</small></span><ChevronDown size={18}/></summary><div className="form"><SpecFields ids={own} raw={raw} set={next=>{setRaw(next);warn('');setEdited(true)}} help="device.spec"/>{d.seen&&<p className="hint">{'Relevées le '+shortDate(d.seen)+'.'}</p>}</div></details>}
+   {others.length>0&&<p className="hint">{'Aussi noté\u00a0: '+others.map(({label,text})=>label+' '+text).join(', ')+'.'}</p>}
    <label data-help="device.notes">{words.history}<textarea name="notes" maxLength={2000} defaultValue={d.notes} placeholder={words.example}/></label>
+   {error&&<p className="errorblock" role="alert">{error}</p>}
    <Submit row={d} help="device.save" canRemove/>
   </form>}
+  {d.rev>0&&!edited&&<ThingBook d={d}/>}
  </Sheet>
 }
 

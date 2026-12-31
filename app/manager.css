@@ -565,6 +565,9 @@ dialog.help-panel::backdrop{opacity:.6}
 .values dt{color:var(--muted)}
 .values dd{margin:0;text-align:right;overflow-wrap:anywhere}
 .values .wide{display:grid;gap:3px}
+/* Les cases d'un véhicule ou d'une chaudière : deux de front quand la place le permet, alignées par le bas quand un nom prend deux lignes. */
+.spec-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px;align-items:end}
+.spec-fields .check{grid-column:1/-1}
 .values .wide dd{text-align:left;white-space:pre-line}
 .clientline small.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tabs.scrolling{overflow-x:auto}

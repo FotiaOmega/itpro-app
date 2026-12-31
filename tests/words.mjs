@@ -167,14 +167,14 @@ test('Un animal n’a ni garantie ni passage à l’atelier : il a une date pour
     assert.match(render(firm,{panel:{type:'more'}}),/lucide-paw-print/);
     assert.match(render(firm,{entries}),/Animaux à revoir/);
     assert.match(render(firm,{page:'tasks',entries:[client]}),/Aucun animal à revoir/);
-    assert.deepEqual(deviceTable([pet],[client],trades[trade].follow),[['Client','Animal','Catégorie','Numéro de puce ou de tatouage','À revoir'],['Cliente de contrôle','Rex','Chien','250 268 500 000 000',day]]);
+    assert.deepEqual(deviceTable([pet],[client],trades[trade].follow),[['Client','Animal','Catégorie','Numéro de puce ou de tatouage','À revoir','Rythme en mois','Caractéristiques','Relevé le'],['Cliente de contrôle','Rex','Chien','250 268 500 000 000',day,'','','']]);
   }
   // Une fiche créée sous un autre métier peut avoir une situation : elle ne s'affiche pas sur un animal.
   assert.doesNotMatch(render(company('toiletteur'),{page:'devices',entries:[client,{...pet,status:'En attente de pièce'}]}),/pièce/);
   // Une voiture garde tout son suivi.
   const garage=render(company('mecanicien'),{panel:{type:'device',row:followed}});
   for(const text of ['Situation','Fin de garantie','Maintenance'])assert.ok(garage.includes(text),text);
-  assert.deepEqual(deviceTable([followed],[client],trades.mecanicien.follow),[['Client','Véhicule','Catégorie','Immatriculation ou n° de série','Situation','Fin de garantie','Maintenance'],['Cliente de contrôle','Rex','Autre','AB-123','Chez le client',day,day]]);
+  assert.deepEqual(deviceTable([followed],[client],trades.mecanicien.follow),[['Client','Véhicule','Catégorie','Immatriculation ou n° de série','Situation','Fin de garantie','Maintenance','Rythme en mois','Caractéristiques','Relevé le'],['Cliente de contrôle','Rex','Autre','AB-123','Chez le client',day,day,'','','']]);
 });
 
 test('Les métiers à rendez-vous sont prévenus de ne noter aucune donnée de santé',()=>{

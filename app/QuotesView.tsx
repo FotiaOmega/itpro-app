@@ -5,6 +5,8 @@ import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,us
 import {useReader} from './useMessage';
 import {ClientField,useClient} from './ClientField';
 import {EstateField} from './EstateField';
+import {cleaned,kmIn,objectText,specText} from './followed';
+import {ThingField,useThing} from './ThingField';
 import {later} from './later';
 import {retold} from './retell';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
@@ -75,6 +77,8 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const update=(next:Partial<Quote>)=>{setQ(prev=>({...prev,...next}));setErr('')};
  const edit=(next:EditLine[])=>{setLines(next);setErr('')};
  const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null)}),pro=client.who.plan==='Professionnel';
+ // Le véhicule ou l'appareil dont parle le devis. Son kilométrage s'écrit avec lui, et reste celui de ce jour-là.
+ const thing=useThing(q.clientId,q.device??'',id=>update({device:id||undefined})),[km,setKm]=useState(()=>String(kmIn(row.object)??'')),seen=thing.known?.specs?.km,meter=cleaned({km});
  const withdrawal=pro||q.urgent?'':chosen??usualWithdrawal(client.who,q.place);
  const ready=lines.filter(complete).map(readLine),site=worksite(company.trade),reduced=taxed&&reducedRates(ready).length>0,first=firstLabel(lines);
  // Le trajet ne compte que chez le client : sa ligne suit le lieu choisi. Un devis signé dans tes locaux n'a pas de formulaire de rétractation.
@@ -94,11 +98,12 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   e.preventDefault();
   const kept=written(lines),wrong=kept.find(l=>!complete(l));
   if(wrong){setErr('Ligne '+(lines.indexOf(wrong)+1)+'\u00a0: indique une quantité et un prix positifs, avec au plus deux décimales.');return}
-  const next={...q,withdrawal,label:q.label.trim()||firstLabel(kept),lines:kept.map(readLine),fee:fee.trim()?parseMoney(fee):0,housing:q.housing&&reduced};
+  if(meter===null){setErr('Écris le kilométrage avec des chiffres seulement.');return}
+  const next={...q,withdrawal,label:q.label.trim()||firstLabel(kept),lines:kept.map(readLine),fee:fee.trim()?parseMoney(fee):0,housing:q.housing&&reduced,...(!extra&&{device:thing.thing?.id,object:thing.thing?objectText(thing.thing,thing.words,thing.strict?meter:undefined):q.device&&q.device===row.device?row.object:undefined})};
   if(!Number.isFinite(next.fee)){setErr('Indique un prix de devis positif, ou laisse la case vide si le devis est gratuit.');return}
   // Un client qui lit une autre langue reçoit son devis traduit dès le premier enregistrement. Ensuite, la traduction suit ce qui change.
   const tongue=next.tongue??(row.rev?'':reads(client.who.lang));
-  if(await client.store(tongue?await retold(next,tongue,row):next))show({type:'quote',id:q.id});
+  if(await client.store(tongue?await retold(next,tongue,row):next,thing.fresh&&thing.thing))show({type:'quote',id:q.id});
  }
  // Où en est la saisie, pour l'aide. Aucun nom n'y passe.
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),named:lines.some(l=>!!l.label.trim()&&l.label!==tripLabel),priced:written(lines).every(complete),
@@ -108,6 +113,8 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {copy&&<div className="info"><Info/><span>Nouveau devis aux mêmes prix. Vérifie les lignes et la date de validité. L’ancien devis ne change pas.</span></div>}
   {extra?<p className="info"><Info/><span>{'S’ajoute à «\u00a0'+(on?.label??'')+'\u00a0», chez '+(getPerson(row.clientId)?.name??'ton client')+'. Le prix du travail suit dès son accord.'}</span></p>:<ClientField client={client}/>}
+  {!extra&&<ThingField thing={thing} help="quote.device"/>}
+  {!extra&&thing.thing&&thing.strict&&<label data-help="quote.km">Kilométrage au compteur<input inputMode="numeric" maxLength={11} value={km} onChange={e=>{setKm(e.target.value);setErr('')}}/>{!km.trim()&&<small>{'La loi le demande sur le devis et la facture d’une réparation.'+(typeof seen==='number'?' Dernier relevé\u00a0: '+specText('km',seen)+'.':'')}</small>}</label>}
   <LineEditor lines={lines} edit={edit} taxed={taxed} catalogue={{services:has('rates')?company.services:[],pick}} rated={rate=>{if(site)update({housing:reducedRates([{rate}]).length>0})}}/>
   {site&&reduced&&<label className="check" data-help="quote.housing"><input type="checkbox" checked={q.housing} onChange={e=>update({housing:e.target.checked})}/>Logement achevé depuis plus de deux ans. Le devis porte alors l’attestation que ton client signe pour la TVA réduite.</label>}
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>

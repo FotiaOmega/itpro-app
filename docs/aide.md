@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**187 écrans**, **1088 explications** (1060 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**188 écrans**, **1102 explications** (1074 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **126 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **127 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1539 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 971 boutons, liens et cases dans 76 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1556 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 987 boutons, liens et cases dans 79 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -131,9 +131,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La fiche de ton client | 31 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 22 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
-| Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
-| Planifier une intervention | 24 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 63 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| Ajouter un appareil | 24 | 15 |  | `quotidien` | partiel |
+| Planifier une intervention | 25 | 18 | `visit`, `move` |  | partiel |
+| La fiche de l’intervention | 67 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| Les relevés du jour | 4 | 0 |  |  | à tester |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
@@ -141,14 +142,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
-| Faire un devis | 29 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
+| Faire un devis | 30 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
 | Des travaux en plus | 18 | 0 |  |  | à tester |
 | Ton devis | 28 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
 | L’accord de ton client | 12 | 12 | `agree` |  | partiel |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
 | Tes informations légales | 16 | 18 | `bill`, `quote`, `issuer` | `corrections` | partiel |
-| Un brouillon de facture | 16 | 16 | `bill` | `argent` | partiel |
+| Un brouillon de facture | 17 | 16 | `bill` | `argent` | partiel |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
 | Une facture émise | 17 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
@@ -385,9 +386,10 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La fiche de ton client** | Comment appeler un client ?<br>Comment aller chez mon client ?<br>Comment faire un devis ? | Appelle, prépare un devis, ou ouvre un travail déjà fait. |
 | **Ajouter un client** | Mon client est-il un particulier ou un professionnel ?<br>Mon client voit-il mes notes ?<br>À quoi sert l’adresse du client ? | Écris le nom, puis enregistre. |
 | **Importer des clients** | Où trouver mon fichier de contacts ?<br>Pourquoi certains contacts ne sont pas cochés ?<br>Mon fichier est refusé. Que faire ? | Choisis ton fichier, coche les clients à garder, puis ajoute-les. |
-| **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Que choisir dans « Situation » ?<br>À quoi sert « Numéro de série » ? | Choisis le client, écris le nom, puis enregistre. |
-| **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
-| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable.<br>Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».<br>Touche « Reprendre » pour finir ton compte rendu.<br>Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ». |
+| **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Comment faire revenir la même visite tous les ans ?<br>Que noter dans les caractéristiques ? | Choisis le client, écris le nom, puis enregistre. |
+| **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment dire sur quel appareil je travaille ?<br>Comment annuler une intervention ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
+| **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Où noter une mesure, une pression ou un kilométrage ?<br>Mon client m’a payé. Que faire ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable.<br>Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».<br>Touche « Reprendre » pour finir ton compte rendu.<br>Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ». |
+| **Les relevés du jour** | Faut-il remplir tous les relevés ?<br>Où noter une mesure, une pression ou un kilométrage ? | Remplis ce que tu as mesuré, puis enregistre. |
 | **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
 | **Une photo** | Comment effacer une photo ?<br>Comment montrer les photos à mon client ?<br>Comment ajouter une photo ? | Regarde la photo, puis ferme cette fenêtre. |
 | **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment montrer les photos à mon client ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |

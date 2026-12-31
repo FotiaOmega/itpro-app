@@ -1,4 +1,6 @@
+import {specsText} from './followed';
 import {isKind,kindIds,kindOf} from './kinds';
+import type {Specs} from './specs';
 import {euros,pretty,recordSchema,type Entry,type Quote,type Visit} from './model';
 import {quoteTotal} from './quotes';
 import type {Trade} from './trades';
@@ -53,13 +55,16 @@ export function refusal(row:Entry,remove:boolean,old?:Entry):string{
 
 // Les noms des cases, tels que l'écran les écrit. Ce qui n'a pas de nom simple reste sous « Autres détails ».
 const names:Record<string,string>={name:'Nom',plan:'Type de client',phone:'Téléphone',email:'E-mail',street:'Adresse',city:'Ville',notes:'Notes',label:'Intitulé',date:'Date',time:'Heure',minutes:'Durée',state:'Statut',
- price:'Montant',travel:'Trajet',parts:'Pièces',work:'Compte rendu',amount:'Montant',category:'Catégorie',serial:'Numéro de série',status:'Où il est',warranty:'Garantie jusqu’au',maintenance:'Prochain entretien',important:'Important',completed:'Terminé le',until:'Valable jusqu’au',lines:'Total des lignes',refused:'Refusé le',address:'Adresse'};
+ price:'Montant',travel:'Trajet',parts:'Pièces',work:'Compte rendu',amount:'Montant',category:'Catégorie',serial:'Numéro de série',status:'Où il est',warranty:'Garantie jusqu’au',maintenance:'Prochain entretien',important:'Important',completed:'Terminé le',until:'Valable jusqu’au',lines:'Total des lignes',refused:'Refusé le',address:'Adresse',
+ site:'Adresse du travail',po:'Bon de commande',siret:'SIRET',desk:'Code du service',ordered:'Bon de commande demandé',timing:'Délai',waste:'Déchets',note:'Note pour le client',fee:'Prix du devis',housing:'Logement achevé',early:'Début avant la fin du délai',shared:'Ouvert en ligne le',urgent:'Dépannage urgent',hold:'Somme à bloquer',object:'Ce dont il parle',specs:'Caractéristiques',seen:'Relevé le',every:'Rythme en mois'};
 function said(row:Entry,key:string,trade:Trade):string{
  const value=(row as unknown as Record<string,unknown>)[key],field=isKind(row.kind)?kindOf(row.kind).fields[key]:undefined;
  if(field?.is==='money')return euros(Number(value));
  if(field?.options)return field.options[String(value)]??String(value);
  if(key==='lines')return euros(quoteTotal(row as Quote));
  if(['price','travel','parts','amount'].includes(key))return euros(Number(value));
+ if(key==='fee')return value?euros(Number(value)):'Gratuit';
+ if(key==='specs')return specsText(value as Specs).join(', ');
  if(key==='minutes')return value+' min';
  if(key==='state')return stateNames(trade)[value as Visit['state']]??String(value);
  if(typeof value==='boolean')return value?'Oui':'Non';
@@ -71,7 +76,7 @@ export function actOf({kind,base,remove}:Pick<Op,'kind'|'base'|'remove'>,job:str
  return name[0].toUpperCase()+name.slice(1)+(remove?' à supprimer':base?' à modifier':' à ajouter');
 }
 // Le nom d'une case dans l'historique d'une fiche. Ce qu'elle contient n'y est jamais.
-const links:Record<string,string>={who:'Confié à',branch:'Agence',clientId:'Client',place:'Lieu',service:'Prestation',signature:'Signature',signer:'Signataire',quote:'Devis',accepted:'Accord',chased:'Relance',deposit:'Acompte',withdrawal:'Rétractation',address:'Adresse du chantier',family:'Type',visitId:'Travail',tax:'TVA',tags:'Étiquettes',origin:'Origine',prospect:'Client ou prospect',quiet:'Relances'};
+const links:Record<string,string>={who:'Confié à',branch:'Agence',clientId:'Client',place:'Lieu',service:'Prestation',signature:'Signature',signer:'Signataire',quote:'Devis',accepted:'Accord',chased:'Relance',deposit:'Acompte',withdrawal:'Rétractation',address:'Adresse du chantier',family:'Type',visitId:'Travail',tax:'TVA',tags:'Étiquettes',origin:'Origine',prospect:'Client ou prospect',quiet:'Relances',sector:'Ce qu’il est',lang:'Langue',estate:'Lieu enregistré',job:'Travail',device:'Fiche suivie',tongue:'Langue du devis',also:'Traduction'};
 export const fieldName=(kind:string,key:string)=>isKind(kind)?kindOf(kind).fields[key]?.label.replace(/ \(€\)$/,'')??'':links[key]??names[key]??'';
 export function differences(mine:Entry,theirs:Entry,trade:Trade):{name:string;mine:string;theirs:string}[]{
  const a=mine as unknown as Record<string,unknown>,b=theirs as unknown as Record<string,unknown>,keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['id','rev','kind','seq'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
