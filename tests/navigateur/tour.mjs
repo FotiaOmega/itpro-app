@@ -1,7 +1,7 @@
 // Le tour de l'application : chaque écran s'ouvre dans un vrai navigateur, puis « Explique-moi cet écran » dit à quoi sert chaque commande.
 // Un écran nouveau sans chemin, une commande sans explication ou une explication vide fait échouer le tour.
 // Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
-import {inSight,journey,legal,observe,phoneCode,post,startCompany} from './outils.mjs';
+import {inSight,journey,legal,observe,phoneCode,post,snap,startCompany} from './outils.mjs';
 import {current} from '../../app/agreement.ts';
 import {suggestions} from '../../app/company.ts';
 import {fill} from '../../app/help.ts';
@@ -12,7 +12,7 @@ import {newDevice,newExpense,newPerson,newTask,newVisit,shift,today} from '../..
 import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
 import {trades} from '../../app/trades.ts';
 import {readFileSync} from 'node:fs';
-import {png} from '../support/image.mjs';
+import {jpeg,png} from '../support/image.mjs';
 
 // Les gestes qui mènent à un écran, nommés par leur marque. « marque|texte » choisit la bonne ligne.
 const page=id=>['home','calendar','clients','finance'].includes(id)?['page.'+id]:['nav.more','page.'+id];
@@ -30,7 +30,7 @@ const ways={
   import:[[...page('clients'),'clients.import']],device:[['nav.add','new.device'],[...page('devices'),'device.line']],
   visit:[['nav.add','new.visit'],[...job('Essai prévu'),'job.edit']],
   detail:['Essai prévu','Essai en cours','Essai fini','Essai réglé','Essai facturé'].map(job),
-  report:[[...job('Essai en cours'),'job.finish']],print:[[...job('Essai fini'),'job.print']],
+  report:[[...job('Essai en cours'),'job.finish']],photo:[[...job('Essai fini'),'photo.open']],print:[[...job('Essai fini'),'job.print']],
   message:[[...job('Essai prévu'),'job.message'],[...offer('Offre ouverte'),'quote.send']],
   diary:[[...page('calendar'),'diary.open'],[...job('Essai prévu'),'diary.open']],task:[['nav.add','new.task']],remove:[[...job('Essai prévu'),'entry.remove']],
   estimate:[['nav.add','new.quote'],[...offer('Offre ouverte'),'quote.edit']],
@@ -104,7 +104,8 @@ function robot(){
   window.robot={painted,drawn,until,panel,bar,named,press,open,rows:()=>[...panel()?.querySelectorAll('.actionrows button')??[]]};
 }
 
-await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr']},async site=>{
+// Avec le rangement des photos, fermé en ligne pour l'instant : leurs écrans et leur aide se lisent aussi.
+await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr']},async site=>{
   const {check}=site,missing=Object.keys(screens).filter(id=>!ways[id]&&!rare.includes(id));
   check(!missing.length,'chaque écran a un chemin'+(missing.length?' : il manque '+missing.join(', '):''));
   async function visit(email,options){
@@ -209,7 +210,7 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
     const day=today(),has=id=>firm.modules.includes(id),{company}=await save('/api/company',{company:{...firm,travel:2500,services:[...firm.services,...suggestions(firm)].slice(1)}}),{item:issuer}=await save('/api/records',{billing:{action:'seller',value:legal}});
     const client=await keep({...newPerson(),name:'Mme Essai',phone:'06 00 00 00 01',email:'essai@exemple.fr',street:'2 rue du Test',city:'68000 Colmar'});
     const work=(label,state,more={})=>keep({...newVisit(day,client.id),label,state,place:company.place??'onsite',price:20000,work:state==='fini'?'Fait':'',...more});
-    await work('Essai prévu','plan');await work('Essai en cours','actif',{time:'10:00'});await work('Essai oublié','plan',{date:shift(day,-3)});await work('Essai fini','fini',{time:'11:00'});
+    await work('Essai prévu','plan');await work('Essai en cours','actif',{time:'10:00'});await work('Essai oublié','plan',{date:shift(day,-3)});const shot=await work('Essai fini','fini',{time:'11:00'});for(const when of ['before','after'])await snap(page,shot.id,when);
     const paid=await work('Essai réglé','fini',{time:'14:00'}),billed=await work('Essai facturé','fini',{time:'15:00'});
     await save('/api/records',{payment:{action:'take',seq:1,target:paid.id,rev:paid.rev,day,method:'Espèces',amount:20000,rate:0}});
     const {item:draft}=await save('/api/records',{billing:{action:'draft',value:newDraft(billed,client,issuer,day),visitRev:billed.rev,issuerRev:issuer.rev}});
@@ -299,8 +300,12 @@ await journey({accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr
       await page.unroute('**/api/records');await page.reload();await page.locator('.network .warning').waitFor();await reach('home',zone('outbox.open'));
       await zone('outbox.open').click();await reach('outbox',zone('outbox.send'));await zone('outbox.send').click();await reach('outbox',page.getByText('Tout est envoyé'));await shut();
       await set();await zone('vault.stop').click();await zone('vault.keep').waitFor();await zone('page.home').click();
+      // Une photo que le serveur refuse : elle attend la décision de l'artisan.
+      await page.route('**/api/photos?*',route=>route.fulfill({status:422,json:{message:'Une fiche garde 12 photos au plus. Efface celles qui ne servent pas.'}}));
+      await page.locator('.vline').first().click();await page.locator('[data-help="photo.before"] input').setInputFiles({name:'essai.jpg',mimeType:'image/jpeg',buffer:jpeg});await page.locator('.photo-mark',{hasText:'Retenue'}).waitFor();
+      await zone('photo.open').click();await reach('photo',zone('photo.retry'));await shut();await zone('outbox.open').click();await reach('outbox',zone('photo.drop'));await zone('photo.drop').click();await page.getByText('Tout est envoyé').waitFor();await shut();await page.unroute('**/api/photos?*');
       // Le réseau manque : la journée gardée sur l'appareil, le compte rendu écrit sur place, puis l'écran sans rien de gardé.
-      await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('pocket',zone('pocket.finish'));await zone('pocket.finish').click();await reach('pocket',zone('pocket.save'));await zone('pocket.back').click();
+      await page.route('**/api/records',route=>route.abort('failed'));await page.reload();await reach('pocket',zone('pocket.finish'));await zone('pocket.finish').click();await reach('pocket',zone('pocket.save'));await zone('pocket.back').click();await zone('pocket.photos').click();await reach('pocket',zone('photo.before'));await zone('pocket.back').click();
       await page.evaluate(()=>{localStorage.clear();location.reload()});await reach('offline',page.getByRole('heading',{name:'Connexion indisponible'}));await page.unroute('**/api/records');
       const mine="company=(SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email='rare@exemple.fr')";
       site.sqlite.prepare("UPDATE agreements SET version='2020-01-01',at=1000 WHERE "+mine).run();

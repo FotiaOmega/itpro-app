@@ -44,6 +44,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
 - l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
 
+**Prêt, mais fermé** :
+
+- les photos de chantier, avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Prises sans réseau, elles attendent sur l'appareil, chiffrées, puis partent toutes seules. Le lieu et l'appareil inscrits dans le fichier sont enlevés. Rien ne s'affiche tant que leur rangement chez Cloudflare (R2) n'existe pas : c'est à Guillaume de l'ouvrir (« Ouvrir les photos », plus bas).
+
 **En cours** :
 
 - l'attestation à remettre aux artisans soumis à la TVA, pour leurs règlements. Le brouillon est dans `docs/attestation-reglements.md`. D'ici là, l'application est réservée aux artisans en franchise de TVA.
@@ -54,11 +58,10 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
-- les photos de chantier, y compris prises sans réseau. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume ;
 - la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
-Trois lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : photos de chantier, devis signé à distance, cotisations.
+Deux lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : devis signé à distance, cotisations.
 
 > **La vraie version n'est pas encore en ligne.** Depuis le 28 décembre 2026, une version d'essai l'est, à l'adresse essai.itpro68.com : de fausses fiches, et Guillaume comme seul invité (« La version d'essai », plus bas).
 
@@ -257,6 +260,33 @@ Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture a
 
 Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marche à suivre en cas de fuite, les questions pour l'avocat et l'expert-comptable, et la base des conditions payantes.
 
+## Ouvrir les photos
+
+Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
+
+1. Crée un rangement pour chaque version, dans l'Union européenne :
+
+   ```sh
+   npx wrangler r2 bucket create burodepoche-photos --jurisdiction eu
+   npx wrangler r2 bucket create burodepoche-essai-photos --jurisdiction eu
+   ```
+
+2. Dans `wrangler.jsonc`, ajoute `r2_buckets` en haut, puis dans `env.essai` avec l'autre nom :
+
+   ```jsonc
+   "r2_buckets": [
+     { "binding": "PHOTOS", "bucket_name": "burodepoche-photos", "jurisdiction": "eu" }
+   ],
+   ```
+
+3. Dans `app/photos.ts`, passe `announced` à `true`. Les quatre textes juridiques parlent alors des photos. Un test refuse l'un sans l'autre.
+4. Les conditions et le contrat changent : suis « Changer les conditions ou le contrat », juste en dessous. Change aussi la date de la page « Confidentialité », dans `app/legal.ts`.
+5. Dans `docs/juridique/registre.md`, ajoute aux données de tes artisans : « photos des travaux, sans le lieu ni l'appareil », et à la durée : « l'image d'une photo effacée disparaît la nuit suivante au plus tard ».
+6. Enlève la ligne `PHOTOS` de `app/env.d.ts`, puis lance `npm run types` : le rangement n'est plus facultatif.
+7. Lance `npm test`, puis `npm run essai`. Une fois en ligne, ajoute une photo et efface-la, puis lance `npm run copie` : les photos vont dans un dossier `photos`, à côté des copies, chacune dans son fichier fermé. La première fois peut être longue.
+
+Une fois des photos rangées, n'enlève plus `PHOTOS` : elles deviendraient invisibles, et la nuit ne les effacerait plus.
+
 ## Changer les conditions ou le contrat
 
 L'artisan accepte ces deux textes ensemble, en ouvrant son espace. Les conditions lui promettent 30 jours pour réagir quand ils changent.
@@ -317,7 +347,7 @@ Ajoute `--env essai` pour la version d'essai.
 
 Avec l'offre payante, Cloudflare sait remettre la base comme elle était à n'importe quelle minute des 30 derniers jours ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). Cela ne protège ni d'une erreur plus ancienne, ni de la perte du compte. La copie de secours sert à ces deux cas : un fichier fermé, rangé ailleurs, qui recrée toute la base.
 
-Elle contient les entreprises et toutes leurs fiches. Elle ne contient rien pour se connecter : ni session, ni code.
+Elle contient les entreprises et toutes leurs fiches. Le jour où les photos s'ouvrent, elles sont dans un dossier à côté. Elle ne contient rien pour se connecter : ni session, ni code.
 
 La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases locales. Rien n'est encore essayé en ligne. Mets des guillemets autour d'un chemin qui contient une espace.
 

@@ -18,6 +18,8 @@ import {CorrectForm,EntryLine,EntrySheet,Journal,MoneyState,PaymentForm} from '.
 import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
 import {OutboxSheet} from './OfflineView';
+import {albumOf} from './photos';
+import {JobPhotos,PhotoPages,PhotoSheet,useShown} from './PhotosView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote} from './QuotesView';
 import {filterQuotes} from './quotes';
 import {SetupEditor} from './Setup';
@@ -41,6 +43,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'issuer':return <IssuerForm next={panel.next}/>;
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
+  case 'photo':return <PhotoSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
   case 'draft':return <DraftForm id={panel.id}/>;
@@ -187,6 +190,7 @@ function VisitDetail({id}:{id:string}){
  {v.state==='plan'&&!begun&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
  {!begun&&(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {left>0&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
+ {v.state!=='devis'&&<JobPhotos visit={v.id}/>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
  {(finished||v.state==='devis')&&<button className="btn outline" data-help="job.print" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>
@@ -199,8 +203,9 @@ function VisitDetail({id}:{id:string}){
  </Sheet>
 }
 function Document({row:v}:{row:Visit}){
- const {getPerson,show,company}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
- const finished=v.state==='fini';
+ const {getPerson,show,company,photos}=useWork(),job=useJob(),logo=useLogo(company.logo);const p=getPerson(v.clientId);
+ const finished=v.state==='fini',album=finished?albumOf(photos?.list??[],v.id):[],total=album.reduce((n,{list})=>n+list.length,0);
+ const [pictures,join]=useState(false),[drawn,count]=useState(0),loading=pictures&&drawn<total;
  return <Sheet title="Aperçu du document" back={()=>show({type:'detail',id:v.id})} wide>
  <div className="document paper">
  {logo&&<LogoImage image={logo}/>}<h2>{company.name}</h2><p>{[company.contact,company.address,company.phone,company.email].filter(Boolean).map(line=><span key={line}>{line}<br/></span>)}</p>
@@ -212,14 +217,17 @@ function Document({row:v}:{row:Visit}){
  <p>{v.place==='workshop'?job.onPaper:placeName(v.place,company.trade)}</p>
  {v.work&&<p className="notes">{v.work}</p>}
  <Bill v={v}/><Signature v={v}/>
+ {pictures&&<PhotoPages album={album} ready={()=>count(n=>n+1)}/>}
  <p className="muted">Document de suivi sans valeur de facture.</p>
  </div>
- <button className="btn primary full" data-help="pdf.print" onClick={()=>window.print()}><Printer/>Imprimer ou enregistrer en PDF</button>
+ {total>0&&<div className="form not-paper"><label className="check" data-help="photo.join"><input type="checkbox" checked={pictures} onChange={e=>{count(0);join(e.target.checked)}}/>Ajouter les photos au rapport</label></div>}
+ <button className="btn primary full" data-help="pdf.print" disabled={loading} onClick={()=>window.print()}><Printer/>{loading?'Arrivée des photos…':'Imprimer ou enregistrer en PDF'}</button>
  </Sheet>
 }
 function Remove({row}:{row:Entry}){
- const {save,show,busy}=useWork();
+ const {save,show,busy}=useWork(),shots=useShown().filter(p=>p.visit===row.id).length;
  return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement «&nbsp;{row.kind==='person'?row.name:row.label}&nbsp;» de {row.kind==='expense'?'tes dépenses':'ton espace'}&nbsp;?</p>
  {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents&nbsp;: ils contiennent encore ses données.</p>}
+ {shots>0&&<p className="hint">{shots>1?'Ses '+shots+' photos s’effacent avec elle.':'Sa photo s’efface avec elle.'}</p>}
  <div className="tools split"><button className="btn outline" data-help="remove.cancel" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" data-help="remove.confirm" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>
 }

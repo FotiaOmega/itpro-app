@@ -38,6 +38,8 @@ export type Topic={
  // Ce que l'état du dossier change, dit en premier.
  now?:(scene:Scene)=>string;
  module?:ModuleId;
+ // Vrai : seulement quand les photos existent dans cet espace. Faux : seulement tant qu'elles n'y sont pas.
+ photos?:boolean;
  // « Montre-moi » : quel élément entourer s'il ne porte pas le même nom (aucun s'il est vide), et la phrase à côté.
  // Ailleurs, « at » ouvre la page, ou la première de la liste que l'entreprise n'a pas masquée. « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
  target?:string;point?:string;at?:Move|Move[];trail?:string[];
@@ -68,11 +70,16 @@ export function fill(text:string,trade:Trade){
  }));
 }
 // Le module d'une explication, quand l'entreprise l'a masqué ou que son métier ne l'a pas. « gone » : ce métier ne l'a jamais.
-export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'off'|'gone'{
+// « photos » : cet espace a des photos. L'aide n'en promet pas tant que leur rangement n'est pas ouvert.
+export function moduleState(topic:Pick<Topic,'module'|'photos'>,company?:Company,photos=false):'on'|'off'|'gone'{
+ if(topic.photos!==undefined&&topic.photos!==photos)return 'gone';
  if(!topic.module||!company)return 'on';
  if(topic.module==='devices'&&!trades[company.trade].follow)return 'gone';
  return activeModules(company).includes(topic.module)?'on':'off';
 }
+
+// Cet espace a des photos. Sans réseau, c'est la journée gardée qui le dit.
+export const pictured=({work,facts}:Pick<Scene,'work'|'facts'>)=>!!work?.photos||facts.camera===true;
 
 // La recherche. Elle part des mots de l'artisan : sans accents, avec des fautes, l'apostrophe oubliée ou le pluriel de travers.
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
@@ -109,14 +116,14 @@ function near(typed:string,known:string){
  return bare!==typed&&bare.length>3?(bare===known?.95:bare.length>4&&mistakes(bare,known,1)<=1?.7:0):0;
 }
 // Ce qui se cherche : les explications, et les moments de doute.
-export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'>>;
+export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'|'photos'>>;
 export function searcher(topics:Library,trade:Trade){
  const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].map((line,i)=>{const text=fill(line,trade),whole=plain(text);return {own:i<2,whole,roots:[...new Set(rootsOf(text))],words:new Set(whole.split(' '))}}).filter(({whole})=>whole)}));
  const seen=new Map<string,number>();
  for(const {lines} of list)for(const word of new Set(lines.flatMap(line=>line.roots)))seen.set(word,(seen.get(word)??0)+1);
  const weight=(word:string)=>Math.log(1+list.length/(seen.get(word)??list.length));
  // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
- return (query:string,company?:Company,most=4)=>{
+ return (query:string,company?:Company,photos=false,most=4)=>{
   const typed=[...new Set(rootsOf(query))],said=plain(query),whole=said.split(' ');
   if(typed.join('').length<2)return [];
   const known=[...seen.keys()],best=typed.map(word=>{
@@ -132,7 +139,7 @@ export function searcher(topics:Library,trade:Trade){
     return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+whole.filter(word=>words.has(word)).length/whole.length*.03+(name===said?own?.05:.04:i?0:.005);
    }));
    return {id,score};
-  }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')
+  }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company,photos)!=='gone')
    .sort((a,b)=>b.score-a.score).slice(0,most).map(({id})=>id);
  };
 }

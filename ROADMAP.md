@@ -1,6 +1,6 @@
 # Feuille de route
 
-Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 à 6 ; ce document lui donne de quoi choisir.
+Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 et 3 ; ce document lui donne de quoi choisir.
 
 ## À finir pour la version d'essai
 
@@ -15,7 +15,7 @@ La phase 1 est sur `main` depuis le 31 décembre 2026, et un envoi sur `main` me
 
 | Sujet | Ce qu'il apporte | Ce qu'il demande |
 | --- | --- | --- |
-| Photos de chantier | Avant et après dans la fiche, y compris prises sans réseau | Un espace R2, donc un nouveau service. Puis les copies de secours, la fermeture d'un compte, le dossier à emporter et les textes juridiques. Préparé dans `docs/prochains-lots.md`, lot 6 |
+| Photos de chantier | Avant et après dans la fiche, y compris prises sans réseau | Écrites et essayées, fermées (D-092). Il manque leur rangement chez Cloudflare (R2), avec un moyen de paiement : README, « Ouvrir les photos » |
 | Inviter un salarié | Un compte par personne, avec le rôle bureau ou terrain | Les rôles sont déjà vérifiés par le serveur (D-080). Il manque l'invitation, le retrait, « qui a fait quoi » et ce que « terrain » a le droit de voir |
 | Copies de secours automatiques | Plus aucune commande à taper | Choisir où elles vont, et créer la clé privée (`docs/lancement.md`, A4) |
 

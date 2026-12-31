@@ -71,6 +71,7 @@ Ce que la base refuse elle-même, avec des verrous SQL : modifier ou effacer un 
 | --- | --- | --- | --- |
 | `app/pocket.ts`, toujours | La journée, le lendemain et les comptes rendus pas encore partis | Non | Jusqu'au lendemain. Un compte rendu attend son envoi |
 | `app/vault.ts`, au choix | Toutes les fiches, et les changements qui attendent | Oui, AES-GCM | Sept jours sans réseau |
+| `app/vault.ts`, quand les photos sont ouvertes | Les photos pas encore parties | Oui, AES-GCM | Jusqu'à leur envoi |
 | `public/sw.js` | Les fichiers de l'application, publics | Sans objet | Jusqu'à la version suivante |
 
 Une écriture faite sans réseau suit ce chemin :
@@ -95,7 +96,7 @@ flowchart TD
 | D1 | Oui | La base, avec ses transactions et ses verrous |
 | Limite de débit, Turnstile | Oui | Freiner les abus à la connexion |
 | Tâche planifiée | Oui | Effacer la nuit ce qui doit l'être |
-| R2 | Non | Il servira aux photos. À décider avec Guillaume (`ROADMAP.md`) |
+| R2 | Pas encore | Les images des photos. Le code est prêt, le rangement est à ouvrir par Guillaume (README, « Ouvrir les photos ») |
 | KV | Non | Sa lecture peut avoir une minute de retard : mauvais pour une session ou un droit retiré |
 | Queues, Durable Objects | Non | Aucun travail ne dure assez pour en avoir besoin |
 
@@ -110,5 +111,5 @@ flowchart TD
 ## Limites connues
 
 - Toutes les fiches d'une entreprise se chargent à l'ouverture : 844 Ko avant compression pour 3 000 fiches. Au-delà d'une dizaine de milliers, il faudra charger les anciennes années à la demande.
-- Une base D1 s'arrête à 10 Go, pour toutes les entreprises ensemble. Les photos n'y entreront pas.
+- Une base D1 s'arrête à 10 Go, pour toutes les entreprises ensemble. Les photos n'y entrent pas : leurs images sont prévues dans R2.
 - La recherche se fait sur l'appareil, dans les fiches déjà chargées.

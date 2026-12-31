@@ -1,12 +1,14 @@
 # Lots 6 à 9, préparés le 26 décembre 2026
 
-Le lot 8 est fait depuis le 29 décembre 2026. Les trois autres ne sont pas commencés : chacun attend l'accord de Guillaume.
+Le lot 8 est fait depuis le 29 décembre 2026. Le lot 6 est écrit depuis le 31 décembre, mais fermé : il attend l'accord de Guillaume pour son rangement. Les deux autres ne sont pas commencés.
 
 Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
 
-Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
+Ordre proposé : le lot 6 dès que Guillaume ouvre son rangement, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
 
 ## 6. Photos de chantier, avant et après
+
+**Écrit le 31 décembre 2026, pas encore ouvert** (D-092 à D-094). Les photos se prennent aussi sans réseau. Pour les ouvrir : README, « Ouvrir les photos ». Les risques et les prix ci-dessous datent de la préparation. Depuis, les copies de secours, la fermeture d'un compte et « Emporter mes fiches » les prennent en compte.
 
 **Ce que l'artisan verra.** Dans la fiche d'un travail, deux boutons : « Photo avant » et « Photo après ». L'appareil photo s'ouvre, et la photo se range dans la fiche. Dans le rapport remis au client, l'avant et l'après sont côte à côte, si l'artisan le demande.
 

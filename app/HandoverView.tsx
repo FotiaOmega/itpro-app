@@ -3,12 +3,13 @@ import {useEffect,useRef,useState} from 'react';
 import {Download,FileCheck2,FolderDown} from 'lucide-react';
 import {Notice,Sheet,useJob,useWork} from './ui';
 import {archivedAll,nextEntry} from './payments';
+import {readPhoto} from './session';
 
 type Ready={url:string;name:string;notes:string[]};
 // Un seul dossier, préparé sur l'appareil : aucune fiche ne passe par un autre service.
 // « closing » : ouvert depuis « Fermer mon compte », il y ramène.
 export function HandoverSheet({closing}:{closing?:boolean}){
-  const {snapshot,payAction,rows,show,closed}=useWork(),job=useJob(),back=()=>show({type:'closing'});
+  const {snapshot,payAction,rows,show,closed,photos:album}=useWork(),job=useJob(),back=()=>show({type:'closing'});
   const [progress,advance]=useState<{done:number;total:number}|null>(null),[error,warn]=useState('');
   const [file,setFile]=useState<Ready|null>(null),open=useRef(false);
   useEffect(()=>{
@@ -19,13 +20,13 @@ export function HandoverSheet({closing}:{closing?:boolean}){
     if(progress||file)return;
     warn('');advance({done:0,total:0});
     try{
-      const {day,rows:all,company,book,logos}=await snapshot(),{payments}=all;
+      const {day,rows:all,company,book,logos,photos}=await snapshot(),{payments}=all;
       // Le journal garde la trace de chaque archive, avant même que le dossier soit prêt. Rien de neuf depuis la dernière : elle suffit.
       const trace=payments.length?archivedAll(payments)??await payAction({action:'archive',seq:nextEntry(all),period:'',last:payments.at(-1)!.seq}):undefined;
       if(trace===null||!open.current)return;
       const [{handover},{zip}]=await Promise.all([import('./handover'),import('./zip')]),at=new Date().toISOString();
       let shown=0;
-      const made=await handover({rows:all,company,book,logos},{at,trace,step:async(done,total)=>{
+      const made=await handover({rows:all,company,book,logos,photos},{at,trace,photo:readPhoto,step:async(done,total)=>{
         // L'écran respire dix fois par seconde. Fermer la fenêtre arrête tout.
         if(performance.now()-shown>100){advance({done,total});await new Promise(next=>setTimeout(next));shown=performance.now()}
         return open.current;
@@ -50,6 +51,7 @@ export function HandoverSheet({closing}:{closing?:boolean}){
         <ul>
           <li>des tableaux avec tes clients, tes {job.many}, tes devis, tes factures, tes règlements et tout le reste</li>
           <li>tes devis, tes factures et tes avoirs en PDF</li>
+          {album&&<li>les photos de tes {job.many}</li>}
           <li>un fichier complet, pour passer à un autre logiciel</li>
         </ul>
         <p className="warning">Il contient les coordonnées de tes clients et n’est pas protégé par un mot de passe. À préparer sur ton propre appareil.</p>

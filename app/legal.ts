@@ -1,6 +1,7 @@
 import {current} from './agreement';
 import {clauses} from './clauses';
 import type {LegalPath} from './legal-links';
+import {announced} from './photos';
 import {host,publisher} from './publisher';
 
 // Un paragraphe, ou une liste. « [texte](adresse) » donne un lien.
@@ -36,7 +37,8 @@ const notices:LegalText={updated:'2026-12-31',intro:[],sections:[
     'Arwetowa utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
 ]};
 
-const privacy:LegalText={updated:'2026-12-31',intro:[
+// « photos » : ce qui s'écrit seulement quand leur rangement est ouvert (README, « Ouvrir les photos »). Avant, aucun texte n'en parle.
+const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
   'Cette page dit ce qu’Arwetowa garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
@@ -49,7 +51,7 @@ const privacy:LegalText={updated:'2026-12-31',intro:[
   {title:'Ta connexion',level:3,body:['Le code reçu par e-mail dure 10 minutes. Ta connexion dure 30 jours au plus, et tu peux la fermer sur tous tes appareils. La base garde seulement une empreinte du code et de la connexion : elle ne permet pas de les retrouver. Une empreinte périmée est effacée la nuit suivante au plus tard.']},
   {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetowa note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
   {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
-  {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.','Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
+  {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.'+(photos?' Une photo pas encore envoyée y attend aussi, chiffrée.':''),'Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
   {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte et la quantité de données que tu enregistres, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
@@ -64,7 +66,7 @@ const privacy:LegalText={updated:'2026-12-31',intro:[
   {title:'Qui reçoit ces données',level:2,body:[
     `Elles ne sont ni vendues, ni louées, ni utilisées pour de la publicité. ${publisher.name} est la seule personne à pouvoir ouvrir la base, et seulement pour réparer une panne ou répondre à ta demande écrite. Trois prestataires interviennent :`,
     [
-      'Cloudflare (États-Unis) héberge l’application et la base, vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
+      'Cloudflare (États-Unis) héberge l’application'+(photos?', la base et les photos':' et la base')+', vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
       'Brevo (France) envoie les e-mails d’Arwetowa : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
       'Google (Gmail) reçoit les e-mails d’aide que tu envoies.'
     ]]},
@@ -91,11 +93,12 @@ const privacy:LegalText={updated:'2026-12-31',intro:[
   {title:'Vous êtes client d’une entreprise qui utilise Arwetowa ?',level:2,body:[
     'Cette entreprise tient ses rendez-vous, ses devis et ses factures avec Arwetowa. Elle décide de ce qu’elle note et reste responsable de vos données. Adressez-vous à elle pour les consulter, les corriger ou les faire effacer.',
     'Quand vous signez un devis sur son appareil, Arwetowa garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
+    ...(photos?['L’entreprise peut garder des photos de ses travaux, chez vous par exemple. Le lieu et l’appareil inscrits dans le fichier sont enlevés. Demandez-lui de les effacer si vous ne le souhaitez pas.']:[]),
     `Si vous écrivez à ${mail}, votre demande est transmise à l’entreprise concernée.`]},
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
-]};
+]});
 
-const terms:LegalText={...agreed,intro:[
+const terms=(photos:boolean):LegalText=>({...agreed,intro:[
   `Ces conditions lient ton entreprise et ${who}. Elles valent pour la bêta d’Arwetowa : une version d’essai, gratuite et sur invitation.`
 ],sections:[
   {title:'Pour qui',level:2,body:[
@@ -127,13 +130,14 @@ const terms:LegalText={...agreed,intro:[
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
       'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Arwetowa.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
+      ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.']:[]),
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
     ]]},
   {title:'Tes données restent à toi',level:2,body:[
     `${publisher.brand} se sert de tes fiches et de tes documents seulement pour faire marcher Arwetowa. Le [contrat de sous-traitance](/sous-traitance) fait partie de ces conditions. La page [Confidentialité](/confidentialite) dit ce qui est gardé sur toi.`,
-    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Arwetowa. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, les signatures et l’archive de tes règlements.',
-    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, qu’Arwetowa sait relire.']},
+    'Dans les réglages, « Emporter mes fiches » prépare à tout moment un dossier qui s’ouvre sans Arwetowa. Il contient toutes tes fiches dans des tableaux et dans un fichier pour un autre logiciel, tes devis et tes factures en PDF, '+(photos?'tes photos, ':'')+'les signatures et l’archive de tes règlements.',
+    'Tu peux aussi télécharger une sauvegarde chiffrée de toutes tes fiches, qu’Arwetowa sait relire.'+(photos?' Les photos n’y sont pas.':'')]},
   {title:'Arrêter',level:2,body:[
     'Tu peux arrêter quand tu veux, sans donner de raison et sans frais : « Fermer mon compte » est dans les réglages. Si tu as noté des règlements, Arwetowa te demande d’abord de télécharger leur archive.',
     `${publisher.brand} peut arrêter la bêta ou fermer ton accès en te prévenant par e-mail 30 jours avant. En cas de danger pour les données ou d’usage interdit, l’accès peut être coupé tout de suite, et un e-mail te dit pourquoi.`,
@@ -151,10 +155,10 @@ const terms:LegalText={...agreed,intro:[
   {title:'En cas de désaccord',level:2,body:[
     `Écris d’abord à ${mail} pour chercher une solution. Ces conditions suivent le droit français.`,
     '[À CONFIRMER PAR L’AVOCAT : le tribunal compétent.]']}
-]};
+]});
 
 // Annexes des clauses types. Elles décrivent ce qu'Arwetowa fait vraiment : une promesse sans code n'a rien à faire ici.
-const annexes:readonly Section[]=[
+const annexes=(photos:boolean):readonly Section[]=>[
   {title:'ANNEXE I. Liste des parties',level:2,body:[]},
   {title:'Responsable du traitement',level:3,body:[
     [
@@ -182,6 +186,7 @@ const annexes:readonly Section[]=[
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
+      ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
       'Rappels et dépenses.'
     ]]},
   {title:'Données sensibles',level:3,body:[
@@ -192,7 +197,8 @@ const annexes:readonly Section[]=[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
-    'Le sous-traitant ultérieur héberge l’application et la base pendant la même durée (annexe IV).']},
+    ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard.']:[]),
+    'Le sous-traitant ultérieur héberge l’application'+(photos?', la base et les photos':' et la base')+' pendant la même durée (annexe IV).']},
   {title:'ANNEXE III. Mesures techniques et organisationnelles',level:2,body:[]},
   {title:'Accès aux données',level:3,body:[
     [
@@ -208,10 +214,10 @@ const annexes:readonly Section[]=[
   {title:'Chiffrement',level:3,body:[
     [
       'Les échanges sont chiffrés (HTTPS). Les navigateurs ont la consigne de ne jamais revenir à une connexion ouverte.',
-      'Cloudflare chiffre la base sur ses disques (AES-256).',
+      'Cloudflare chiffre la base'+(photos?' et les photos':'')+' sur ses disques (AES-256).',
       'La base ne contient ni code ni clé de connexion, seulement leur empreinte. La clé d’une double vérification y est chiffrée, et le secret qui l’ouvre est gardé hors de la base.',
       'Les copies de secours sont chiffrées avant d’être rangées. La clé qui les ouvre est gardée à part.',
-      'À la demande de l’artisan, son appareil garde une copie de ses fiches, chiffrée. Elle s’ouvre 7 jours sans réseau et s’efface à la déconnexion. Elle ne protège pas d’une personne qui trouve l’appareil déverrouillé.'
+      'À la demande de l’artisan, son appareil garde une copie de ses fiches, chiffrée. Elle s’ouvre 7 jours sans réseau et s’efface à la déconnexion. Elle ne protège pas d’une personne qui trouve l’appareil déverrouillé.'+(photos?' Une photo pas encore envoyée y attend de la même façon, même sans cette demande.':'')
     ]]},
   {title:'Exactitude et traces',level:3,body:[
     [
@@ -245,7 +251,7 @@ const annexes:readonly Section[]=[
     [
       `Adresse : ${host.address}.`,
       'Contact : délégué à la protection des données, [legal@cloudflare.com](mailto:legal@cloudflare.com).',
-      'Traitement : hébergement de l’application et de la base de données, journal des pannes. La base est stockée dans l’Union européenne. L’application peut s’exécuter dans un autre pays, près de la personne qui s’en sert.',
+      'Traitement : hébergement de l’application'+(photos?', de la base de données et des photos':' et de la base de données')+', journal des pannes. '+(photos?'La base et les photos sont stockées':'La base est stockée')+' dans l’Union européenne. L’application peut s’exécuter dans un autre pays, près de la personne qui s’en sert.',
       `Transferts hors de l’Union européenne : clauses types de la Commission européenne et cadre de protection des données entre l’Union européenne et les États-Unis, selon [son contrat](${cloudflareTerms}).`,
       'Cloudflare publie [ses propres sous-traitants](https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/).'
     ],
@@ -253,9 +259,10 @@ const annexes:readonly Section[]=[
     '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']}
 ];
 
-const contract:LegalText={...agreed,intro:[
+const contract=(photos:boolean):LegalText=>({...agreed,intro:[
   `Ce contrat lie l’entreprise qui utilise Arwetowa (le responsable du traitement) et ${publisher.brand} (le sous-traitant). Il protège les données des clients de l’entreprise, comme le demande l’article 28 du RGPD.`,
   'Le texte des clauses est celui de la Commission européenne, sans aucun changement : [décision (UE) 2021/915 du 4 juin 2021](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32021D0915). Quand il laisse un choix, seul le choix retenu apparaît. La clause 5, facultative, n’est pas retenue. Les annexes décrivent Arwetowa.'
-],sections:[...clauses,...annexes]};
+],sections:[...clauses,...annexes(photos)]});
 
-export const legalTexts:Record<LegalPath,LegalText>={'/mentions-legales':notices,'/confidentialite':privacy,'/conditions':terms,'/sous-traitance':contract};
+export const textsWith=(photos:boolean):Record<LegalPath,LegalText>=>({'/mentions-legales':notices,'/confidentialite':privacy(photos),'/conditions':terms(photos),'/sous-traitance':contract(photos)});
+export const legalTexts=textsWith(announced);

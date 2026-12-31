@@ -43,7 +43,8 @@ async function busy(issuer=seller){
 }
 async function pack(all,more){
   const {files,notes}=await handover(all,{at,...more});
-  return {notes,files:unzip(Buffer.concat(zip(files,at)))};
+  // Comme le navigateur : les morceaux du dossier se réunissent dans un « Blob ».
+  return {notes,files:unzip(Buffer.from(await new Blob(zip(files,at)).arrayBuffer()))};
 }
 // Un tableau lu ligne par ligne, avec le nom de ses colonnes.
 function sheet(files,name){
@@ -274,4 +275,18 @@ test('Les réglages proposent d’emporter ses fiches, et la fenêtre prévient 
   // Les mots du métier, ici aussi.
   assert.match(window,/interventions/);
   assert.match(text(render({panel:{type:'handover'},company:{...firm,trade:'coiffeur'}})),/rendez-vous/);
+});
+
+test('Les photos partent dans le dossier, et une photo illisible est comptée',async()=>{
+  const {all,done}=await busy(),shot=(id,when)=>({id,visit:done.id,when,at:day+'T09:00:00.000Z'}),photos=[shot('11111111-0000-4000-8000-000000000001','before'),shot('22222222-0000-4000-8000-000000000002','after')];
+  const {files,notes}=await pack({...all,photos},{photo:async id=>{if(id.startsWith('2'))throw Error();return new Uint8Array([255,216,1])}});
+  const [before,after]=sheet(files,'photos');
+  assert.deepEqual([before.Moment,after.Moment,before.Client],['Avant','Après',client.name]);
+  assert.deepEqual([...files.get(before.Fichier)],[255,216,1]);assert.ok(!files.has(after.Fichier));
+  assert.match(before.Fichier,/^photos\/\d{4}-\d\d-\d\d-avant-11111111\.jpg$/);
+  assert.match(notes.join(),/Photos qui n’ont pas pu être lues.*1/);
+  assert.match(guide(files),/photos : les photos de tes travaux \(1\)/);
+  assert.equal(JSON.parse(files.get('tout.json')).photos.length,2);
+  // Sans photo dans l'espace, le dossier n'en parle pas.
+  const plain=await pack(all);assert.ok(!('photos' in JSON.parse(plain.files.get('tout.json'))));assert.doesNotMatch(guide(plain.files),/photo/i);
 });

@@ -13,16 +13,19 @@ test('La version d’essai a les mêmes accès, les mêmes limites et les mêmes
   const same=settings=>({
     bases:settings.d1_databases.map(({binding,migrations_dir})=>({binding,migrations_dir})),
     limits:settings.ratelimits.map(({name,simple})=>({name,simple})),
+    // Le rangement des photos, le jour où il s'ouvre : dans l'Union européenne, pour les deux.
+    albums:(settings.r2_buckets??[]).map(({binding,jurisdiction})=>({binding,jurisdiction})),
     keys:settings.secrets.required
   });
   assert.deepEqual(same(trial),same(config));
   // Le reste vient d'en haut : la date, les journaux sans adresse IP, l'effacement de nuit, aucune adresse « workers.dev ».
-  assert.deepEqual(Object.keys(trial).sort(),['d1_databases','ratelimits','routes','secrets']);
+  assert.deepEqual(Object.keys(trial).filter(key=>key!=='r2_buckets').sort(),['d1_databases','ratelimits','routes','secrets']);
+  for(const {jurisdiction} of [...config.r2_buckets??[],...trial.r2_buckets??[]])assert.equal(jurisdiction,'eu');
   assert.deepEqual([config.workers_dev,config.preview_urls],[false,false]);
 });
 
-test('La version d’essai ne partage avec la vraie ni sa base, ni ses compteurs, ni son adresse',()=>{
-  const ids=settings=>[...settings.d1_databases.flatMap(base=>[base.database_id,base.database_name]),...settings.ratelimits.map(limit=>limit.namespace_id)];
+test('La version d’essai ne partage avec la vraie ni sa base, ni ses compteurs, ni ses photos, ni son adresse',()=>{
+  const ids=settings=>[...settings.d1_databases.flatMap(base=>[base.database_id,base.database_name]),...settings.ratelimits.map(limit=>limit.namespace_id),...(settings.r2_buckets??[]).map(one=>one.bucket_name)];
   assert.deepEqual(ids(trial).filter(id=>ids(config).includes(id)),[]);
   assert.equal(new Set(ids(trial)).size,ids(trial).length);
   assert.deepEqual(trial.routes,[{pattern:'essai.itpro68.com',custom_domain:true}]);

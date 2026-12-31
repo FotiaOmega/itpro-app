@@ -5,19 +5,24 @@ import {relative} from './activity';
 import {today,type Entry} from './model';
 import {actOf,differences,type Op} from './outbox';
 import {parisTime} from './paris';
+import {WaitingPhoto} from './PhotosView';
 import {Empty,Sheet,useJob,useWords,useWork} from './ui';
 import {keptDays} from './vault';
 
 const moment=(at:number,day:string)=>relative(today(new Date(at)),day).toLowerCase()+' à '+parisTime(new Date(at).toISOString());
-export const many=(n:number)=>n===1?'1 changement attend':n+' changements attendent';
+const some=(n:number,one:string)=>n?n+' '+one+(n>1?'s':''):'';
+// « 3 changements et 1 photo attendent ».
+export const many=(n:number,photos=0)=>[some(n,'changement'),some(photos,'photo')].filter(Boolean).join(' et ')+(n+photos>1?' attendent':' attend');
 
 // Ce que l'application dit du réseau, en haut de chaque page : de quand datent les fiches, et ce qui attend de partir.
 export function NetworkState(){
- const {online,reload,vault,day,show}=useWork(),ops=vault?.ops??[],stuck=ops.filter(o=>o.problem).length;
+ const {online,reload,vault,photos,day,show}=useWork(),ops=vault?.ops??[],shots=photos?.shots??[],changed=ops.filter(o=>o.problem).length,kept=shots.filter(s=>s.problem).length,stuck=changed+kept;
+ // Avec du réseau, une photo part en quelques secondes : elle ne se signale que si elle attend vraiment.
+ const left=ops.length+(photos?.stalled||kept?shots.length:0);
  return <><div role="alert">{!online&&!vault?.on&&<button className="errorblock" data-help="nav.offline" onClick={reload}>Connexion interrompue. Touche ce message pour actualiser.</button>}</div>
- {vault?.on&&<div role="status" className="network">
-  {!online&&<button className="info" data-help="nav.offline" onClick={reload}><CloudOff/><span>{'Sans réseau. Tes fiches datent '+(vault.since?'d’'+moment(vault.since,day):'de ta dernière ouverture')+'. Tu peux continuer\u00a0: tes changements partiront tout seuls.'}</span></button>}
-  {!!ops.length&&<button className={stuck?'warning':'info'} data-help="outbox.open" onClick={()=>show({type:'outbox'})}><CloudUpload/><span>{stuck?(stuck===1?'1 changement a':stuck+' changements ont')+' besoin de ta décision':many(ops.length)+' le réseau'}</span></button>}
+ {(vault?.on||left>0)&&<div role="status" className="network">
+  {!online&&vault?.on&&<button className="info" data-help="nav.offline" onClick={reload}><CloudOff/><span>{'Sans réseau. Tes fiches datent '+(vault.since?'d’'+moment(vault.since,day):'de ta dernière ouverture')+'. Tu peux continuer\u00a0: tes changements partiront tout seuls.'}</span></button>}
+  {left>0&&<button className={stuck?'warning':'info'} data-help="outbox.open" onClick={()=>show({type:'outbox'})}><CloudUpload/><span>{stuck?[some(changed,'changement'),some(kept,'photo')].filter(Boolean).join(' et ')+(stuck===1?' a':' ont')+' besoin de ta décision':many(ops.length,shots.length)+' le réseau'}</span></button>}
  </div>}</>
 }
 // Proposé une seule fois par appareil, à l'accueil. Rien ne se garde sans ce oui : l'ordinateur est peut-être partagé.
@@ -61,8 +66,8 @@ function Waiting({op}:{op:Op}){
  </section>
 }
 export function OutboxSheet(){
- const {vault}=useWork(),ops=vault?.ops??[];
- return <Sheet title="En attente du réseau">{ops.length?<>
-  <p>Ces changements sont gardés sur cet appareil. Ils partent tout seuls dès que le réseau revient.</p>{ops.map(op=><Waiting key={op.id} op={op}/>)}</>:
+ const {vault,photos}=useWork(),ops=vault?.ops??[],shots=photos?.shots??[];
+ return <Sheet title="En attente du réseau">{ops.length+shots.length?<>
+  <p>{ops.length?'Ces changements sont gardés sur cet appareil. Ils partent tout seuls dès que le réseau revient.':'Ces photos sont gardées sur cet appareil. Elles partent toutes seules dès que le réseau revient.'}</p>{ops.map(op=><Waiting key={op.id} op={op}/>)}{shots.map(shot=><WaitingPhoto key={shot.id} shot={shot}/>)}</>:
   <Empty title="Tout est envoyé" icon={CloudUpload}>Rien n’attend sur cet appareil. Tes fiches sont à jour partout.</Empty>}</Sheet>
 }

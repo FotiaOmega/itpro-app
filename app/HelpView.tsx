@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
 import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
-import {begin,fill,kindOf,moduleState,onward,previous,progress,resume,screenOf,searcher,settle,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
+import {begin,fill,kindOf,moduleState,onward,pictured,previous,progress,resume,screenOf,searcher,settle,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {library,moments,topics,type TopicId} from './helpTexts';
 import {doubts,moduleOff,screens} from './helpScreens';
 import {guides} from './guides';
@@ -53,7 +53,7 @@ function useAid(){
  }
  return {...help,work,trade,say,push,close,go,follow};
 }
-const allowed=(scene:Scene,topic?:Pick<Topic,'module'>)=>!topic||moduleState(topic,scene.work?.company)==='on';
+const allowed=(scene:Scene,topic?:Pick<Topic,'module'|'photos'>)=>!topic||moduleState(topic,scene.work?.company,pictured(scene))==='on';
 
 // Une ligne qui mène à une autre réponse.
 function Row({icon,children,note,act,help}:{icon:ReactNode;children:ReactNode;note?:string;act:()=>void;help?:string}){
@@ -89,7 +89,7 @@ const parts=[['how','Qu’est-ce que je fais maintenant\u00a0?'],['example','Un 
 function Explanation({id,after}:{id:string;after?:boolean}){
  const {scene,say,push,follow,aid}=useAid(),topic=list[id],[open,unfold]=useState(!!after),[state,voice]=useVoice();
  // Module masqué, mais commande encore sous les yeux, comme une facture déjà émise : elle s’explique.
- const off=moduleState(topic,scene.work?.company)!=='on'&&!locate([id]),rest=parts.filter(([key])=>topic[key]);
+ const off=moduleState(topic,scene.work?.company,pictured(scene))!=='on'&&!locate([id]),rest=parts.filter(([key])=>topic[key]);
  if(off&&topic.module){
   const text=say(moduleOff[topic.module]);
   return <><p>{text}</p><button type="button" className="btn primary full" onClick={()=>follow({show:'settings.modules',move:{page:'settings'}})}>Voir mes réglages</button></>;
@@ -137,7 +137,7 @@ function Zones(){
 const moment=(id:string):id is keyof typeof moments=>id in moments;
 function Find(){
  const {scene,trade,say,push,back}=useBack(),[query,set]=useState(''),find=useMemo(()=>searcher(library,trade),[trade]);
- const found=find(query,scene.work?.company),typed=query.trim().length>1;
+ const found=find(query,scene.work?.company,pictured(scene)),typed=query.trim().length>1;
  return <><p>Écris avec tes mots, comme tu le dirais à quelqu’un.</p>
   <SearchBox value={query} set={set} placeholder="Ex. on me doit de l’argent"/>
   <div role="status">{typed&&(found.length?found.length+(found.length>1?' réponses':' réponse'):'Je n’ai pas trouvé de réponse sûre. Essaie un autre mot, ou reviens aux questions de cet écran.')}</div>

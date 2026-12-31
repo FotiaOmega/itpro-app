@@ -233,8 +233,8 @@ const asked={
   'impossible d’enregistrer':'stuck','ca enregistre pas':'stuck','le champ est rouge':'stuck','je me suis trompé de montant':'mistake','mauvais prix':'mistake',
   'je suis perdu':'lost','je comprend rien':'lost','ca marche pas':'stuck','ça bloque':'stuck','le bouton est gris':'stuck','message derreur':'stuck','je me suis tromper':'mistake','jai fait une erreur':'mistake',
   // Ce qui n'existe pas encore se dit, au lieu d'une réponse à côté.
-  'photo du chantier':'ask.absent','urssaf':'ask.absent','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'ask.absent','ajouter un salarié':'ask.absent',
-  'photos avant après':'ask.absent','signer à distance':'ask.absent','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'ask.absent','cotisations':'ask.absent'
+  'photo du chantier':'ask.photos','urssaf':'ask.absent','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'ask.absent','ajouter un salarié':'ask.absent',
+  'photos avant après':'ask.photos','signer à distance':'ask.absent','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'ask.absent','cotisations':'ask.absent'
 };
 test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   const find=searcher(library,'plombier'),wrong=Object.entries(asked).filter(([query,id])=>find(query)[0]!==id);
@@ -242,11 +242,19 @@ test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   assert.equal(mistakes('acompte','accompte',2),1);
   assert.equal(mistakes('devis','xylophone',2)>2,true);
 });
+test('Les photos ne se promettent que là où elles existent',()=>{
+  const find=searcher(library,'plombier'),firm=company('plombier');
+  for(const query of ['photo du chantier','mettre une photo','photos avant après','prendre une photo']){
+    assert.equal(find(query,firm)[0],'ask.photos',query);assert.equal(find(query,firm,true)[0],'photo.box',query);
+    assert.ok(!find(query,firm).some(id=>id.startsWith('photo.')),query);assert.ok(!find(query,firm,true).includes('ask.photos'),query);
+  }
+  assert.deepEqual([moduleState(topics['photo.box'],firm),moduleState(topics['photo.box'],firm,true),moduleState(topics['ask.photos'],firm,true)],['gone','on','gone']);
+});
 test('Ce qui est écrit à l’écran se trouve du premier coup, mot pour mot',()=>{
   for(const trade of ['plombier','coiffeur','graphiste']){
     const find=searcher(library,trade),lost=[];
-    for(const {title,ask} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
-      const text=fill(line,trade),[first]=find(text),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
+    for(const {title,ask,photos} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
+      const text=fill(line,trade),[first]=find(text,undefined,photos),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
       if(!names.includes(text))lost.push(text+' → '+(names[0]??'rien'));
     }
     assert.deepEqual(lost,[],trade);

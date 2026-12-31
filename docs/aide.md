@@ -104,12 +104,12 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**60 écrans**, **427 explications** (409 attachées à une commande ou à une zone, 18 pour répondre à une question) et **23 guides**.
+**61 écrans**, **437 explications** (418 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **59 vérifiés**, **1 partiel**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **59 vérifiés**, **2 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 494 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 464 boutons, liens et cases dans 34 fichiers, tous reliés.
-- **Vu dans le navigateur** : 590 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 409 explications attachées, et il entoure la bonne commande.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 510 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 476 boutons, liens et cases dans 35 fichiers, tous reliés.
+- **Vu dans le navigateur** : 607 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 418 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -125,7 +125,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton catalogue | 6 | 6 | `prices` |  | vérifié |
 | Tes réglages | 16 | 16 | `backup`, `install` | `masque` | vérifié |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
-| Chercher dans tes fiches | 9 | 9 |  | `quotidien` | vérifié |
+| Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 9 | 9 |  | `quotidien` | vérifié |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 15 | 15 | `person` | `clavier` | vérifié |
@@ -133,9 +133,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
-| La fiche de l’intervention | 25 | 26 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
+| La fiche de l’intervention | 29 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
-| Le document à imprimer | 3 | 3 |  | `quotidien` | vérifié |
+| Une photo | 5 | 5 |  |  | partiel |
+| Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 8 | 11 | `task` |  | vérifié |
@@ -165,13 +166,13 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Retrouver des fiches | 4 | 8 |  | `reglages` | vérifié |
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
-| Ce qui attend le réseau | 4 | 4 |  |  | partiel |
+| Ce qui attend le réseau | 6 | 6 |  |  | partiel |
 | La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
 | Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |
 | Un espace qui ne s’ouvre pas | 0 | 1 |  | `reglages` | vérifié |
-| Ta journée sans réseau | 11 | 11 |  | `reglages` | vérifié |
+| Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
 | Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
@@ -247,7 +248,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment annuler une intervention ?<br>Comment trouver un créneau libre ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
 | **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Mon client m’a payé. Que faire ?<br>Comment faire une facture ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable.<br>Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».<br>Touche « Reprendre » pour finir ton compte rendu.<br>Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ». |
 | **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
-| **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
+| **Une photo** | Comment effacer une photo ?<br>Comment montrer les photos à mon client ?<br>Comment ajouter une photo ? | Regarde la photo, puis ferme cette fenêtre. |
+| **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment montrer les photos à mon client ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
 | **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
 | **Ton agenda** | Comment mettre mes interventions dans mon agenda ?<br>Comment éviter deux rendez-vous à la même heure ?<br>Comment ouvrir ce fichier dans mon agenda ? | Télécharge le fichier de ton planning, ou choisis l’agenda à lire. |
 | **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
@@ -277,13 +279,13 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Retrouver des fiches** | Comment retrouver mes fiches avec une sauvegarde ?<br>Quelle phrase secrète écrire ?<br>Qu’y a-t-il dans ce fichier ? | Choisis le fichier, écris sa phrase secrète, puis touche « Vérifier le fichier ». |
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
-| **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Arwetowa marche-t-il sans réseau ? | Compare les deux versions, puis choisis celle à garder.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient. |
+| **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Pourquoi ma photo n’est pas partie ? | Lis ce qui retient la photo, puis réessaie ou abandonne-la.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient.<br>Compare les deux versions, puis choisis celle à garder. |
 | **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |
 | **Ton code de connexion** | Où est mon code ?<br>Mon code ne marche pas. Que faire ?<br>Où trouver mon second code ? | Ouvre ton e-mail, recopie les 8 chiffres, puis touche « Se connecter ». |
 | **Tes premiers réglages** | Je ne trouve pas mon métier<br>C’est quoi un module ?<br>Quel nom écrire pour mon entreprise ? | Réponds à la question affichée, puis touche le bouton du bas. |
 | **Un espace qui ne s’ouvre pas** | Mon espace ne s’ouvre pas. Que faire ?<br>Arwetowa marche-t-il sans réseau ?<br>Pourquoi je dois me reconnecter ? | Vérifie ton réseau, puis touche « Réessayer ». |
-| **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Mon espace ne s’ouvre pas. Que faire ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |
+| **Ta journée sans réseau** | Comment terminer une intervention sans réseau ?<br>Pourquoi je ne vois que ma journée ?<br>Comment prendre une photo sans réseau ? | Le travail est fait ? Touche « Terminer » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Le travail est fait ? Touche « Reprendre » pour écrire le compte rendu. Tes autres fiches reviennent avec le réseau.<br>Retrouve du réseau : tes autres fiches reviennent toutes seules.<br>Prends tes photos, puis touche « Retour ».<br>Écris ce que tu as fait, puis touche « Terminer l’intervention ». |
 | **Ton compte fermé** | Comment rouvrir mon compte ?<br>Comment emporter toutes mes fiches ? | Emporte tes fiches, ou rouvre ton compte. |
 | **Deux textes à accepter** | Qu’est-ce que j’accepte ?<br>Puis-je répondre plus tard ?<br>Comment emporter toutes mes fiches ? | Lis les deux textes, puis choisis. |
 

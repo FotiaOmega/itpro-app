@@ -21,6 +21,7 @@ import {emptyBook,updateBook,type Bill,type BillingRow,type BillingCommand} from
 import type {Payment,PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
+import {useAlbum} from './useAlbum';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage,keepShell,showCount} from './device';
 import {PocketView} from './PocketView';
@@ -30,8 +31,8 @@ import {alike,elsewhere,held,ordered,overlay,plan,refusal,stash,vanished,type Op
 import {keptDays,vault,wished,wishFor} from './vault';
 
 // Ces fenêtres se lisent, sans rien à taper : les fiches se mettent à jour dessous, et ce qui attend peut partir.
-const onlyRead=new Set<NonNullable<Panel>['type']>(['detail','contact','quote','outbox']);
-const waits='Un compte rendu attend encore sur cet appareil. ',queued='Des changements attendent encore sur cet appareil. ',needsNetwork='Ce geste demande du réseau. Rien n’a été enregistré. Réessaie quand la connexion est revenue.';
+const onlyRead=new Set<NonNullable<Panel>['type']>(['detail','contact','quote','photo','outbox']);
+const waits='Un compte rendu attend encore sur cet appareil. ',queued='Des changements attendent encore sur cet appareil. ',undeveloped='Des photos attendent encore sur cet appareil. ',needsNetwork='Ce geste demande du réseau. Rien n’a été enregistré. Réessaie quand la connexion est revenue.';
 
 const Opening=()=><div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
 
@@ -62,8 +63,11 @@ export default function App(){
  const kept=usePocket(),mine=reportsOf(kept,activeSpace),{about,reports:left,hold:keepShown}=useDay(day),holding=useRef(false),asking=useRef(0),heard=useRef(0);
  // Le repère des fiches affichées, donné par le serveur. Tant qu'il ne change pas, la relecture de chaque minute ne recharge rien.
  const version=useRef('');
+ // Les photos. Une fois l'une d'elles rangée, une lecture commencée avant ne la fait pas disparaître de l'écran.
+ const album=useAlbum({open:()=>space.current,refused:status=>refused(status),written:step=>{++sequence.current;caughtUp(step)},known:id=>!ops.some(o=>o.id===id&&!o.base)});
  // Le brouillon tel qu'il était quand son compte rendu s'est ouvert : « Abandonner » ne perd que ce qui a été écrit depuis.
  const before=useRef<Report|undefined>(undefined);
+ const {list:photos,empty:emptyAlbum}=album,pictured=!!photos;
  const [reads,count]=useState(0),[slow,late]=useState(false);
  const [refreshing,spin]=useState(false);
  const toast=useRef(0);
@@ -81,23 +85,23 @@ export default function App(){
   ++sequence.current;
   space.current='';activate('');version.current='';
   editing.current=false;holding.current=false;keepSafe('');setOps([]);
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});emptyAlbum();setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   // Ce qui n'est pas encore envoyé attend la reconnexion. Le reste s'efface de l'appareil.
   void vault.forget();pocket.forgetDay();showCount(0);
   if(step==='reload')window.location.reload();
   // Une nouvelle adresse en cours de saisie n'est pas remplacée par l'attente du code précédent.
   else setAccess(old=>old==='email'&&step==='code'?old:step);
- },[]);
+ },[emptyAlbum]);
  // Tout ce que le serveur vient d'envoyer remplace ce que la page montrait.
  function fill(data:Awaited<ReturnType<typeof readSpace>>){
   heard.current=Date.now();setOnline(true);setDoubt('');
   if(data.same)return;
   version.current=data.version;
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos);setClosed(data.closed);setAgreements(data.agreements);if(data.marks)setMarks(data.marks);
  }
  // Relit ce qui attend, sur l'appareil : un autre onglet a pu y écrire.
- async function recount(owner=activeSpace){const list=await vault.ops(owner);if(space.current===owner)setOps(old=>JSON.stringify(old)===JSON.stringify(list)?old:list)}
+ async function recount(owner=activeSpace){const list=await vault.ops(owner);if(space.current!==owner)return;setOps(old=>JSON.stringify(old)===JSON.stringify(list)?old:list);await album.recount(owner)}
  async function settle(owner:string){keepSafe(wished(owner));await vault.only(owner);await recount(owner)}
  // Le serveur ne répond pas : les fiches gardées sur l'appareil s'ouvrent, si l'artisan l'a voulu et si elles ne sont pas trop vieilles.
  async function openKept(){
@@ -106,7 +110,7 @@ export default function App(){
   const copy=await vault.open(owner,Date.now());
   if(!copy||space.current||pocket.opened()!==owner)return;
   space.current=owner;activate(owner);heard.current=copy.at;
-  setLive(copy.rows);setPayments(copy.payments);setBook(copy.book);setCompany(copy.company);setLogos(copy.logos);setMarks(copy.marks);setAgreements(copy.agreements);
+  setLive(copy.rows);setPayments(copy.payments);setBook(copy.book);setCompany(copy.company);setLogos(copy.logos);album.fill(copy.photos);setMarks(copy.marks);setAgreements(copy.agreements);
   await settle(owner);if(space.current!==owner)return;
   setOnline(false);setAccess('ready');setLoading(false);
  }
@@ -118,7 +122,7 @@ export default function App(){
    const data=await readSpace(expected,false);
    if(space.current!==expected||requestId!==sequence.current||writing.current)throw Error();
    fill(data);
-   return {space:expected,rows:arrange(overlay(data.rows,ops),data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,erased:data.marks?.erased};
+   return {space:expected,rows:arrange(overlay(data.rows,ops),data.payments),day:today(),company:data.company,book:data.book,logos:data.logos,photos:data.photos,erased:data.marks?.erased};
   }catch(e){if(e instanceof SessionChanged && space.current===expected)leave(e.step);throw e}
  }
  async function load(explicit=false){
@@ -215,6 +219,20 @@ export default function App(){
  const payAction=async(command:PaymentCommand)=>(await record<{entry:Payment}>({payment:command},'Le règlement n’a pas pu être enregistré.',unsure))?.entry??null;
  // L'acompte et sa facture arrivent ensemble. Sans le module Facturation, « item » est vide.
  const depositAction=(command:DepositCommand)=>record<{entry:Payment;item:Bill|null}>({deposit:command},'L’acompte n’a pas pu être enregistré.',unsure);
+ // Efface une photo que le serveur a déjà. Renvoie le problème à afficher, ou un texte vide.
+ async function removePhoto(id:string):Promise<string>{
+  const expected=activeSpace;
+  if(writing.current)return 'Un enregistrement est déjà en cours. Réessaie dans un instant.';
+  if(!expected||space.current!==expected)return '';
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data}=await send<{removed:string;was:string;version:string}>('/api/photos',{remove:id},expected);
+   if(space.current!==expected||refused(status))return '';
+   if(!ok||!data.removed)return data.message||'La photo n’a pas pu être effacée.';
+   album.removed(id);caughtUp(data);msg('Photo effacée');return '';
+  }catch{return 'Effacement non confirmé. Vérifie ta connexion et réessaie.'}
+  finally{writing.current=false;setBusy(false)}
+ }
  // Date du téléchargement, conservée par le serveur pour tous les appareils.
  async function recordBackup():Promise<boolean>{
   const expected=activeSpace;
@@ -272,14 +290,14 @@ export default function App(){
   }catch{return doubt}
   finally{writing.current=false;setBusy(false)}
  }
- const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
+ const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':close&&album.shots.length?undeveloped+'Attends qu’elles soient envoyées, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
  const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{setAgreements(data.agreements);msg('Accord enregistré')});
  async function signOut(everywhere:boolean){
   if(writing.current)return;
   // Se déconnecter efface tout ce que l'appareil garde de cette entreprise. Un compte rendu qui n'est pas arrivé ne part pas sans prévenir.
   // Sans entreprise ouverte, ce qui attend est à une autre : il reste, l'artisan s'est peut-être trompé d'adresse.
-  const last=mine.length?waits+'Touche de nouveau ce bouton pour l’effacer et te déconnecter.':queued+'Touche de nouveau ce bouton pour les effacer et te déconnecter.';
-  if((mine.length||ops.length)&&issue!==last){setIssue(last);return}
+  const last=mine.length?waits+'Touche de nouveau ce bouton pour l’effacer et te déconnecter.':(ops.length?queued:undeveloped)+'Touche de nouveau ce bouton pour les effacer et te déconnecter.';
+  if((mine.length||ops.length||album.shots.length)&&issue!==last){setIssue(last);return}
   setIssue('');setBusy(true);
   try{
    if((await send('/api/logout',{everywhere})).ok){if(activeSpace){pocket.clear();wishFor(activeSpace,'');await vault.clear()}leave('email')}
@@ -304,8 +322,8 @@ export default function App(){
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
     heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);caughtUp(data);if(!remove)confirm(saved);
-    // Le serveur efface aussi le brouillon de facture, qui porte le nom du client.
-    if(remove)setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));
+    // Le serveur efface aussi les photos du travail, et le brouillon de facture, qui porte le nom du client.
+    if(remove){setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));if(row.kind==='visit')void album.forget(row.id)}
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});
     msg(remove?'Fiche supprimée':'Enregistré dans ton espace');return {row:saved,status,issue:''};
   }catch{if(space.current!==expected)return null;setOnline(false);return {status:0,issue:'Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.'}}
@@ -338,6 +356,8 @@ export default function App(){
    const kept=await vault.change(expected,row.id,now=>{const next=stash(now?[now]:[],live,row,remove,Date.now(),tried);if(next.issue!==undefined){issue=next.issue;return undefined}rev=next.op?.rev??rev;return next.op});
    if(space.current!==expected)return null;
    if(issue||!kept){setIssue(issue||'Ton appareil n’a pas pu garder cette fiche. Laisse cet écran ouvert et réessaie avec du réseau.');return null}
+   // Le serveur n'a jamais connu ce travail : ses photos n'iront nulle part.
+   if(remove&&row.kind==='visit'&&!live.some(r=>r.id===row.id))await album.forget(row.id);
    await recount(expected);msg(remove?'Fiche supprimée':'Gardé sur cet appareil');
    window.setTimeout(()=>void load());
    return {...row,rev};
@@ -410,9 +430,11 @@ export default function App(){
  async function turn(on:boolean):Promise<string>{
   const owner=activeSpace;
   if(!on&&ops.length)return queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.';
-  if(on&&!await vault.keep(owner,{rows:live,payments,book,company,logos,marks,agreements},heard.current)){await vault.clear();return 'Cet appareil refuse de garder tes fiches. Il manque peut-être de place, ou tu navigues en privé.'}
+  // Les photos pas encore envoyées n'ont pas besoin de ce choix : elles restent.
+  const wipe=()=>album.shots.length?vault.forget():vault.clear();
+  if(on&&!await vault.keep(owner,{rows:live,payments,book,company,logos,marks,agreements,photos:album.list},heard.current)){await wipe();return 'Cet appareil refuse de garder tes fiches. Il manque peut-être de place, ou tu navigues en privé.'}
   if(space.current!==owner)return '';
-  if(!on)await vault.clear();
+  if(!on)await wipe();
   // Le navigateur garde mieux ce qu'on lui a demandé de garder.
   else void navigator.storage?.persist?.().catch(()=>{});
   wishFor(owner,on?'oui':'non');keepSafe(on?'oui':'non');return '';
@@ -442,11 +464,13 @@ export default function App(){
   }
   // La fiche a changé pendant l'envoi. Une relecture dit si c'était ce même compte rendu, parti d'un autre onglet.
   if(again)void load();
+  // Les photos en dernier : leur travail est déjà arrivé, et leur envoi ne retient rien.
+  else if(photos)void album.push();
  });
  useEffect(()=>{if(!reads)return;const timer=window.setTimeout(deliver);return ()=>window.clearTimeout(timer)},[reads]);
  // Sans réponse, la page redemande seule : un compte rendu gardé ne doit pas attendre un appui.
  const retry=useEffectEvent(()=>{if(!document.hidden&&!editing.current&&!asking.current)void load()});
- const pushing=ops.some(o=>!o.problem);
+ const pushing=ops.some(o=>!o.problem)||album.shots.some(s=>!s.problem);
  useEffect(()=>{if(online&&!pushing)return;const timer=window.setInterval(retry,10000);return ()=>window.clearInterval(timer)},[online,pushing]);
  // La journée se garde à chaque réponse du serveur, et seulement alors : c'est celle du jour où il a répondu, pas celle que montre l'horloge.
  // Avant l'affichage : écrite un instant plus tard, elle pourrait revenir après la fin de session qui vient de l'effacer.
@@ -455,15 +479,15 @@ export default function App(){
   const at=heard.current,day=today(new Date(at));
   // Une fiche changée sans réseau, des jours plus tard, ne ramène pas une journée déjà effacée.
   if(closed||day!==today()&&shift(day,1)!==today())pocket.forgetDay();
-  else pocket.keepDay({space:activeSpace,trade:company.trade,day,at,jobs:jobsFor(rows,day)});
- },[access,activeSpace,closed,rows,company.trade,reads]);
+  else pocket.keepDay({space:activeSpace,trade:company.trade,day,at,jobs:jobsFor(rows,day),...(pictured&&{photos:true})});
+ },[access,activeSpace,closed,rows,company.trade,reads,pictured]);
  // Le coffre suit les fiches du serveur, jamais l'inverse. Un compte fermé n'y laisse rien.
  useEffect(()=>{
   if(!vaulted||access!=='ready'||!activeSpace||!online)return;
   if(closed){void vault.forget();return}
-  const timer=window.setTimeout(()=>void vault.keep(activeSpace,{rows:live,payments,book,company,logos,marks,agreements},heard.current),300);
+  const timer=window.setTimeout(()=>void vault.keep(activeSpace,{rows:live,payments,book,company,logos,marks,agreements,photos},heard.current),300);
   return ()=>window.clearTimeout(timer);
- },[vaulted,access,activeSpace,online,closed,live,payments,book,company,logos,marks,agreements]);
+ },[vaulted,access,activeSpace,online,closed,live,payments,book,company,logos,marks,agreements,photos]);
  const mark=useEffectEvent(()=>{if(vaulted&&online&&!closed)void vault.touch(activeSpace,heard.current)});
  // Après la copie : une heure plus récente que les fiches ferait croire qu'elles sont à jour.
  useEffect(()=>{if(!reads)return;const timer=window.setTimeout(mark,1500);return ()=>window.clearTimeout(timer)},[reads]);
@@ -480,6 +504,7 @@ export default function App(){
   holding.current=on;
   if(on)return;
   if(panel?.type==='report')open({type:'detail',id:panel.row.id});
+  if(activeSpace)void recount();
   void load();
  }
  if(!day||loading&&!(slow&&about))return <Opening/>;
@@ -505,7 +530,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

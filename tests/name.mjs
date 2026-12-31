@@ -27,7 +27,7 @@ test('Les anciens noms ne restent que là où un changement perdrait des donnée
     [join('app','backup.ts')]:/const magic=encoder\.encode\('BURODEPOCHE\\x01'\)/,
     // Quelqu'un peut encore taper l'ancien nom dans la recherche de l'aide.
     [join('app','help.ts')]:/arwetowa burodepoche/,
-    [join('scripts','offsite','save.ts')]:/family='burodepoche-'/,
+    [join('scripts','offsite','save.ts')]:/familyOf=\(online:boolean\)=>'burodepoche-'/,
     [join('scripts','offsite','base.ts')]:/tmpdir\(\),'burodepoche-'/,
     [join('scripts','offsite','archive.ts')]:/\(\?:d’Arwetowa\|de Burodepoche\)/
   };

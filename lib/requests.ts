@@ -13,6 +13,11 @@ export const error = (message:string,status:number) => reply({message},status);
 // 412 : l'appareil recharge la page et montre l'écran d'un compte fermé.
 export const closedAccount = () => error('Ton compte est fermé. Rouvre-le pour continuer.',412);
 
+// Une page folle ou un script ne vide pas la réserve d'écritures de tout le monde. Une panne du compteur ne bloque personne.
+export const rushed=async(pace:Pick<RateLimit,'limit'>|undefined,key:string)=>(await pace?.limit({key}).catch(()=>null))?.success===false;
+export const hasty = () => error('Trop d’enregistrements d’un coup. Attends une minute, puis réessaie.',429);
+export const heavyDay = () => error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
+
 // Un droit qui manque n'est pas une connexion perdue : l'écran affiche ce message et reste ouvert.
 export const notAllowed = () => error('Ton rôle dans cette entreprise ne permet pas ce geste. Demande au gérant.',422);
 
@@ -30,14 +35,15 @@ export function sameApp(request:Request) {
 // Un autre site ne peut pas ajouter cet en-tête : il s'ajoute au contrôle de l'origine.
 export const fromApp = (request:Request) => sameApp(request) && request.headers.get('x-app-request')==='manager';
 
-export async function readBody(request:Request,maxBytes:number,tooLong:string):Promise<{value:unknown}|Response> {
+const invalid = () => error('Contenu illisible.',400);
+// Les octets d'une demande, du type attendu et sans dépasser la taille permise.
+export async function readBytes(request:Request,type:RegExp,maxBytes:number,tooLong:string):Promise<Uint8Array|Response> {
   const h=request.headers;
-  if (!/^application\/json(?:\s*;\s*charset\s*=\s*"?utf-8"?)?$/i.test(h.get('content-type')?.trim()??'') ||
+  if (!type.test(h.get('content-type')?.trim()??'') ||
       (h.has('content-encoding') && h.get('content-encoding')!=='identity')) {
     return error('Format de requête non pris en charge.',415);
   }
   const tooLarge=()=>error(tooLong,413);
-  const invalid=()=>error('Contenu illisible.',400);
   const length=h.get('content-length');
   if (length!==null && !/^\d+$/.test(length)) return invalid();
   if (Number(length)>maxBytes) return tooLarge();
@@ -58,8 +64,12 @@ export async function readBody(request:Request,maxBytes:number,tooLong:string):P
       bytes.set(value,used);
       used+=value.byteLength;
     }
-    const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used));
-    return {value:JSON.parse(raw)};
+    return bytes.subarray(0,used);
   } catch { return invalid() }
   finally { reader.releaseLock() }
+}
+export async function readBody(request:Request,maxBytes:number,tooLong:string):Promise<{value:unknown}|Response> {
+  const bytes=await readBytes(request,/^application\/json(?:\s*;\s*charset\s*=\s*"?utf-8"?)?$/i,maxBytes,tooLong);
+  if (bytes instanceof Response) return bytes;
+  try { return {value:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))} } catch { return invalid() }
 }

@@ -4,6 +4,7 @@ import {emptyBook,type Book} from './invoicing';
 import type {Entry} from './model';
 import type {Logos} from './logo';
 import type {Payment} from './payments';
+import {photoPath,type Photo} from './photos';
 import type {Marks} from './retention';
 
 export type Step='email'|'code'|'company'|'reload';
@@ -29,19 +30,20 @@ export async function readSpace(expected:string,sessionOnly:boolean,known='') {
       if(setup) throw new SessionChanged('company');
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos};
+    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[]};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     const same=!!known&&data.same===true;
     if(!sessionOnly && !same && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],logos:data.logos??{}};
+    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos};
   } finally {clearTimeout(timer)}
 }
 
 // Pendant l'entraînement, aucun envoi ne part, même si une commande y était oubliée. Rend de quoi rouvrir la porte.
 let held=0;
 export function holdSending(){held++;return ()=>{held--}}
-// Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus. « most » : moins longtemps, quand la saisie est déjà gardée.
+// Envoi commun à tous les formulaires : même origine, sans cache, seize secondes au plus. « most » : moins longtemps, quand la saisie est déjà gardée, ou plus pour une photo.
+// Un « Blob » part tel quel, avec son type : c'est une image. Le reste est du JSON.
 export async function send<T extends object>(path:string,body:unknown,space='',most=16000) {
   if(held)throw Error('Envoi fermé pendant l’entraînement.');
   const controller=new AbortController();
@@ -49,11 +51,17 @@ export async function send<T extends object>(path:string,body:unknown,space='',m
   try {
     const r=await fetch(path,{
       method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:controller.signal,
-      headers:{'Content-Type':'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{})},
-      body:JSON.stringify(body)
+      headers:{'Content-Type':body instanceof Blob?body.type:'application/json','X-App-Request':'manager',...(space?{'X-App-Space':space}:{})},
+      body:body instanceof Blob?body:JSON.stringify(body)
     });
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};
   } finally {clearTimeout(timer)}
+}
+// L'image d'une photo, pour le dossier « Emporter mes fiches ». La session du navigateur suffit, comme pour l'afficher.
+export async function readPhoto(id:string){
+ const answer=await fetch(photoPath(id),{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error'});
+ if(!answer.ok)throw Error('Photo indisponible');
+ return new Uint8Array(await answer.arrayBuffer());
 }
 // Une police livrée avec l'application, pour écrire un PDF. La demande ne porte ni fiche ni cookie.
 export async function readFont(file:'dejavu-condensed.ttf'|'dejavu-condensed-bold.ttf'){

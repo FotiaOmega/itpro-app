@@ -11,6 +11,7 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+import {jpeg} from '../support/image.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),wrangler=join(root,'node_modules/.bin/wrangler');
 const run=promisify(execFile),digest=text=>createHash('sha256').update(text).digest('hex');
@@ -57,11 +58,14 @@ function localBase(folder){
 // Une clé d'essai, connue de tous. Elle ouvre la double vérification de cette base jetable, et rien d'autre.
 // En local, Wrangler ne lit dans « .dev.vars » que les clés obligatoires : celle-ci passe donc par « --var ».
 export const key=Buffer.alloc(32,7).toString('base64');
-async function builtApp(folder,accounts){
+async function builtApp(folder,accounts,photos){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
   cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
   // La configuration construite cherche les migrations à la racine du projet.
   cpSync(join(root,'drizzle'),join(folder,'drizzle'),{recursive:true});
+  // Le rangement des photos n'est pas encore ouvert en ligne. Ici, Wrangler en fait un sur cet ordinateur, pour cet essai seulement.
+  const settings=join(folder,'dist/server/wrangler.json');
+  if(photos)writeFileSync(settings,JSON.stringify({...JSON.parse(readFileSync(settings,'utf8')),r2_buckets:[{binding:'PHOTOS',bucket_name:'photos-essai'}]}));
   writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n');
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
@@ -76,11 +80,11 @@ async function devApp(folder,accounts,vars){
   return {state:join(root,'.wrangler/state'),port,env:{CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH:config},command:[join(root,'node_modules/.bin/vinext'),['dev','--port',String(port)]]};
 }
 // Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion.
-// « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile.
-export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
+// « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile. « photos » : avec leur rangement.
+export async function launch({dev=false,vars={},photos=false,accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
-  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts);
+  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,photos);
   const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
@@ -160,6 +164,15 @@ export const post=(page,path,body)=>page.evaluate(async([path,body])=>{
   const {space}=await (await fetch('/api/records')).json(),answer=await fetch(path,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json','X-App-Request':'manager','X-App-Space':space}});
   return {status:answer.status,...await answer.json().catch(()=>({}))};
 },[path,body]);
+// Une photo envoyée comme l'application le fait : la petite image, puis la grande. Demande « photos: true » au départ.
+export async function snap(page,visit,when='before'){
+  const status=await page.evaluate(async([visit,when,image])=>{
+    const {space}=await (await fetch('/api/records')).json(),bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0)),facts=new URLSearchParams({id:crypto.randomUUID(),visit,when,at:new Date().toISOString(),mini:bytes.length});
+    // La réponse se lit jusqu'au bout, sinon le navigateur garde la demande ouverte.
+    const answer=await fetch('/api/photos?'+facts,{method:'POST',body:new Blob([bytes,bytes]),headers:{'Content-Type':'image/jpeg','X-App-Request':'manager','X-App-Space':space}});await answer.text();return answer.status;
+  },[visit,when,jpeg.toString('base64')]);
+  if(status!==200)throw Error('Photo refusée : '+status);
+}
 // La case de l'accord, à la dernière étape. Ce qu'elle engage est essayé dans « accord.mjs ».
 export const consent=/J’accepte les conditions de la bêta/;
 // Un espace prêt à servir. L'ouverture elle-même est essayée en détail dans « ouverture.mjs ».

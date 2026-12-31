@@ -5,6 +5,7 @@ import {isMark,marksOf} from '../app/retention';
 import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
+import {photosOf} from '../app/photos';
 import type {Given} from '../app/agreement';
 import {given} from './agreement-service';
 import {writeBill} from './bill-service';
@@ -16,7 +17,7 @@ import {awaitingCode,type Account} from './login';
 import type {Refusal} from './outcome';
 import {sealQuote} from './quote-proof';
 import {may,mayRead,mayWrite} from '../app/roles';
-import {closedAccount,error,notAllowed,readBody,reply,sameApp,spaceFor} from './requests';
+import {closedAccount,error,hasty,heavyDay,notAllowed,readBody,reply,rushed,sameApp,spaceFor} from './requests';
 import {trace} from './trace';
 import {mark,stepped} from './version';
 import {countVolume} from './volume';
@@ -33,26 +34,27 @@ const commands:Record<string,Write>={
 };
 
 // Ces fiches-là se lisent avant de partir. Les autres passent telles quelles : les relire une par une prendrait du temps au serveur pour rien.
-const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','erased','backup']),old=/"(?:remote|paid)":/;
+const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','photo','erased','backup']),old=/"(?:remote|paid)":/;
 
-async function readAll(db:Db,owner:string,space:string,known:string|null,role:string){
+async function readAll(db:Db,owner:string,space:string,known:string|null,role:string,album:boolean){
   if(known&&(await mark(db,owner).first<{mark:string}>())?.mark===known)return reply({space,same:true});
   const [records,companies,agreements,versions]=await db.batch<{kind:string;payload:string;closed:number|null;mark:string}&Given>([
     db.prepare('SELECT kind,payload FROM records WHERE owner=?').bind(owner),
     db.prepare('SELECT payload,closed FROM companies WHERE id=?').bind(owner),
     given(db,owner),mark(db,owner)
   ]);
-  // Sans le droit « argent », ni facture, ni règlement, ni identité bancaire ne sort de la base. Le logo reste.
-  const all=records.results.filter(r=>read.has(r.kind)&&(may(role,'money')||r.kind==='logo')).map(r=>JSON.parse(r.payload));
+  // Sans le droit « argent », ni facture, ni règlement, ni identité bancaire ne sort de la base. Le logo reste, et les photos suivent les travaux.
+  const all=records.results.filter(r=>read.has(r.kind)&&(r.kind==='photo'?album&&mayRead(role,'visit'):may(role,'money')||r.kind==='logo')).map(r=>JSON.parse(r.payload));
   const rows=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)).map(({payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):payload);
   // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
   const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
   const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
-    book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo)});
+    book:bookOf(all.filter(isBilling)),payments:all.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq),marks:marksOf(all.filter(isMark)),logos:logosIn(all,company.logo),...(album&&{photos:photosOf(all)})});
   return reply(rest.slice(0,-1)+',"rows":['+rows.join()+']}');
 }
 
-export function recordsRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'>>,db:Db,pace?:Pick<RateLimit,'limit'>){
+// « album » : le rangement des photos est ouvert. Sans lui, la réponse n'en parle pas.
+export function recordsRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'>>,db:Db,pace?:Pick<RateLimit,'limit'>,album=false){
   return guarded('records_failed',request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',async()=>{
     const account=await identity();
     // « code » : un code est attendu dans ce navigateur, l'écran peut reprendre sa saisie après un rechargement.
@@ -61,20 +63,19 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     const owner=account.company,{role}=account;
     if(!owner) return reply({message:'Crée d’abord ton entreprise.',setup:true},409);
     const space=await spaceFor(owner);
-    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),role);
+    if(request.method==='GET')return new URL(request.url).searchParams.get('session')==='1'?reply({space}):readAll(db,owner,space,request.headers.get('x-app-version'),role,album);
     if(request.method!=='POST') return error('Méthode refusée.',405);
     if(request.headers.get('x-app-request')!=='manager') return error('Requête refusée.',403);
     if(request.headers.get('x-app-space')!==space) return moved();
 
-    // Une page folle ou un script ne vide pas la réserve d'écritures de tout le monde. Une panne du compteur ne bloque personne.
-    if((await pace?.limit({key:account.account}).catch(()=>null))?.success===false)return error('Trop d’enregistrements d’un coup. Attends une minute, puis réessaie.',429);
+    if(await rushed(pace,account.account))return hasty();
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;
     // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
     if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
     // Effacer reste toujours possible : cela fait de la place.
     const erasing=!!data.value && typeof data.value==='object' && 'remove' in data.value && data.value.remove===true;
-    if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
+    if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return heavyDay();
     // Une facture, un règlement, un acompte ou un logo. L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
     for(const [name,write] of Object.entries(commands))if(only(data.value,name)){
       if(!may(role,name==='logo'?'profile':'money'))return notAllowed();

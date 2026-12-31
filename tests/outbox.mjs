@@ -174,3 +174,37 @@ test('Une écriture en retard d’une entreprise n’efface pas la copie de cell
   assert.equal(await vault.keep(mine,copy,2000),false);
   assert.ok(await vault.open(other,3000));
 });
+
+// Les photos qui attendent le réseau. Elles se gardent même quand l'artisan n'a pas demandé la copie de ses fiches.
+const shot=(more={})=>({id:crypto.randomUUID(),visit:job.id,when:'before',at:'2026-12-30T09:00:00.000Z',mini:'data:image/jpeg;base64,/9j/petite',problem:'',...more}),pixels=Uint8Array.from({length:3000},(_,i)=>i*7%256);
+test('Une photo attend sous clé, avec son image, puis part sans rien laisser',async()=>{
+  const place=shelf(),vault=openVault(place,()=>mine),one=shot(),two=shot({at:'2026-12-30T08:00:00.000Z',when:'after'});
+  assert.deepEqual(await vault.shots(mine),[]);assert.deepEqual(await place.keys(),[],'lire ne crée rien');
+  assert.equal(await vault.shoot(mine,one,pixels),true);assert.equal(await vault.shoot(mine,two,pixels),true);
+  assert.deepEqual(await vault.shots(mine),[two,one],'dans l’ordre où elles ont été prises');
+  assert.deepEqual(await vault.picture(mine,one.id),pixels);assert.equal(await vault.picture(mine,crypto.randomUUID()),null);
+  // Ni la fiche ni l'image ne se lisent sur le disque.
+  for(const name of await place.keys()){const box=await place.get(name);if(box.data){const text=Buffer.from(box.data).toString('latin1');assert.ok(!text.includes(job.id)&&!text.includes(Buffer.from(pixels.subarray(0,40)).toString('latin1')),name)}}
+  await vault.hold(mine,one.id,'Fiche pleine.');assert.equal((await vault.shots(mine)).find(s=>s.id===one.id).problem,'Fiche pleine.');assert.deepEqual(await vault.picture(mine,one.id),pixels);
+  await vault.release(mine,one.id);assert.deepEqual((await vault.shots(mine)).map(s=>s.id),[two.id]);assert.equal(await vault.picture(mine,one.id),null);
+  await vault.release(mine,two.id);assert.deepEqual(await place.keys(),[],'la dernière photo partie, l’appareil est vide, clé comprise');
+});
+test('Une photo partie ne vide pas le coffre d’un artisan qui garde ses fiches',async()=>{
+  const place=shelf(),vault=openVault(place,()=>mine),one=shot();
+  await vault.keep(mine,copy,5000);await vault.shoot(mine,one,pixels);await vault.release(mine,one.id);
+  assert.ok(await vault.open(mine,6000));
+  // La session finit : la copie s'efface, la photo pas encore envoyée attend la reconnexion.
+  await vault.shoot(mine,one,pixels);await vault.forget();assert.equal(await vault.open(mine,6000),null);assert.equal((await vault.shots(mine)).length,1);
+});
+test('Les photos d’une entreprise ne s’ouvrent pas pour une autre, et s’effacent quand elle arrive',async()=>{
+  const place=shelf();let opened=mine;const vault=openVault(place,()=>opened),one=shot();
+  await vault.shoot(mine,one,pixels);await vault.only(mine);assert.equal((await vault.shots(mine)).length,1,'la sienne reste');
+  opened=other;assert.deepEqual(await vault.shots(mine),[]);assert.equal(await vault.picture(mine,one.id),null);assert.equal(await vault.shoot(mine,one,pixels),false);
+  assert.deepEqual(await vault.shots(other),[]);await vault.only(other);assert.deepEqual(await place.keys(),[]);
+});
+test('Un appareil plein ne fait pas croire qu’une photo est gardée, et n’en laisse pas la moitié',async()=>{
+  const place=shelf(),full={...place,write:async(set,gone)=>{if(set.some(([name])=>name.startsWith('image:')))throw Error('plein');return place.write(set,gone)}},vault=openVault(full,()=>mine);
+  assert.equal(await vault.shoot(mine,shot(),pixels),false);assert.deepEqual(await vault.shots(mine),[]);
+  assert.equal(await openVault(null,()=>mine).shoot(mine,shot(),pixels),false);
+  const liar={...shelf(),write:async()=>{}};assert.equal(await openVault(liar,()=>mine).shoot(mine,shot(),pixels),false);
+});

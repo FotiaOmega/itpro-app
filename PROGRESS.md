@@ -15,6 +15,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 7 | Cinq pannes corrigées après la fusion | Fait |
 | 8 | Accueil sur tablette et ordinateur, factures dans la recherche, accessibilité | Fait |
 | 9 | Consommation du serveur et règles officielles | Fait |
+| 10 | Photos de chantier, même sans réseau | Écrit et essayé, fermé en attendant ton accord |
 
 ## État de départ, le 30 décembre 2026
 
@@ -94,7 +95,7 @@ Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'es
 - **Réseau lent** : les fiches gardées s'ouvrent au bout de quatre secondes, puis se mettent à jour.
 - Aide, page « Confidentialité », annexe du contrat et registre mis à jour le même jour.
 
-Pas fait : les photos en attente. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume. Pas encore essayé sur un vrai téléphone.
+Pas fait dans ce lot : les photos en attente. Elles sont écrites au lot 10. Pas encore essayé sur un vrai téléphone.
 
 ## Lot 6 : tests et documents
 
@@ -157,3 +158,22 @@ Mesures avec 3 000 fiches (`node --import tsx tests/support/mesures.mjs`) :
 **Problèmes restants.** Le contrôle anti-remplissage compte les fiches enregistrées, pas la taille totale d'un compte.
 
 **Prochaine action.** Faire relire par l'expert-comptable et l'avocat les points marqués dans `docs/lancement.md`.
+
+## Lot 10 : photos de chantier
+
+**Travail terminé.** L'artisan prend une photo avant et après, avec ou sans réseau. Tout est écrit et essayé, mais **fermé** : aucun écran n'en parle tant que Guillaume n'a pas ouvert leur rangement chez Cloudflare (D-092). La marche à suivre est dans le README, « Ouvrir les photos ».
+
+**Modifications réalisées.**
+
+- **Prendre une photo** : dans la fiche du travail, et dans la journée affichée sans réseau. Elle est réduite sur l'appareil (1 600 pixels, 450 Ko au plus), avec une petite image pour la fiche.
+- **Sans réseau** : la photo se range d'abord sur l'appareil, chiffrée (D-094). Elle part toute seule au retour du réseau, après le travail auquel elle appartient, une seule fois, même si une réponse s'est perdue. Une photo refusée attend la décision de l'artisan, avec la raison.
+- **Vie privée** : le lieu, l'appareil et tout ce qu'un téléphone cache dans le fichier sont enlevés sur l'appareil, puis de nouveau par le serveur (`lib/jpeg.ts`).
+- **Serveur** : `lib/photo-service.ts` vérifie l'entreprise, le rôle, le travail, 12 photos par fiche, 1 000 par entreprise (D-093) et le volume du jour. Un double envoi en même temps ne dépasse pas ces limites.
+- **Effacement** : une photo, un travail ou un compte effacé emporte ses images. La nuit enlève celles qui n'ont plus de fiche.
+- **Autour** : rapport au client si l'artisan coche la case, « Emporter mes fiches », copie de secours et restauration, déconnexion qui prévient, aide de chaque écran, textes juridiques prêts à paraître avec l'ouverture.
+
+**Résultats des tests.** 675 sur 675. L'essai `photos` passe sur téléphone, tablette et ordinateur, avec un vrai rangement local. `essai:copie` passe 8 fois sur 8, photo comprise. axe-core ne trouve rien sur les 85 écrans. Trente fautes introduites exprès : la première série en laissait passer cinq, faute de contrôles assez précis. Les tests sont complétés, les trente sont attrapées.
+
+**Problèmes restants.** Le vrai R2 n'a pas été essayé, ni l'appareil photo d'un vrai téléphone. La sauvegarde chiffrée faite depuis l'application ne contient pas les photos : l'écran le dit.
+
+**Prochaine action.** Décider si le rangement s'ouvre d'abord sur la version d'essai. Il demande un moyen de paiement sur le compte Cloudflare, avec 10 Go gratuits.

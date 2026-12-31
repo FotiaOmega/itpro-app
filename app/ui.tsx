@@ -15,6 +15,8 @@ import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bil
 import type {Logos} from './logo';
 import {balance,type Payment,type PaymentCommand} from './payments';
 import type {DepositCommand} from './deposits';
+import type {Photo} from './photos';
+import type {Album} from './useAlbum';
 import type {Report,Said} from './pocket';
 import {initials,places} from './model';
 import {HelpDock,HelpGlass,useHelp} from './assist';
@@ -45,7 +47,7 @@ export type Panel=
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
  |{type:'detail',id:string}|{type:'expense',row:Expense}|{type:'payment',row:Visit}|{type:'entry'|'undo',seq:number}|{type:'correct',seq:number,refund?:boolean}
  |{type:'report',row:Visit}|{type:'print',row:Visit}|{type:'remove',row:Entry}
- |{type:'quote'|'agreement'|'deposit',id:string}|{type:'estimate',row:Quote,copy?:boolean}
+ |{type:'quote'|'agreement'|'deposit'|'photo',id:string}|{type:'estimate',row:Quote,copy?:boolean}
  |{type:'issuer',next?:Panel}|{type:'draft'|'issue',id:string}|{type:'rebate',id:string,amount?:number}|{type:'document',bill:Bill,archive?:boolean,logo?:string}|{type:'diary',id?:string}
  |{type:'service',row:Service}|{type:'handover',closing?:boolean}
  |{type:Plain};
@@ -68,13 +70,15 @@ export type Work={
  pocket?:{reports:Report[];draft:(row:Visit,said:Said|null)=>void;finish:(row:Visit,said:Said)=>Promise<boolean>;send:(report:Report)=>void;drop:(id:string)=>void};
  // Toutes les fiches gardées sur cet appareil, si l'artisan l'a demandé, et ce qui attend le réseau. « since » : la dernière réponse du serveur. « theirs » : la fiche telle qu'il la connaît.
  vault?:{on:boolean;asked:boolean;since:number;ops:Op[];theirs:(id:string)=>Entry|undefined;turn:(on:boolean)=>Promise<string>;send:(op:Op)=>void;drop:(op:Op)=>void};
+ // Les photos des travaux. Absent tant que leur rangement n'est pas ouvert, et pendant l'entraînement : aucun écran n'en parle alors.
+ photos?:Album;
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
  training?:{quit:()=>void;note:string};
  getPerson:(id:string)=>Person|undefined; reload:()=>void;
  sources:Sources;replaceSource:(key:keyof Sources,items:Block[])=>void;
  book:Book;billAction:(command:BillingCommand)=>Promise<BillingRow|null>;payAction:(command:PaymentCommand)=>Promise<Payment|null>;
  depositAction:(command:DepositCommand)=>Promise<{item:Bill|null}|null>;
- snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,erased?:string[]}>;
+ snapshot:()=>Promise<{space:string,rows:Store,day:string,company:Company,book:Book,logos:Logos,photos?:Photo[],erased?:string[]}>;
  marks:Marks|null;recordBackup:()=>Promise<boolean>;
  // L'instant de la fermeture du compte, vide quand il est ouvert. « closeAccount » renvoie le problème à afficher, ou un texte vide.
  closed:number|null;closeAccount:(close:boolean)=>Promise<string>;

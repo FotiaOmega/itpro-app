@@ -21,10 +21,11 @@ import {ModuleChoice} from '../../app/Setup.tsx';
 import {Login} from '../../app/Login.tsx';
 import {Shell} from '../../app/Shell.tsx';
 import {ImportPreview} from '../../app/ImportView.tsx';
-import {PocketReport,PocketView} from '../../app/PocketView.tsx';
+import {PocketPhotos,PocketReport,PocketView} from '../../app/PocketView.tsx';
 import {jobsFor} from '../../app/pocket.ts';
 import {readContacts} from '../../app/importing.ts';
 import {practice} from '../../app/training.ts';
+import {perJob} from '../../app/photos.ts';
 
 // Tous les écrans et toutes les fenêtres, avec des fiches dans chaque état. Les tests des mots, des espaces et de l'aide relisent la même liste.
 // Trois familles ont d'autres mots que l'artisan : elles donnent des rendez-vous, mènent des missions ou reçoivent dans leurs locaux.
@@ -53,9 +54,9 @@ export function offers(firm){
 
 // Ce que chaque page et chaque fenêtre a montré, par métier : « fenêtre quote », « page billing ».
 export const shown=new Map();
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -69,6 +70,17 @@ function safes(firm){
     render(firm,{vault:safe(false,[],false)}),render(firm,{page:'settings',vault:safe(false)}),render(firm,{page:'settings',vault:safe(true)}),
     ...[true,false].flatMap(online=>[render(firm,{online,view:Shell,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops)}),render(firm,{online,vault:safe(true,ops),panel:{type:'outbox'}})]),
     render(firm,{online:false,view:Shell,vault:safe(true,ops.slice(0,1))}),render(firm,{vault:safe(true),panel:{type:'outbox'}}),render(firm,{entries:[client,fresh],panel:{type:'quote',id:fresh.id},vault:safe(true,[op(fresh)])})
+  ];
+}
+// Un espace qui a des photos : envoyées, en attente du réseau, retenues, ou une fiche pleine. Ailleurs, aucun écran n'en parle.
+const taken=(id,when,visit=done.id)=>({id,visit,when,at:day+'T09:00:00.000Z'}),film=(id,problem='',visit=done.id)=>({...taken(id,'after',visit),mini:'data:image/jpeg;base64,/9j/2w==',problem});
+export const album=(list=[],shots=[],stalled=false)=>({list,shots,stalled,add:async()=>'',remove:async()=>'',retry(){},drop:async()=>{},picture:async()=>null});
+function pictures(firm){
+  const some=album([taken('avant','before'),taken('apres','after')],[film('attente'),film('retenue','Une fiche garde 12 photos au plus.'),film('seule','Cette fiche n’existe plus.','inconnu')],true),
+    full=album(Array.from({length:perJob},(_,i)=>taken('p'+i,'before'))),fresh=album([],[film('partie')]);
+  return [
+    ...[{type:'detail',id:done.id},{type:'detail',id:planned.id},{type:'detail',id:quote.id},{type:'print',row:done},{type:'outbox'},{type:'remove',row:done},{type:'handover'},...['avant','attente','retenue','absente'].map(id=>({type:'photo',id}))].map(panel=>render(firm,{panel,photos:some})),
+    render(firm,{photos:some}),render(firm,{photos:some,view:Shell}),render(firm,{photos:some,online:false,view:Shell}),render(firm,{photos:fresh,view:Shell}),render(firm,{photos:fresh,online:false,panel:{type:'outbox'}}),...[full,fresh].map(photos=>render(firm,{photos,panel:{type:'detail',id:done.id}}))
   ];
 }
 // Sans réseau : un compte rendu gardé sur l'appareil, parti, retenu, commencé ou sans fiche, puis l'écran qui remplace l'application.
@@ -86,7 +98,7 @@ function offline(firm){
     ...[started,planned,late,gone].map(({id})=>render(firm,{reports,panel:{type:'detail',id}})),render(firm,{reports:[kept(paid)],panel:{type:'detail',id:paid.id}}),render(firm,{reports,panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'report',row:planned}}),render(firm,{reports:[old],panel:{type:'detail',id:planned.id}}),
     ...safes(firm),
     render(firm,{reports}),render(firm,{online:false,entries:[client,planned]}),render(firm,{online:false,view:Shell}),
-    list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),
+    list(about,[],{open:'Terminer'}),list(about,reports,{open:'Reprendre'}),list(about,[],{open:'Terminer'},shift(day,1)),list(hollow,[],{open:''}),list({...about,photos:true},[],{open:'Terminer'}),outside(el(PocketPhotos,{job:about.jobs[0],shots:[film('sans-reseau','',about.jobs[0].id)],add:async()=>'',close(){}}),{photos:true}),
     ...[undefined,begun,old].map(begun=>outside(el(PocketReport,{job:{...about.jobs[0],noted:!begun},about,begun,close(){}}),{report:true}))
   ];
 }
@@ -170,7 +182,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

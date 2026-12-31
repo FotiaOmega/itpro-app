@@ -48,7 +48,8 @@ Trois points s'ajoutent à cette liste :
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | Commencé : le serveur vérifie déjà trois rôles (D-080), et l'activité du compte se lit dans les réglages (D-082). Aucun écran n'invite encore quelqu'un |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
 | Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
-| Usage sans réseau | Aucune | **Fait** (D-077, D-085), sauf les photos : lire sa journée, terminer un travail et le faire signer. Au choix de l'artisan, lire et modifier toutes ses fiches, chiffrées sur l'appareil. Jusqu'à leur envoi, ces changements n'existent que sur l'appareil. Un accord signé, une facture ou un règlement demandent toujours une connexion. Reste à essayer sur un vrai iPhone et un vrai Android |
+| Photos de chantier | Aucune | **Écrites, fermées** (D-092) : il manque leur rangement chez Cloudflare. **Pour Guillaume** : dire oui, puis suivre le README, « Ouvrir les photos » |
+| Usage sans réseau | Aucune | **Fait** (D-077, D-085) : lire sa journée, terminer un travail et le faire signer. Au choix de l'artisan, lire et modifier toutes ses fiches, chiffrées sur l'appareil. Jusqu'à leur envoi, ces changements n'existent que sur l'appareil. Un accord signé, une facture ou un règlement demandent toujours une connexion. Reste à essayer sur un vrai iPhone et un vrai Android |
 | Magasins d'applications | Aucune | Après la mise en ligne (D-026) |
 | Accessibilité | Pas d'obligation d'après le document | En partie : contour au clavier, taille des champs et messages d'erreur sont vérifiés par les tests. L'aide se suit au clavier seul et avec un zoom de 200 %. Aucun essai avec un vrai lecteur d'écran (VoiceOver, TalkBack) |
 

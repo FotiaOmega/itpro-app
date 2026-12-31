@@ -56,12 +56,20 @@ export function exported(sqlite,wanted){
 export const at='2026-12-25T11:09:23Z',bookmark='00000085-0000024c-00004c6d-8e61117bf38d7adb71b934ebbf891683';
 // Une base en ligne ne peut pas être essayée ici. Celles-ci sont de vraies bases SQLite en mémoire, avec les réponses exactes de Wrangler 4.176.
 // « bases » : le nom de chaque base et son contenu. « calls », « files » et « configs » gardent ce qui a été demandé. Une commande inconnue est une erreur.
-export function online(bases,{now=at,place={},break:fault}={}){
+// « photos » : le contenu de R2, sous « rangement/entreprise/photo ».
+export function online(bases,{now=at,place={},break:fault,photos=new Map()}={}){
   const calls=[],files=[],configs=[];
   async function wrangler(config,...args){
     const [,action,name]=args,command=args.join(' '),after=flag=>args[args.indexOf(flag)+1];
     calls.push(command);configs.push(config);
     if(fault?.test(command))throw new Error('Panne voulue');
+    if(args[0]==='r2'){
+      const key=args[3];
+      if(args[2]==='put')photos.set(key,readFileSync(after('--file')));
+      else if(photos.has(key))writeFileSync(after('--file'),photos.get(key));
+      else throw new Error('The specified key does not exist.');
+      return '';
+    }
     const known=()=>{if(!bases[name])throw new Error(`Couldn't find a D1 DB with name or binding '${name}'`);return bases[name]};
     if(action==='info')return JSON.stringify({uuid:newId,name,created_at:now,jurisdiction:known()&&(name in place?place[name]:'eu')});
     if(command==='d1 time-travel info '+args[3]+' --json')return JSON.stringify({bookmark});
@@ -89,7 +97,7 @@ export function online(bases,{now=at,place={},break:fault}={}){
     if(action==='execute')return JSON.stringify(after('--command').split(';').map(sql=>({results:known().prepare(sql.replaceAll("'now'",`'${now}'`)).all(),success:true,meta:{}})));
     throw new Error('Commande inconnue : '+command);
   }
-  return {wrangler,calls,files,configs};
+  return {wrangler,calls,files,configs,photos};
 }
 export function emptyBase(){
   const sqlite=new DatabaseSync(':memory:');

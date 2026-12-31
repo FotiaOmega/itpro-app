@@ -3,6 +3,7 @@ import {makePDF} from './billPdf';
 import type {Company} from './company';
 import {billFile,billName,bookCsv,branded,deductedName,legalName,type Book} from './invoicing';
 import type {Logos} from './logo';
+import {moments,type Photo} from './photos';
 import {amounts,sums,type Line} from './lines';
 import {normalized,quoteNumber,today,total,type Quote,type Store,type Visit} from './model';
 import {actions,archiveCsv,balance,euro,moment,paymentNumber,type Payment} from './payments';
@@ -10,14 +11,15 @@ import {makeQuotePDF} from './quotePdf';
 import {parties,placeText,quoteState,quoteStates} from './quotes';
 import {device,trades} from './trades';
 import {jobFor,placeName,stateNames} from './words';
-import type {Packed} from './zip';
+import {aside,type Packed} from './zip';
 
 // « Emporter mes fiches » : tout ce que l'entreprise a enregistré, dans un dossier qui s'ouvre sans Arwetowa.
 // La sauvegarde chiffrée sert à restaurer. Ce dossier sert à relire ses fiches, à les reprendre ailleurs ou à partir.
-export type Everything={rows:Store;company:Company;book:Book;logos?:Logos};
+export type Everything={rows:Store;company:Company;book:Book;logos?:Logos;photos?:Photo[]};
 // « trace » : la ligne du journal qui note l'archive des règlements. Sans elle, le dossier ne contient pas d'archive.
 // « step » est appelé avant chaque document : il montre l'avancement et peut tout arrêter.
-type Options={at:string;trace?:Pick<Payment,'seq'|'at'>;step?:(done:number,total:number)=>Promise<boolean>};
+// « photo » va chercher une image. Sans elle, le dossier dit seulement quelles photos existent.
+type Options={at:string;trace?:Pick<Payment,'seq'|'at'>;step?:(done:number,total:number)=>Promise<boolean>;photo?:(id:string)=>Promise<Uint8Array<ArrayBuffer>>};
 type Table={name:string;about:string;count?:number;data:string};
 type Paper={folder:'devis'|'factures';name:string;build:()=>Promise<Uint8Array>};
 
@@ -31,6 +33,8 @@ const forms:Record<Quote['withdrawal'],string>={'':'Pas de formulaire',services:
 
 // Un logo porte le nom que « tout.json » lui donne : son empreinte.
 const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data:image/png')?'.png':'.jpg');
+// Une photo porte la date de son travail et son moment, pour se retrouver sans ouvrir de tableau.
+const photoFile=(p:Photo,v?:Visit)=>'photos/'+(v?.date??p.at.slice(0,10))+'-'+(p.when==='before'?'avant':'apres')+'-'+p.id.slice(0,8)+'.jpg';
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
 function profile({name,contact,phone,email,address,logo,trade,travel}:Company,{issuer:s}:Book,logos:Logos={}){
   const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],
@@ -42,7 +46,7 @@ function profile({name,contact,phone,email,address,logo,trade,travel}:Company,{i
 
 // Les tableaux, dans l'ordre du temps, avec les mots du métier. Un tableau vide n'est pas dans le dossier.
 // « signature » range le tracé dans son propre fichier et rend son nom.
-function tablesOf({rows,company,book,logos}:Everything,{at,trace}:Options,signature:(name:string,path:string)=>string):Table[]{
+function tablesOf({rows,company,book,logos,photos=[]}:Everything,{at,trace}:Options,signature:(name:string,path:string)=>string):Table[]{
   const {trade}=company,job=jobFor(trade),words=trades[trade].follow??device,states=stateNames(trade),day=today(new Date(at)),{issuer}=book;
   const people=new Map(rows.people.map(p=>[p.id,p.name])),visits=new Map(rows.visits.map(v=>[v.id,v])),quotes=[...rows.quotes].reverse(),docs=[...book.docs].reverse();
   const known=new Map(quotes.map(q=>[q.id,q])),client=(id='')=>people.get(id)??'';
@@ -54,6 +58,7 @@ function tablesOf({rows,company,book,logos}:Everything,{at,trace}:Options,signat
       'Devis','Compte rendu','Signé par','Signature','Identifiant','Identifiant du client'],
       rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(total(v)-money(v).due),euro(money(v).paid),euro(money(v).owed),
         quoteNumber(known.get(v.quote??'')??{seq:0}),v.work,v.signer,signature(job.name+'-'+v.date+'-'+v.id.slice(0,8),v.signature),v.id,v.clientId])),
+    table('photos','la liste de tes photos',['Prise le','Moment','Client','Intitulé','Fichier','Identifiant','Identifiant du travail'],photos.map(p=>{const v=visits.get(p.visit);return [moment(p.at),moments[p.when],client(v?.clientId),v?.label??'',photoFile(p,v),p.id,p.visit]})),
     table('devis','tes devis',['Numéro','Date du devis','Valable jusqu’au','État','Client','Objet du devis','Lieu','Adresse si elle est différente','Total HT EUR','TVA EUR','Total TTC EUR','Acompte demandé (%)','Prix de ce devis EUR',
       'Délai ou date de réalisation','Déchets du chantier','Logement achevé depuis plus de deux ans','Droit de rétractation','Travaux demandés avant la fin du délai','Note pour le client','Relancé le','Accepté le','Signé par','Refusé ou abandonné le','Accord enregistré le','Empreinte','Signature','Identifiant','Identifiant du client'],
       quotes.map(q=>{
@@ -120,23 +125,30 @@ export async function handover(all:Everything,options:Options):Promise<{files:Pa
   // Un tracé seul, lisible par tout navigateur. Le modèle n'y laisse passer que des points et des traits.
   const tables=tablesOf(all,options,(name,path)=>path&&signatures[signatures.push(text('signatures/'+name+'.svg',
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 170"><path d="${path}" stroke="#132551" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`))-1].name);
-  const images=Object.entries(all.logos??{}).map(([hash,image]):Packed=>({name:logoFile(hash,image),data:Uint8Array.from(atob(image.split(',')[1]),c=>c.charCodeAt(0))}));
-  const {papers,nameless}=papersOf(all),drawn:Packed[]=[],failed:string[]=[],count={devis:0,factures:0};
+  const logoFiles=Object.entries(all.logos??{}).map(([hash,image]):Packed=>({name:logoFile(hash,image),data:Uint8Array.from(atob(image.split(',')[1]),c=>c.charCodeAt(0))}));
+  const {papers,nameless}=papersOf(all),drawn:Packed[]=[],failed:string[]=[],count={devis:0,factures:0},jobs=new Map(all.rows.visits.map(v=>[v.id,v]));
+  const {photos=[]}=all,shots=options.photo?photos:[],steps=papers.length+shots.length;let lost=0;
   for(const [i,{folder,name,build}] of papers.entries()){
-    if(step&&!await step(i,papers.length))return null;
+    if(step&&!await step(i,steps))return null;
     // Un document impossible à dessiner n'arrête pas les autres : le mode d'emploi le nomme.
     try{drawn.push({name:folder+'/'+name+'.pdf',data:new Uint8Array(await build())});count[folder]++}
     catch{failed.push(name)}
   }
+  const pictures:Packed[]=[];
+  for(const [i,p] of shots.entries()){
+    if(step&&!await step(papers.length+i,steps))return null;
+    try{pictures.push({name:photoFile(p,jobs.get(p.visit)),data:aside(await options.photo!(p.id))})}catch{lost++}
+  }
   const notes=(most:number)=>[
     ...absent(nameless,'l’identité légale de ton entreprise n’est pas remplie.',most),
-    ...absent(failed,'un signe du texte ne peut pas s’y écrire. Dans Arwetowa, ouvre le document puis imprime-le. Ses données sont dans les tableaux.',most)
+    ...absent(failed,'un signe du texte ne peut pas s’y écrire. Dans Arwetowa, ouvre le document puis imprime-le. Ses données sont dans les tableaux.',most),
+    ...(lost?['Photos qui n’ont pas pu être lues\u00a0: '+lost+'. Vérifie ta connexion, puis prépare le dossier de nouveau.']:[])
   ];
   const sized=(name:string,about:string,n?:number)=>n===0?[]:[name+'\u00a0: '+about+(n?' ('+n+')':'')];
-  const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),
-    ...sized('signatures','les signatures de tes clients',signatures.length),...sized('logos','le logo de ton entreprise et ceux de tes anciens documents',images.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
+  const contents=[...tables.flatMap(t=>sized(t.name+'.csv',t.about,t.count)),...sized('devis','tes devis en PDF',count.devis),...sized('factures','tes factures et tes avoirs en PDF',count.factures),...sized('photos','les photos de tes travaux',pictures.length),
+    ...sized('signatures','les signatures de tes clients',signatures.length),...sized('logos','le logo de ton entreprise et ceux de tes anciens documents',logoFiles.length),...sized('tout.json','toutes tes fiches, champ par champ, pour un autre logiciel')];
   return {notes:notes(5),files:[
-    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...signatures,...images,
-    text('tout.json',JSON.stringify({logiciel:'Arwetowa',format:1,date:at,company:all.company,book:all.book,...all.rows},null,1))
+    text('LISEZ-MOI.txt','\ufeff'+guideOf(all.company,at,contents,notes(Infinity))),...tables.map(t=>text(t.name+'.csv',t.data)),...drawn,...pictures,...signatures,...logoFiles,
+    text('tout.json',JSON.stringify({logiciel:'Arwetowa',format:1,date:at,company:all.company,book:all.book,...all.rows,...(photos.length&&{photos})},null,1))
   ]};
 }

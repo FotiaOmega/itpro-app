@@ -8,7 +8,8 @@ import {renderToStaticMarkup as html} from 'react-dom/server';
 import ts from 'typescript';
 import {LegalPage,versionOf} from '../app/LegalPage.tsx';
 import {LegalLinks,legalPages} from '../app/legal-links.tsx';
-import {draft,legalTexts} from '../app/legal.ts';
+import {draft,legalTexts,textsWith} from '../app/legal.ts';
+import {announced} from '../app/photos.ts';
 import {clauses} from '../app/clauses.ts';
 import {host,publisher} from '../app/publisher.ts';
 import {Login} from '../app/Login.tsx';
@@ -164,4 +165,18 @@ test('Les licences des logiciels livrés au navigateur sont fournies avec l’ap
   assert.ok(file.split('Permission is hereby granted').length>5);
   // La licence de ical.js demande de dire où trouver son code source.
   assert.match(file,/ical\.js[\s\S]*https:\/\/github\.com\/kewisch\/ical\.js/);
+});
+
+test('Les textes parlent des photos le jour où leur rangement s’ouvre, pas avant',()=>{
+  const {config}=ts.parseConfigFileTextToJson('wrangler.jsonc',readFileSync('wrangler.jsonc','utf8')),open=({r2_buckets=[]})=>r2_buckets.some(({binding})=>binding==='PHOTOS');
+  // Ouvrir l'un sans l'autre ferait mentir les textes, ou montrerait des photos dont ils ne parlent pas.
+  assert.deepEqual([open(config),open(config.env.essai)],[announced,announced],'« announced » (app/photos.ts) et « PHOTOS » (wrangler.jsonc) changent ensemble : README, « Ouvrir les photos »');
+  assert.deepEqual(legalTexts,textsWith(announced));
+  const [without,with_]=[false,true].map(photos=>Object.fromEntries(Object.entries(textsWith(photos)).map(([path,{intro,sections}])=>[path,JSON.stringify([intro,sections])])));
+  for(const path of paths)assert.doesNotMatch(without[path],/photo/i,path);
+  assert.match(with_['/confidentialite'],/photo pas encore envoyée[^"]*chiffrée/);assert.match(with_['/confidentialite'],/héberge l’application, la base et les photos/);
+  assert.match(with_['/confidentialite'],/photos de ses travaux[^"]*Demandez-lui de les effacer/);
+  assert.match(with_['/conditions'],/accord à ton client avant de photographier/);assert.match(with_['/conditions'],/Les photos n’y sont pas/);
+  for(const text of [/Photos des travaux, sans le lieu/,/photo effacée disparaît la nuit suivante/,/base de données et des photos/])assert.match(with_['/sous-traitance'],text);
+  assert.equal(with_['/mentions-legales'],without['/mentions-legales']);
 });

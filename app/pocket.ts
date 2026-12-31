@@ -10,8 +10,8 @@ import {tradeIds} from './trades';
 const space=z.string().regex(/^[0-9a-f]{64}$/),date=z.string().date(),moment=z.number().int().min(0).max(8.64e15),id=z.string().guid();
 // « noted » : la fiche a déjà un texte. L'appareil sait qu'il existe, jamais ce qu'il dit.
 const jobSchema=z.object({id,rev:z.number().int(),state:z.enum(states),date,time:z.string(),minutes:z.number(),label:z.string(),place:z.enum(places),name:z.string(),phone:z.string(),site:z.string(),noted:z.boolean()});
-// « at » : quand le serveur a donné ces fiches.
-const daySchema=z.object({space,trade:z.enum(tradeIds),day:date,at:moment,jobs:z.array(jobSchema)});
+// « at » : quand le serveur a donné ces fiches. « photos » : cet espace a des photos.
+const daySchema=z.object({space,trade:z.enum(tradeIds),day:date,at:moment,jobs:z.array(jobSchema),photos:z.boolean().optional()});
 // « ready » : l'artisan a terminé, le compte rendu part dès que possible. Sinon, c'est un brouillon. « problem » : ce qui le retient, à lui de décider.
 // « rev » : la fiche telle qu'elle était quand le client a signé.
 const reportSchema=z.object({space,id,rev:z.number().int(),ready:z.boolean(),problem:z.string(),at:moment,label:z.string(),name:z.string(),date,work:z.string().max(3000),signer:z.string().max(120),signature:z.string().max(22000)});

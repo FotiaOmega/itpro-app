@@ -303,7 +303,7 @@ const locks=sqlite=>sqlite.prepare("SELECT name FROM sqlite_master WHERE type='t
 
 test('relire une copie recrée toute la base dans une base jetable',async t=>{
   const here=await copied(t),done=await here.restore();
-  assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:''});
+  assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:'',photos:0});
   assert.equal(rows(here.bases.DB),rows(here.base));
   assert.deepEqual(locks(here.bases.DB),guards);
   assert.equal(all(here.bases.DB,'sessions').length,0);
@@ -490,6 +490,56 @@ test('un fichier de clé introuvable est dit en français, avant de commencer',a
   assert.equal(code,1);
   assert.match(out,/^Le fichier de la clé .*absente\.txt n’existe pas\.\s*$/);
 });
+// Deux photos rangées comme en ligne : l'image dans R2, sa fiche dans la base.
+async function pictured(t,options){
+  const base=await filled(),owner=base.prepare('SELECT id FROM companies ORDER BY id').get().id,photos=new Map(),ids=['11111111-0000-4000-8000-000000000001','22222222-0000-4000-8000-000000000002'];
+  for(const id of ids){
+    const bytes=Buffer.from('image '+id);photos.set(`photos-test/${owner}/${id}`,bytes);
+    base.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,'photo',NULL,1,?)").run(owner,'photo:'+id,JSON.stringify({kind:'photo',id:'photo:'+id,visit:id,when:'before',at,size:bytes.length,hash:createHash('sha256').update(bytes).digest('hex')}));
+  }
+  const here=await ready(t,base,{photos,...options});
+  writeFileSync(join(here.project,'wrangler.jsonc'),'{ "r2_buckets": [\n    { "binding": "PHOTOS", "bucket_name": "photos-test", "jurisdiction": "eu" }\n  ] }');
+  return {...here,owner,names:ids.map(id=>owner+'.'+id+'.jpg.age'),album:join(here.copies,'photos')};
+}
+test('chaque photo est copiée une seule fois, fermée, puis remise en ligne',async t=>{
+  const here=await pictured(t),{photos,problems,file}=await here.save();
+  assert.deepEqual([photos,problems],[{kept:2,added:2},[]]);
+  assert.deepEqual(readdirSync(here.album).sort(),here.names);
+  assert.ok(!readFileSync(join(here.album,here.names[0])).includes('image'));
+  assert.deepEqual((await here.save()).photos,{kept:2,added:0});
+  assert.equal(here.calls.filter(call=>call.startsWith('r2 object get')).length,2);assert.ok(here.calls.every(call=>!call.startsWith('r2')||call.endsWith('--remote --jurisdiction eu')));
+  const read=online({DB:emptyBase()}),back={identity:here.identity,project:here.project,file};
+  assert.equal((await restore({wrangler:read.wrangler,...back})).photos,2);assert.equal(read.photos.size,0,'relire ne touche à rien en ligne');
+  const cloud=online({neuve:emptyBase()}),done=await restore({wrangler:cloud.wrangler,...back,base:'neuve'});
+  assert.deepEqual(done.problems,[]);assert.deepEqual([...cloud.photos].sort(),[...here.photos].sort());
+  // Le rangement n'est plus dans le projet : les fiches reviennent, et la commande dit que les images manquent.
+  writeFileSync(join(here.project,'wrangler.jsonc'),'{}');
+  assert.match((await restore({wrangler:online({neuve:emptyBase()}).wrangler,...back,base:'neuve'})).problems.join(),/photos ne sont pas remises/);
+});
+test('une photo absente ou abîmée se voit, à la copie comme à la relecture',async t=>{
+  const here=await pictured(t),[first,second]=[...here.photos.keys()].sort();
+  here.photos.set(second,Buffer.from('autre chose'));
+  const {photos,problems,file}=await here.save();
+  assert.deepEqual(photos,{kept:1,added:1});assert.match(problems.join(),/Photos absentes.*1/);
+  rmSync(join(here.album,here.names.find(name=>first.includes(name.slice(37,73)))));
+  const {problems:again}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
+  assert.match(again.join(),/absentes de la copie.*2/);
+});
+test('deux photos échangées dans le dossier des copies ne passent pas l’une pour l’autre',async t=>{
+  const here=await pictured(t),{file}=await here.save(),[one,two]=here.names.map(name=>join(here.album,name)),kept=readFileSync(one);
+  writeFileSync(one,readFileSync(two));writeFileSync(two,kept);
+  const {problems}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
+  assert.match(problems.join(),/absentes de la copie ou abîmées : 2/);
+});
+test('une photo effacée quitte aussi les copies, 90 jours plus tard',async t=>{
+  const here=await pictured(t);await here.save();
+  here.base.prepare('DELETE FROM records WHERE id=?').run('photo:'+here.names[0].slice(37,73));
+  assert.deepEqual((await here.save()).erased,[]);
+  const later=online({DB:here.base},{now:'2027-04-01T10:00:00Z',photos:here.photos}),{erased}=await here.save({wrangler:later.wrangler});
+  assert.ok(erased.includes(here.names[0])&&!erased.includes(here.names[1]));
+  assert.deepEqual(readdirSync(here.album),[here.names[1]]);
+});
+
 test('tant que la base en ligne n’existe pas, la commande le dit',async t=>{
   const {project,copies}=await keys(t);
   cpSync('wrangler.jsonc',join(project,'wrangler.jsonc'));

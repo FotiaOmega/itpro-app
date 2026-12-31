@@ -262,7 +262,7 @@ function Finance(){
 const Choice=({help,icon,act,off=false,children}:{help:string;icon:ReactNode;act:()=>void;off?:boolean;children:string})=>
  <button data-help={help} disabled={off} onClick={act}><span className="tile">{icon}</span><span className="grow">{children}</span><ChevronRight size={18}/></button>;
 function Settings(){
- const {show,reload,marks,rows,day,company,signOut,busy}=useWork(),job=useJob();
+ const {show,reload,marks,rows,day,company,signOut,busy,photos}=useWork(),job=useJob();
  const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
@@ -282,12 +282,12 @@ function Settings(){
  </div></div>
  <OfflineSetting/>
  <div className="subsection"><h3>Sauvegardes</h3>
- <p className="hint">Le fichier chiffré .arwetowa inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.</p>
+ <p className="hint">Le fichier chiffré .arwetowa inclut les fiches, les signatures, les règlements et les documents de facturation. Les factures et avoirs archivés restent consultables sans réémission.{photos&&' Les photos n’y sont pas\u00a0: «\u00a0Emporter mes fiches\u00a0» les contient.'}</p>
  {backup?<div className="warning" role="status">{backup}</div>:marks?.backupAt&&<p className="hint">Dernière sauvegarde&nbsp;: {markDay(marks.backupAt)}.</p>}
  <button className="btn primary full" data-help="backup.open" onClick={()=>show({type:'backup'})}><LockKeyhole/>Sauvegarde chiffrée</button>
  <button className="btn outline full" data-help="restore.open" onClick={()=>show({type:'restore'})}><FolderOpen/>Vérifier ou restaurer</button></div>
  <div className="subsection"><h3>Emporter mes fiches</h3>
- <p className="hint">Un dossier qui s’ouvre sans Arwetowa&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF.</p>
+ <p className="hint">Un dossier qui s’ouvre sans Arwetowa&nbsp;: tes fiches dans des tableaux, tes devis et tes factures en PDF{photos&&', et tes photos'}.</p>
  <button className="btn outline full" data-help="handover.open" onClick={()=>show({type:'handover'})}><FolderDown/>Préparer mon dossier</button></div>
  <div className="subsection"><h3>Quitter Arwetowa</h3>
  <p className="hint">Ton compte se ferme tout de suite. Pendant {keptDays} jours, tu peux encore emporter tes fiches ou changer d’avis. Ensuite, tes fiches sont effacées.</p>
