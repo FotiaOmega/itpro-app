@@ -47,7 +47,7 @@ Trois points s'ajoutent à cette liste :
 | Émission des factures électroniques et transmission des données à l'administration | 1er septembre 2027 | Prévu. Les règlements en seront la source : date, montant, taux de TVA et facture liée |
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | Commencé : le serveur vérifie déjà trois rôles (D-080), et l'activité du compte se lit dans les réglages (D-082). Aucun écran n'invite encore quelqu'un |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
-| Estimation des cotisations | Aucune | Prévu. L'écran devra dire que c'est une estimation, pas un conseil |
+| Estimation des cotisations | Faite, avec les taux de 2026 | Relire les taux de 2027 sur une page officielle, puis changer `official` dans `app/pay.ts` |
 | Photos de chantier | Aucune | **Écrites, fermées** (D-092) : il manque leur rangement chez Cloudflare. **Pour Guillaume** : dire oui, puis suivre le README, « Ouvrir les photos » |
 | Usage sans réseau | Aucune | **Fait** (D-077, D-085) : lire sa journée, terminer un travail et le faire signer. Au choix de l'artisan, lire et modifier toutes ses fiches, chiffrées sur l'appareil. Jusqu'à leur envoi, ces changements n'existent que sur l'appareil. Un accord signé, une facture ou un règlement demandent toujours une connexion. Reste à essayer sur un vrai iPhone et un vrai Android |
 | Magasins d'applications | Aucune | Après la mise en ligne (D-026) |

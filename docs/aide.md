@@ -104,20 +104,20 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**107 écrans**, **663 explications** (644 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
+**115 écrans**, **709 explications** (690 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **50 vérifiés**, **11 partiels**, **46 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **50 vérifiés**, **11 partiels**, **54 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 860 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 609 boutons, liens et cases dans 44 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 922 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 632 boutons, liens et cases dans 46 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 39 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 42 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
 | Tes clients | 6 | 5 | `import` |  | partiel |
-| Tes finances | 12 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
+| Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
 | Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
@@ -126,9 +126,9 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes réglages | 17 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 15 | 9 |  | `quotidien` | partiel |
+| Ton menu | 16 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
-| La fiche de ton client | 17 | 15 | `person` | `clavier` | partiel |
+| La fiche de ton client | 18 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 17 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
@@ -195,15 +195,23 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ticket | 3 | 0 |  |  | à tester |
 | Nouveau pointage | 8 | 0 |  |  | à tester |
 | Pointage | 3 | 0 |  |  | à tester |
+| Nouveau contrat | 16 | 0 |  |  | à tester |
+| Contrat | 9 | 0 |  |  | à tester |
+| Nouvelle charge fixe | 9 | 0 |  |  | à tester |
+| Charge fixe | 4 | 0 |  |  | à tester |
 | La page « Prospects » | 9 | 0 |  |  | à tester |
-| Tes clients à recontacter | 10 | 0 |  |  | à tester |
+| Tes clients à recontacter | 11 | 0 |  |  | à tester |
 | Tes fiches en double | 2 | 0 |  |  | à tester |
 | La page « Stock » | 10 | 0 |  |  | à tester |
 | La page « Chargement » | 3 | 0 |  |  | à tester |
 | La page « Outillage » | 5 | 0 |  |  | à tester |
 | La page « Carnet de bord » | 4 | 0 |  |  | à tester |
-| La page « Rentabilité » | 7 | 0 |  |  | à tester |
+| La page « Rentabilité » | 9 | 0 |  |  | à tester |
 | Régler l’estimation | 8 | 0 |  |  | à tester |
+| La page « Contrats » | 3 | 0 |  |  | à tester |
+| La prévision sur trois mois | 3 | 0 |  |  | à tester |
+| Ta banque et tes fiches | 4 | 0 |  |  | à tester |
+| Le dossier du comptable | 4 | 0 |  |  | à tester |
 | Tes fiches | 4 | 0 |  |  | à tester |
 | Tes commandes | 4 | 0 |  |  | à tester |
 | Ton inventaire | 4 | 0 |  |  | à tester |
@@ -221,7 +229,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 24 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 25 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -354,6 +362,10 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Ticket** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau pointage** | Que mettre dans « Travail », pour un pointage ?<br>Que mettre dans « Date », pour un pointage ?<br>Que mettre dans « Début », pour un pointage ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Pointage** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau contrat** | Que mettre dans « Objet du contrat », pour un contrat ?<br>Que mettre dans « Rythme », pour un contrat ?<br>Que mettre dans « Prochain passage », pour un contrat ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Contrat** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouvelle charge fixe** | Que mettre dans « Nom », pour une charge fixe ?<br>Que mettre dans « Montant (€) », pour une charge fixe ?<br>Que mettre dans « Rythme », pour une charge fixe ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Charge fixe** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
 | **Tes fiches en double** | J’ai deux fiches pour le même client<br>Que se passe-t-il si je supprime ? | Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les. |
@@ -363,6 +375,10 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Carnet de bord »** | Comment suivre le véhicule de mon entreprise ?<br>Comment ajouter un ticket ?<br>Combien me coûte un kilomètre ? | Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un. |
 | **La page « Rentabilité »** | Comment est calculé mon vrai salaire net ?<br>Comment régler mes cotisations ?<br>Quel client me rapporte le plus ? | Touche un travail, s’il y en a, pour voir le détail. |
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
+| **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
+| **La prévision sur trois mois** | Vais-je manquer d’argent le mois prochain ?<br>Où noter mon loyer et mes abonnements ? | Écris ce que tu as sur ton compte pour voir le jour le plus bas. |
+| **Ta banque et tes fiches** | Comment vérifier que tout est noté ?<br>Pourquoi un règlement manque sur mon relevé ? | Choisis ton relevé, puis regarde chaque ligne pas encore notée. |
+| **Le dossier du comptable** | Comment préparer un dossier pour mon comptable ?<br>Comment vérifier que tout est noté ? | Choisis la période, puis prépare le dossier. |
 | **Tes fiches** | Comment corriger cette fiche ?<br>Est-ce que ma fiche est enregistrée ? | Touche une fiche, ou le bouton du haut pour en ajouter une. |
 | **Tes commandes** | Comment ajouter une commande ?<br>Comment commander tout ce qui manque ? | Touche une commande pour l’envoyer ou la recevoir. |
 | **Ton inventaire** | Mon stock est faux, comment le corriger ?<br>Pourquoi le disponible est plus petit que le stock ? | Écris les quantités que tu vois, s’il y a des articles, puis enregistre. |

@@ -582,6 +582,7 @@ dialog.help-panel::backdrop{opacity:.6}
 .tag{display:grid;justify-items:center;gap:4px;text-align:center;font-size:.85rem;break-inside:avoid}
 .tag .logo{width:92px;height:92px;max-width:none;max-height:none}
 /* Des cases à cocher en liste, assez hautes pour un gant de travail. */
+.btn.full+.tools.split{margin-top:10px}
 .ticks{display:grid;margin-top:4px}
 .ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
 .ticks .check input{width:22px;height:22px;min-height:0;flex-shrink:0;accent-color:var(--primary)}

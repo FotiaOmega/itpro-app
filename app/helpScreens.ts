@@ -209,6 +209,10 @@ export const screens:Record<ScreenId,ScreenHelp>={
  vehicles:{title:'La page « Carnet de bord »',about:'Tes véhicules, leurs prochains contrôles et ce qu’ils coûtent.',asks:['vehicle.new','drive.new','vehicle.costs','vehicle.dates'],kind:'list',fix:'Ouvre le véhicule ou le ticket à corriger, modifie-le, puis enregistre.',next:'Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un.'},
  profit:{title:'La page « Rentabilité »',about:'Ce qu’il te reste vraiment, puis ce que laisse chaque travail, chaque client et chaque prestation.',asks:['profit.keep','take.open','profit.tabs','stint.new'],kind:'list',fix:'Un travail te paraît faux ? Ouvre-le et vérifie son temps et ses achats.',next:'Touche un travail, s’il y en a, pour voir le détail.'},
  take:{title:'Régler l’estimation',about:'De quoi estimer tes cotisations. Rien n’est déclaré à ta place.',asks:['take.rate','profit.keep'],acts:['take.save'],kind:'form',next:'Choisis ton statut, vérifie le pourcentage, puis enregistre.'},
+ contracts:{title:'La page « Contrats »',about:'Les travaux qui reviennent chez tes clients. À côté, les passages et les renouvellements à prévoir.',asks:['contract.new','contracts.year','contract.bill','contract.tell'],kind:'list',fix:'Ouvre le contrat à corriger, modifie-le, puis enregistre.',next:'Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un.'},
+ forecast:{title:'La prévision sur trois mois',about:'Ce qui doit entrer et sortir, d’après tes fiches. Rien n’est deviné.',asks:['forecast.open','charge.list'],kind:'list',next:'Écris ce que tu as sur ton compte pour voir le jour le plus bas.'},
+ bank:{title:'Ta banque et tes fiches',about:'Le relevé de ta banque, comparé à ce que tu as noté. Il ne s’enregistre nulle part.',asks:['bank.open','bank.missing'],kind:'list',fix:'Un mauvais fichier ? Choisis-en un autre : il remplace le premier.',next:'Choisis ton relevé, puis regarde chaque ligne pas encore notée.'},
+ accounts:{title:'Le dossier du comptable',about:'Recettes, achats, factures et TVA d’une période, dans un seul dossier.',asks:['accounts.open','bank.open'],acts:['accounts.make'],kind:'form',next:'Choisis la période, puis prépare le dossier.'},
  list:{title:({panel})=>panel?.type==='list'?'Tes '+kindOfRow(panel.kind).many:'Tes fiches',about:'Toutes les fiches de ce genre. Touche une ligne pour l’ouvrir.',asks:['record.edit','record.save'],kind:'list',next:'Touche une fiche, ou le bouton du haut pour en ajouter une.'},
  orders:{title:'Tes commandes',about:'Ce que tu as demandé à tes fournisseurs, avec ce qui est arrivé et ce qui est en route.',asks:['order.new','orders.fill'],kind:'list',next:'Touche une commande pour l’envoyer ou la recevoir.'},
  count:{title:'Ton inventaire',about:'Tu comptes un lieu à la fois. Seuls les écarts s’enregistrent.',asks:['count.open','stock.level'],kind:'form',next:'Écris les quantités que tu vois, s’il y a des articles, puis enregistre.'},
@@ -254,7 +258,8 @@ export const moduleOff:Record<ModuleId,string>={
  stock:'Le stock est désactivé dans ton espace. Tes articles et tes commandes enregistrés sont conservés.',
  tools:'L’outillage est désactivé dans ton espace. Tes outils et tes déclarations enregistrés sont conservés.',
  vehicles:'Le carnet de bord est désactivé dans ton espace. Tes véhicules et leurs tickets enregistrés sont conservés.',
- profit:'La rentabilité est désactivée dans ton espace. Tes pointages enregistrés sont conservés.'
+ profit:'La rentabilité est désactivée dans ton espace. Tes pointages enregistrés sont conservés.',
+ contracts:'Les contrats sont désactivés dans ton espace. Tes contrats enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={

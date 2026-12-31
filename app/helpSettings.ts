@@ -200,8 +200,8 @@ const rare={
   short:'C’est gratuit pendant l’essai, aide comprise. Aucune carte ne t’est demandée. Une version payante est prévue, et tu verras son prix avant.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
  // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.
  'ask.absent':{title:'Pas encore dans Arwetowa',ask:'Qu’est-ce qu’Arwetowa ne fait pas encore ?',
-  says:['signer à distance','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','faire payer par carte','mes cotisations','urssaf','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe','lien avec ma banque'],
-  short:'Pas de SMS automatique, de signature à distance, de paiement par carte, de commande à la voix, ni de calcul de cotisations. Arwetowa n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
+  says:['signer à distance','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','faire payer par carte','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe'],
+  short:'Pas de SMS automatique, de signature à distance, de paiement par carte, ni de commande à la voix. Arwetowa n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
   how:'Pour un message, Arwetowa écrit le texte, et c’est toi qui l’envoies. Ton client est loin ? Son accord par écrit se note sur le devis.',target:'',see:['ask.photos']},
  'ask.photos':{title:'Pas encore de photos',ask:'Puis-je mettre des photos de mon travail ?',says:['mettre une photo','photo du chantier','photos avant après','prendre une photo'],
   short:'Pas encore : Arwetowa ne garde aucune photo.',how:'Garde-les dans ton téléphone, et note l’essentiel sur la fiche.',photos:false,target:''},

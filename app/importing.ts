@@ -16,7 +16,7 @@ type Raw={names:string[];firms:string[];pro:boolean|null;phones:string[];emails:
 
 // --- Du fichier au texte ---
 
-function decode(bytes:Uint8Array){
+export function decode(bytes:Uint8Array){
  const begins=(...signs:number[])=>signs.every((n,i)=>bytes[i]===n);
  // Un classeur récent est un dossier compressé. Un ancien classeur Excel a sa propre marque.
  if(begins(0x50,0x4b,3,4)||begins(0xd0,0xcf,0x11,0xe0))throw new FileError('C’est un classeur ou un dossier compressé. Ouvre-le, enregistre le tableau au format CSV, puis choisis ce nouveau fichier.');
@@ -98,7 +98,7 @@ function personOf(raw:Raw,pro:boolean):{person:Person;keys:string[]}{
 
 // --- Un tableau CSV ---
 
-function cells(text:string,sign:string){
+export function cells(text:string,sign:string){
  const rows:string[][]=[];
  let row:string[]=[],cell='',quoted=false;
  for(let i=0;i<text.length;i++){

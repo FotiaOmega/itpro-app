@@ -23,6 +23,7 @@ import {offers,rightsOf,type Subscription} from './plans';
 import {warm} from './later';
 import type {DepositCommand} from './deposits';
 import type {Logos} from './logo';
+import type {Held} from './bank';
 import {useAlbum} from './useAlbum';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage,keepShell,showCount} from './device';
@@ -33,7 +34,7 @@ import {alike,elsewhere,held,ordered,overlay,plan,refusal,stash,vanished,type Op
 import {keptDays,vault,wished,wishFor} from './vault';
 
 // Ces fenêtres se lisent, sans rien à taper : les fiches se mettent à jour dessous, et ce qui attend peut partir.
-const onlyRead=new Set<NonNullable<Panel>['type']>(['detail','contact','quote','photo','outbox']);
+const onlyRead=new Set<NonNullable<Panel>['type']>(['detail','contact','quote','photo','outbox','bank','forecast','accounts']);
 const waits='Un compte rendu attend encore sur cet appareil. ',queued='Des changements attendent encore sur cet appareil. ',undeveloped='Des photos attendent encore sur cet appareil. ',needsNetwork='Ce geste demande du réseau. Rien n’a été enregistré. Réessaie quand la connexion est revenue.';
 
 const Opening=()=><div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
@@ -56,7 +57,7 @@ export default function App(){
  const [safe,keepSafe]=useState<''|'oui'|'non'>(''),[ops,setOps]=useState<Op[]>([]),vaulted=safe==='oui';
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
  const [online,setOnline]=useState(true);
- const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
+ const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null),[statement,holdStatement]=useState<Held|null>(null);
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
  // Un envoi coupé a peut-être réussi. Le doute dure jusqu'à la prochaine lecture des données.
  const [doubt,setDoubt]=useState<Work['doubt']>(''),[confirmed,confirm]=useState<Work['confirmed']>(null),[training,train]=useState(false);
@@ -89,7 +90,7 @@ export default function App(){
   ++sequence.current;
   space.current='';activate('');version.current='';
   editing.current=false;holding.current=false;keepSafe('');setOps([]);
-  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});emptyAlbum();setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
+  setLive([]);setPayments([]);setMarks(null);setSources(emptySources());setBook(emptyBook());setCompany(newCompany());setLogos({});emptyAlbum();holdStatement(null);setClosed(null);setAgreements([]);setWaiting(false);setPanel(null);setIssue('');setNotice('');setDoubt('');confirm(null);train(false);
   setLoading(step==='reload');setPage('home');setView(undefined);
   // Ce qui n'est pas encore envoyé attend la reconnexion. Le reste s'efface de l'appareil.
   void vault.forget();pocket.forgetDay();showCount(0);
@@ -551,7 +552,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

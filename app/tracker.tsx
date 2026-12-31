@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer} from 'lucide-react';
+import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -10,6 +10,7 @@ import {Submit} from './forms';
 import {due} from './deals';
 import {dueIn} from './fleet';
 import {loading,loadOf,shortages} from './stock';
+import {dueCharges,dueContracts,toTell} from './recurring';
 import {toCheck} from './tools';
 import {cap,custody,euros,filled,newDevice,newPerson,newTask,normalized,pretty,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
@@ -46,7 +47,7 @@ function useTodo(){
  const years=archiveMissing(rows.payments,day);
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;
  // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
- const more=[{help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')?dueIn(rows,day).length:0},{help:'focus.clock',page:'profit' as const,icon:Timer,text:'Chronos à corriger',n:has('profit')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')?toCheck(rows,day).length:0},
+ const more=[{help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts' as const,icon:FileSignature,text:'Contrats à planifier',n:has('contracts')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts' as const,icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit' as const,icon:Repeat,text:'Charges fixes à payer',n:has('profit')?dueCharges(rows,day).length:0},{help:'focus.clock',page:'profit' as const,icon:Timer,text:'Chronos à corriger',n:has('profit')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')?toCheck(rows,day).length:0},
   {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')?shortages(rows).length:0}].filter(m=>m.n);
  const count=stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  return {stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};

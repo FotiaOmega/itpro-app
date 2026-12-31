@@ -185,7 +185,8 @@ const annexes=(photos:boolean):readonly Section[]=>[
     [
       'Identité et coordonnées : nom, type de client, e-mail, téléphone, adresse, notes.',
       'Suivi commercial : demandes, montants espérés, relances, échanges notés, origine du contact, étiquettes et refus d’être relancé.',
-      'Travaux et rendez-vous : date, heure, lieu, prix, compte rendu, signature et nom du signataire.',
+      'Travaux et rendez-vous : date, heure, lieu, prix, temps passé, compte rendu, signature et nom du signataire.',
+      'Contrats : objet, prix, rythme, dates et annonce du renouvellement.',
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
@@ -193,7 +194,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Outils et véhicules de l’entreprise : numéro de série ou immatriculation, achat, contrôles, assurance, tickets, personne qui les utilise.',
       'Déclarations de vol : date, lieu, faits, numéros de plainte et de contrat. L’application demande de ne pas y nommer une personne soupçonnée.',
       ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
-      'Rappels et dépenses.'
+      'Rappels, dépenses et charges fixes.'
     ]]},
   {title:'Données sensibles',level:3,body:[
     'Aucune n’est prévue. Les conditions d’utilisation interdisent d’en écrire dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},

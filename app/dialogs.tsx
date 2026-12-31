@@ -42,6 +42,8 @@ const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),Dorman
 const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet));
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
+const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
+const ClientPacts=later(()=>import('./ContractsView').then(m=>m.ClientPacts));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
@@ -89,6 +91,9 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'outbox':return <OutboxSheet/>;
   case 'plan':return <PlanSheet/>;
   case 'take':return <PaySheet/>;
+  case 'forecast':return <ForecastSheet/>;
+  case 'bank':return <BankSheet/>;
+  case 'accounts':return <AccountsSheet/>;
   case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
   case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
   case 'list':return <KindSheet kind={panel.kind}/>;
@@ -164,6 +169,7 @@ function Contact({id}:{id:string}){
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
  {has('pipeline')&&<ClientFollow p={p}/>}
+ {has('contracts')&&<ClientPacts p={p}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
 }

@@ -163,8 +163,33 @@ const stint=kind('stint',{
  check:r=>!r.end?'':r.end===r.start?'L’heure de fin doit suivre l’heure de début.':minutesBetween(r.start,r.end)>960?'Plus de seize heures d’affilée\u00a0: vérifie les deux heures.':''
 });
 
+// Ce qui revient : un contrat avec un client, ou une charge de l'entreprise. « on » garde le jour du mois d'origine : le 31 reste le 31 (« recurring.ts »).
+export const rhythms={m1:'Tous les mois',m3:'Tous les trois mois',m6:'Tous les six mois',y1:'Tous les ans'} as const;
+const turn=()=>number('Jour du mois',0,31,{silent:true});
+const contract=kind('contract',{
+ one:'contrat',the:'le contrat',of:'du contrat',many:'contrats',e:'',module:'contracts',feature:'contracts',access:'office',
+ fields:{
+  clientId:link('Client','person',{must:true}),label:text('Objet du contrat',120,{must:true,hint:'Ex. Entretien de la chaudière'}),
+  every:choice('Rythme',rhythms,{half:true}),next:date('Prochain passage',{must:true,half:true}),amount:money('Prix à chaque passage (€)',{half:true}),minutes:number('Durée prévue',5,1440,{half:true,unit:'minutes'}),
+  start:date('Début du contrat',{half:true}),term:date('Fin de la période en cours',{half:true}),renew:check('Il se renouvelle tout seul'),notice:number('Préavis pour l’arrêter',0,365,{unit:'jours'}),
+  closed:date('Arrêté le'),notes:long('Notes',1500),
+  told:date('Client prévenu le',{silent:true}),on:turn(),last:hidden('Dernier travail créé',z.union([z.literal(''),z.string().guid()]),'')
+ },
+ title:r=>r.label,sub:r=>r.closed?'Arrêté':rhythms[r.every],order:(a,b)=>a.next.localeCompare(b.next),
+ check:r=>r.renew&&!r.term?'Écris la fin de la période\u00a0: elle sert à prévenir ton client avant le renouvellement.':''
+});
+const charge=kind('charge',{
+ one:'charge fixe',the:'la charge fixe',of:'de la charge',many:'charges fixes',e:'e',module:'profit',feature:'profit',access:'office',
+ fields:{
+  label:text('Nom',120,{must:true,hint:'Ex. Loyer du local'}),amount:money('Montant (€)',{must:true,half:true,min:1}),every:choice('Rythme',rhythms,{half:true}),
+  next:date('Prochaine échéance',{must:true,half:true}),category:choice('Catégorie',{Matériel:'Matériel',Déplacement:'Déplacement',Logiciel:'Logiciel',Assurance:'Assurance',Communication:'Communication',Autre:'Autre'},{half:true}),
+  closed:date('Arrêtée le'),on:turn()
+ },
+ title:r=>r.label,sub:r=>r.closed?'Arrêtée':rhythms[r.every],order:(a,b)=>a.next.localeCompare(b.next)
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

@@ -61,6 +61,8 @@ Ordre proposé : le lot 6 dès que Guillaume ouvre son rangement, le lot 7 aprè
 
 ## 9. Estimation des cotisations
 
+> Faite au lot 17, à la demande de Guillaume (phase 2) : `app/pay.ts`, D-105. La suite de cette page garde l'étude d'origine.
+
 **Ce que l'artisan verra.** Dans Finances, sous l'argent encaissé du mois, la somme à mettre de côté pour l'Urssaf, avec le mot « estimation » et la date des taux.
 
 **Risques.**

@@ -5,6 +5,11 @@ export function addMonths(day:string,months:number){
  const [y,m,d]=day.split('-').map(Number),first=new Date(Date.UTC(y,m-1+months,1)),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
  return first.toISOString().slice(0,8)+pad(Math.min(d,last));
 }
+// Le même calcul, calé sur un jour du mois d'origine : après février, le 31 redevient le 31.
+export function stepMonths(day:string,months:number,on:number){
+ const near=addMonths(day.slice(0,8)+'01',months),last=Number(addMonths(near.slice(0,8)+'31',0).slice(8));
+ return near.slice(0,8)+pad(Math.min(on,last));
+}
 // Le dimanche de Pâques (calcul de Meeus, calendrier grégorien) : quatre jours fériés en dépendent.
 function easter(year:number){
  const a=year%19,b=Math.floor(year/100),c=year%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;

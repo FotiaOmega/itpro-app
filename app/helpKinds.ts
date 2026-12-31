@@ -52,7 +52,14 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   km:'Les kilomètres affichés au tableau de bord. Avec deux relevés, le coût au kilomètre s’affiche.',distance:'Pour un trajet : l’aller et le retour. Il compte dans le coût de ce travail, au prix de ton kilomètre.',
   visitId:'Un péage ou un trajet fait pour un seul travail. Laisse « Aucun » pour les frais de tous les jours.',notes:'Un détail à garder, comme le nom de la station.'}},
  stint:{about:'Le temps passé sur un travail. Le chrono l’écrit pour toi. « Écrire un temps » en ajoute un à la main.',ask:'Comment noter le temps passé sur un travail ?',says:['heures passées','feuille de temps'],fields:{
-  visitId:'Le travail auquel ce pointage appartient.',date:'Le jour où tu as commencé.',start:'L’heure à laquelle tu as commencé.',end:'Laisse vide tant que tu travailles encore. Une heure plus petite que le début veut dire après minuit.',notes:'Un détail, comme une attente ou une pièce manquante.'}}
+  visitId:'Le travail auquel ce pointage appartient.',date:'Le jour où tu as commencé.',start:'L’heure à laquelle tu as commencé.',end:'Laisse vide tant que tu travailles encore. Une heure plus petite que le début veut dire après minuit.',notes:'Un détail, comme une attente ou une pièce manquante.'}},
+ contract:{about:'Un travail qui revient chez le même client : un entretien, un nettoyage, une surveillance. Arwetowa t’annonce chaque passage.',page:true,says:['contrat d’entretien','abonnement client','maintenance','facturation récurrente'],fields:{
+  label:'Ce que tu fais à chaque passage. Ce texte sera repris dans la fiche et sur la facture.',every:'La prochaine date avance d’autant à chaque passage planifié.',next:'Le jour prévu pour la prochaine visite. L’accueil te prévient trente jours avant.',
+  amount:'Le prix d’un passage, taxes comprises.',minutes:'Le temps à réserver dans ton planning.',start:'Le jour où le contrat a commencé.',term:'Le dernier jour de la période en cours. Il sert à annoncer le renouvellement à temps.',
+  renew:'Coche si le contrat continue sans nouvelle signature. Un client particulier doit alors être prévenu par écrit.',notice:'Combien de jours avant la fin ton client peut encore refuser. Mets 0 si le contrat ne dit rien.',
+  closed:'Le contrat ne rappelle plus rien à partir de ce jour.',notes:'Ce que le contrat comprend, et ce qu’il ne comprend pas.'}},
+ charge:{about:'Une dépense qui revient : un loyer, une assurance, un logiciel. Tu la notes en un geste à chaque échéance.',says:['loyer','abonnement logiciel','frais fixes'],fields:{
+  label:'Le nom qui apparaîtra dans tes dépenses.',amount:'Ce que tu paies à chaque échéance, taxes comprises.',every:'La prochaine échéance avance d’autant à chaque paiement noté.',next:'Le jour du prochain paiement.',category:'Celle de la dépense qui sera créée.',closed:'Plus rien ne se rappelle après ce jour.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};

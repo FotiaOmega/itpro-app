@@ -308,3 +308,23 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les photos des numéros de série et des factures attendent R2, comme les photos de chantier : le dossier demande de les joindre à la main. Le prix d'achat du véhicule n'entre pas dans le coût au kilomètre. Un scooter, un poids lourd et une remorque ont d'autres règles : rien ne s'annonce pour eux.
 
 **Prochaine action.** Lot 17, la rentabilité et le vrai salaire net.
+
+## Lot 17 : rentabilité, contrats et argent à venir
+
+**Travail terminé.** Deux modules de plus. « Rentabilité » dit ce que laisse chaque travail et ce qu'il reste vraiment à la fin du mois. « Contrats » suit les entretiens qui reviennent. Les Finances lisent un relevé de banque et préparent le dossier du comptable.
+
+**Modifications réalisées.**
+
+- **Chrono** : « Démarrer » lance le travail et son chrono, « Terminer » l'arrête. Prévu, réel, et ce que rapporte une heure. Une pause ouvre une deuxième ligne.
+- **Marge** : prix hors taxes, moins les pièces posées, les achats reliés au travail et la route. Par travail, par client et par prestation. Un travail dont le taux de TVA est inconnu le dit, au lieu de donner un chiffre faux.
+- **Vrai salaire net** (D-105) : une jauge sur l'accueil et dans « Rentabilité ». Taux relevés le 31 décembre 2026 : cotisations ([Urssaf](https://www.autoentrepreneur.urssaf.fr/portail/accueil/sinformer-sur-le-statut/lessentiel-du-statut.html), [economie.gouv.fr](https://www.economie.gouv.fr/entreprises/gerer-sa-micro-entreprise/micro-entreprises-quel-est-le-montant-de-vos-cotisations-sociales)), chambre de métiers ([article 1601-0 A du code général des impôts](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051217366)), versement libératoire ([impots.gouv.fr](https://www.impots.gouv.fr/professionnel/le-versement-liberatoire)).
+- **Contrats** : passage à planifier en un geste, ou facture sans passage. Un particulier est à prévenir entre trois mois et un mois avant la date limite pour refuser ([article L215-1 du code de la consommation](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034072591/)).
+- **Charges fixes** et **prévision** sur trois mois : travaux, contrats, charges, commandes, cotisations et TVA, avec le jour le plus bas.
+- **Banque** : un relevé CSV ou OFX, comparé aux règlements et aux dépenses (D-107).
+- **Comptable** : un dossier par mois, trimestre ou année, avec recettes, achats, factures en PDF et TVA par taux.
+
+**Résultats des tests.** 25 tests nouveaux. Quarante et une fautes introduites exprès : dix passaient, les tests sont complétés, toutes sont attrapées. Les essais `gain` et `argent` jouent les parcours sur téléphone et sur ordinateur. L'essai a trouvé une panne que les tests ne voyaient pas : un identifiant tiré au hasard pendant le chargement rendait la page en erreur 500 chez Cloudflare. Elle est corrigée, et `tests/load.mjs` la guette maintenant.
+
+**Problèmes restants.** Les taux de 2027 ne sont pas confirmés par une page officielle : plusieurs sites les annoncent inchangés, l'écran demande de vérifier. La taxe de la chambre de commerce (0,015 % à la vente) vient de la fiche service-public F37483 relue le 29 décembre. L'Acre n'est pas comptée. Les cotisations se calculent au mois, même pour qui déclare au trimestre. Aucun relevé d'une vraie banque n'a encore été essayé.
+
+**Prochaine action.** Lot 18, l'équipe.

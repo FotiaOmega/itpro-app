@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {BadgeCheck,Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX} from 'lucide-react';
+import {BadgeCheck,Building2,IdCard,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark} from 'lucide-react';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -31,7 +31,7 @@ import {useClock} from './useClock';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
-const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard));
+const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -55,6 +55,7 @@ export function Screens(){
   case 'tools':return <Tools/>;
   case 'vehicles':return <Fleet/>;
   case 'profit':return <Profit/>;
+  case 'contracts':return <Contracts/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
@@ -271,6 +272,7 @@ function Finance(){
  <div className="tools split"><button className="btn primary" data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><Plus/>Dépense</button><button className="btn outline" data-help="finance.csv" onClick={exportCSV}><Download/>Export CSV</button></div>
  {has('billing')&&<button className="btn outline full" data-help="page.billing" onClick={()=>go('billing')}><FileText/>Facturation et avoirs</button>}
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
+ <div className="tools split"><button className="btn outline" data-help="bank.open" onClick={()=>show({type:'bank'})}><Landmark/>Ma banque</button><button className="btn outline" data-help="accounts.open" onClick={()=>show({type:'accounts'})}><FolderDown/>Comptable</button></div>
  </section>
  <section className="card pad"><div className="tabs" data-help="finance.tabs">{options.map((l,i)=><button key={l} className={tab===i?'on':''} onClick={()=>setTab(i)}>{l}</button>)}</div>
  <div className="section-title"><h2>{tab===0?'À encaisser':tab===1?'Règlements':'Dépenses'}</h2><b>{euros([netPending,stats.income,stats.spend][tab])}</b></div>

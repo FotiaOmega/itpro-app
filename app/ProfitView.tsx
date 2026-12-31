@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {Check,ChevronRight,Gauge,Pause,Play,Plus,SlidersHorizontal,Timer} from 'lucide-react';
+import {Check,ChevronRight,Gauge,Pause,Play,Plus,SlidersHorizontal,Timer,TrendingUp,Repeat} from 'lucide-react';
 
 import {emptyBook} from './invoicing';
 import {newRow} from './kinds';
@@ -40,7 +40,8 @@ export function Profit(){
   <h2 data-help="profit.keep">Vrai salaire net, estimé</h2><Take kept={kept}/>
   {!kept.ready?<Unset/>:<><p className="hint">{basis==='takings'?'Cotisations\u00a0: '+percent(rate)+' de l’argent reçu, hors TVA.':'Cotisations\u00a0: '+percent(rate)+' de ce qui reste après la TVA et les achats.'} Le vrai montant est celui de ta déclaration.</p>
    {basis==='takings'&&Number(day.slice(0,4))>official.year&&<p className="info" role="status">{'Taux de '+official.year+', relus le '+pretty(official.checked)+'. Vérifie ceux de '+day.slice(0,4)+' sur autoentrepreneur.urssaf.fr.'}</p>}
-   <button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button></>}</section>
+   <button className="btn outline full" data-help="take.open" onClick={()=>show({type:'take'})}><SlidersHorizontal/>Régler l’estimation</button></>}
+  <div className="tools split"><button className="btn outline" data-help="forecast.open" onClick={()=>show({type:'forecast'})}><TrendingUp/>Prévision</button><button className="btn outline" data-help="charge.list" onClick={()=>show({type:'list',kind:'charge'})}><Repeat/>Charges fixes</button></div></section>
  <section className="card pad"><div className="tabs" data-help="profit.tabs">{tabs.map((name,i)=><button key={name} className={tab===i?'on':''} aria-pressed={tab===i} onClick={()=>turn(i)}>{name}</button>)}</div>
   <p className="hint">Ce que chaque travail laisse après les pièces, les achats et la route.</p>
   {tab?<Long key={tab} items={groups}>{g=><GroupLine key={g.key} g={g} open={tab===1?()=>show({type:'contact',id:g.key}):undefined}/>}</Long>
