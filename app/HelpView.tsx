@@ -9,7 +9,7 @@ import {guides} from './guides';
 import {bring,fieldIn,frame,locate,markOf,obstacles,reveal,writing,written,zones} from './pointing';
 import {reader,type Reading} from './speech';
 import {newCompany} from './company';
-import {SearchBox,menuFor} from './ui';
+import {SearchBox,menuFor,type Panel} from './ui';
 export {Training} from './TrainingView';
 
 const usual=newCompany().trade,list:Record<string,Topic>=topics,known=(id:string)=>id in topics;
@@ -36,7 +36,8 @@ function useAid(){
   if(open)work?.show(open);
   if(move&&work){
    if(move.page)work.go(move.page,move.tab===undefined?undefined:{tab:move.tab});
-   if(move.panel)work.show({type:move.panel});
+   // Au-delà de vingt-cinq noms, TypeScript ne compare plus les fenêtres une par une : toutes celles-ci s'ouvrent sans fiche.
+   if(move.panel)work.show({type:move.panel} as Panel);
   }
   set(old=>({looks:[],exploring:false,mark:show?{id:show}:null,...(guide?{running:move?start(guide,scene):launch(guide,scene),paused:null}:{running:old.running})}));
  }

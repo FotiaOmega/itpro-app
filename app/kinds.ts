@@ -33,6 +33,8 @@ function kind<const K extends string,F extends Fields>(id:K,info:Info<F>){
  const shape=Object.fromEntries(Object.entries(info.fields).map(([name,{schema}])=>[name,schema])) as Shape<F>;
  return {...info,id,schema:z.object({...base.shape,kind:z.literal(id),...shape}).strict()};
 }
+// Les minutes entre deux heures. Une fin plus petite que le début passe minuit.
+export const minutesBetween=(start:string,end:string)=>{const at=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));return (at(end)-at(start)+1440)%1440};
 const byDate=(a:{date:string},b:{date:string})=>b.date.localeCompare(a.date);
 
 export const ways={appel:'Appel',sms:'SMS',mail:'E-mail',visite:'Visite',note:'Note'} as const;
@@ -141,16 +143,28 @@ const vehicle=kind('vehicle',{
  },
  title:r=>r.label,sub:r=>r.plate,order:named
 });
-export const driveTypes={carburant:'Carburant',peage:'Péage',entretien:'Entretien ou réparation',pneus:'Pneus',assurance:'Assurance',autre:'Autre',releve:'Relevé du compteur'} as const;
+export const driveTypes={carburant:'Carburant',peage:'Péage',entretien:'Entretien ou réparation',pneus:'Pneus',assurance:'Assurance',autre:'Autre',releve:'Relevé du compteur',trajet:'Trajet pour un travail'} as const;
 const drive=kind('drive',{
  one:'ticket',the:'le ticket',of:'du ticket',many:'tickets de véhicules',e:'',module:'vehicles',feature:'vehicles',access:'all',parent:['vehicleId','vehicle'],counts:true,
- fields:{vehicleId:link('Véhicule','vehicle',{must:true}),type:choice('Ce que c’est',driveTypes,{half:true}),date:date('Date',{must:true,half:true}),amount:money('Montant (€)',{half:true}),liters:number('Quantité',0,2000,{half:true,unit:'litres'}),km:number('Compteur',0,2000000,{unit:'km'}),notes:text('Note',160)},
+ fields:{vehicleId:link('Véhicule','vehicle',{must:true}),type:choice('Ce que c’est',driveTypes,{half:true}),date:date('Date',{must:true,half:true}),amount:money('Montant (€)',{half:true}),liters:number('Quantité',0,2000,{half:true,unit:'litres'}),km:number('Compteur',0,2000000,{half:true,unit:'km'}),distance:number('Distance',0,20000,{half:true,unit:'km'}),visitId:link('Pour quel travail','visit'),notes:text('Note',160)},
  title:r=>driveTypes[r.type],sub:r=>r.notes,order:byDate,
- check:r=>r.type!=='releve'&&!r.amount?'Écris le montant du ticket.':r.type==='releve'&&!r.km?'Écris les kilomètres du compteur.':''
+ check:r=>r.type==='releve'?r.km?'':'Écris les kilomètres du compteur.':r.type==='trajet'?r.distance?'':'Écris la distance du trajet.':r.amount?'':'Écris le montant du ticket.'
+});
+
+// Le temps passé sur un travail. Un chrono en cours n'a pas d'heure de fin (« profit.ts »).
+const stint=kind('stint',{
+ one:'pointage',the:'le pointage',of:'du pointage',many:'pointages',e:'',module:'profit',feature:'profit',access:'all',parent:['visitId','visit'],fades:true,
+ fields:{
+  visitId:link('Travail','visit',{must:true}),date:date('Date',{must:true}),start:time('Début',{must:true,half:true}),end:time('Fin',{half:true}),notes:text('Note',160),
+  // La personne qui a travaillé, vide pour le gérant.
+  who:text('Qui',60,{silent:true})
+ },
+ title:r=>r.end?r.start+' à '+r.end:'Depuis '+r.start,sub:r=>r.notes,order:(a,b)=>(b.date+b.start).localeCompare(a.date+a.start),
+ check:r=>!r.end?'':r.end===r.start?'L’heure de fin doit suivre l’heure de début.':minutesBetween(r.start,r.end)>960?'Plus de seize heures d’affilée\u00a0: vérifie les deux heures.':''
 });
 
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

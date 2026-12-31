@@ -269,7 +269,8 @@ export const modules=[
  {id:'loading',name:'Chargement',text:'Ce qu’il faut mettre dans le camion chaque matin, à cocher.',first:false},
  {id:'stock',name:'Stock',text:'Tes articles, leurs entrées et sorties, et les commandes à tes fournisseurs.',first:false},
  {id:'tools',name:'Outillage',text:'Tes outils et leurs preuves d’achat, avec un dossier prêt en cas de vol.',first:false},
- {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false}
+ {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false},
+ {id:'profit',name:'Rentabilité',text:'Le temps passé et ce que rapporte chaque travail, et ce qu’il te reste vraiment à la fin du mois.',first:false}
 ] as const;
 export type Module={id:ModuleId;name:string;text:string;first:boolean};
 export type ModuleId=typeof modules[number]['id'];

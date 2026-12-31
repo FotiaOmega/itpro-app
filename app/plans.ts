@@ -27,7 +27,7 @@ export const features={
  stock:{name:'Stock, fournisseurs et commandes',plan:'pro',ready:true},
  tools:{name:'Outillage et dossier en cas de vol',plan:'pro',ready:true},
  vehicles:{name:'Véhicules, échéances et coût au kilomètre',plan:'pro',ready:true},
- profit:{name:'Rentabilité et estimation du salaire net',plan:'pro',ready:false},
+ profit:{name:'Rentabilité et estimation du salaire net',plan:'pro',ready:true},
  contracts:{name:'Contrats d’entretien et factures qui reviennent',plan:'pro',ready:false},
  team:{name:'Équipe, rôles, absences et heures',plan:'pro',ready:false},
  portal:{name:'Espace client et signature à distance',plan:'pro',ready:false},

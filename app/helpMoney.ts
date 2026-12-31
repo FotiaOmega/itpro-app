@@ -40,6 +40,8 @@ const spending={
  'expense.amount':{title:'Montant (€)',ask:'Ma dépense : avec ou sans la taxe ?',short:'Ce que tu as payé en tout, taxe comprise.',example:'42,90 pour 42 euros et 90 centimes.',lack:'Il manque le montant.',fix:'Écris un montant plus grand que zéro, avec deux chiffres au plus après la virgule.',...inExpense,point:'Écris ici ce que tu as payé.'},
  'expense.date':{title:'Date',ask:'Le jour de l’achat, ou le jour du paiement ?',short:'Le jour où tu as payé. La dépense compte dans ce mois-là.',lack:'Il manque le jour.',fix:'Ce jour ne peut pas être dans le futur.',...inExpense},
  'expense.category':{title:'Catégorie',ask:'Quelle catégorie choisir ?',short:'Range la dépense : matériel, déplacement, assurance… Le bilan de l’année te montre ensuite combien tu mets dans chaque catégorie.',how:'Rien ne va ? Laisse « Autre ».',...inExpense},
+ 'expense.tax':{title:'La TVA de cet achat',ask:'Faut-il noter la TVA de mes achats ?',short:'Le montant de TVA écrit sur la facture. Il est retiré de la TVA que tu reverses, dans l’estimation de ton salaire net.',when:'Quand tu es à la TVA et que la rentabilité est activée.',module:'profit',target:''},
+ 'expense.visit':{title:'Le travail concerné',ask:'Comment relier un achat à un travail ?',says:['achat pour un chantier'],short:'Choisis le travail pour lequel tu as acheté : ce qu’il laisse en tient compte.',how:'Pour un achat qui sert à tout, comme un outil ou une assurance, laisse « Aucun en particulier ».',when:'Quand la rentabilité est activée.',module:'profit',target:''},
  'expense.notes':{title:'Notes',short:'Un détail pour toi, par exemple le numéro du ticket ou le nom du magasin. Tu peux laisser la case vide.',...inExpense}
 } satisfies Record<string,Topic>;
 

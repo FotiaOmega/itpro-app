@@ -589,3 +589,8 @@ dialog.help-panel::backdrop{opacity:.6}
 .warning ul,.plain-list{margin:6px 0 0;padding-left:20px}
 .plain-list li{padding:3px 0}
 form.filters{margin-bottom:12px}
+/* La jauge du salaire net : une seule barre, découpée. La légende redit chaque part avec son montant. */
+.gauge{display:flex;gap:2px;height:14px;margin:12px 0 6px;border-radius:7px;overflow:hidden}
+.gauge>span{min-width:3px}
+.of-vat{background:var(--plan-fill)}.of-levies{background:var(--offer-fill)}.of-spent{background:var(--warn-fill)}.of-left{background:var(--ok-fill)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px}

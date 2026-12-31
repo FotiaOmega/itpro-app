@@ -49,7 +49,10 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   insured:'La date de fin écrite sur ton attestation.',insurer:'Le nom de ta compagnie d’assurance.',contract:'Pour l’avoir sous la main en cas d’accident.',sold:'Le véhicule quitte la liste et ne te prévient plus. Ses tickets restent dans tes comptes.',notes:'La taille des pneus, le code de l’autoradio, le garage habituel.'}},
  drive:{about:'Un plein, un péage ou une réparation. Le montant s’ajoute à tes dépenses, sans le noter une seconde fois.',page:true,says:['essence','gazole','péage','ticket de caisse','plein'],fields:{
   vehicleId:'Celui qui a roulé.',type:'Un « Relevé du compteur » n’a pas de montant.',date:'Le jour écrit sur le ticket.',amount:'Ce que tu as payé, taxes comprises.',liters:'Pour connaître ta consommation. Laisse vide pour autre chose que du carburant.',
-  km:'Les kilomètres affichés au tableau de bord. Avec deux relevés, le coût au kilomètre s’affiche.',notes:'Un détail à garder, comme le nom de la station.'}}
+  km:'Les kilomètres affichés au tableau de bord. Avec deux relevés, le coût au kilomètre s’affiche.',distance:'Pour un trajet : l’aller et le retour. Il compte dans le coût de ce travail, au prix de ton kilomètre.',
+  visitId:'Un péage ou un trajet fait pour un seul travail. Laisse « Aucun » pour les frais de tous les jours.',notes:'Un détail à garder, comme le nom de la station.'}},
+ stint:{about:'Le temps passé sur un travail. Le chrono l’écrit pour toi. « Écrire un temps » en ajoute un à la main.',ask:'Comment noter le temps passé sur un travail ?',says:['heures passées','feuille de temps'],fields:{
+  visitId:'Le travail auquel ce pointage appartient.',date:'Le jour où tu as commencé.',start:'L’heure à laquelle tu as commencé.',end:'Laisse vide tant que tu travailles encore. Une heure plus petite que le début veut dire après minuit.',notes:'Un détail, comme une attente ou une pièce manquante.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};

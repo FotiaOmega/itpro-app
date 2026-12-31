@@ -12,7 +12,7 @@ import {changed,finished,resumed,type Report as Kept,type Said} from './pocket';
 import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
-import {type Expense,type Visit,type Person,type Place,type Entry,plans,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,plans,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -111,19 +111,26 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="visit.save" label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>
  </form></Sheet>
 }
+// Les travaux les plus récents, et celui déjà choisi même s'il est ancien.
+export const recentJobs=(rows:Store,chosen='')=>rows.visits.filter((v,i,all)=>v.id===chosen||v.state!=='annule'&&v.state!=='devis'&&i>=all.length-80).reverse();
 export function ExpenseForm({row}:{row:Expense}){
- const {save,show,day}=useWork();
+ const {save,show,day,rows,book}=useWork(),has=useModules(),taxed=book?.issuer?.tax==='tva';
  const [err,setErr]=useState('');
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget),amount=parseMoney(stringValue(f,'amount'));
   if(!Number.isFinite(amount)||amount<=0){setErr('Indique une dépense supérieure à zéro.');return}
-  if(await save({...row,label:stringValue(f,'label'),category:stringValue(f,'category') as Expense['category'],notes:stringValue(f,'notes'),amount,date:stringValue(f,'date')}))show(null)
+  // Une case absente de l'écran garde ce qui était noté.
+  const tax=f.has('tax')?stringValue(f,'tax')?parseMoney(stringValue(f,'tax')):0:row.tax,visitId=f.has('visit')?stringValue(f,'visit'):row.visitId;
+  if(tax!==undefined&&!(tax>=0&&tax<amount)){setErr('La TVA est plus petite que le montant payé.');return}
+  if(await save({...row,label:stringValue(f,'label'),category:stringValue(f,'category') as Expense['category'],notes:stringValue(f,'notes'),amount,date:stringValue(f,'date'),...(tax!==undefined&&{tax}),...(visitId!==undefined&&{visitId})}))show(null)
  }
  return <Sheet title={row.rev?'Modifier la dépense':'Nouvelle dépense'}><form onSubmit={submit} className="form">
  <label data-help="expense.label">Libellé<input name="label" required defaultValue={row.label} maxLength={120} placeholder="Ex. Achat de fournitures"/></label>
  <div className="pair"><label data-help="expense.amount">Montant (€)<input name="amount" required inputMode="decimal" placeholder="0,00" defaultValue={row.amount?centsText(row.amount):''}/></label>
  <label data-help="expense.date">Date<input type="date" name="date" required min="2000-01-01" max={day} defaultValue={row.date}/></label></div>
  <label data-help="expense.category">Catégorie<select name="category" defaultValue={row.category}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+ {taxed&&has('profit')&&<label data-help="expense.tax">Dont TVA (€)<input name="tax" inputMode="decimal" placeholder="0,00" defaultValue={row.tax?centsText(row.tax):''}/></label>}
+ {has('profit')&&<label data-help="expense.visit">Pour quel travail<select name="visit" defaultValue={row.visitId??''}><option value="">Aucun en particulier</option>{recentJobs(rows,row.visitId).map(v=><option key={v.id} value={v.id}>{shortDate(v.date)+' · '+v.label}</option>)}</select></label>}
  <label data-help="expense.notes">Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label>{err&&<p className="errorblock" role="alert">{err}</p>}
  <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }

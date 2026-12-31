@@ -68,8 +68,10 @@ const quoteSchema=base.extend({
   chased:day.optional()
 }).strict();
 const expenseSchema=base.extend({
-  kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500)
-}).strict();
+  kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
+  // Ajoutés plus tard : une dépense d'avant ne les a pas. Le travail pour lequel l'achat a été fait, et la TVA payée, pour qui la récupère.
+  visitId:z.union([z.literal(''),z.string().guid()]).optional(),tax:cents.optional()
+}).strict().refine(e=>(e.tax??0)<e.amount,'La TVA est plus petite que le montant payé.');
 export const custody=['Chez le client','À l’atelier','En attente de pièce','Prêt à rendre'] as const;
 const deviceSchema=base.extend({
   kind:z.literal('device'),clientId:z.string().guid(),label:title,
@@ -93,7 +95,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;

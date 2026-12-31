@@ -27,9 +27,11 @@ import {LegalLinks} from './legal-links';
 import {AgreementLine} from './AgreementView';
 import {useHelp} from './assist';
 import {useWide} from './useWide';
+import {useClock} from './useClock';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
+const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -52,6 +54,7 @@ export function Screens(){
   case 'loading':return <Loading/>;
   case 'tools':return <Tools/>;
   case 'vehicles':return <Fleet/>;
+  case 'profit':return <Profit/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
@@ -60,7 +63,7 @@ function Home(){
  const waiting=rows.visits.filter(v=>money(v).owed>0),amount=waiting.reduce((a,v)=>a+money(v).owed,0);
  const stats=monthStats(rows,month),next=nextVisit(rows.visits.filter(v=>!kept(v.id)?.ready),day);
  const busy=has('finance')&&(rows.people.length>0||rows.visits.length>0||outgoings(rows).length>0);
- const following=next&&<NextJob v={next}/>;
+ const following=next&&<NextJob v={next}/>,gain=has('profit')&&<KeepCard/>;
  const agenda=<section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>;
  const pending=has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
    <div className="balance">{euros(amount)}</div>
@@ -79,8 +82,8 @@ function Home(){
  // Au téléphone, tout se suit. Sur un grand écran, la journée est à gauche, ce qui attend et l'argent à droite.
  return <div className="dashboard">
  {!rows.people.length&&<FirstClient/>}
- {wide?<><div className="lane">{following}<Shortcuts/><OfflineOffer/>{agenda}{monthly}</div><div className="lane"><Focus/>{pending}{busy&&<Revenue/>}</div></>
-  :<>{following}<Focus/><Shortcuts/><OfflineOffer/>{agenda}{pending}{busy&&<Revenue/>}{monthly}</>}
+ {wide?<><div className="lane">{following}<Shortcuts/><OfflineOffer/>{agenda}{monthly}</div><div className="lane"><Focus/>{gain}{pending}{busy&&<Revenue/>}</div></>
+  :<>{following}<Focus/><Shortcuts/><OfflineOffer/>{agenda}{gain}{pending}{busy&&<Revenue/>}{monthly}</>}
  </div>
 }
 function FirstClient(){
@@ -95,7 +98,7 @@ function FirstClient(){
 }
 // Le prochain travail, avec les gestes d'avant et d'après la route. Celui d'un autre jour ne se démarre pas d'ici.
 function NextJob({v}:{v:Visit}){
- const {rows,day,getPerson,show,save,busy,company,online}=useWork(),job=useJob();
+ const {rows,day,getPerson,show,busy,company,online}=useWork(),job=useJob(),clock=useClock(v);
  const p=getPerson(v.clientId),site=siteOf(v,rows.quotes,p).join(', '),running=v.state==='actif';
  return <section className="card pad next-job" data-help="home.next">
   <div className="section-title"><h2>{running?cap(job.name)+' en cours':'Prochain'+job.e+' '+job.name}</h2><span>{Math.abs(daysApart(v.date,day))<2?relative(v.date,day):cap(pretty(v.date,{weekday:'short',day:'numeric',month:'short'}))}</span></div>
@@ -104,8 +107,8 @@ function NextJob({v}:{v:Visit}){
    <span className="grow"><b>{v.label}</b><small>{p?.name||'Client'}</small><small>{site||placeName(v.place,company.trade)}</small></span><ChevronRight size={17}/></button>
   <Contacts p={p} to={site} mail={false}>
    {/* Sans réseau, « Démarrer » ne s'enregistre pas. Un compte rendu, lui, se garde sur l'appareil. */}
-   {running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>Terminer</button>
-    :v.date===day&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
+   {running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>Terminer</button>
+    :v.date===day&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button>}
   </Contacts>
  </section>
 }
@@ -241,7 +244,7 @@ function Estimates(){
  {!quotes.length&&!older.length&&<Empty title={q?'Aucun devis trouvé':['Aucun devis en attente','Aucun devis accepté','Aucun devis refusé'][tab]} icon={FileText}>
   {q?'Essaie le nom du client, ou un seul mot.':['Un devis reste ici jusqu’à la réponse de ton client.','Quand un client donne son accord, son devis arrive ici. Tu peux alors planifier.','Un devis refusé se garde ici. Tu peux le dupliquer pour en proposer un autre.'][tab]}</Empty>}</section>
 }
-function MonthSelect({m,select}:{m:string;select:(m:string)=>void}){
+export function MonthSelect({m,select}:{m:string;select:(m:string)=>void}){
  return <div className="monthselect" data-help="finance.month"><button className="iconbtn" aria-label="Mois précédent" onClick={()=>select(slide(m,-1))}><ChevronLeft/></button><b>{monthName(m)}</b><button aria-label="Mois suivant" className="iconbtn" onClick={()=>select(slide(m,1))}><ChevronRight/></button></div>
 }
 export function ExpenseLine({e}:{e:Expense}){

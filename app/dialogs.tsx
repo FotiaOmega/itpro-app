@@ -33,6 +33,7 @@ import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
 import {useInstall} from './device';
 import {InstallGuide} from './Install';
+import {useClock} from './useClock';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
@@ -40,6 +41,7 @@ const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard
 const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
 const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet));
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
+const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
@@ -86,6 +88,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'security':return <SecuritySheet/>;
   case 'outbox':return <OutboxSheet/>;
   case 'plan':return <PlanSheet/>;
+  case 'take':return <PaySheet/>;
   case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
   case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
   case 'list':return <KindSheet kind={panel.kind}/>;
@@ -187,7 +190,7 @@ function KeptReport({r,resume}:{r:Kept;resume?:()=>void}){
 }
 const copy=' Recopie ton texte si tu en as besoin, puis efface-le.',vanished='Cette fiche n’existe plus.'+copy,locked='Cette fiche ne change plus\u00a0: elle a déjà une signature, une facture ou un règlement.'+copy;
 function VisitDetail({id}:{id:string}){
- const {getPerson,rows,show,save,busy,company,pocket,book=emptyBook()}=useWork(),has=useModules(),job=useJob(),money=useMoney(),begun=useKept()(id);const v=rows.visits.find(r=>r.id===id);
+ const {getPerson,rows,show,busy,company,pocket,book=emptyBook()}=useWork(),has=useModules(),job=useJob(),money=useMoney(),begun=useKept()(id);const v=rows.visits.find(r=>r.id===id),clock=useClock(v);
  const p=getPerson(v?.clientId||'');
  if(!v||!p)return <Sheet title="Dossier indisponible">{begun?<><h2>{begun.label}</h2><p>{begun.name}</p><KeptReport r={{...begun,problem:vanished}}/></>:'Actualise les données.'}</Sheet>
  const finished=v.state==='fini',approved=!!v.signature,site=siteOf(v,rows.quotes,p).join(', ');
@@ -207,10 +210,11 @@ function VisitDetail({id}:{id:string}){
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
  <div className="stack">
  {v.state==='devis'&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
- {v.state==='plan'&&!begun&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>save({...v,state:'actif'})}><Play/>Démarrer</button>}
- {!begun&&(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={()=>show({type:'report',row:v})}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
+ {v.state==='plan'&&!begun&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button>}
+ {!begun&&(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {left>0&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  {v.state!=='devis'&&(has('loading')||has('stock'))&&<VisitKit v={v}/>}
+ {has('profit')&&v.state!=='devis'&&<JobTime v={v}/>}
  {v.state!=='devis'&&<JobPhotos visit={v.id}/>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}

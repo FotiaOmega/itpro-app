@@ -31,7 +31,9 @@ export function costs(rows:Store,v:Pick<Vehicle,'id'>,day:string){
  // Le premier plein remplit le réservoir : il ne dit pas ce qui a été brûlé depuis.
  const liters=list.filter(d=>d.liters&&d.km>low).reduce((n,d)=>n+d.liters,0),types=new Map<Drive['type'],number>();
  for(const d of list)if(d.amount)types.set(d.type,(types.get(d.type)??0)+d.amount);
- return {total,km,perKm:km?Math.round(total/km):null,per100:km&&liters?Math.round(liters*1000/km)/10:null,byType:[...types].map(([type,sum])=>({type,sum})).sort((a,b)=>b.sum-a.sum)};
+ // « road » : le même coût sans les tickets déjà rattachés à un travail, qui comptent pour lui seul.
+ const shared=list.filter(d=>!d.visitId).reduce((n,d)=>n+d.amount,0);
+ return {total,km,perKm:km?Math.round(total/km):null,road:km?shared/km:null,per100:km&&liters?Math.round(liters*1000/km)/10:null,byType:[...types].map(([type,sum])=>({type,sum})).sort((a,b)=>b.sum-a.sum)};
 }
 // Ce qu'il reste à rouler avant l'entretien, d'après le plus grand relevé du compteur. Négatif : il est dépassé.
 export function kmLeft(rows:Store,v:Vehicle){
