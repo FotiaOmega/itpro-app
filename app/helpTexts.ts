@@ -293,6 +293,7 @@ const identity={
  'issuer.legal':{title:'Nom officiel',says:['raison sociale','dénomination sociale'],short:'Pour une entreprise individuelle, ton prénom et ton nom. Pour une société, le nom écrit sur son Kbis.',
   later:'Le nom que tes clients connaissent se change dans « Réglages ».',lack:'Il manque ton nom officiel.',at:{panel:'issuer'}},
  'issuer.company':{title:'Forme juridique et capital',short:'Les deux sont sur les papiers de ta société. La loi les demande sur ses documents.',example:'« SARL » et « 5 000 € »',when:'Ces cases apparaissent quand tu choisis « Société ».',lack:'Il manque la forme juridique ou le capital.',target:'issuer.form',at:{panel:'issuer'}},
+ 'issuer.siret':{title:'SIRET, pour les factures électroniques',short:'Tes 14 chiffres. Ils ne s’écrivent pas sur la facture : ils entrent dans le fichier Factur-X, pour les logiciels de tes clients.',fix:'Laisse vide si tu ne les as pas. Les 9 premiers doivent être ceux de ton SIREN.',at:{panel:'issuer'}},
  'issuer.siren':{title:'SIREN',ask:'C’est quoi le SIREN ? Où le trouver ?',says:['numéro siret','siret','kbis','numéro d’entreprise','mon numéro siren'],short:'Le numéro de ton entreprise, en 9 chiffres. Ce sont aussi les 9 premiers chiffres de ton SIRET.',
   how:'Il est sur tes papiers de l’Urssaf, de l’Insee ou de la chambre des métiers. Tu peux aussi chercher ton nom sur annuaire-entreprises.data.gouv.fr.',
   fix:'Écris 9 chiffres, sans lettre. Arwetowa vérifie qu’ils vont ensemble : relis-les un par un.',lack:'Il manque ton numéro SIREN.',at:{panel:'issuer'},

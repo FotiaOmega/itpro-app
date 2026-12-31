@@ -5,12 +5,13 @@ import {cells,unzip} from './support/zip.mjs';
 import {pdfWords} from './support/pdf.mjs';
 import {flat,render,text} from './support/screen.mjs';
 import {cancel,client,credit,day,firm,invoice,seller,shop,take,vat,work} from './support/shop.mjs';
-import {arrange,newDevice,newExpense,newPerson,newTask,newVisit} from '../app/model.ts';
+import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,recordSchema} from '../app/model.ts';
 import {newCompany,newService} from '../app/company.ts';
 import {emptyBook,newDraft} from '../app/invoicing.ts';
 import {accept,jobFrom,newQuote} from '../app/quotes.ts';
 import {archivedAll,readArchive} from '../app/payments.ts';
 import {makePDF} from '../app/billPdf.ts';
+import {sellerSchema} from '../app/seller.ts';
 import {handover} from '../app/handover.ts';
 import {zip} from '../app/zip.ts';
 
@@ -83,7 +84,7 @@ test('Les tableaux disent les mêmes montants et les mêmes états que l’écra
   const {all,done,signed}=await busy(),{files}=await pack(all);
   const job=sheet(files,'interventions').find(row=>row.Identifiant===done.id);
   assert.deepEqual(job,{Date:day,Heure:'09:00','Durée en minutes':'60',Client:client.name,'Intitulé':'Dépannage',Statut:'Terminée',Lieu:'Sur place','Prix EUR':'65,00','Déplacement EUR':'10,00','Pièces EUR':'0,00',
-    'Total EUR':'75,00','Enlevé par avoir EUR':'0,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Confié à':'',Agence:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
+    'Total EUR':'75,00','Enlevé par avoir EUR':'0,00','Reçu EUR':'75,00','Reste à payer EUR':'0,00',Devis:'','Adresse si elle est différente':'','Lieu enregistré':'','Bon de commande':'','Confié à':'',Agence:'','Compte rendu':'Joint remplacé\nEssai sous pression','Signé par':'Cliente',Signature:'signatures/intervention-'+day+'-'+done.id.slice(0,8)+'.svg',
     Identifiant:done.id,'Identifiant du client':client.id});
   assert.deepEqual(sheet(files,'interventions').filter(row=>row.Devis).map(row=>[row.Devis,row.Statut,row['Total EUR'],row['Reste à payer EUR']]),[['D-000001','Planifiée','250,00','0,00']]);
   const [first,second]=sheet(files,'devis');
@@ -105,25 +106,28 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({team,rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
-  const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':others[key]??(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
+  const others={sector:'agence',tags:['Autre'],rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  // Une fiche essayée porte tous ses champs, même facultatifs : un champ ajouté au modèle doit d'abord s'écrire ici.
+  const shapes=Object.fromEntries([...recordSchema.def.out.def.options,sellerSchema].map(({shape})=>[shape.kind.def.values[0],Object.keys(shape).sort()]));
+  const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':typeof others[key]===typeof value?others[key]:(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
   // « left » : ce qui ne sert qu'au logiciel, ou recopie une autre fiche. C'est dans tout.json.
   async function each(row,left,wrap){
+    if(row.kind)assert.deepEqual(Object.keys(row).sort(),shapes[row.kind],'champs de la fiche '+row.kind);
     const before=await tables(wrap(row));
     for(const [key,value] of Object.entries(row))if(!['kind','rev',...left].includes(key))
       assert.notEqual(await tables(wrap({...row,[key]:change(key,value)})),before,(row.kind??'company')+'.'+key+' n’est dans aucun tableau');
   }
-  const alone=row=>({rows:[row]});
-  await each({...newPerson(),name:'Essai'},[],alone);
-  await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar'},['service'],alone);
-  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true},['issuer','buyerAddress','buyerContact'],alone);
+  const site={...newRow('estate'),clientId:client.id,label:'Les Tilleuls',street:'4 rue du Port',city:'68000 Colmar'},alone=row=>({rows:[row,site]}),proof={at,hash:'a'.repeat(64),device:'',ip:'',restored:''};
+  await each({...newPerson(),name:'Essai',prospect:false,origin:'Bouche à oreille',tags:['Fidèle'],quiet:false,siret:'12345678200010',sector:'syndic',desk:'VOIRIE',ordered:true},[],alone);
+  await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar',quote:neighbour.id,site:'4 rue du Port',estate:site.id,po:'BC-12'},['service','quote'],alone);
+  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true,hold:true,estate:site.id,po:'BC-12',proof},['issuer','buyerAddress','buyerContact','proof'],alone);
   await each({...newExpense(day),label:'Essai',amount:1000,tax:10,visitId:client.id},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
   await each({...newTask(day,client.id,'Essai'),who:['un']},[],alone);
   // Les fiches des modules, d'après leur description : la liste se complète toute seule.
   for(const id of kindIds)await each({...newRow(id),...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>f.to||f.is==='date').map(([name,f])=>[name,f.is==='date'?day:f.to==='person'?client.id:'']))},[],alone);
   await each(firm,['modules'],company=>({company}));
-  await each({...seller,form:'Société',companyType:'SARL',capital:'1 000 €'},[],issuer=>({issuer}));
+  await each({...seller,form:'Société',companyType:'SARL',capital:'1 000 €',siret:'12345678200010',phone:'0389000000',insurance:'Assureur',mediator:'Médiateur',brand:'Enseigne',logo:'0'.repeat(64)},['brand','logo'],issuer=>({issuer}));
 });
 
 test('Avec la TVA, les tableaux séparent le hors taxes, la taxe et le total',async()=>{

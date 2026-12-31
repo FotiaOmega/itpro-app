@@ -223,6 +223,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Les personnes qui signent un devis ou un compte rendu.',
       'Les personnes qui envoient une demande depuis son site, sa carte ou un lien de parrainage, et celles qui donnent leur avis.',
       'Ses fournisseurs, ses confrères et leurs contacts.',
+      'Les personnes qui l’accueillent sur place quand le client est ailleurs : gardien, locataire, enseignant.',
       'Les personnes qui travaillent pour lui, ou qui ont travaillé pour lui.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
@@ -235,6 +236,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP). Pour une signature à distance, l’adresse e-mail qui a reçu le code et l’heure où il a été tapé.',
       'Espace client : adresse e-mail, dernière visite, messages, demandes de rendez-vous, rétractations, nouvelles du chantier.',
       'Site et carte : demandes (nom, téléphone, e-mail, commune, besoin, jour ou créneau souhaité'+(photos?', photos':'')+'), client qui a recommandé l’entreprise, avis (note, texte, nom affiché, dates, réponse, motif d’un retrait).',
+      'Lieux d’un client qui paie pour d’autres adresses : nom du bâtiment, lot, adresse, nom et téléphone de la personne sur place, consignes d’accès, numéro de bon de commande et suivi des factures déposées.',
       'Entraide : confrères (nom, métier, commune, téléphone, e-mail, notes), chantiers transmis avec l’accord du client, et travaux confiés, avec la réponse et le compte rendu du confrère.',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Dépannages urgents et travaux en plus acceptés avec un lien : contenu, nom, heure, type d’appareil, adresse IP.',

@@ -5,6 +5,7 @@ import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {EnclosedPDF} from './Enclosed';
+import {FacturxButton} from './FacturxButton';
 import type {Doc} from './papers';
 import {LineEditor} from './paper';
 import {BillSheet} from './sheets';
@@ -96,9 +97,9 @@ export function IssuerForm({next}:{next?:Panel}){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
   const data=sellerSchema.safeParse({kind:'issuer',rev:s?.rev??0,legal:get('legal'),form,companyType:get('companyType'),capital:get('capital'),address:get('address'),phone:get('phone'),insurance:get('insurance'),mediator:get('mediator'),
-   email:get('email'),siren:compact(get('siren')),tax,vatId:compact(get('vatId')),debits:f.has('debits'),instructions:get('instructions'),mentions:get('mentions'),
+   email:get('email'),siren:compact(get('siren')),...(get('siret')&&{siret:compact(get('siret'))}),tax,vatId:compact(get('vatId')),debits:f.has('debits'),instructions:get('instructions'),mentions:get('mentions'),
    prefix:compact(get('prefix')),initial:Number(get('initial')),delay:Number(get('delay'))});
-  if(!data.success){const i=data.error.issues[0];warn(i.path[0]==='siren'?'SIREN incorrect. Vérifie les neuf chiffres.':!i.path.length?i.message:'Vérifie les champs et la numérotation.');return}
+  if(!data.success){const i=data.error.issues[0];warn(i.path[0]==='siren'?'SIREN incorrect. Vérifie les neuf chiffres.':i.path[0]==='siret'?'SIRET incorrect. Vérifie les quatorze chiffres, ou laisse vide.':!i.path.length?i.message:'Vérifie les champs et la numérotation.');return}
   if(await billAction({action:'seller',value:data.data}))show(next??null);
  }
  return <Sheet title="Tes informations légales"><form className="form" onSubmit={submit}>
@@ -107,6 +108,7 @@ export function IssuerForm({next}:{next?:Panel}){
   <label data-help="issuer.legal">{form==='EI'?'Prénom et nom, sans la mention EI':'Dénomination sociale'}<input name="legal" required maxLength={130} defaultValue={s?.legal}/></label>
   {form==='Société'&&<div className="bill-filters" data-help="issuer.company"><label>Forme juridique<input required name="companyType" maxLength={40} defaultValue={s?.companyType}/></label><label>Capital avec devise<input required name="capital" maxLength={40} defaultValue={s?.capital}/></label></div>}
   <label data-help="issuer.siren">SIREN<input name="siren" required inputMode="numeric" readOnly={locked} maxLength={11} defaultValue={s?.siren}/></label>
+  <label data-help="issuer.siret">SIRET, pour les factures électroniques<input name="siret" inputMode="numeric" maxLength={18} defaultValue={s?.siret} placeholder="14 chiffres, facultatif"/></label>
   <label data-help="issuer.address">Adresse complète du siège<textarea name="address" rows={2} maxLength={320} required defaultValue={s?.address??company.address}/></label>
   <div className="pair contactfields" data-help="issuer.contact"><label>Téléphone<input name="phone" type="tel" maxLength={35} pattern="[0-9+ .\(\)\-]*" defaultValue={s?.phone??company.phone}/></label><label>E-mail de contact<input name="email" type="email" maxLength={254} defaultValue={s?.email??company.email}/></label></div>
   <small>Un client particulier doit pouvoir te joindre&nbsp;: ils sont écrits sur tes devis.</small>
@@ -208,14 +210,14 @@ export function Issue({id}:{id:string}){
 const drawBill=async(content:string)=>{const [bill,image]=JSON.parse(content);return (await import('./billPdf')).makePDF(bill,image)};
 // L'attestation décennale se joint aussi aux factures (code des assurances, L243-2). Un avoir n'en a pas besoin, ni la copie d'une archive.
 const insured=(d:Doc)=>d.cat==='decennale',none=()=>false;
-function BillPDF({bill,logo,archive=false}:{bill:Bill;logo?:string;archive?:boolean}){
+export function BillPDF({bill,logo,archive=false}:{bill:Bill;logo?:string;archive?:boolean}){
  const known=useLogo(bill.issuer.logo),image=logo??known;
  return <EnclosedPDF name={billFile(bill)} title={bill.number} content={JSON.stringify([bill,image])} draw={drawBill} only={bill.kind==='invoice'&&!archive?insured:none}/>
 }
 export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
  const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),has=useModules(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
- const [feedback,say]=useState<Message|null>(null);
+ const [feedback,say]=useState<Message|null>(null),known=useLogo(b.issuer.logo),image=logo??known;
  const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
  const current=!archive&&v?active(book,v):undefined,live=current?.id===b.id;
  // Une facture et ses avoirs mènent les uns aux autres.
@@ -235,6 +237,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
  return <Sheet title={archive?'Copie d’archive':b.kind==='credit'?'Avoir':'Facture émise'} wide>
   <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo} archive={archive}/>
   {!archive&&<div className="not-paper">
+  {b.draft.business&&<><FacturxButton bill={b} image={image}/><p className="hint">Factur-X&nbsp;: le même PDF, avec ses données dedans. La plateforme ou le comptable de ton client le lit sans rien retaper.</p></>}
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
   {b.draft.business&&has('estates')&&may('money')&&getPerson(b.draft.clientId)?.sector==='public'&&<button className="btn outline full" data-help="chorus.bill" onClick={()=>show({type:'chorus',id:b.number})}><Landmark/>Déposer sur Chorus Pro</button>}
   {live&&v&&may('money')&&<>{left>0&&<>

@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**185 écrans**, **1076 explications** (1048 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**185 écrans**, **1078 explications** (1050 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **38 vérifiés**, **23 partiels**, **124 à tester**, **0 manquant**. S’y ajoutent 19 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **37 vérifiés**, **24 partiels**, **124 à tester**, **0 manquant**. S’y ajoutent 19 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1519 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 954 boutons, liens et cases dans 73 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1522 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 957 boutons, liens et cases dans 74 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -147,10 +147,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | L’accord de ton client | 11 | 12 | `agree` |  | partiel |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
-| Tes informations légales | 15 | 18 | `bill`, `quote`, `issuer` | `corrections` | vérifié |
+| Tes informations légales | 16 | 18 | `bill`, `quote`, `issuer` | `corrections` | partiel |
 | Un brouillon de facture | 16 | 16 | `bill` | `argent` | partiel |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
-| Une facture émise | 15 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
+| Une facture émise | 16 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
 | Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
 | Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
@@ -262,7 +262,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes majorations | 7 | 0 |  |  | à tester |
 | Faire payer en ligne | 3 | 0 |  |  | à tester |
 | Tes paiements en ligne | 2 | 0 |  |  | à tester |
-| Déposer sur Chorus Pro | 6 | 0 |  |  | à tester |
+| Déposer sur Chorus Pro | 7 | 0 |  |  | à tester |
 | En route | 14 | 0 |  |  | à tester |
 | Arrivée en direct | 3 | 0 |  |  | à tester |
 | Confier une intervention | 13 | 0 |  |  | à tester |

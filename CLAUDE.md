@@ -15,6 +15,7 @@ Arwetowa est un outil de gestion pour artisans et indépendants. Chaque entrepri
 | Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
 | Allumer un réglage facultatif en local | l'écrire dans `.dev.vars` : `scripts/dev.mjs` le passe au serveur, Wrangler seul l'ignorerait |
 | Essai dans le moteur de Safari, sous Linux | `npm run essai:safari`, avec `tests/support/webkit.mjs` |
+| Contrôler les factures Factur-X avec un outil indépendant | `npm run essai:facture`, après `pip install factur-x saxonche pikepdf` |
 | Essai de la copie de secours, avec le vrai Wrangler | `npm run essai:copie` |
 | Mesurer la base, puis l'ouverture dans le navigateur | `node --import tsx tests/support/mesures.mjs`, `node tests/navigateur/poids.mjs` après `npx vinext build` |
 | Refaire les tableaux de l'aide, après les deux premiers essais | `node --import tsx tests/support/tableau.mjs` |

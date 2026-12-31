@@ -233,7 +233,7 @@ const asked={
   'impossible d’enregistrer':'stuck','ca enregistre pas':'stuck','le champ est rouge':'stuck','je me suis trompé de montant':'mistake','mauvais prix':'mistake',
   'je suis perdu':'lost','je comprend rien':'lost','ca marche pas':'stuck','ça bloque':'stuck','le bouton est gris':'stuck','message derreur':'stuck','je me suis tromper':'mistake','jai fait une erreur':'mistake',
   // Ce qui n'existe pas encore se dit, au lieu d'une réponse à côté.
-  'photo du chantier':'ask.photos','urssaf':'take.open','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'page.stock','ajouter un salarié':'team.invite',
+  'photo du chantier':'ask.photos','urssaf':'take.open','facture électronique':'bill.facturx','appel manqué':'ask.absent','stock':'page.stock','ajouter un salarié':'team.invite',
   'photos avant après':'ask.photos','signer à distance':'quote.remote','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'page.team','cotisations':'take.open'
 };
 test('La recherche part des mots de l’artisan, avec ses fautes',()=>{

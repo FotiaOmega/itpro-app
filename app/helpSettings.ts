@@ -200,8 +200,8 @@ const rare={
   short:'C’est gratuit pendant l’essai, aide comprise. Aucune carte ne t’est demandée. Une version payante est prévue, et tu verras son prix avant.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
  // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.
  'ask.absent':{title:'Pas encore dans Arwetowa',ask:'Qu’est-ce qu’Arwetowa ne fait pas encore ?',
-  says:['portefeuille de cartes','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','déclaration d’impôts','facture électronique'],
-  short:'Pas de SMS automatique, ni de commande à la voix. Arwetowa n’envoie pas non plus de facture électronique.',
+  says:['portefeuille de cartes','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','déclaration d’impôts'],
+  short:'Pas de SMS automatique, ni de commande à la voix. Arwetowa prépare une facture au format Factur-X, mais ne l’envoie pas à une plateforme de facturation électronique.',
   how:'Pour un message, Arwetowa écrit le texte, et c’est toi qui l’envoies. Ton client est loin ? Son accord par écrit se note sur le devis.',target:'',see:['ask.photos','ask.card']},
  'ask.card':{title:'Pas encore de paiement par carte',ask:'Mes clients peuvent-ils payer par carte ?',says:['faire payer par carte','paiement en ligne','payer en trois fois','empreinte de carte'],
   short:'Pas encore : Arwetowa n’encaisse aucune carte.',how:'Ton client paie comme d’habitude, et tu notes son règlement sur la fiche du travail.',cashier:false,target:''},

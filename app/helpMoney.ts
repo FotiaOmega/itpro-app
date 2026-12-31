@@ -139,6 +139,7 @@ const invoices={
  'bill.check':{title:'Case à cocher avant l’avoir',ask:'Pourquoi cocher avant d’annuler une facture ?',short:'Coche quand tu as relu : cet avoir ne pourra plus changer. La case allume le bouton « Confirmer l’avoir ».',target:'bill.reason',...inCredit},
  'bill.reverse':{title:'Confirmer l’avoir',short:'Crée l’avoir qui annule cette facture en entier.',then:'La facture passe en « Annulée », et le travail revient dans « À facturer ». Aucun argent n’est rendu tout seul.',
   later:'Non, un avoir ne s’efface pas. Tu peux seulement refaire une facture.',fix:'Écris le motif et coche la case.',target:'bill.reason',...inCredit},
+ 'bill.facturx':{title:'Télécharger au format Factur-X',ask:'Mon client veut une facture électronique. Que lui donner ?',says:['factur-x','facture électronique','facturx','xml'],short:'Le même PDF, avec les données de la facture à l’intérieur. Un logiciel les lit sans rien retaper.',fix:'Ce fichier n’est pas un envoi officiel. À partir du 1er septembre 2027, une facture entre professionnels devra passer par une plateforme agréée.',when:'Sur une facture émise pour un client professionnel.',...billing,target:''},
  'bill.linked':{title:'Le document lié',short:'Ouvre l’avoir de cette facture, ou la facture que cet avoir corrige.',when:'Le bouton apparaît quand la facture a un avoir.',target:'bill.line',...billing}
 } satisfies Record<string,Topic>;
 

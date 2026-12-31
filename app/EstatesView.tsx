@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {Building2,CalendarPlus,Check,ChevronRight,Copy,ExternalLink,FileCheck2,FileText,Landmark,Phone,Plus,UserRound} from 'lucide-react';
 import {visitFor} from './company';
-import {billFile,billName,billTotal,emptyBook,type Bill} from './invoicing';
+import {BillPDF} from './Billing';
+import {billName,billTotal,emptyBook} from './invoicing';
 import {chorusSite,estatesOf,estateText,missingOrders,onSpot,toFile,type Estate} from './estates';
 import {newRow} from './kinds';
 import {cap,euros,sectors,shortDate,type Person,type Visit} from './model';
@@ -55,14 +56,13 @@ export function ChorusSheet({id}:{id:string}){
  return <Sheet title="Déposer sur Chorus Pro" back={()=>show({type:'document',bill:b})}><h2>{billName(b)+' '+b.number}</h2><p>{buyer+', '+euros(billTotal(b))}</p>
   <dl className="values">{numbers.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value?<button type="button" className="link" data-help="chorus.copy" aria-label={'Copier\u00a0: '+name} onClick={()=>void copy(name,value)}>{value}<Copy size={15}/></button>:'Non renseigné'}</dd></div>)}</dl>
   {(!desk||!purchase)&&<p className="hint">Beaucoup de services refusent une facture sans leur code et sans le numéro d’engagement. Les deux sont sur leur bon de commande.</p>}
-  <Notice message={info}/><BillFile bill={b}/>
+  <Notice message={info}/><BillPDF bill={b}/>
   <a className="btn outline full" data-help="chorus.site" href={chorusSite} target="_blank" rel="noopener noreferrer"><ExternalLink/>Ouvrir Chorus Pro</a>
-  <p className="hint">Connecte-toi avec ton compte, choisis «&nbsp;Déposer une facture&nbsp;», puis donne ce fichier. Arwetowa n’envoie rien à ta place.</p>
+  <p className="hint">Connecte-toi avec ton compte, choisis «&nbsp;Déposer une facture&nbsp;», puis donne ce PDF. Relis bien ces numéros sur le site&nbsp;: depuis septembre 2026, une erreur fait rejeter la facture, et il faut en refaire une. Arwetowa n’envoie rien à ta place.</p>
   {filing?<button className="btn outline full" data-help="record.line" onClick={()=>show({type:'card',kind:'filing',id:filing.id})}><FileText/>{'Déposée le '+shortDate(filing.date)}</button>
    :can('filing')&&<button className="btn primary full" data-help="chorus.done" disabled={busy} onClick={async()=>{const row=newRow('filing',{clientId,bill:b.number,date:day});if(await save(row))show({type:'card',kind:'filing',id:row.id})}}><Check/>C’est déposé</button>}</Sheet>
 }
 export function FilingSection({row}:{row:{bill:string}}){
  const {book=emptyBook(),show}=useWork(),b=book.docs.find(x=>x.number===row.bill);
- return b?<button className="btn outline full" data-help="bill.line" onClick={()=>show({type:'document',bill:b})}><FileText/>{'Voir '+billFile(b).replace(/-/,' ').toLowerCase()}</button>:null
+ return b?<button className="btn outline full" data-help="bill.line" onClick={()=>show({type:'document',bill:b})}><FileText/>{'Voir '+(b.kind==='credit'?'l’avoir ':'la facture ')+b.number}</button>:null
 }
-function BillFile({bill}:{bill:Bill}){void bill;return null}

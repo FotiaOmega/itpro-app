@@ -151,6 +151,18 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Durée | Celle du règlement, avec la facture. Une page de paiement ouverte puis abandonnée s'efface de l'écran, et sa ligne part avec le travail |
 | Destinataires | Le prestataire de paiement choisi par l'artisan, responsable de ses propres traitements. Aucun aujourd'hui |
 
+### Les lieux des syndics, des agences et des mairies
+
+| | |
+| --- | --- |
+| À quoi ça sert | Un client paie pour une autre adresse que la sienne. L'artisan doit savoir où aller, qui lui ouvre, et quel bon de commande citer |
+| Personnes | Le gardien, le locataire ou l'occupant d'un lieu, qui n'est pas client |
+| Données | Nom du bâtiment, lot, adresse, nom et téléphone de la personne sur place, consignes d'accès |
+| Base légale | L'intérêt légitime de l'entreprise à faire le travail commandé. Le téléphone sert au rendez-vous, rien d'autre |
+| Qui le lit | Le bureau. Un technicien ne reçoit que les lieux de ses propres travaux |
+| Durée | Celle de la fiche du client : elles s'effacent ensemble |
+| À éviter | Un code d'entrée gardé sans raison. L'aide le dit sur la case « Accès et consignes » |
+
 ### Les documents, les liens et les photos
 
 Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.

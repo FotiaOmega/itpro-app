@@ -20,6 +20,8 @@ export const sellerSchema=z.object({
  tax:z.enum(['franchise','tva']),vatId:text(13),debits:z.boolean(),instructions:required(350),mentions:text(600),
  // Ajoutés après les premières factures : une identité déjà figée ne les a pas, et ses mentions ne changent pas.
  phone:z.string().max(35).regex(/^[0-9+ ().-]*$/).optional(),insurance:text(400).optional(),mediator:text(300).optional(),
+ // Le SIRET entier : une facture électronique le demande.
+ siret:text(14).refine(v=>!v||validSiret(v)).optional(),
  // Le nom de l'entreprise et son logo, repris du profil au moment de figer un document. L'identité rangée dans la base ne les a pas.
  brand:text(120).optional(),logo:hashSchema.optional(),
  prefix:z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,15}$/),initial:z.number().int().min(1).max(999999999),delay:z.number().int().min(0).max(60)
@@ -28,6 +30,7 @@ export const sellerSchema=z.object({
  if(s.form==='Société'&&(!s.companyType||!s.capital))fail('Précise la forme juridique et le capital.');
  if(s.tax==='tva'&&(!vat.test(s.vatId)||!s.vatId.endsWith(s.siren)))fail('Vérifie le numéro de TVA français et le SIREN.');
  if(s.tax==='franchise'&&(s.debits||s.vatId))fail('Vérifie le régime de TVA.');
+ if(s.siret&&!s.siret.startsWith(s.siren))fail('Le SIRET doit commencer par ton SIREN.');
 });
 export type Seller=z.infer<typeof sellerSchema>;
 export function legalName(s:Seller){return s.legal+(s.form==='EI'?' EI':' · '+s.companyType+' au capital de '+s.capital)}

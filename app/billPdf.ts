@@ -4,7 +4,7 @@ import {openPaper,written,type Letters} from './pdfKit';
 import {euros,pretty} from './model';
 
 export const makePDF=(b:Bill,logo?:string)=>written(letters=>drawBill(b,letters,logo));
-async function drawBill(b:Bill,letters:Letters,logo?:string){
+export async function drawBill(b:Bill,letters:Letters,logo?:string){
  const {issuer:s,draft:d,deposits=[]}=b,credit=b.kind==='credit',sign=credit?-1:1;
  const money=(n:number)=>euros(n*sign||0),t=sums(d.lines);
  const page=await openPaper({letters,title:billName(b).toUpperCase()+' '+b.number,author:s.legal,head:headName(s),logo,dated:'Émission le '+pretty(b.day)});
