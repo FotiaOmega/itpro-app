@@ -39,6 +39,7 @@ import {useClock} from './useClock';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
+const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
@@ -301,7 +302,8 @@ function Document({row:v}:{row:Visit}){
  {may('books')&&<p className="muted">Document de suivi sans valeur de facture.</p>}
  </div>
  {total>0&&<div className="form not-paper"><label className="check" data-help="photo.join"><input type="checkbox" checked={pictures} onChange={e=>{count(0);join(e.target.checked)}}/>Ajouter les photos au rapport</label></div>}
- <button className="btn primary full" data-help="pdf.print" disabled={loading} onClick={()=>window.print()}><Printer/>{loading?'Arrivée des photos…':'Imprimer ou enregistrer en PDF'}</button>
+ <button className="btn primary full" data-help="pdf.print" disabled={loading} onClick={()=>window.print()}><Printer/>{loading?'Arrivée des photos…':'Imprimer'}</button>
+ {finished&&p&&<ReportFile key={v.id+v.rev} v={v} p={p} pictures={pictures}/>}
  </Sheet>
 }
 function Remove({row}:{row:Entry}){

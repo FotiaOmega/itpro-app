@@ -3,6 +3,7 @@ import {today,type Device} from '../app/model';
 import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
+import {tagDays} from '../app/warranty';
 import {firmOf,logoOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {placeOf,tooFast,type Account} from './login';
@@ -13,7 +14,7 @@ import {closedAccount,error,fromApp,notAllowed,readBody,reply} from './requests'
 // L'entreprise qui l'a collée, elle, y retrouve la fiche. Une étiquette vaut dix ans : on ne la recolle pas chaque année.
 type Db=Pick<D1Database,'prepare'|'batch'>;
 type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
-const days=3650,perDevice=20,orders=z.discriminatedUnion('action',[z.object({action:z.literal('make'),device:z.string().guid()}).strict(),z.object({action:z.literal('see'),token:z.string().max(64)}).strict()]);
+const perDevice=20,orders=z.discriminatedUnion('action',[z.object({action:z.literal('make'),device:z.string().guid()}).strict(),z.object({action:z.literal('see'),token:z.string().max(64)}).strict()]);
 const gone=()=>error('Cette étiquette ne mène plus à rien. Demandez-en une nouvelle à votre artisan.',404);
 const known="SELECT payload FROM records WHERE owner=? AND id=? AND kind='device'";
 export function tagRequest(request:Request,identity:Identity<User>,db:Db,{pace,offers=usual,now=Date.now()}:{pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number}={}){
@@ -33,7 +34,7 @@ export function tagRequest(request:Request,identity:Identity<User>,db:Db,{pace,o
       if(lock)return error(lock,402);
       if(!mayWrite(user.role,'device'))return notAllowed();
       const token=newToken();
-      const [made]=await db.batch([makePass(db,{id:await digest(token),company:owner,kind:'tag',target:order.device,parent:'device',days,now}),fewPasses(db,owner,'tag',order.device,perDevice)]);
+      const [made]=await db.batch([makePass(db,{id:await digest(token),company:owner,kind:'tag',target:order.device,parent:'device',days:tagDays,now}),fewPasses(db,owner,'tag',order.device,perDevice)]);
       return made.meta.changes?reply({token}):error('Ce matériel n’existe plus. Actualise les données.',404);
     }
     if(await tooFast(pace,await placeOf(request)))return error('Trop de demandes. Attendez une minute, puis réessayez.',429);

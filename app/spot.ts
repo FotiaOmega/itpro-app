@@ -2,6 +2,8 @@
 // Il s'arrondit sur place, à cent mètres près : assez pour montrer le chantier, trop peu pour suivre quelqu'un. Il part avec la photo, jamais seul.
 type Finder=Pick<Geolocation,'getCurrentPosition'>;
 const patience=8_000,recent=60_000;
+// Un lieu de plus d'un an disparaît la nuit : c'est la durée que la CNIL admet quand il prouve une intervention.
+export const spotDays=365;
 const round=(n:number)=>n.toFixed(3);
 export const spotNow=(finder:Finder|undefined=typeof navigator==='undefined'?undefined:navigator.geolocation)=>new Promise<string>(done=>{
  if(!finder)return done('');

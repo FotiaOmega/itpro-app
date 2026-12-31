@@ -1,6 +1,6 @@
 import {maxMini,maxPhoto,perCompany,perJob,photoId,plain,removalSchema,sentSchema,type PhotoRow} from '../app/photos';
 import {giga,offers as usual,rightsOf,type Offers} from '../app/plans';
-import {spotOf} from '../app/spot';
+import {spotDays,spotOf} from '../app/spot';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {stillOpen,weight} from '../db/queries';
 import {guarded,moved,sameSpace,type Identity} from './gate';
@@ -131,6 +131,5 @@ export async function sweepPhotos({db,store,now=Date.now()}:{db:Db;store:Album|n
     throw Error('photo_sweep_failed');
   }
 }
-// La nuit : un lieu de plus d'un an disparaît. C'est la durée que la CNIL admet quand il prouve une intervention.
-const spotDays=365;
+// La nuit : le lieu d'une photo trop ancienne disparaît.
 export const eraseSpots=(db:Pick<D1Database,'prepare'>,now=Date.now())=>db.prepare("UPDATE records SET payload=json_remove(payload,'$.spot') WHERE rowid IN (SELECT r.rowid FROM companies c JOIN records r ON r.owner=c.id AND r.kind='photo' WHERE json_extract(r.payload,'$.spot') IS NOT NULL AND json_extract(r.payload,'$.got')<?)").bind(new Date(now-spotDays*86_400_000).toISOString()).run();

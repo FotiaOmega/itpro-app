@@ -4,6 +4,7 @@ import {billName,billTotal,currentBills,type Bill,type Book} from './invoicing';
 import {abouts,ways,type Row} from './kinds';
 import {euros,pretty,quoteNumber,today,type Quote,type Store,type Visit} from './model';
 import {parisTime} from './paris';
+import {deviceName} from './traces';
 import {actions,balance,paymentNumber,paymentsOf} from './payments';
 import {fixedFee,lateFees,owedSteps,type Late} from './penalties';
 import {agreementText,quoteTotal} from './quotes';
@@ -16,7 +17,8 @@ export type Dispute=Row<'dispute'>;
 export type Counsel=Row<'counsel'>;
 
 // Un fait de la frise. « time » : l'heure de Paris, vide quand la fiche ne garde que le jour. « ids » : ce qu'il montre, pour pouvoir l'écarter.
-export type Fact={day:string;time:string;kind:'quote'|'job'|'photo'|'talk'|'bill'|'money'|'letter';title:string;text:string;ids:string[];last?:boolean};
+// « proof » : le détail technique d'un accord, pour le PDF. L'écran ne le montre pas.
+export type Fact={day:string;time:string;proof?:string;kind:'quote'|'job'|'photo'|'talk'|'bill'|'money'|'letter';title:string;text:string;ids:string[];last?:boolean};
 const parisDay=(at:string)=>today(new Date(at)),lines=(...all:(string|false|undefined)[])=>all.filter(Boolean).join('\n');
 
 export const disputeFor=(rows:Store,visit:string)=>rows.more.dispute.find(d=>d.visitId===visit);
@@ -54,9 +56,11 @@ function tellQuote(q:Quote,add:Add){
  if(!q.job)add(q.date,'quote',name+' établi',lines(q.label+', '+euros(quoteTotal(q))+'.','Valable jusqu’au '+pretty(q.until)+'.'));
  if(q.chased)add(q.chased,'quote',name+' relancé');
  if(q.accepted){
-  const [,...said]=agreementText(q);
+  const [,...all]=agreementText(q),said=all.filter(line=>!line.startsWith('Empreinte')),{device='',hash=''}=proof??{};
   add(q.accepted,'quote',q.job?'Travaux en plus acceptés par '+q.signer+', devis '+number:'Devis '+number+' accepté par '+q.signer,
-   lines(q.label+', '+euros(quoteTotal(q))+'.',...said,proof?.device&&'Appareil\u00a0: '+proof.device,proof?.ip&&'Adresse internet\u00a0: '+proof.ip),{time:proof&&!proof.restored?parisTime(proof.at):''});
+   lines(q.label+', '+euros(quoteTotal(q))+'.',...said,device&&'Appareil\u00a0: '+deviceName(device),proof?.ip&&'Adresse internet\u00a0: '+proof.ip),
+   // Un accord écrit se note parfois le lendemain : son heure n'est alors pas celle de l'enregistrement.
+   {time:proof&&!proof.restored&&parisDay(proof.at)===q.accepted?parisTime(proof.at):'',proof:lines(hash&&'Empreinte\u00a0: '+hash,device&&device!==deviceName(device)&&'Navigateur\u00a0: '+device)});
  }
  if(q.refused)add(q.refused,'quote',name+(q.accepted?' abandonné par le client':' refusé par le client'));
 }

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {today} from '../app/model';
-import {stored,type Doc} from '../app/papers';
+import {shareDays,stored,type Doc} from '../app/papers';
 import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
@@ -16,7 +16,7 @@ import {closedAccount,error,fromApp,notAllowed,readBody,reply,spaceFor} from './
 // L'artisan voit quand le fichier a été ouvert, et coupe le lien quand il veut. Rien ne dit qui l'a ouvert.
 type Db=Pick<D1Database,'prepare'|'batch'>;
 type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
-const days=30,perDay=50,oneDay=86_400_000,doc=z.string().guid(),token=z.string().max(64);
+const perDay=50,oneDay=86_400_000,doc=z.string().guid(),token=z.string().max(64);
 const orders=z.discriminatedUnion('action',[
   z.object({action:z.enum(['make','cut','state']),doc}).strict(),z.object({action:z.enum(['open','file']),token}).strict()
 ]);
@@ -61,6 +61,6 @@ async function manage(request:Request,db:Db,{action,doc}:{action:'make'|'cut'|'s
   if(lock)return error(lock,402);
   if(!await readDoc(db,owner,doc))return error('Ce document n’a pas de fichier, ou n’existe plus. Actualise les données.',404);
   if(await countUp(db,'partages:'+await spaceFor(owner),oneDay,now)>perDay)return error('Tu as déjà préparé '+perDay+' liens aujourd’hui. Réessaie demain.',429);
-  const secret=newToken(),[made]=await db.batch([makePass(db,{id:await digest(secret),company:owner,kind:'file',target:doc,parent:'doc',days,now}),fewPasses(db,owner,'file',doc)]);
+  const secret=newToken(),[made]=await db.batch([makePass(db,{id:await digest(secret),company:owner,kind:'file',target:doc,parent:'doc',days:shareDays,now}),fewPasses(db,owner,'file',doc)]);
   return made.meta.changes?reply({token:secret}):error('Ce document n’existe plus. Actualise les données.',404);
 }

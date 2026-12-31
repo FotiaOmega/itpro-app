@@ -300,9 +300,9 @@ const dispute=kind('dispute',{
  one:'litige',the:'le litige',of:'du litige',many:'litiges',e:'',module:'disputes',feature:'dispute',access:'office',apart:true,fades:true,
  fields:{
   clientId:link('Client','person',{must:true,silent:true}),visitId:link('Travail','visit',{must:true,silent:true}),date:date('Ouvert le',{must:true,silent:true}),
-  state:choice('Où ça en est',disputeStates),story:long('Ce qui s’est passé, avec tes mots',4000,{hint:'Ex. Il refuse de payer le reste. Il dit que le joint fuit, je suis revenu le vérifier le 22 juin.'}),
-  sent:date('Mise en demeure envoyée le',{half:true}),tracking:text('Numéro du recommandé',40,{half:true}),received:date('Reçue par le client le',{half:true}),
-  counselId:link('Avocat ou commissaire de justice','counsel'),passed:date('Dossier transmis le',{half:true}),
+  story:long('Ce qui s’est passé, avec tes mots',4000,{hint:'Ex. Il refuse de payer le reste. Il dit que le joint fuit, je suis revenu le vérifier le 22 juin.'}),state:choice('Où ça en est',disputeStates,{later:true}),
+  sent:date('Mise en demeure envoyée le',{half:true,later:true}),tracking:text('Numéro du recommandé',40,{half:true,later:true}),received:date('Reçue par le client le',{half:true,later:true}),passed:date('Dossier transmis le',{half:true,later:true}),
+  counselId:link('Avocat ou commissaire de justice','counsel',{later:true}),
   // Les échanges et les photos que l'artisan écarte : ils ne parlent pas de ce litige.
   skip:hidden('Pièces écartées',z.array(z.string().guid()).max(200),[])
  },

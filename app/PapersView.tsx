@@ -66,6 +66,15 @@ export function useDeposit(){
   return problem;
  };
 }
+// Range un fichier déjà fait dans un document neuf. Rend le document, ou le problème à afficher.
+export function useFiling(){
+ const {save}=useWork(),deposit=useDeposit();
+ return async(row:Doc,file:File):Promise<{row?:Doc;problem:string}>=>{
+  const kept=await save(row);
+  if(!kept)return {problem:''};
+  return {row,problem:await deposit(row.id,file)};
+ };
+}
 function FilePick({help,file,choose,busy,children}:{help:string;file?:File|null;choose:(file:File)=>void;busy:boolean;children:ReactNode}){
  const change=(e:ChangeEvent<HTMLInputElement>)=>{const [one]=e.target.files??[];e.target.value='';if(one)choose(one)};
  return <><label className={'btn outline full photo-pick'+(busy?' off':'')} data-help={help}><CloudUpload/>{children}<input type="file" accept={accepted} disabled={busy} onChange={change}/></label>{file&&<p className="hint" role="status">{file.name}</p>}</>

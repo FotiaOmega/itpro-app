@@ -30,6 +30,8 @@ export const filePath=(id:string)=>'/api/files?id='+id;
 export const stored=(d:Pick<Doc,'hash'>)=>!!d.hash;
 export const fileName=(d:Pick<Doc,'label'|'type'>)=>d.label.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').trim()+(d.type?files[d.type].end:'');
 
+// Les durées et les limites que les textes juridiques annoncent (« app/legal.ts ») : un lien pour transmettre un document, et ce qu'un client dépose par jour.
+export const shareDays=30,dropsPerDay=10;
 export const warnDays=30;
 export const healthOf=({until}:Pick<Doc,'until'>,day:string)=>!until?'':until<day?'over':until<=shift(day,warnDays)?'soon':'ok';
 const company=(rows:Pick<Store,'more'>)=>rows.more.doc.filter(d=>!d.clientId);

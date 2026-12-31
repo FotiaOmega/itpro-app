@@ -12,6 +12,10 @@ import {draft,legalTexts,textsWith} from '../app/legal.ts';
 import {announced} from '../app/photos.ts';
 import {linkDays,spokenHours,visitDays} from '../app/portal.ts';
 import {asksPerDay,asksPerPerson,relayLinkDays,reviewLinkDays,reviewYears,sponsorLinkDays} from '../app/site.ts';
+import {addonDays,addonKept} from '../app/extras.ts';
+import {dropsPerDay,shareDays} from '../app/papers.ts';
+import {spotDays} from '../app/spot.ts';
+import {tagDays} from '../app/warranty.ts';
 import {motives,newRow} from '../app/kinds.ts';
 import {clauses} from '../app/clauses.ts';
 import {host,publisher} from '../app/publisher.ts';
@@ -197,6 +201,20 @@ test('Le site, les avis, le parrainage et l’entraide : les textes disent les d
   // Ce qui est public, ce que l'artisan promet, et ce que Brevo envoie de plus.
   assert.match(privacy,/visible de tous/);assert.match(privacy,/sites? et les cartes .{0,60}aucun cookie/i);assert.match(privacy,/formulaire de demande/);assert.match(terms,/avis inventé/);assert.match(terms,/accord .{0,60}confrère|confrère.{0,60}accord/);
   assert.match(contract,/lien de parrainage/);assert.match(contract,/confrères/i);assert.ok(!/Sans l’espace client, Brevo ne reçoit/.test(contract));
+});
+test('Les documents, les liens, le lieu et les litiges : les textes disent les durées et les limites du code',()=>{
+  const flat=text=>text.replace(/[\u00a0\u202f]/g,' '),register=flat(readFileSync('docs/juridique/registre.md','utf8')),[shut,open]=[false,true].map(photos=>Object.fromEntries(Object.entries(textsWith(photos)).map(([path,{intro,sections}])=>[path,flat(JSON.stringify([intro,sections]))])));
+  // Le lien des travaux en plus et l'étiquette d'un matériel n'ont pas besoin du rangement des fichiers.
+  assert.deepEqual([addonKept,tagDays,spotDays],[365,3650,365]);
+  for(const text of [shut['/confidentialite'],register]){assert.ok(text.includes('travaux en plus vaut '+addonDays+' jours, puis un an'));assert.match(text,/étiquette[^"]{0,160}dix ans/);assert.match(text,/travaux en plus[^"]{0,400}adresse (IP|internet)/)}
+  // Fermé, aucun texte ne parle de fichiers déposés, de lieu ni de transmission.
+  for(const [path,text] of Object.entries(shut))assert.doesNotMatch(text,/lieu de l’appareil|déposer un document|document transmis/i,path);
+  for(const text of [open['/confidentialite'],register]){
+    assert.ok(text.includes('document transmis vaut '+shareDays+' jours'));assert.ok(text.includes(dropsPerDay+' par jour'));assert.match(text,/lieu de l’appareil[^"|]*cent mètres[^"|]*(un an|12 mois)/i);
+  }
+  assert.match(open['/conditions'],/préviens[^"]*lieu des photos/);assert.match(open['/sous-traitance'],/Documents déposés/);assert.match(open['/sous-traitance'],/lieu de l’appareil/i);
+  // Le litige : ses données, qui les lit, et ce qu'Arwetowa ne fait pas.
+  assert.match(shut['/sous-traitance'],/Litiges/);assert.match(shut['/conditions'],/ne donne aucun conseil juridique/);assert.match(register,/### Les litiges/);assert.match(register,/loi du 31 décembre 1971/);
 });
 test('Une page publique dit à qui signaler un contenu, et la réponse promise se tient',()=>{
   const notices=said('/mentions-legales');assert.match(notices,/Signaler un contenu/);for(const part of ['l’adresse exacte','accusé de réception','raison',publisher.email])assert.ok(notices.includes(part),part);

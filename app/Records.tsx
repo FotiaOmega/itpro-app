@@ -97,7 +97,7 @@ function LinesBox({help,label,priced,list,set}:{help:string;label:string;priced:
 }
 export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
  // Un prix d'achat ne se demande pas à qui ne le voit pas : le serveur garde celui qui y est.
- const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))),owned='clientId' in row&&!!def.fields.clientId.must&&!def.fields.clientId.silent;
+ const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))&&(!f.later||row.rev>0)),owned='clientId' in row&&!!def.fields.clientId.must&&!def.fields.clientId.silent;
  const [typed,type]=useState<Typed>(()=>Object.fromEntries(fields.map(([name,f])=>[name,write(f,loose(row)[name])]))),[error,warn]=useState('');
  const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id});
  async function submit(e:FormEvent){

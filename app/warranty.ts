@@ -8,6 +8,8 @@ import {trades,worksite,type Trade} from './trades';
 // Les garanties de la loi (parfait achèvement, deux ans, dix ans) partent d'une réception de chantier : l'application ne les calcule pas.
 export const coverUntil=(v:Pick<Visit,'state'|'date'>,months:number)=>v.state==='fini'&&months>0?addMonths(v.date,months):'';
 // Un coiffeur ou un éducateur canin ne garantit pas son travail en mois : le réglage n'y a pas de sens.
+// L'étiquette d'un matériel vaut dix ans : on ne la recolle pas chaque année.
+export const tagDays=3650;
 export const guarantees=(trade:Trade)=>worksite(trade)||!!trades[trade].follow?.object;
 export const covered=(until:string,day:string)=>!!until&&until>=day;
 export const coverText=(until:string,day:string)=>(covered(until,day)?'Sous garantie jusqu’au ':'Hors garantie depuis le ')+until.split('-').reverse().join('/');

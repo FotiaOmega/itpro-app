@@ -1,6 +1,8 @@
 import {current} from './agreement';
 import {clauses} from './clauses';
 import type {LegalPath} from './legal-links';
+import {addonDays} from './extras';
+import {dropsPerDay,shareDays} from './papers';
 import {announced} from './photos';
 import {host,publisher} from './publisher';
 
@@ -66,6 +68,7 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
   {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetowa note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
   {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
   {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.'+(photos?' Une photo pas encore envoyée y attend aussi, chiffrée.':''),'Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
+  ...(photos?[{title:'Le lieu des photos',level:3 as const,body:['Éteint au départ. Si l’administrateur de ton entreprise l’allume, le lieu de l’appareil est noté quand tu ajoutes une photo, à cent mètres près, et jamais autrement. Ton téléphone te demande d’abord ton accord, et la photo part aussi sans lieu. Il s’efface au bout d’un an. Il sert à prouver qu’un travail a eu lieu, pas à suivre une personne.']}]:[]),
   {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, la quantité de données que tu enregistres, et les codes et messages de l’espace client, pendant 24 heures. Sur le site ou la carte d’une entreprise, il compte les demandes de la même façon : 3 par jour et par personne, 40 par entreprise. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
@@ -111,7 +114,11 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
     'Quand vous signez un devis sur son appareil, Arwetowa garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
     'Cette entreprise peut aussi vous ouvrir un espace, avec un lien secret, puis un code. Vous y lisez vos devis, vos factures et l’avancement de vos travaux, et vous lui écrivez. Le lien vaut 180 jours. Le code vaut 10 minutes, ou 48 heures s’il vous est donné de vive voix. Votre appareil est ensuite reconnu pendant 30 jours au plus. Arwetowa ne garde que des empreintes du lien, du code et de votre appareil.',
     'Un devis signé dans cet espace garde aussi l’adresse e-mail qui a reçu le code et l’heure où vous l’avez tapé. Vos messages, vos demandes de rendez-vous et une rétractation envoyée en ligne restent avec votre fiche. Les e-mails de cet espace passent par Brevo (France).',
-    ...(photos?['L’entreprise peut garder des photos de ses travaux, chez vous par exemple. Le lieu et l’appareil inscrits dans le fichier sont enlevés. Demandez-lui de les effacer si vous ne le souhaitez pas.']:[]),
+    'Pendant un chantier, l’entreprise peut vous envoyer un lien pour accepter des travaux en plus, sans code. Elle garde alors votre nom, la date et l’heure, le type d’appareil et l’adresse IP : c’est la preuve de votre accord. Un lien de travaux en plus vaut '+addonDays+' jours, puis un an après votre accord, pour le relire ou y renoncer.',
+    'Une étiquette collée sur votre matériel montre à qui la scanne le nom du matériel, sa garantie et le téléphone de l’entreprise. Jamais votre nom ni votre adresse. Elle vaut dix ans.',
+    'En cas de désaccord, l’entreprise peut réunir le devis, les échanges, les factures et les règlements dans un dossier, et le confier à un avocat ou à un commissaire de justice. C’est son droit, pour se défendre.',
+    ...(photos?['Vous pouvez lire dans votre espace les documents que l’entreprise vous montre, et déposer un document, '+dropsPerDay+' par jour au plus. L’entreprise peut aussi envoyer un document avec un lien secret : un document transmis vaut '+shareDays+' jours, et elle voit s’il a été ouvert, sans savoir par qui.']:[]),
+    ...(photos?['L’entreprise peut garder des photos de ses travaux, chez vous par exemple. Le lieu et l’appareil inscrits dans le fichier sont enlevés. Si elle l’a choisi, le lieu de l’appareil est noté à part, à cent mètres près, pendant un an au plus. Demandez-lui de les effacer si vous ne le souhaitez pas.']:[]),
     `Sur le site ou la carte d’une entreprise, votre demande lui envoie votre nom, votre téléphone ou votre e-mail, votre commune, votre besoin, le jour souhaité${photos?' et vos photos':''}. Elle s’en sert pour vous répondre et préparer un devis. Sans travaux ensuite, elle les garde 3 ans au plus. Si vous venez du lien d’un proche, elle voit qui vous l’a donné.`,
     'Un lien pour donner votre avis vaut 60 jours. Votre avis paraît sur le site de l’entreprise avec le nom que vous choisissez, la date du travail et celle de l’avis, pendant 3 ans au plus. Il ne se retire que pour un motif affiché sur le site, et vous en êtes prévenu. Après quatre ou cinq étoiles, l’entreprise peut vous envoyer un lien de parrainage, une seule fois. Un lien de parrainage vaut un an.',
     'Avec votre accord, l’entreprise peut passer votre chantier à un confrère. Il lit votre besoin et votre commune. Votre nom, votre téléphone et votre adresse s’affichent seulement s’il prend le chantier, et il en devient responsable. Un chantier transmis vaut 30 jours, puis le lien se ferme.',
@@ -155,7 +162,8 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
       'Avant d’ouvrir un espace à un client, tu vérifies son adresse e-mail. Un devis signé à distance t’engage comme un devis signé devant toi. Un particulier peut y renoncer en ligne pendant son délai de rétractation : tu lis sa demande et tu y donnes suite.',
       'Avant de passer un chantier à un confrère, tu demandes son accord à ton client. Tu n’envoies d’invitation à donner un avis qu’à de vrais clients, sans rien offrir en échange.',
       'Tu préviens chaque personne de ton équipe avant de suivre ses heures ou ses absences, comme le demande le code du travail (article L. 1222-4). Tu retires l’accès de ceux qui partent.',
-      ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.']:[]),
+      ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.','Avant d’allumer le lieu des photos, tu préviens ton équipe par écrit : ce qui est noté, pourquoi, et pendant combien de temps. Tu préviens aussi que le lieu des photos ne sert pas à la surveiller.','Tu ne transmets un document qu’à qui en a besoin, et tu coupes le lien quand il ne sert plus.']:[]),
+      'Une mise en demeure est un courrier type, à relire. Arwetowa calcule ce que la loi fixe pour tout le monde, réunit tes preuves, et ne donne aucun conseil juridique : pour cela, vois un avocat. Il ne touche rien si tu en choisis un.',
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
       'Quand tu demandes de l’aide, tu décris le problème sans envoyer les données de tes clients.'
     ]]},
@@ -222,11 +230,14 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Site et carte : demandes (nom, téléphone, e-mail, commune, besoin, jour ou créneau souhaité'+(photos?', photos':'')+'), client qui a recommandé l’entreprise, avis (note, texte, nom affiché, dates, réponse, motif d’un retrait).',
       'Entraide : confrères (nom, métier, commune, téléphone, e-mail, notes) et chantiers transmis avec l’accord du client.',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
+      'Travaux en plus acceptés avec un lien : contenu, nom, heure, type d’appareil, adresse IP.',
+      'Litiges : faits écrits par le responsable du traitement, dates de la mise en demeure et numéro du recommandé, échanges écartés, avocat ou commissaire de justice choisi (nom, département, commune, téléphone, e-mail, notes). Seuls l’administrateur, les responsables et le bureau les lisent.',
+      ...(photos?['Documents déposés par le responsable du traitement ou par ses clients : attestations, contrats, plans, rapports, vidéos, dossiers de litige.']:[]),
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
       'Fournisseurs : nom, contact, téléphone, e-mail, numéro de client, commandes.',
       'Outils et véhicules de l’entreprise : numéro de série ou immatriculation, achat, contrôles, assurance, tickets, personne qui les utilise.',
       'Déclarations de vol : date, lieu, faits, numéros de plainte et de contrat. L’application demande de ne pas y nommer une personne soupçonnée.',
-      ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
+      ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement. Au choix du responsable du traitement, le lieu de l’appareil quand la photo est ajoutée, à cent mètres près.']:[]),
       'Équipe : nom, adresse e-mail, rôle et permissions, agence, coût d’une heure, travaux et rappels confiés, temps passé, absences (dates et motif général), messages internes. Qui a changé une fiche, quand et quelles cases, pendant 12 mois.',
       'Rappels, dépenses et charges fixes.'
     ]]},
@@ -238,7 +249,8 @@ const annexes=(photos:boolean):readonly Section[]=>[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Se faire connaître et recevoir des demandes. Organiser le travail de son équipe. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
-    ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard.']:[]),
+    ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard, comme le fichier d’un document. Le lieu d’une photo s’efface au bout d’un an. Un document transmis vaut '+shareDays+' jours.']:[]),
+    'Un lien de travaux en plus vaut '+addonDays+' jours, puis un an après l’accord. L’étiquette d’un matériel vaut dix ans.',
     'Cloudflare héberge l’application'+(photos?', la base et les photos':' et la base')+' pendant la même durée. Brevo reçoit les e-mails de l’espace client, du site et de la carte tant que l’entreprise s’en sert (annexe IV).',
     'Un lien pour donner son avis vaut 60 jours, un chantier transmis vaut 30 jours et un lien de parrainage vaut un an. Un avis paraît 3 ans au plus.']},
   {title:'ANNEXE III. Mesures techniques et organisationnelles',level:2,body:[]},

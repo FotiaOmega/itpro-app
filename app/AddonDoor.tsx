@@ -28,7 +28,7 @@ export function AddonDoor(){
  useEffect(()=>{const start=setTimeout(()=>void read(),0);return ()=>clearTimeout(start)},[]);
  if(state.step==='open'){
   const {firm,issuer,image,quote:q,buyer,job,state:at,quit,mail,papers}=state.data,number=quoteNumber(q);
-  return <GuestFrame name={firm.name} logo={firm.logo} tint={firm.tint} phone={firm.phone} w={w} foot={<p>{w.about(firm.name)+' '}<a href="/confidentialite">{w.privacy}</a></p>}>
+  return <GuestFrame name={firm.name} logo={firm.logo} tint={firm.tint} phone={firm.phone} w={w} foot={<p>{w.about(firm.name)+' '}<a href="/confidentialite">{w.privacy}</a></p>}><div>
    <h1 className="not-paper">{t.title}</h1>
    <div className="not-paper">{at==='waiting'&&<p>{t.about(firm.name,job.label)}</p>}{q.accepted&&<p className="info ok" role="status">{t.done(q.accepted,q.signer,mail)}</p>}
     {at==='refused'&&<p className="info" role="status">{t.refused}</p>}{at==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
@@ -36,7 +36,7 @@ export function AddonDoor(){
    {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address="" image={image} where={q.where}/>}
    {issuer&&<PdfButton key={q.id+q.rev} name={'Devis-'+number} w={w} build={async()=>(await enclose(await (await import('./quotePdf')).makeQuotePDF(q,{issuer,buyer,address:'',place:q.where,logo:image}),papers,id=>readPiece('/api/addon',{action:'paper',token:token.current,id}))).bytes}/>}
    {at==='waiting'&&<div className="not-paper">{mode==='refuse'?<Refuse act={body=>call({action:'refuse',rev:q.rev,why:(body as {why:string}).why})} q={q} w={w} close={()=>go('')}/>
-    :<><Accept q={q} buyer={buyer} call={call}/><button type="button" className="link minor full" onClick={()=>go('refuse')}>{w.refuse}</button></>}</div>}</GuestFrame>
+    :<><Accept q={q} buyer={buyer} call={call}/><button type="button" className="link minor full" onClick={()=>go('refuse')}>{w.refuse}</button></>}</div>}</div></GuestFrame>
  }
  return <GuestFrame name={t.title} logo="" tint="sapin" w={w}><section className="card pad guest-door">{state.step==='loading'?<p role="status">{w.loading}</p>
   :state.step==='gone'?<><h1>{w.lost}</h1><p>{t.lostText}</p></>:<><p className="errorblock" role="alert">{w.offline}</p><button type="button" className="btn primary full" onClick={()=>void read()}>{w.retry}</button></>}</section></GuestFrame>

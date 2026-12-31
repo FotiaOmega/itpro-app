@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {addonDays,addonKept} from '../app/extras';
 import {arrange,today,type Person,type Quote,type Visit} from '../app/model';
 import type {Seller} from '../app/seller';
 import {attached} from '../app/papers';
@@ -27,8 +28,7 @@ import {closedAccount,error,fromApp,notAllowed,readBody,reply,spaceFor} from './
 // Le secret du lien, l'heure du serveur, l'appareil et l'adresse internet font la preuve. Un devis ordinaire, lui, se signe dans l'espace client.
 type Db=Pick<D1Database,'prepare'|'batch'>;
 type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
-// Trente jours pour répondre, puis un an pour relire ce qui a été accepté, et y renoncer si le délai court encore.
-const days=30,afterwards=365,oneDay=86_400_000,perDay=100,newsPerDay=10,token=z.string().max(64),rev=z.number().int().min(1);
+const oneDay=86_400_000,perDay=100,newsPerDay=10,token=z.string().max(64),rev=z.number().int().min(1);
 const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('make'),quote:z.string().guid()}).strict(),z.object({action:z.literal('open'),token}).strict(),
   z.object({action:z.literal('accept'),token,rev,signer:z.string().trim().min(1).max(120),early:z.boolean()}).strict(),
@@ -85,7 +85,7 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
     const run=({sql,params}:{sql:string;params:(string|number|null)[]})=>db.prepare(sql).bind(...params),adds=await addedBy(db,owner,next);
     const kept={...next,rev:q.rev+1},{before,undone}=noted(owner,q,false,next,'client',now),many=shop.crew>1;
     const results=await db.batch([...(many?[run(before)]:[]),run(change(owner,{...next,proof:undefined},false,at,next,undefined,adds)),...(adds?[run(raise(owner,q.job!,adds))]:[]),...(many?[run(undone)]:[]),
-      tellBoss(db,owner,q.clientId,at,day,{about:order.action==='accept'?'accord':'refus',text,quoteId:q.id},onceKept(owner,kept)),...(order.action==='accept'?[keepPass(db,pass.id,afterwards,now)]:[])]);
+      tellBoss(db,owner,q.clientId,at,day,{about:order.action==='accept'?'accord':'refus',text,quoteId:q.id},onceKept(owner,kept)),...(order.action==='accept'?[keepPass(db,pass.id,addonKept,now)]:[])]);
     // Le travail a été signé, facturé ou réglé entre-temps : son prix ne bouge plus.
     if(!results[many?1:0].meta.changes)return error('Ces travaux ne peuvent plus s’accepter ici. Appelez '+company.name+'.',409);
     if(order.action==='accept'){
@@ -109,6 +109,6 @@ async function make(request:Request,db:Db,quote:string,{user,offers,now}:{user:U
   // « shared » ajoute au devis la phrase officielle qui dit où renoncer en ligne.
   if(!q.shared)return error('Ce devis n’est pas encore ouvert à l’accord en ligne. Actualise les données, puis recommence.',422);
   if(await countUp(db,'liens:'+await spaceFor(owner),oneDay,now)>perDay)return error('Tu as déjà fait '+perDay+' liens aujourd’hui. Réessaie demain.',429);
-  const secret=newToken(),[made]=await db.batch([makePass(db,{id:await digest(secret),company:owner,kind:'addon',target:quote,parent:'quote',days,now}),fewPasses(db,owner,'addon',quote)]);
+  const secret=newToken(),[made]=await db.batch([makePass(db,{id:await digest(secret),company:owner,kind:'addon',target:quote,parent:'quote',days:addonDays,now}),fewPasses(db,owner,'addon',quote)]);
   return made.meta.changes?reply({token:secret}):error('Ce devis n’existe plus. Actualise les données.',404);
 }

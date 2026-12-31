@@ -7,7 +7,7 @@ import {arrange,renewed,today,type Entry,type Person,type Quote} from '../app/mo
 import type {Payment} from '../app/payments';
 import {photoId} from '../app/photos';
 import {giga,lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
-import {catOf} from '../app/papers';
+import {catOf,dropsPerDay} from '../app/papers';
 import {guestView,masked,papersFor,spelled,visitDays,type About} from '../app/portal';
 import {accept,jobOf} from '../app/quotes';
 import {branded} from '../app/seller';
@@ -254,7 +254,6 @@ async function paper(request:Request,db:Db,store:Album|null|undefined,guest:Gues
 }
 // Le nom du fichier vient d'un inconnu : il perd son format et ce qui pourrait le faire passer pour autre chose.
 const labelOf=(sent:string|null)=>{try{return decodeURIComponent(sent??'').normalize('NFC').replace(/[\u0000-\u001f\u007f<>\\/"]+/g,'').replace(/\.[a-z0-9]{2,4}\s*$/i,'').replace(/\s+/g,' ').trim().slice(0,120)}catch{return ''}};
-const filesPerGuest=10;
 // Le client dépose un document. Sa fiche s'écrit d'abord, puis son fichier : si l'un des deux manque, rien ne reste.
 async function deposit(request:Request,db:Db,store:Album|null|undefined,guest:Guest|null,{post,background,offers,now}:{post:Post|null;background:(work:Promise<unknown>)=>void;offers:Offers;now:number}){
   const {searchParams}=new URL(request.url),asked=sentFile.safeParse({id:searchParams.get('file'),hash:searchParams.get('hash')});
@@ -270,7 +269,7 @@ async function deposit(request:Request,db:Db,store:Album|null|undefined,guest:Gu
   // La réponse s'était perdue : le document est déjà là.
   if(old?.hash===hash)return again();
   if(!/^(application\/pdf|image\/jpeg)$/i.test(request.headers.get('content-type')??''))return troubled('type',true);
-  if(await countUp(db,'depots-client:'+await digest(owner+client),oneDay,now)>filesPerGuest)return troubled('day',true);
+  if(await countUp(db,'depots-client:'+await digest(owner+client),oneDay,now)>dropsPerDay)return troubled('day',true);
   const label=labelOf(request.headers.get('x-file-name'))||'Document',row:Row<'doc'>={...newRow('doc',{clientId:client,label,cat:catOf(label,false),from:'client'}),id,rev:1};
   await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'doc',?,1,? WHERE "+stillOpen+" AND EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind='person') ON CONFLICT(owner,id) DO NOTHING").bind(owner,id,client,JSON.stringify(row),owner,owner,client).run();
   const bare=()=>db.prepare("DELETE FROM records WHERE owner=? AND id=? AND kind='doc' AND json_extract(payload,'$.hash')=''").bind(owner,id).run();

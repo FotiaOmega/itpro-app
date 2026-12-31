@@ -83,10 +83,16 @@ test('La frise raconte le chantier dans l’ordre, du devis à la lettre, avec l
     ['2026-05-19','','Nouvelle donnée au client'],['2026-05-19','17:00','1 photo après les travaux'],['2026-05-20','','Facture F-000001'],['2026-05-25','','Règlement R-000001'],
     ['2026-06-19','','Échéance de la facture F-000001'],['2026-06-22','17:30','Appel'],['2026-06-23','18:05','Message du client'],['2026-07-01','','Mise en demeure envoyée'],['2026-07-03','','Mise en demeure reçue']]);
   const said=title=>facts.find(f=>f.title.startsWith(title)).text.replace(/[\u00a0\u202f]/g,' ');
-  assert.match(said('Devis D-000004 accepté'),/1 000 €/);assert.match(said('Devis D-000004 accepté'),/iPhone/);assert.match(said('Devis D-000004 accepté'),/192\.0\.2\.7/);assert.match(said('Devis D-000004 accepté'),/a{64}/);
+  assert.match(said('Devis D-000004 accepté'),/1 000 €/);assert.match(said('Devis D-000004 accepté'),/iPhone/);assert.match(facts.find(f=>f.title.startsWith('Devis D-000004 accepté')).proof,/a{64}/);assert.match(said('Devis D-000004 accepté'),/192\.0\.2\.7/);
   assert.match(said('Travaux en plus acceptés'),/avec le lien envoyé par l’entreprise/);assert.match(said('Facture F-000001'),/1 200 €/);assert.match(said('Règlement'),/500 €/);assert.match(said('Mise en demeure envoyée'),/1A 234 567/);assert.match(said('Compte rendu'),/étanchéité/);
   // Ni l'autre client, ni un échange d'avant ce chantier.
   assert.doesNotMatch(JSON.stringify(facts),/SECRET-VOISIN|ANCIEN-CHANTIER/);
+});
+test('Un accord noté plus tard garde son jour, sans l’heure de l’enregistrement, et l’appareil se lit en clair',async()=>{
+  const me=await story(),late={...me.main,accepted:'2026-05-03',proof:{...me.main.proof,at:'2026-05-04T08:12:00.000Z',device:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'}};
+  const rows={...me.rows,quotes:me.rows.quotes.map(q=>q.id===late.id?late:q)},fact=timeline({rows,book:me.book,photos:[],company:firm,dispute:me.dispute}).find(f=>/^Devis D-000004 accepté/.test(f.title));
+  assert.deepEqual([fact.day,fact.time],['2026-05-03','']);assert.match(fact.text.replace(/\u00a0/g,' '),/Accord enregistré par Arwetowa le 4 mai 2026 à 10:12/);
+  assert.match(fact.text,/iPhone, Safari/);assert.doesNotMatch(fact.text,/Mozilla|a{64}/,'le détail technique va dans le PDF');assert.match(fact.proof,/Mozilla/);assert.match(fact.proof,/a{64}/);
 });
 test('Un échange écarté ne part pas dans le dossier, et une photo non plus',async()=>{
   const me=await story(),[call]=me.talk,facts=me.facts({...me.dispute,skip:[call.id,'p1']});
@@ -135,7 +141,7 @@ test('Le dossier PDF réunit la frise, le décompte, les photos et les pièces n
   const me=await story({plan:'Professionnel',dispute:{story:'Il refuse de payer le reste.',sent:'2026-07-01',tracking:'1A 234 567'}}),claim=claimOf(me.rows,me.book,me.dispute,'2026-07-09'),pdf=await PDFDocument.create();pdf.addPage([595,842]).drawText('PIECE-DEVIS');const piece=new Uint8Array(await pdf.save());
   const shots=me.photos.map(p=>({...p,bytes:new Uint8Array(jpeg)})),{bytes,lost}=await makeDisputePDF({dispute:me.dispute,facts:me.facts(),claim,owner,client:{name:me.client.name,lines:['3 rue des Lilas','68100 Mulhouse']},day:'2026-07-09',shots,pieces:[{label:'Devis D-000004 signé',type:'pdf',bytes:piece},{label:'Facture F-000001',type:'pdf',bytes:piece}]});
   assert.deepEqual(lost,[]);const words=flat(bytes);
-  for(const text of ['DOSSIER DE LITIGE','Martin Plomberie','Camille Test','Il refuse de payer le reste.','Devis D-000004 accepté par Camille Test','10:12','192.0.2.7','2 photos avant les travaux','Je ne paierai pas le reste.','Facture F-000001','Mise en demeure envoyée','1A 234 567','20/06/2026','30/06/2026','12,15 %','12,40 %','2,56 €','2,14 €','4,70 €','40 €','744,70 €','Pièce 1','Devis D-000004 signé','Pièce 2','Avant, 18 mai 2026 à 08:05','Après, 19 mai 2026 à 17:00'])assert.ok(words.includes(text),text);
+  for(const text of ['DOSSIER DE LITIGE','Martin Plomberie','Camille Test','Il refuse de payer le reste.','Devis D-000004 accepté par Camille Test','10:12','192.0.2.7','a'.repeat(64),'2 photos avant les travaux','Je ne paierai pas le reste.','Facture F-000001','Mise en demeure envoyée','1A 234 567','20/06/2026','30/06/2026','12,15 %','12,40 %','2,56 €','2,14 €','4,70 €','40 €','744,70 €','Pièce 1','Devis D-000004 signé','Pièce 2','Avant, 18 mai 2026 à 08:05','Après, 19 mai 2026 à 17:00'])assert.ok(words.includes(text),text);
   // Un recueil de faits, et rien d'autre : il le dit lui-même.
   assert.match(words,/aucun avis juridique/);assert.doesNotMatch(words,/undefined|NaN|\bnull\b/);
   assert.equal(words.match(/PIECE-DEVIS/g).length,2);const pages=(await PDFDocument.load(bytes)).getPageCount();assert.ok(pages>=5,'deux pièces, une page de photos et le dossier : '+pages);

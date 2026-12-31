@@ -39,7 +39,7 @@ async function draw({dispute,facts,claim,owner,client,day,shots,pieces}:Content,
   if(late.missing.length)page.paragraph('Non compté, faute de taux officiel connu au '+pretty(checkedOn)+'\u00a0: '+late.missing.map(semesterName).join(', ')+'.');
  }
  page.chapter('Ce qui s’est passé');
- page.history(facts.map(f=>({when:pretty(f.day)+(f.time?', '+f.time:''),title:f.title,text:f.text})));
+ page.history(facts.map(f=>({when:pretty(f.day)+(f.time?', '+f.time:''),title:f.title,text:[f.text,f.proof].filter(Boolean).join('\n')})));
  let lost:string[]=[];
  if(shots.length){
   page.start();page.chapter('Photos');

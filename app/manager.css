@@ -309,6 +309,7 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .fold summary svg{flex-shrink:0;color:var(--muted)}
 .fold[open] summary svg{transform:rotate(180deg)}
 .fold>.form{padding:4px 14px 16px}
+.fold>.plain-list{margin:0;padding:0 14px 14px 34px}
 @media print{
  .only-paper{display:block}
  .sign-here{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;break-inside:avoid}

@@ -123,6 +123,32 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Ce qui est public | La liste exacte est dans `app/site.ts` (`faceOf`) : rien n'y entre sans être nommé |
 | Qui les reçoit | L'entreprise, le confrère qui prend un chantier. Cloudflare (hébergement, Turnstile), Brevo (accusés de réception, retraits, parrainage) |
 
+### Les documents, les liens et les photos
+
+Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.
+
+| Point | Réponse |
+| --- | --- |
+| Travaux en plus | Le client accepte un petit devis avec un lien reçu par SMS, sans code. Gardés : nom, heure du serveur, type d'appareil, adresse IP, empreinte du devis. Un lien de travaux en plus vaut 30 jours, puis un an après l'accord. La page ne montre ni l'adresse, ni le téléphone du client |
+| Étiquette d'un matériel | Une étiquette montre le nom du matériel, sa garantie et le téléphone de l'entreprise, jamais le client. Elle vaut dix ans |
+| Documents | Attestations de l'entreprise, contrats, plans, rapports, vidéos, dossiers de litige. Un client en dépose 10 par jour au plus dans son espace. Le nom du fichier part dans un en-tête, jamais dans une adresse. La base garde la taille, le format et l'empreinte |
+| Partage | Un document transmis vaut 30 jours, pour ce fichier seul. La base garde l'empreinte du lien et l'heure de la dernière ouverture, sans adresse IP ni nom. L'artisan le coupe quand il veut |
+| Photos | Heure de l'appareil et heure du serveur. Le lieu et l'appareil écrits dans le fichier sont enlevés |
+| Lieu d'une photo | Éteint au départ, allumé par l'administrateur. Le lieu de l’appareil quand la photo est ajoutée, arrondi à cent mètres, gardé un an au plus. Base légale : l'intérêt légitime de prouver un travail. L'équipe est prévenue avant, le téléphone demande l'accord de la personne, et aucune position n'est lue en dehors d'une photo ([CNIL, géolocalisation des salariés](https://www.cnil.fr/fr/la-geolocalisation-des-vehicules-de-salaries)) |
+| Qui les reçoit | L'entreprise, et la personne à qui elle donne un lien. Cloudflare (hébergement) |
+
+### Les litiges
+
+L'artisan ouvre un dossier quand un client conteste ou ne paie pas. Il en est seul responsable. Arwetowa remet ses fiches dans l'ordre, calcule ce que la loi fixe et propose un courrier type. Il ne donne aucun conseil juridique (loi du 31 décembre 1971), et ne touche rien sur le choix d'un avocat ou d'un commissaire de justice.
+
+| Point | Réponse |
+| --- | --- |
+| Données | Faits écrits par l'artisan, somme due, dates de la mise en demeure, numéro du recommandé, éléments écartés, professionnel choisi (nom, département, commune, téléphone, e-mail, notes) |
+| Base légale | L'intérêt légitime de l'artisan : constater et défendre ses droits (article 6.1.f) |
+| Qui les lit | L'administrateur, le responsable et le bureau. Ni les techniciens, ni le comptable, ni le client |
+| Minimisation | Seuls les échanges depuis le début du chantier entrent dans la frise. L'artisan écarte ceux qui parlent d'autre chose |
+| Durée | Comme les fiches de l'entreprise. Le dossier part avec le client |
+
 ### Ce que garde l'appareil de l'artisan
 
 Pour travailler sans réseau, l'application garde quelques fiches sur l'appareil de l'artisan. Elles n'en sortent que pour aller à la base.

@@ -9,7 +9,7 @@ import {disputeStates,newRow} from './kinds';
 import {euros,pretty,shortDate,type Visit} from './model';
 import {PDFButtons} from './paper';
 import {latest,semesterName} from './penalties';
-import {useDeposit} from './PapersView';
+import {useFiling} from './PapersView';
 import {useShown} from './PhotosView';
 import {NewButton,RecordLine} from './Records';
 import {ownerOf} from './seller';
@@ -83,7 +83,7 @@ function Letter({claim,back,lines,name,issuer,company,day,chased,busy,sent}:Lett
 // Le dossier complet : il se fabrique sur l'appareil, se télécharge, ou se transmet avec un lien.
 type Built={url:string;file:File;lost:string[]};
 export function DossierSheet({id,ready=null}:{id:string;ready?:{token:string}|null}){
- const {rows,book=emptyBook(),day,company,logos={},show,save,act,photos,getPerson,busy}=useWork(),has=useModules(),lock=useLock('papers'),issuer=useIssuer(),deposit=useDeposit(),{can}=useRole(),job=useJob(),sent=photos?.list??[];
+ const {rows,book=emptyBook(),day,company,logos={},show,save,act,photos,getPerson,busy}=useWork(),has=useModules(),lock=useLock('papers'),issuer=useIssuer(),filing=useFiling(),{can}=useRole(),job=useJob(),sent=photos?.list??[];
  const d=rows.more.dispute.find(x=>x.id===id),v=rows.visits.find(x=>x.id===d?.visitId),p=getPerson(d?.clientId??'');
  const [step,tell]=useState(''),[built,set]=useState<Built|null>(null),[to,pick]=useState(d?.counselId??''),[token,link]=useState(ready?.token??''),[info,say]=useState<Message|null>(null);
  useEffect(()=>()=>{if(built)URL.revokeObjectURL(built.url)},[built]);
@@ -98,10 +98,8 @@ export function DossierSheet({id,ready=null}:{id:string;ready?:{token:string}|nu
  // Rangé avec les documents du client, sans lui être montré, puis transmis avec un lien pour ce fichier seul.
  async function send(){
   say(null);tell('Envoi du dossier…');
-  const row=await save(newRow('doc',{label:name,cat:'dossier',clientId:d!.clientId,visitId:v!.id}));
-  if(!row){tell('');return}
-  const trouble=await deposit(row.id,built!.file);
-  if(trouble){tell('');say({text:trouble,error:true});return}
+  const {row,problem:trouble}=await filing(newRow('doc',{label:name,cat:'dossier',clientId:d!.clientId,visitId:v!.id}),built!.file);
+  if(!row||trouble){tell('');say(trouble?{text:trouble,error:true}:null);return}
   const {data,problem}=await act<{token:string}>('/api/share',{action:'make',doc:row.id},'token');tell('');
   if(data)link(data.token);else if(problem)say({text:problem,error:true});
  }

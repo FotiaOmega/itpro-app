@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**168 écrans**, **976 explications** (950 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
+**168 écrans**, **978 explications** (952 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **43 vérifiés**, **18 partiels**, **107 à tester**, **0 manquant**. S’y ajoutent 16 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **42 vérifiés**, **19 partiels**, **107 à tester**, **0 manquant**. S’y ajoutent 16 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1352 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 875 boutons, liens et cases dans 65 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1354 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 876 boutons, liens et cases dans 66 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 51 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 52 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -136,7 +136,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La fiche de l’intervention | 56 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
-| Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
+| Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
@@ -449,7 +449,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Document** | Comment remplacer une attestation périmée ?<br>Comment corriger cette fiche ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau contact juridique** | Que mettre dans « Nom ou cabinet », pour un contact juridique ?<br>Que mettre dans « Métier », pour un contact juridique ?<br>Que mettre dans « Département », pour un contact juridique ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Contact juridique** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
-| **Nouveau litige** | Que mettre dans « Où ça en est », pour un litige ?<br>Que mettre dans « Ce qui s’est passé, avec tes mots », pour un litige ?<br>Que mettre dans « Mise en demeure envoyée le », pour un litige ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Nouveau litige** | Que mettre dans « Ce qui s’est passé, avec tes mots », pour un litige ?<br>Que mettre dans « Où ça en est », pour un litige ?<br>Que mettre dans « Mise en demeure envoyée le », pour un litige ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Litige** | Combien puis-je réclamer en plus de la facture ?<br>Comment écrire une mise en demeure ?<br>Quelles preuves donner à un avocat ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes prospects oubliés** | Combien de temps garder un prospect ?<br>Que se passe-t-il si je supprime ? | Touche un nom pour ouvrir sa fiche, puis efface-la. |
