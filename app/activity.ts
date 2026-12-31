@@ -1,4 +1,5 @@
 import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,quoteNumber,readable,shift,slide,total,week,type Device,type Person,type Quote,type Store,type Visit} from './model';
+import {outgoings} from './spending';
 import {parisStart} from './paris';
 import {live} from './payments';
 import {signature,type Company} from './company';
@@ -101,8 +102,8 @@ export function reportYear(db:Store,year:string) {
   const key=year+'-'+String(i+1).padStart(2,'0');
   return {key,label:cap(pretty(key+'-01',{month:'long'})),...monthStats(db,key)};
  });
- const summary=monthStats(db,year+'-');
- const costs=categories.map(label=>({label,amount:db.expenses.filter(e=>e.category===label&&e.date.startsWith(year+'-')).reduce((n,e)=>n+e.amount,0)})).filter(c=>c.amount>0).sort((a,b)=>b.amount-a.amount);
+ const summary=monthStats(db,year+'-'),spent=outgoings(db);
+ const costs=categories.map(label=>({label,amount:spent.filter(e=>e.category===label&&e.date.startsWith(year+'-')).reduce((n,e)=>n+e.amount,0)})).filter(c=>c.amount>0).sort((a,b)=>b.amount-a.amount);
  return {summary,months,costs};
 }
 export function csv(rows:string[][]){
@@ -117,7 +118,7 @@ export function movements(db:Store,period:string) {
    const v=visits.get(p.target),q=quotes.get(p.target);
    return [p.day,p.amount>0?'Recette':'Remboursement',people.get((v??q)?.clientId??'')??'',q?'Acompte '+quoteNumber(q)+' · '+q.label:v?.label??p.lines[0].label,p.method,amount(p.amount)];
   }),
-  ...db.expenses.filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
+  ...outgoings(db).filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
  ];
  return csv([['Date','Mouvement','Client','Libellé','Mode ou catégorie','Montant EUR'],...data.sort((a,b)=>a[0].localeCompare(b[0]))]);
 }

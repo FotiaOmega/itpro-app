@@ -1,4 +1,5 @@
 import {signature,type Company} from './company';
+import {addMonths} from './dates';
 import {kindIds,kindOf,parentOf,type Extra,type Row} from './kinds';
 import {normalized,pretty,total,type Person,type Store,type Visit} from './model';
 import {jobFor} from './words';
@@ -18,7 +19,7 @@ export function advance(company:Pick<Company,'stages'>,d:Deal):Deal|null{
  return next?{...d,stage:next.id}:null;
 }
 export const reopened=(d:Deal):Deal=>({...d,closed:'',lost:''});
-const ago=(day:string,months:number)=>{const [y,m,d]=day.split('-').map(Number),date=new Date(Date.UTC(y,m-1-months,1)),last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();return date.toISOString().slice(0,8)+String(Math.min(d,last)).padStart(2,'0')};
+const ago=(day:string,months:number)=>addMonths(day,-months);
 
 // Le tableau des étapes, et la part des affaires gagnées. « rate » est vide tant qu'aucune affaire n'est classée.
 export function funnel(rows:Store,company:Pick<Company,'stages'>,day:string){

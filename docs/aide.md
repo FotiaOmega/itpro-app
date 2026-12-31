@@ -104,20 +104,20 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**93 écrans**, **573 explications** (554 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
+**103 écrans**, **633 explications** (614 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **52 vérifiés**, **9 partiels**, **32 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **51 vérifiés**, **10 partiels**, **42 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 731 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 579 boutons, liens et cases dans 41 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 820 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 589 boutons, liens et cases dans 43 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 34 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 36 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
 | Tes clients | 6 | 5 | `import` |  | partiel |
-| Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
+| Tes finances | 12 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
 | Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
@@ -126,7 +126,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes réglages | 17 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 12 | 9 |  | `quotidien` | partiel |
+| Ton menu | 14 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 17 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 17 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
@@ -185,11 +185,21 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Liste à emporter | 3 | 0 |  |  | à tester |
 | Nouveau chargement | 4 | 0 |  |  | à tester |
 | Chargement | 3 | 0 |  |  | à tester |
+| Nouvel outil | 15 | 0 |  |  | à tester |
+| Outil | 5 | 0 |  |  | à tester |
+| Nouveau vol | 12 | 0 |  |  | à tester |
+| Vol | 5 | 0 |  |  | à tester |
+| Nouveau véhicule | 16 | 0 |  |  | à tester |
+| Véhicule | 9 | 0 |  |  | à tester |
+| Nouveau ticket | 10 | 0 |  |  | à tester |
+| Ticket | 3 | 0 |  |  | à tester |
 | La page « Prospects » | 9 | 0 |  |  | à tester |
 | Tes clients à recontacter | 10 | 0 |  |  | à tester |
 | Tes fiches en double | 2 | 0 |  |  | à tester |
 | La page « Stock » | 10 | 0 |  |  | à tester |
 | La page « Chargement » | 3 | 0 |  |  | à tester |
+| La page « Outillage » | 5 | 0 |  |  | à tester |
+| La page « Carnet de bord » | 4 | 0 |  |  | à tester |
 | Tes fiches | 4 | 0 |  |  | à tester |
 | Tes commandes | 4 | 0 |  |  | à tester |
 | Ton inventaire | 4 | 0 |  |  | à tester |
@@ -207,7 +217,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 21 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 23 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -330,11 +340,21 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Liste à emporter** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau chargement** | Que mettre dans « Jour », pour un chargement ?<br>Est-ce que ma fiche est enregistrée ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Chargement** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouvel outil** | Que mettre dans « Nom », pour un outil ?<br>Que mettre dans « Marque et modèle », pour un outil ?<br>Que mettre dans « Numéro de série », pour un outil ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Outil** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau vol** | Que mettre dans « Jour où tu l’as découvert », pour un vol ?<br>Que mettre dans « Heure », pour un vol ?<br>Que mettre dans « Lieu », pour un vol ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Vol** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau véhicule** | Que mettre dans « Nom », pour un véhicule ?<br>Que mettre dans « Immatriculation », pour un véhicule ?<br>Que mettre dans « Type », pour un véhicule ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Véhicule** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau ticket** | Que mettre dans « Véhicule », pour un ticket ?<br>Que mettre dans « Ce que c’est », pour un ticket ?<br>Que mettre dans « Date », pour un ticket ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Ticket** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
 | **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
 | **Tes fiches en double** | J’ai deux fiches pour le même client<br>Que se passe-t-il si je supprime ? | Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les. |
 | **La page « Stock »** | Comment ajouter un article ?<br>Comment commander tout ce qui manque ?<br>Mon stock est faux, comment le corriger ? | Touche un article pour l’ouvrir, ou le bouton du haut pour en ajouter un. |
 | **La page « Chargement »** | D’où vient la liste du chargement ?<br>Comment ajouter une liste à emporter ? | Coche ce qui est chargé, ou choisis « Demain » pour préparer la suite. |
+| **La page « Outillage »** | Comment ajouter un outil ?<br>Comment ajouter un vol ?<br>Quels papiers demande l’assurance après un vol ? | Touche un outil pour l’ouvrir, ou le bouton du haut pour en ajouter un. |
+| **La page « Carnet de bord »** | Comment suivre le véhicule de mon entreprise ?<br>Comment ajouter un ticket ?<br>Combien me coûte un kilomètre ? | Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un. |
 | **Tes fiches** | Comment corriger cette fiche ?<br>Est-ce que ma fiche est enregistrée ? | Touche une fiche, ou le bouton du haut pour en ajouter une. |
 | **Tes commandes** | Comment ajouter une commande ?<br>Comment commander tout ce qui manque ? | Touche une commande pour l’envoyer ou la recevoir. |
 | **Ton inventaire** | Mon stock est faux, comment le corriger ?<br>Pourquoi le disponible est plus petit que le stock ? | Écris les quantités que tu vois, s’il y a des articles, puis enregistre. |

@@ -183,7 +183,11 @@ const deals=['new','meeting'].map((stage,i)=>({...samples.deal,id:crypto.randomU
 const former={...client,id:crypto.randomUUID(),name:'Ancienne cliente',phone:'0600000000',origin:'Google',tags:['fidèle']},old={...done,id:crypto.randomUUID(),clientId:former.id,date:'2025-02-03'},twin={...former,id:crypto.randomUUID(),name:'Ancienne Cliente',quiet:true};
 // Le stock : un article sous son seuil, une commande dans chaque état, un matériel prévu et un autre déjà sorti.
 const orders=['brouillon','envoyee','recue','annulee'].map(state=>({...samples.order,id:crypto.randomUUID(),state})),low={...samples.item,id:crypto.randomUUID(),label:'Joint',low:5,target:20},kits=[{...samples.kit,id:crypto.randomUUID(),visitId:planned.id},{...samples.kit,id:crypto.randomUUID(),visitId:done.id,used:day}];
-export const extras=[former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits];
+// L'outillage et les véhicules : ce qui est présent, prêté, volé ou vendu, une échéance passée, une autre proche, et de quoi calculer un coût au kilomètre.
+const tools=[{state:'ok',serial:'',bill:'',revision:shift(day,10)},{state:'prete'},{state:'vole',serial:''},{state:'ok',bill:''}].map((more,i)=>({...samples.tool,id:crypto.randomUUID(),label:'Outil '+(i+1),...more})),theft={...samples.theft,id:crypto.randomUUID(),tools:[tools[2].id],forced:false,complaint:''};
+const vans=[{checked:shift(day,-725),insured:shift(day,20),serviceKm:100500},{checked:'',first:'2015-01-01',insured:shift(day,-5)},{sold:'',first:'',checked:'',insured:'',service:'',serviceKm:0}].map((more,i)=>({...samples.vehicle,id:crypto.randomUUID(),label:'Fourgon '+(i+1),type:'utilitaire',air:'',sold:'',...more}));
+const drives=[{type:'carburant',km:100000,liters:50},{type:'carburant',km:101000,liters:60},{type:'releve',amount:0,km:101200,liters:0},{type:'peage',km:0,liters:0}].map((more,i)=>({...samples.drive,id:crypto.randomUUID(),vehicleId:vans[0].id,date:shift(day,i-30),...more}));
+export const extras=[former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
   return [
@@ -192,7 +196,8 @@ function added(firm){
     ...modules.filter(m=>!m.first).map(m=>render(firm,{entries:all,page:m.id})),render(stages,{entries:all,page:'pipeline'}),render(firm,{entries:all}),render(firm,{entries:all,page:'clients'}),
     ...['stages','dormant','twins'].flatMap(type=>[render(firm,{entries:all,panel:{type}}),render(firm,{entries:[client],panel:{type}})]),...[former,twin].map(row=>render(firm,{entries:all,panel:{type:'person',row}})),render(firm,{entries:all,panel:{type:'contact',id:former.id}}),
     ...orders.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'order',id}})),...[...['supplier','spot'].map(kind=>({type:'list',kind})),{type:'orders'},{type:'count'},{type:'labels'},{type:'receive',id:orders[1].id},{type:'place',id:samples.kit.id},{type:'transfer',id:low.id},{type:'transfer',id:'absent'},{type:'receive',id:'absente'},{type:'place',id:'absente'}].flatMap(panel=>[render(firm,{entries:all,panel}),render(firm,{entries:[client],panel})]),
-    ...[started,planned,done].map(({id})=>render(firm,{entries:all,panel:{type:'detail',id}})),
+    ...[started,planned,done].map(({id})=>render(firm,{entries:all,panel:{type:'detail',id}})),render(firm,{entries:all,page:'finance',tab:2}),
+    ...[...tools,theft].map(({kind,id})=>render(firm,{entries:all,panel:{type:'card',kind,id}})),...vans.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'vehicle',id}})),
     render(firm,{entries:all,panel:{type:'dormant'},view:()=>el(Sheet,{title:'Recontacter ce client'},el(Compose,{person:former,subject:'Essai',body:'Essai',note:'Essai'}))})
   ];
 }

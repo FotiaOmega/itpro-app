@@ -289,3 +289,22 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** La lecture d'un code par l'appareil photo n'a pas été essayée sur un vrai téléphone. Une commande ne part pas toute seule : l'artisan envoie le message. Les articles s'ajoutent un par un, il n'y a pas encore d'import.
 
 **Prochaine action.** Lot 16, l'outillage et les véhicules.
+
+## Lot 16 : outillage et véhicules
+
+**Travail terminé.** Deux modules de plus, éteints au départ. « Outillage » garde les outils avec leur numéro de série et leur facture, et prépare un dossier après un vol. « Carnet de bord » suit les véhicules, leurs échéances et leur coût.
+
+**Modifications réalisées.**
+
+- **Vol** : la déclaration et l'état des outils s'enregistrent ensemble. L'écran dit ce qui manque au dossier et jusqu'à quel jour prévenir l'assureur (deux jours ouvrés, jours fériés compris). Le PDF reprend les faits, la liste des outils et les pièces à joindre.
+- **Pièces demandées par les assureurs**, relues le 31 décembre 2026 : récépissé de plainte, liste estimative, factures, photos ou autres preuves ([Groupama, vol professionnel](https://www.groupama.fr/assurance-professionnels/conseils-pro/sinistre-vol)), photos de l'effraction ([justice.fr](https://www.justice.fr/fiche/assurance-habitation-vol-conditions-prise-charge)), deux jours ouvrés au moins ([service-public](https://www.service-public.gouv.fr/particuliers/vosdroits/F769)).
+- **Échéances** : contrôle technique avant les quatre ans, puis tous les deux ans. Une camionnette passe un contrôle pollution un an après chaque contrôle technique ([service-public, fiche F33353](https://www.service-public.gouv.fr/particuliers/vosdroits/F33353)). Assurance et entretien selon les dates notées, ou selon le compteur. L'accueil prévient trente jours avant.
+- **Coût au kilomètre** : les tickets de douze mois, divisés par la distance entre deux relevés. Sans deux relevés, la case reste vide.
+- **Finances** : les tickets comptent dans les dépenses, le bilan et l'export, une seule fois (`app/spending.ts`, D-103).
+- **Jours fériés** : `app/dates.ts` les calcule, avec les deux jours de plus d'Alsace-Moselle.
+
+**Résultats des tests.** 14 tests nouveaux. Vingt-quatre fautes introduites exprès : cinq passaient, les tests sont complétés, toutes sont attrapées. L'essai `parc` joue le parcours sur téléphone et sur ordinateur, jusqu'au téléchargement du PDF.
+
+**Problèmes restants.** Les photos des numéros de série et des factures attendent R2, comme les photos de chantier : le dossier demande de les joindre à la main. Le prix d'achat du véhicule n'entre pas dans le coût au kilomètre. Un scooter, un poids lourd et une remorque ont d'autres règles : rien ne s'annonce pour eux.
+
+**Prochaine action.** Lot 17, la rentabilité et le vrai salaire net.

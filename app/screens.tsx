@@ -22,12 +22,14 @@ import {placeName} from './words';
 import {InstallGuide} from './Install';
 import {later} from './later';
 import {origins,pick,tagsOf,type Filters} from './deals';
+import {outgoings} from './spending';
 import {LegalLinks} from './legal-links';
 import {AgreementLine} from './AgreementView';
 import {useHelp} from './assist';
 import {useWide} from './useWide';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
+const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -48,6 +50,8 @@ export function Screens(){
   case 'pipeline':return <Pipeline/>;
   case 'stock':return <Stock/>;
   case 'loading':return <Loading/>;
+  case 'tools':return <Tools/>;
+  case 'vehicles':return <Fleet/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
@@ -55,7 +59,7 @@ function Home(){
  const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),kept=useKept(),wide=useWide(),month=day.slice(0,7);
  const waiting=rows.visits.filter(v=>money(v).owed>0),amount=waiting.reduce((a,v)=>a+money(v).owed,0);
  const stats=monthStats(rows,month),next=nextVisit(rows.visits.filter(v=>!kept(v.id)?.ready),day);
- const busy=has('finance')&&(rows.people.length>0||rows.visits.length>0||rows.expenses.length>0);
+ const busy=has('finance')&&(rows.people.length>0||rows.visits.length>0||outgoings(rows).length>0);
  const following=next&&<NextJob v={next}/>;
  const agenda=<section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>;
  const pending=has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
@@ -252,7 +256,7 @@ function Finance(){
  const [seen,see]=useState(view);
  if(view!==seen){see(view);if(view){if(view.month)select(view.month);setTab(view.tab)}}
  const stats=monthStats(rows,m);
- const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=rows.expenses.filter(e=>e.date.startsWith(m));
+ const payments=live(rows.payments).filter(p=>p.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.seq-a.seq),unpaid=rows.visits.filter(v=>money(v).owed>0&&(!older||daysApart(day,v.date)>=30)),costs=outgoings(rows).filter(e=>e.date.startsWith(m));
  const netPending=unpaid.reduce((s,v)=>s+money(v).owed,0);
  const options=['En attente','Recettes','Dépenses'];
  const exportCSV=()=>download('Arwetowa-'+m+'.csv',movements(rows,m),'text/csv;charset=utf-8');
@@ -271,7 +275,7 @@ function Finance(){
  {tab===0&&<div className="choices aging" data-help="finance.older"><button aria-pressed={!older} className={!older?'selected':''} onClick={()=>setOlder(false)}>{job.all}</button><button aria-pressed={older} className={older?'selected':''} onClick={()=>setOlder(true)}>Depuis 30 jours ou plus</button></div>}
  {tab===0&&<Long items={unpaid}>{v=><DueLine v={v} key={v.id}/>}</Long>}
  {tab===1&&<Long items={payments}>{p=><EntryLine key={p.seq} p={p} full/>}</Long>}
- {tab===2&&<Long items={costs}>{e=><ExpenseLine key={e.id} e={e}/>}</Long>}
+ {tab===2&&<Long items={costs}>{e=>e.row.kind==='expense'?<ExpenseLine key={e.id} e={e.row}/>:<RecordLine key={e.id} row={e.row} sub={[shortDate(e.date),e.label.split(' · ')[1]].filter(Boolean).join(' · ')} end={'− '+euros(e.amount)}/>}</Long>}
  {![unpaid,payments,costs][tab].length&&<Empty title={[older?job.none+' en attente depuis 30 jours':'Rien à encaisser','Aucune recette ce mois-ci','Aucune dépense ce mois-ci'][tab]} icon={Wallet}>
   {['Un travail terminé et pas encore réglé s’affiche ici.','Chaque règlement que tu notes s’ajoute ici.','Note un achat avec « Dépense » : ton solde en tient compte.'][tab]}</Empty>}
  </section></div>

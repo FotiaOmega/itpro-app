@@ -585,5 +585,7 @@ dialog.help-panel::backdrop{opacity:.6}
 .ticks{display:grid;margin-top:4px}
 .ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
 .ticks .check input{width:22px;height:22px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
-.ticks .check:has(:checked){color:var(--muted);text-decoration:line-through}
+.ticks:not(.picks) .check:has(:checked){color:var(--muted);text-decoration:line-through}
+.warning ul,.plain-list{margin:6px 0 0;padding-left:20px}
+.plain-list li{padding:3px 0}
 form.filters{margin-bottom:12px}

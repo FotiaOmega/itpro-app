@@ -3,8 +3,8 @@ import {kindIds,kindOf,type KindId,type kinds} from './kinds';
 import {cap} from './model';
 
 // L'aide des fiches simples des modules. Chaque case a sa phrase ici, le reste se compose avec les mots de la fiche (« kinds.ts »).
-// « page » : le bouton qui en ajoute une est sur la page du module. « says » : les mots avec lesquels l'artisan la cherche.
-type Help<K extends KindId>={about:string;page?:true;says?:string[];fields:Partial<Record<keyof typeof kinds[K]['fields'],string>>};
+// « page » : le bouton qui en ajoute une est sur la page du module. « ask » : la question, quand « Comment ajouter… » en est déjà une autre. « says » : les mots avec lesquels l'artisan la cherche.
+type Help<K extends KindId>={about:string;ask?:string;page?:true;says?:string[];fields:Partial<Record<keyof typeof kinds[K]['fields'],string>>};
 export const kindHelp:{[K in KindId]:Help<K>}={
  deal:{about:'Une demande qui n’est pas encore signée. Tu notes ce que le client veut, combien cela peut rapporter et quand le relancer.',page:true,says:['prospect','opportunité','demande de travaux','nouveau contact'],fields:{
   label:'Dis en quelques mots ce que le client veut. Ce texte sera repris dans son devis.',
@@ -32,15 +32,32 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   lines:'Une ligne par article. Choisis-le dans ton stock, ou écris son nom : dans ce cas, il ne sera pas compté.',notes:'Elles restent chez toi. Le fournisseur ne les voit pas.'}},
  kit:{about:'« Prévoir ce qu’il faut emporter » ouvre une liste pour ce travail. Tu la retrouves le matin dans « Chargement ».',says:['préparer les pièces','réserver des pièces'],fields:{
   visitId:'Le travail pour lequel tu prépares cette liste.',lines:'Une ligne par chose à prendre. Un article de ton stock est alors réservé pour ce travail.'}},
- load:{about:'Ce qui a été coché dans le camion pour un jour donné.',fields:{date:'Le jour de ce chargement.'}}
+ load:{about:'Ce qui a été coché dans le camion pour un jour donné.',fields:{date:'Le jour de ce chargement.'}},
+ tool:{about:'Un outil de ton entreprise, avec de quoi prouver qu’il est à toi : numéro de série, facture et prix payé.',page:true,says:['matériel de chantier','perceuse','ajouter un outil'],fields:{
+  label:'Le nom que tu reconnais dans une liste.',brand:'Ce qui est écrit dessus. L’assureur s’en sert pour estimer sa valeur.',serial:'Il est gravé ou collé sur l’outil. C’est la meilleure preuve après un vol.',
+  bought:'La date de la facture. Elle sert à calculer l’âge de l’outil.',price:'Ce que tu as payé, taxes comprises. Seuls ceux qui voient l’argent le lisent.',shop:'Là où tu peux redemander une facture perdue.',bill:'Le numéro écrit sur la facture d’achat.',
+  holder:'La personne qui l’utilise, ou l’endroit où il se range.',state:'« Prêté » ou « En panne » te le rappelle dans la liste. « Volé » se met tout seul avec une déclaration.',warranty:'Le dernier jour de la garantie du fabricant.',
+  revision:'Pour un harnais, une échelle ou un appareil électrique. L’accueil te prévient trente jours avant.',notes:'Les accessoires, la couleur, un signe qui le rend reconnaissable.'}},
+ theft:{about:'« Déclarer un vol » rassemble ce que la police et ton assureur vont te demander, puis en fait un dossier PDF.',page:true,says:['on m’a volé mes outils','camion fracturé','dossier sinistre','assurance vol'],fields:{
+  date:'Le jour où tu t’en es rendu compte. Le délai pour prévenir l’assureur part de là.',time:'L’heure de la découverte, si tu la connais.',place:'L’adresse exacte, ou le parking.',
+  story:'Les faits, dans l’ordre : où était le véhicule, à quelle heure tu l’as fermé, ce que tu as trouvé. N’écris pas le nom de quelqu’un que tu soupçonnes : dis-le à la police.',
+  forced:'Une serrure forcée, une vitre cassée. Beaucoup de contrats le demandent.',complaint:'Il est écrit sur le récépissé que la police ou la gendarmerie te remet.',police:'Là où tu as déposé plainte.',
+  insurer:'Le nom de ta compagnie d’assurance.',contract:'Il est sur ton attestation d’assurance.'}},
+ vehicle:{about:'Un véhicule de ton entreprise. Arwetowa calcule ses prochains contrôles et ce qu’il te coûte.',ask:'Comment suivre le véhicule de mon entreprise ?',page:true,says:['camionnette','camion','voiture','utilitaire','contrôle technique'],fields:{
+  label:'Le nom que toute l’équipe utilise.',plate:'Celle de la carte grise.',type:'Une camionnette passe un contrôle pollution en plus, un an après chaque contrôle technique.',first:'Elle est en case B de la carte grise. Le premier contrôle technique se passe avant ses quatre ans.',
+  checked:'Le prochain se calcule tout seul, deux ans plus tard.',air:'Pour une camionnette, entre deux contrôles techniques.',service:'La date conseillée par ton garage, pour la vidange par exemple.',serviceKm:'Le kilométrage du prochain entretien. Il se compare à tes relevés du compteur.',
+  insured:'La date de fin écrite sur ton attestation.',insurer:'Le nom de ta compagnie d’assurance.',contract:'Pour l’avoir sous la main en cas d’accident.',sold:'Le véhicule quitte la liste et ne te prévient plus. Ses tickets restent dans tes comptes.',notes:'La taille des pneus, le code de l’autoradio, le garage habituel.'}},
+ drive:{about:'Un plein, un péage ou une réparation. Le montant s’ajoute à tes dépenses, sans le noter une seconde fois.',page:true,says:['essence','gazole','péage','ticket de caisse','plein'],fields:{
+  vehicleId:'Celui qui a roulé.',type:'Un « Relevé du compteur » n’a pas de montant.',date:'Le jour écrit sur le ticket.',amount:'Ce que tu as payé, taxes comprises.',liters:'Pour connaître ta consommation. Laisse vide pour autre chose que du carburant.',
+  km:'Les kilomètres affichés au tableau de bord. Avec deux relevés, le coût au kilomètre s’affiche.',notes:'Un détail à garder, comme le nom de la station.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
 const a=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'une ':'un ')+one};
 export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(id=>{
- const {module,of}=kindOf(id),{about,page,says,fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own=module?{module}:{};
+ const {module,of}=kindOf(id),{about,ask,page,says,fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own=module?{module}:{};
  return [
-  [id+'.new',{title:fresh(id),ask:'Comment ajouter '+a(id)+' ?',short:about,...(says&&{says}),...own,...(page&&module?{at:{page:module}}:{target:''})}],
+  [id+'.new',{title:fresh(id),ask:ask??'Comment ajouter '+a(id)+' ?',short:about,...(says&&{says}),...own,...(page&&module?{at:{page:module}}:{target:''})}],
   ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,target:id+'.'+name}])
  ] as [string,Topic][];
 }));

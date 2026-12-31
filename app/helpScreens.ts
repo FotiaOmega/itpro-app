@@ -205,6 +205,8 @@ export const screens:Record<ScreenId,ScreenHelp>={
  twins:{title:'Tes fiches en double',about:'Des clients qui ont peut-être deux fiches. Rien ne s’efface d’ici.',asks:['twins.open','entry.remove'],kind:'list',next:'Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les.'},
  stock:{title:'La page « Stock »',about:'Tes articles et ce qu’il t’en reste. À côté, les commandes, l’inventaire, les fournisseurs et les lieux.',asks:['item.new','orders.fill','count.open'],kind:'list',fix:'Ouvre l’article à corriger. Pour une quantité fausse, fais l’inventaire.',next:'Touche un article pour l’ouvrir, ou le bouton du haut pour en ajouter un.'},
  loading:{title:'La page « Chargement »',about:'Ce qu’il faut mettre dans le camion, travail par travail.',asks:['loading.tick','kit.new'],kind:'list',next:'Coche ce qui est chargé, ou choisis « Demain » pour préparer la suite.'},
+ tools:{title:'La page « Outillage »',about:'Tes outils et ce qui prouve qu’ils sont à toi. À côté, la déclaration de vol.',asks:['tool.new','theft.new','theft.pieces'],kind:'list',fix:'Ouvre l’outil à corriger, modifie-le, puis enregistre.',next:'Touche un outil pour l’ouvrir, ou le bouton du haut pour en ajouter un.'},
+ vehicles:{title:'La page « Carnet de bord »',about:'Tes véhicules, leurs prochains contrôles et ce qu’ils coûtent.',asks:['vehicle.new','drive.new','vehicle.costs','vehicle.dates'],kind:'list',fix:'Ouvre le véhicule ou le ticket à corriger, modifie-le, puis enregistre.',next:'Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un.'},
  list:{title:({panel})=>panel?.type==='list'?'Tes '+kindOfRow(panel.kind).many:'Tes fiches',about:'Toutes les fiches de ce genre. Touche une ligne pour l’ouvrir.',asks:['record.edit','record.save'],kind:'list',next:'Touche une fiche, ou le bouton du haut pour en ajouter une.'},
  orders:{title:'Tes commandes',about:'Ce que tu as demandé à tes fournisseurs, avec ce qui est arrivé et ce qui est en route.',asks:['order.new','orders.fill'],kind:'list',next:'Touche une commande pour l’envoyer ou la recevoir.'},
  count:{title:'Ton inventaire',about:'Tu comptes un lieu à la fois. Seuls les écarts s’enregistrent.',asks:['count.open','stock.level'],kind:'form',next:'Écris les quantités que tu vois, s’il y a des articles, puis enregistre.'},
@@ -247,7 +249,9 @@ export const moduleOff:Record<ModuleId,string>={
  billing:'La facturation est désactivée dans ton espace. Tes factures enregistrées sont conservées.',
  pipeline:'Le suivi commercial est désactivé dans ton espace. Tes affaires et tes échanges enregistrés sont conservés.',
  loading:'Le chargement est désactivé dans ton espace. Tes listes à emporter enregistrées sont conservées.',
- stock:'Le stock est désactivé dans ton espace. Tes articles et tes commandes enregistrés sont conservés.'
+ stock:'Le stock est désactivé dans ton espace. Tes articles et tes commandes enregistrés sont conservés.',
+ tools:'L’outillage est désactivé dans ton espace. Tes outils et tes déclarations enregistrés sont conservés.',
+ vehicles:'Le carnet de bord est désactivé dans ton espace. Tes véhicules et leurs tickets enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={

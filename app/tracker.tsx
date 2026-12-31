@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard} from 'lucide-react';
+import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -8,7 +8,9 @@ import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,Long,SearchB
 import {jobFor} from './words';
 import {Submit} from './forms';
 import {due} from './deals';
+import {dueIn} from './fleet';
 import {loading,loadOf,shortages} from './stock';
+import {toCheck} from './tools';
 import {cap,custody,euros,filled,newDevice,newPerson,newTask,normalized,pretty,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
@@ -36,15 +38,18 @@ function useTodo(){
  const pending=dueTasks(rows,day),chase=has('estimates')?toChase(rows.quotes,day):[];
  const backup=backupNotice(marks,filled(rows),day);
  const follow=has('pipeline')?due(rows,day):[];
- const short=has('stock')?shortages(rows).length:0,truck=has('loading')?loading(rows,day).flatMap(l=>l.things).filter(t=>!loadOf(rows,day).done.includes(t.key)).length:0;
+ const truck=has('loading')?loading(rows,day).flatMap(l=>l.things).filter(t=>!loadOf(rows,day).done.includes(t.key)).length:0;
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id));
  const agreed=has('estimates')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=archiveMissing(rows.payments,day);
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;
- const count=stuck+blurred+reports.length+pending.length+chase.length+follow.length+(short?1:0)+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
- return {stuck,blurred,reports,pending,chase,follow,short,truck,backup,alerts,missed,agreed,unpaid,years,count};
+ // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
+ const more=[{help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')?dueIn(rows,day).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')?toCheck(rows,day).length:0},
+  {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')?shortages(rows).length:0}].filter(m=>m.n);
+ const count=stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ return {stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
 }
 // Le nombre sur l'icône, quand l'application est installée. Rien d'autre ne sort : ni nom, ni montant.
 export function IconCount(){
@@ -53,7 +58,7 @@ export function IconCount(){
  return null;
 }
 export function Focus(){
- const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{stuck,blurred,reports,pending,chase,follow,short,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
+ const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
@@ -71,7 +76,7 @@ export function Focus(){
   {agreed.length>0&&<button className="clientline" data-help="focus.plan" onClick={()=>go('estimates',{tab:1})}><span className="tile"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
   {unpaid.length>0&&<button className="clientline" data-help="focus.deposit" onClick={()=>go('estimates',{tab:1})}><span className="tile"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
   {alerts.length>0&&<button className="clientline" data-help="focus.care" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
-  {short>0&&<button className="clientline" data-help="focus.short" onClick={()=>go('stock')}><span className="tile"><Boxes/></span><span className="grow">Articles à commander</span><strong>{short}</strong></button>}
+  {more.map(({help,page,icon:Icon,text,n})=><button className="clientline" key={help} data-help={help} onClick={()=>go(page)}><span className="tile"><Icon/></span><span className="grow">{text}</span><strong>{n}</strong></button>)}
   {backup&&<button className="clientline" data-help="focus.backup" onClick={()=>show({type:'backup'})}><span className="tile"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
   {years.length>0&&<button className="clientline" data-help="focus.archive" onClick={()=>show({type:'journal'})}><span className="tile"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
  </section>

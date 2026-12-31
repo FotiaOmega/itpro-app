@@ -106,6 +106,8 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-100 | Les nouveaux modules sont éteints au départ, dans une entreprise neuve comme dans celles qui existent. L'artisan les allume dans « Métier et modules » | Une application qui s'ouvre avec quinze pages perd un artisan pressé. Les six modules d'origine restent allumés | À valider |
 | D-101 | Une quantité en stock n'est jamais écrite : elle est la somme des entrées et des sorties, qui ne se corrigent pas. Une erreur se rattrape par une ligne de plus | Deux personnes qui sortent une pièce au même instant comptent toutes les deux, même avec deux téléphones. L'historique dit d'où vient chaque écart | À valider |
 | D-102 | Un salarié avec le rôle « terrain » voit les articles et note les sorties, sans voir les prix d'achat ni de vente. Le serveur les enlève avant d'envoyer | Chacun ne lit que ce qui sert à son travail, comme la demande le veut | À valider |
+| D-103 | Les tickets d'un véhicule comptent dans les dépenses sans se ressaisir, même quand le carnet de bord est éteint. Une commande reçue, elle, ne compte pas toute seule : la facture du fournisseur se note en dépense | Un bilan ne change pas parce qu'un module s'éteint. Une réception n'est pas un paiement, et la compter ferait un doublon | À valider |
+| D-104 | Le dossier de vol se fabrique sur l'appareil. Il liste ce que les assureurs demandent d'habitude, renvoie au contrat, et demande de ne pas nommer une personne soupçonnée | Chaque contrat a ses conditions. Le nom d'un suspect est une donnée sur une infraction, qui n'a pas sa place dans un logiciel de gestion | À valider |
 
 ## À faire relire par un artisan
 

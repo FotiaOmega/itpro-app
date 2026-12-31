@@ -27,6 +27,9 @@ export type Seller=z.infer<typeof sellerSchema>;
 export function legalName(s:Seller){return s.legal+(s.form==='EI'?' EI':' · '+s.companyType+' au capital de '+s.capital)}
 // Le nom écrit en haut des documents : celui que les clients connaissent. Un document d'avant n'a que le nom légal.
 export const headName=(s:Seller)=>s.brand||s.legal;
+// L'entreprise en tête d'un dossier qui n'est ni un devis ni une facture : son identité légale, ou son profil tant qu'elle n'est pas écrite.
+export const ownerOf=(company:{name:string;address:string;phone:string;email:string},s:Seller|null|undefined)=>s?{name:headName(s),lines:[...(headName(s)===legalName(s)?[]:[legalName(s)]),s.address,'SIREN '+s.siren,s.phone??'',s.email].filter(Boolean)}
+ :{name:company.name,lines:[company.address,company.phone,company.email].filter(Boolean)};
 // L'identité légale avec le nom et le logo du profil, telle qu'un document la montre puis la fige.
 export function branded(s:Seller,{name,logo}:{name?:string|null;logo?:string|null}):Seller{
  const next={...s,...(name&&{brand:name}),...(logo&&{logo})};

@@ -1,5 +1,5 @@
 import {z} from './zod';
-import {choice,date,hidden,lines,long,link,mail,money,number,phone,text,time,type Field} from './shapes';
+import {check,choice,date,hidden,lines,long,link,mail,money,number,phone,text,time,type Field} from './shapes';
 import type {FeatureId} from './plans';
 import type {ModuleId} from './trades';
 
@@ -23,6 +23,8 @@ type Info<F extends Fields>={
  fades?:boolean;
  // Une ligne d'historique : elle s'ajoute et ne se corrige pas.
  fixed?:boolean;
+ // Ses montants comptent dans les finances (« spending.ts ») : un module coupé ne change pas un bilan.
+ counts?:boolean;
  // Ce que les cases ne peuvent pas dire une par une. Rend la phrase à afficher, ou un texte vide.
  check?:(row:Values<F>&Base)=>string;
 };
@@ -108,8 +110,47 @@ const load=kind('load',{
  title:r=>r.date,order:(a,b)=>b.date.localeCompare(a.date)
 });
 
+// L'outillage, et la déclaration d'un vol. Les outils volés sont dans « tools » : leur état change en même temps (« tools.ts »).
+export const toolStates={ok:'En service',panne:'En panne',prete:'Prêté',vole:'Volé',vendu:'Vendu ou jeté'} as const;
+const tool=kind('tool',{
+ one:'outil',the:'l’outil',of:'de l’outil',many:'outils',e:'',module:'tools',feature:'tools',access:'shown',
+ fields:{
+  label:text('Nom',120,{must:true,hint:'Ex. Perforateur'}),brand:text('Marque et modèle',80,{half:true}),serial:text('Numéro de série',80,{half:true}),
+  bought:date('Acheté le',{half:true}),price:money('Prix payé (€)',{half:true,secret:true}),shop:text('Magasin',80,{half:true}),bill:text('Numéro de la facture',60,{half:true}),
+  holder:text('Qui l’a, ou où il est',80,{hint:'Ex. Camion blanc'}),state:choice('État',toolStates),warranty:date('Garantie jusqu’au',{half:true}),revision:date('À faire vérifier le',{half:true}),notes:long('Notes',1000)
+ },
+ title:r=>r.label,sub:r=>[r.brand,r.state==='ok'?r.holder:toolStates[r.state]].filter(Boolean).join(' · '),order:named
+});
+const theft=kind('theft',{
+ one:'vol',the:'la déclaration de vol',of:'du vol',many:'vols déclarés',e:'',module:'tools',feature:'tools',access:'office',
+ fields:{
+  date:date('Jour où tu l’as découvert',{must:true,half:true}),time:time('Heure',{half:true}),place:text('Lieu',200,{must:true}),story:long('Ce qui s’est passé',2000,{must:true}),
+  forced:check('Il y a des traces d’effraction'),complaint:text('Numéro de la plainte',60,{half:true}),police:text('Police ou gendarmerie',120,{half:true}),
+  insurer:text('Assureur',120,{half:true}),contract:text('Numéro du contrat',60,{half:true}),tools:hidden('Outils volés',z.array(z.string().guid()).max(200),[])
+ },
+ title:r=>r.place,sub:r=>r.date.split('-').reverse().join('/'),order:byDate
+});
+// Les véhicules de l'entreprise. Leurs échéances se calculent (« fleet.ts »).
+export const vehicleTypes={utilitaire:'Camionnette',voiture:'Voiture',remorque:'Remorque',autre:'Autre'} as const;
+const vehicle=kind('vehicle',{
+ one:'véhicule',the:'le véhicule',of:'du véhicule',many:'véhicules',e:'',module:'vehicles',feature:'vehicles',access:'shown',counts:true,
+ fields:{
+  label:text('Nom',60,{must:true,hint:'Ex. Camion blanc'}),plate:text('Immatriculation',20,{half:true}),type:choice('Type',vehicleTypes,{half:true}),first:date('Première mise en circulation'),
+  checked:date('Dernier contrôle technique',{half:true}),air:date('Dernier contrôle pollution',{half:true}),service:date('Prochain entretien le',{half:true}),serviceKm:number('Prochain entretien à',0,2000000,{half:true,unit:'km'}),
+  insured:date('Assurance jusqu’au',{half:true}),insurer:text('Assureur',120,{half:true}),contract:text('Numéro du contrat',60,{half:true}),sold:date('Vendu le',{half:true}),notes:long('Notes',1000)
+ },
+ title:r=>r.label,sub:r=>r.plate,order:named
+});
+export const driveTypes={carburant:'Carburant',peage:'Péage',entretien:'Entretien ou réparation',pneus:'Pneus',assurance:'Assurance',autre:'Autre',releve:'Relevé du compteur'} as const;
+const drive=kind('drive',{
+ one:'ticket',the:'le ticket',of:'du ticket',many:'tickets de véhicules',e:'',module:'vehicles',feature:'vehicles',access:'all',parent:['vehicleId','vehicle'],counts:true,
+ fields:{vehicleId:link('Véhicule','vehicle',{must:true}),type:choice('Ce que c’est',driveTypes,{half:true}),date:date('Date',{must:true,half:true}),amount:money('Montant (€)',{half:true}),liters:number('Quantité',0,2000,{half:true,unit:'litres'}),km:number('Compteur',0,2000000,{unit:'km'}),notes:text('Note',160)},
+ title:r=>driveTypes[r.type],sub:r=>r.notes,order:byDate,
+ check:r=>r.type!=='releve'&&!r.amount?'Écris le montant du ticket.':r.type==='releve'&&!r.km?'Écris les kilomètres du compteur.':''
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

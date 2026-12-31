@@ -267,7 +267,9 @@ export const modules=[
  {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.',first:true},
  {id:'pipeline',name:'Prospects',text:'Les demandes en cours, les relances et les clients à recontacter.',first:false},
  {id:'loading',name:'Chargement',text:'Ce qu’il faut mettre dans le camion chaque matin, à cocher.',first:false},
- {id:'stock',name:'Stock',text:'Tes articles, leurs entrées et sorties, et les commandes à tes fournisseurs.',first:false}
+ {id:'stock',name:'Stock',text:'Tes articles, leurs entrées et sorties, et les commandes à tes fournisseurs.',first:false},
+ {id:'tools',name:'Outillage',text:'Tes outils et leurs preuves d’achat, avec un dossier prêt en cas de vol.',first:false},
+ {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false}
 ] as const;
 export type Module={id:ModuleId;name:string;text:string;first:boolean};
 export type ModuleId=typeof modules[number]['id'];

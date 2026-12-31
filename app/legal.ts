@@ -178,6 +178,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Les clients et les prospects du responsable du traitement, et leurs contacts quand le client est une entreprise.',
       'Les personnes qui signent un devis ou un compte rendu.',
       'Ses fournisseurs et leurs contacts.',
+      'Les personnes qui travaillent pour lui, quand il note qui a un outil ou un véhicule.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
   {title:'Catégories de données',level:3,body:[
@@ -189,6 +190,8 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
       'Fournisseurs : nom, contact, téléphone, e-mail, numéro de client, commandes.',
+      'Outils et véhicules de l’entreprise : numéro de série ou immatriculation, achat, contrôles, assurance, tickets, personne qui les utilise.',
+      'Déclarations de vol : date, lieu, faits, numéros de plainte et de contrat. L’application demande de ne pas y nommer une personne soupçonnée.',
       ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
       'Rappels et dépenses.'
     ]]},

@@ -4,6 +4,7 @@ import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
 import {sellerSchema} from './seller';
+import {outgoings} from './spending';
 
 const day = z.string().date();
 const cents = z.number().int().min(0).max(99999999);
@@ -92,7 +93,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;
@@ -129,7 +130,7 @@ export const quoteNumber=(q:Pick<Quote,'seq'>)=>q.seq?'D-'+String(q.seq).padStar
 // Une recette compte le jour où l'argent est reçu. Une annulation ou un remboursement compte en moins.
 export function monthStats(s:Store,month:string){
  const income=s.payments.filter(p=>p.day.startsWith(month)).reduce((n,p)=>n+p.amount,0);
- const spend=s.expenses.filter(e=>e.date.startsWith(month)).reduce((n,e)=>n+e.amount,0);
+ const spend=outgoings(s).filter(e=>e.date.startsWith(month)).reduce((n,e)=>n+e.amount,0);
  return {income,spend,net:income-spend,count:s.visits.filter(v=>v.date.startsWith(month)&&v.state==='fini').length};
 }
 export function conflict(a:Visit,b:Visit){

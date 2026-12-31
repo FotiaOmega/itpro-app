@@ -68,5 +68,5 @@ export function visible(rows:Store,company:Company):Store{
   // Un devis signé reste lisible depuis le travail qui en vient, comme une facture déjà émise.
   quotes:has('estimates')?rows.quotes:rows.quotes.filter(q=>q.accepted),
   tasks:has('tasks')?rows.tasks:[],devices:has('devices')?rows.devices:[],expenses:has('finance')?rows.expenses:[],
-  more:Object.fromEntries(Object.entries(rows.more).map(([id,list])=>{const {module}=kindOf(id as KindId);return [id,!module||has(module)?list:[]]})) as Store['more']};
+  more:Object.fromEntries(Object.entries(rows.more).map(([id,list])=>{const {module,counts}=kindOf(id as KindId);return [id,!module||has(module)||counts&&has('finance')?list:[]]})) as Store['more']};
 }
