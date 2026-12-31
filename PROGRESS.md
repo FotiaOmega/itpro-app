@@ -405,7 +405,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 ## Lot 21, en cours : documents, garantie, travaux en plus et dossier de litige
 
-Point enregistré le 31 décembre 2026 à 16 h 30, à la demande de Guillaume. 925 tests sur 925, types et règles de code sans remarque.
+Point enregistré le 31 décembre 2026 à 15 h 25, à la demande de Guillaume. 925 tests sur 925, types et règles de code sans remarque.
 
 **Fait.**
 
