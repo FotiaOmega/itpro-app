@@ -46,7 +46,7 @@ test('Le logo, l’onglet, l’icône installée et l’e-mail disent le même n
   const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8')),layout=readFileSync('app/layout.tsx','utf8');
   assert.deepEqual([manifest.name,manifest.short_name],[name,name]);
   assert.ok(layout.includes('title: "'+name+'"')&&layout.includes("title:'"+name+"'"));
-  assert.ok(readFileSync('lib/mail.ts','utf8').includes("sender:{name:'"+name+"'"));
+  assert.ok(readFileSync('lib/mail.ts','utf8').includes("from:name='"+name+"'"));
 });
 
 test('Deux fichiers ne se distinguent jamais par une majuscule : Windows et Mac les confondent',()=>{

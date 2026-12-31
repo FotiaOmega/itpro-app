@@ -1,0 +1,37 @@
+/* Les pages que lisent les clients d'une entreprise : leur espace. Elles gardent les pièces de l'application (cartes, boutons, papiers) et prennent la couleur choisie par l'artisan. */
+.guest{min-height:100%;background:var(--bg);color:var(--text)}
+body>.guest{min-height:100dvh}
+.guest-head{background:var(--deck);color:var(--on-deck);padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left))}
+.guest-head>div{display:flex;align-items:center;gap:14px;max-width:44rem;margin:0 auto}
+.guest-head strong{font-family:var(--titles);font-size:1.25rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+.guest-logo{padding:6px;flex:none;line-height:0}
+.guest-logo .logo{max-width:96px;max-height:44px;margin:0}
+.guest-reach{display:flex;gap:8px;margin-left:auto}
+.guest-reach a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--on-deck);background:var(--deck-raised)}
+.guest-reach svg{width:20px;height:20px}
+.guest-head a:focus-visible{outline-color:var(--on-deck)}
+main.guest-main{max-width:44rem;min-height:0;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}
+.guest-main>div{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);scroll-margin-top:12px}
+.guest-main h1{margin:0;font-size:1.6rem;text-wrap:balance;outline:0}
+.guest-main .card h2{margin-bottom:10px}
+.guest-main .card h3{margin:16px 0 4px}
+.guest-main .btn{white-space:normal;text-align:center}
+.guest-main .clientline+.link{margin:-6px 0 8px 52px}
+.guest-main .link{justify-self:start}
+.guest-main .link.full{justify-self:stretch;width:100%}
+.guest-order{min-height:54px}
+.guest-door{display:grid;gap:14px;max-width:30rem;margin:12px auto}
+.guest-door h1{font-size:1.4rem}
+.guest-job{padding:14px 0;border-top:1px solid var(--stroke)}
+.guest-job:first-of-type{border-top:0;padding-top:0}
+.guest-job .section-title{margin-bottom:4px}
+.guest-job h3{margin:0!important}
+.guest-job h4{margin:14px 0 4px;font-size:.95rem}
+.guest-feed{list-style:none;margin:8px 0 0;padding:0 0 0 16px;border-left:2px solid var(--tint-line);display:grid;gap:14px}
+.guest-feed p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.guest-feed a{position:relative;display:block}
+.guest-feed a svg{position:absolute;right:6px;bottom:6px;color:var(--on-toast);background:var(--toast);border-radius:6px;padding:3px;width:24px;height:24px}
+.guest-foot{max-width:44rem;margin:0 auto;padding:4px 18px max(28px,env(safe-area-inset-bottom));color:var(--muted);font-size:.875rem}
+.guest-foot a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+@media screen{.guest-main .bill-paper{padding:22px;border:1px solid var(--stroke);border-radius:18px;background:var(--surface)}}
+@media print{.guest-head,.guest-foot{display:none}main.guest-main{padding:0;max-width:none}}

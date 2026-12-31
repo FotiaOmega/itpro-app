@@ -57,6 +57,13 @@
       "when": 1798706544213,
       "tag": "0007_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798711890049,
+      "tag": "0008_acces_clients",
+      "breakpoints": true
     }
   ]
 }

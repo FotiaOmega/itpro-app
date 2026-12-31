@@ -9,16 +9,14 @@ import {answers,newRow,titleOf,type Row} from './kinds';
 import {cap,pretty,readable,shift,shortDate,today,week,type Entry,type Visit} from './model';
 import {fieldName} from './outbox';
 import {parisTime} from './paris';
-import {lockOf,type FeatureId} from './plans';
 import {RecordLine} from './Records';
 import {baseOf,optionsOf,rightsText,roleIds,roleNames,roleTexts,type Option,type Role} from './roles';
 import type {Mate} from './scope';
-import {Avatar,Empty,Long,Notice,Sheet,useRole,useWork,type Message} from './ui';
+import {Avatar,Empty,Long,Notice,Sheet,useRole,useWork,type Message,useLock} from './ui';
 
 // L'équipe : qui en fait partie, ses absences, ses heures et ses messages. Le serveur décide de tout, l'écran montre ce qu'il a répondu.
 export type Invite={id:string;email:string;name:string;role:Role;rights:string;branch:string;expires:number};
 type Roster={members:(Mate&{rights:string;email?:string})[];invites?:Invite[];limit?:number};
-const useLock=(feature:FeatureId)=>{const {rights}=useWork();return rights?lockOf(rights,feature):''};
 const roleOf=(role:string)=>{const base=baseOf(role);return base?roleNames[base]:'Sans rôle'},dayOf=(at:number)=>today(new Date(at));
 // Les adresses et les invitations ne sont pas dans les fiches : la page les demande quand elle s'ouvre, à qui gère l'équipe.
 function useRoster(known:Roster|null=null){

@@ -1,10 +1,8 @@
 # Lots 6 à 9, préparés le 26 décembre 2026
 
-Le lot 8 est fait depuis le 29 décembre 2026. Le lot 6 est écrit depuis le 31 décembre, mais fermé : il attend l'accord de Guillaume pour son rangement. Les deux autres ne sont pas commencés.
+Le lot 8 est fait depuis le 29 décembre 2026, les lots 7 et 9 depuis le 31 décembre. Le lot 6 est écrit depuis le même jour, mais fermé : il attend l'accord de Guillaume pour son rangement. Ces pages gardent l'étude d'origine.
 
 Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
-
-Ordre proposé : le lot 6 dès que Guillaume ouvre son rangement, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
 
 ## 6. Photos de chantier, avant et après
 
@@ -27,6 +25,8 @@ Ordre proposé : le lot 6 dès que Guillaume ouvre son rangement, le lot 7 aprè
 **Recommandation.** Oui, dès que l'hébergeur est choisi, car c'est lui qui gardera les photos. La base ne convient pas : [elle s'arrête à 10 Go](https://developers.cloudflare.com/d1/platform/limits/) pour tous les artisans ensemble. Commencer par deux boutons, sans album ni retouche.
 
 ## 7. Devis signé à distance
+
+**Écrit le 31 décembre 2026**, au lot 19 (D-113 à D-116), avec la rétractation en ligne. L'avis d'un avocat reste demandé avant d'inviter des artisans : `docs/juridique/questions.md`, n° 18 à 20.
 
 **Ce que l'artisan verra.** Sur le devis, « Faire signer à distance ». Le message est prêt, avec un lien, et l'artisan l'envoie lui-même, comme une relance. Le client ouvre le devis, tape le code reçu par e-mail et signe du doigt. L'accord s'affiche sur l'accueil de l'artisan, et le client garde sa copie.
 

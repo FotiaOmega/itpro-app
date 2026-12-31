@@ -100,6 +100,9 @@ export async function eraseClosed({db,store,post,now=Date.now()}:{db:Db;store?:A
       run('DELETE FROM events WHERE at<=? OR company IN '+gone,oldTraces(now),limit),
       run('DELETE FROM changes WHERE at<=? OR company IN '+gone,oldTraces(now),limit),
       run('DELETE FROM invites WHERE expires<=? OR company IN '+gone,now,limit),
+      // Les accès des clients : ceux qui sont périmés, et ceux d'une entreprise qui s'efface.
+      run('DELETE FROM passes WHERE expires<=? OR company IN '+gone,now,limit),
+      run('DELETE FROM guests WHERE expires<=? OR company IN '+gone,now,limit),
       // Le nom d'une personne partie s'efface au bout de cinq ans, comme le recommande la CNIL. Ce qu'elle a noté reste, sans son nom.
       run('DELETE FROM alumni WHERE gone<=? OR company IN '+gone,now-5*365.25*86_400_000,limit),
       run('DELETE FROM factors WHERE account IN '+theirs,limit),

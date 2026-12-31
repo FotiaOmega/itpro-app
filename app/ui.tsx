@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact} from 'lucide-react';
+import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
 import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
 import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
@@ -18,13 +18,14 @@ import {branded,emptyBook,type Book,type BillingCommand,type BillingRow,type Bil
 import type {Logos} from './logo';
 import type {Held} from './bank';
 import {balance,type Payment,type PaymentCommand} from './payments';
-import type {Rights,Subscription} from './plans';
+import {lockOf,type FeatureId,type Rights,type Subscription} from './plans';
 import type {DepositCommand} from './deposits';
 import type {Photo} from './photos';
 import type {Album} from './useAlbum';
 import type {Report,Said} from './pocket';
 import {initials,places} from './model';
 import {HelpDock,HelpGlass,useHelp} from './assist';
+import {LogoImage} from './sheets';
 
 export const menu=[
  {id:'home',name:'Accueil',icon:LayoutGrid},
@@ -43,6 +44,7 @@ export const menu=[
  {id:'vehicles',name:'Carnet de bord',icon:Car},
  {id:'profit',name:'Rentabilité',icon:Gauge},
  {id:'contracts',name:'Contrats',icon:FileSignature},
+ {id:'portal',name:'Espace client',icon:DoorOpen},
  {id:'team',name:'Équipe',icon:Contact},
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
@@ -54,7 +56,7 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'look';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -67,6 +69,8 @@ export type Panel=
  |{type:'record',row:Extra}|{type:'card',kind:KindId,id:string}|{type:'list',kind:KindId}|{type:'receive'|'transfer'|'place',id:string}
  // Une personne de l'équipe, et ce qui a changé sur une fiche.
  |{type:'member'|'history',id:string}
+ // L'accès d'un client à son espace, avec le devis à signer s'il y en a un. Puis ses messages, ce qu'il voit, et une nouvelle de son chantier.
+ |{type:'door',id:string,quote?:string}|{type:'thread'|'preview'|'feed',id:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};
@@ -154,12 +158,16 @@ export const PlaceOptions=()=>{
  const {company}=useWork();
  return <>{places.map(place=><option key={place} value={place}>{placeName(place,company.trade)}</option>)}</>
 }
+// Ce que la formule empêche, ou un texte vide.
+export function useLock(feature:FeatureId){
+ const {rights}=useWork();
+ return rights?lockOf(rights,feature):''
+}
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
 // Le même dessin que « public/favicon.svg », dans la page : il s'affiche avec elle, sans demande de plus.
 export const Mark=({size=37}:{size?:number})=><svg className="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;
 export function Brand(){return <div className="brand"><Mark/><span>Arwetowa</span></div>}
-// eslint-disable-next-line @next/next/no-img-element -- l'image est déjà dans la page, il n'y a rien à charger
-export const LogoImage=({image,alt=''}:{image:string;alt?:string})=><img className="logo" src={image} alt={alt}/>;
+export {LogoImage};
 // Une longue liste s'affiche par morceaux : l'écran s'ouvre aussi vite avec deux mille clients qu'avec dix.
 export function Long<T>({items,children,step=40}:{items:T[];children:(item:T)=>ReactNode;step?:number}){
  const [limit,more]=useState(step);

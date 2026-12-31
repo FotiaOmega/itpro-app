@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {tintIds} from '../app/tints.ts';
 
-const read=file=>readFileSync('app/'+file,'utf8').replace(/\/\*[\s\S]*?\*\//g,''),tokens=read('tokens.css'),sheets=['globals.css','manager.css'];
+const read=file=>readFileSync('app/'+file,'utf8').replace(/\/\*[\s\S]*?\*\//g,''),tokens=read('tokens.css'),sheets=['globals.css','manager.css','public.css'];
 const values=block=>Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([,name,value])=>[name,value]));
 const light=values(tokens.split('@media')[0]),dark={...light,...values(tokens.split('@media')[1])};
 export const luminance=hex=>{
@@ -51,4 +52,17 @@ test('Le thème sombre redéfinit chaque couleur, et l’impression reste claire
   assert.deepEqual(Object.keys(light).filter(name=>!night[name]&&!same.includes(name)),[]);
   assert.match(tokens,/@media screen and \(prefers-color-scheme:dark\)/);
   for(const file of sheets)assert.doesNotMatch(read(file),/prefers-color-scheme/,file);
+});
+
+test('Chaque couleur qu’une entreprise peut choisir se lit, de jour comme de nuit, dans l’espace de ses clients',()=>{
+  const blocks=part=>Object.fromEntries([...part.matchAll(/\.(tint-\w+)\{([^}]*)\}/g)].map(([,name,body])=>[name,values(body+';')])),[day,night]=read('tints.css').split('@media').map(blocks);
+  // Le vert sapin est celui de l'application : il n'a rien à redire.
+  const named=tintIds.filter(id=>id!=='sapin').map(id=>'tint-'+id);
+  assert.deepEqual([Object.keys(day),Object.keys(night)],[named,named]);
+  for(const name of named)for(const [theme,base,own] of [['clair',light,day[name]],['sombre',dark,night[name]]]){
+    const all={...base,...own},pairs=[...['--bg','--surface','--soft','--raised','--tint'].map(back=>['--primary',back]),['--on-primary','--primary'],['--on-primary','--primary-strong'],['--on-deck','--deck'],['--ink','--tint'],['--muted','--tint']];
+    // La nuit, la couleur du texte sur un bouton change aussi : l'oublier rendrait le bouton illisible.
+    assert.deepEqual(Object.keys(own),['--primary','--primary-strong',...(theme==='sombre'?['--on-primary']:[]),'--tint','--tint-line','--deck'],name);
+    for(const [front,back] of pairs){const ratio=contrast(all[front],all[back]);assert.ok(ratio>=4.5,name+', '+theme+' : '+front+' sur '+back+' = '+ratio.toFixed(2))}
+  }
 });

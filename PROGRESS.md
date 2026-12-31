@@ -24,6 +24,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 16 | Outillage, dossier de vol et carnet de bord des véhicules | Fait |
 | 17 | Rentabilité, vrai salaire net, contrats, prévision, banque et comptable | Fait |
 | 18 | Équipe : invitations, rôles, permissions, absences, heures, messages et agences | Fait |
+| 19 | Espace client, signature à distance, rétractation en ligne et fil de chantier | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -355,3 +356,24 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Une personne ne peut faire partie que d'une entreprise. Les messages arrivent quand l'application s'ouvre ou se relit, sans sonner. Une agence n'a ni sa comptabilité, ni son numéro Siret à part. La migration `0007_equipe` s'ajoute à `0006_abonnements` : les deux seront à appliquer avant de fusionner.
 
 **Prochaine action.** Lot 19, l'espace client.
+
+## Lot 19 : espace client et fil de chantier
+
+**Travail terminé.** Un client ouvre son espace avec un lien secret, puis un code reçu par e-mail, sans créer de compte. Il lit ses documents, signe un devis à distance, renonce à son contrat, écrit et suit son chantier. Le tout aux couleurs de l'entreprise.
+
+**Modifications réalisées.**
+
+- **L'accès** : l'artisan touche « Donner l'accès », puis envoie le lien lui-même. Le lien vaut six mois, cinq au plus par client, et se coupe à tout moment. Sans le code, la page ne montre que le nom de l'entreprise. Un client sans adresse e-mail reçoit son code de vive voix, et ne peut pas signer (D-113).
+- **Ce que le client voit** : ses devis, ses factures avec ce qui reste dû, ses travaux, ses garanties, les messages. Rien n'y entre par défaut : `guestView()` nomme chaque champ. Une note, un prix d'achat, un brouillon ou un devis jamais envoyé n'en sortent pas. « Voir ce qu'il voit » montre la même page à l'artisan.
+- **Signature à distance** : un code tapé depuis moins de trente minutes, le nom, le tracé, puis « Signer et commander, avec obligation de paiement ». Le client reçoit une copie complète par e-mail. L'attestation de TVA réduite se signe en même temps, avec sa propre case (D-114).
+- **Rétractation en ligne** : « Renoncer au contrat ici », puis « Confirmer la rétractation ». Le client reçoit un accusé daté, l'artisan est prévenu, et rien n'est annulé à sa place (D-115).
+- **Fil de chantier** : une nouvelle, avec six photos au plus. L'artisan choisit si elle part aussi par e-mail.
+- **Messages et rendez-vous** : la demande arrive dans « À traiter ». La réponse part par e-mail et reste dans l'espace.
+- **Couleur de l'entreprise** : huit teintes, vérifiées en clair et en sombre.
+- **Textes juridiques** : confidentialité, conditions, contrat, registre et questions à l'avocat, le même jour. Brevo devient un sous-traitant pour les e-mails envoyés aux clients.
+
+**Résultats des tests.** 27 tests nouveaux. Soixante fautes introduites exprès : vingt-trois passaient, les tests sont complétés, il en reste une, sans effet possible aujourd'hui. L'essai `client` joue l'artisan et son client, sur ordinateur et sur téléphone, avec le contrôle d'accessibilité sur chaque écran.
+
+**Problèmes restants.** Le client ne paie pas encore en ligne et ne dépose pas de document : le premier attend le lot 22, le second un rangement de fichiers (lot 21). Les photos du fil ne s'affichent qu'avec le rangement des photos, fermé (D-092). Un avocat doit relire la signature et la rétractation. La migration `0008_acces_clients` s'ajoute aux deux précédentes.
+
+**Prochaine action.** Lot 20, le site vitrine et les demandes.

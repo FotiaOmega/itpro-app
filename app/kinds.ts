@@ -25,6 +25,8 @@ type Info<F extends Fields>={
  fades?:boolean;
  // Une ligne d'historique : elle s'ajoute et ne se corrige pas.
  fixed?:boolean;
+ // Une fois écrite, seules ces cases changent encore. La base compare les autres (« db/queries.ts »).
+ settles?:(keyof F&string)[];
  // Ses montants comptent dans les finances (« spending.ts ») : un module coupé ne change pas un bilan.
  counts?:boolean;
  // Ce que les cases ne peuvent pas dire une par une. Rend la phrase à afficher, ou un texte vide.
@@ -206,8 +208,34 @@ const post=kind('post',{
  title:r=>r.text,order:(a,b)=>b.at.localeCompare(a.at)
 });
 
+// Ce qu'un client écrit depuis son espace, et ce que l'artisan lui répond. Le serveur écrit lui-même ce qui vient du client, avec l'heure : ensuite, seul « traitée » change.
+// Aucun module : une demande reçue se voit toujours, même si l'espace client est coupé depuis.
+export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé'} as const;
+export const parts={'':'Peu importe',am:'Le matin',pm:'L’après-midi'} as const;
+const ask=kind('ask',{
+ one:'demande',the:'la demande',of:'de la demande',many:'demandes',e:'e',module:null,feature:'core',access:'office',apart:true,fades:true,settles:['done'],
+ fields:{
+  clientId:link('Client','person',{must:true}),about:choice('Objet',abouts,{silent:true}),from:choice('De',{client:'Le client',nous:'Toi'},{silent:true}),
+  text:long('Message',2000),date:date('Reçue le',{must:true,half:true}),time:time('Heure',{half:true}),
+  wish:date('Jour souhaité',{half:true}),part:choice('Moment',parts,{half:true}),done:date('Traitée le'),
+  // Le devis dont elle parle. « at » : l'heure du serveur. « restored » : revenue d'une sauvegarde, le serveur n'était alors pas là pour la recevoir.
+  quoteId:hidden('Devis',z.union([z.literal(''),z.string().guid()]),''),at:text('Écrite le',30,{silent:true}),who:text('Qui',60,{silent:true}),restored:text('Restaurée le',30,{silent:true})
+ },
+ title:r=>abouts[r.about],sub:r=>r.text,order:(a,b)=>b.at.localeCompare(a.at)
+});
+// Des nouvelles du chantier pour le client : un mot, et des photos de ce travail. Elles se lisent dans son espace.
+const feed=kind('feed',{
+ one:'nouvelle',the:'la nouvelle',of:'de la nouvelle',many:'nouvelles',e:'e',module:'portal',feature:'portal',access:'all',parent:['visitId','visit'],fades:true,
+ fields:{
+  visitId:link('Chantier','visit',{must:true}),date:date('Jour',{must:true,half:true}),text:long('Où en est le chantier',800,{must:true,hint:'Ex. La dalle est coulée, elle sèche jusqu’à jeudi'}),
+  // Les photos montrées avec ce mot. Une photo qui n'y est pas reste entre l'artisan et son équipe.
+  shots:hidden('Photos',z.array(z.string().guid()).max(6),[])
+ },
+ title:r=>r.text,order:(a,b)=>b.date.localeCompare(a.date)
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;
@@ -215,7 +243,7 @@ export type Extra={[K in KindId]:Row<K>}[KindId];
 export type More={[K in KindId]:Row<K>[]};
 export const isKind=(kind:string):kind is KindId=>Object.hasOwn(kinds,kind);
 // La même description, quand le genre n'est connu qu'à l'exécution.
-export type Kind=Omit<Info<Fields>,'title'|'sub'|'order'|'check'|'parent'>&{id:KindId;schema:z.ZodType;title:(row:never)=>string;sub?:(row:never)=>string;order:(a:never,b:never)=>number;check?:(row:never)=>string;parent?:[string,string]};
+export type Kind=Omit<Info<Fields>,'title'|'sub'|'order'|'check'|'parent'|'settles'>&{settles?:string[];id:KindId;schema:z.ZodType;title:(row:never)=>string;sub?:(row:never)=>string;order:(a:never,b:never)=>number;check?:(row:never)=>string;parent?:[string,string]};
 export const kindOf=(id:KindId)=>kinds[id] as unknown as Kind;
 export const titleOf=(row:Extra)=>kindOf(row.kind).title(row as never);
 export const noMore=()=>Object.fromEntries(kindIds.map(id=>[id,[]])) as unknown as More;
@@ -225,6 +253,7 @@ export function parentOf(row:{kind:string}):{id:string;kind:string}|null{
  return typeof id==='string'&&id?{id,kind:to}:null;
 }
 export const fading=kindIds.filter(id=>kindOf(id).fades);
+export const settling=kindIds.filter(id=>kindOf(id).settles);
 // Une fiche neuve, avec la valeur de départ de chaque case.
 export function newRow<K extends KindId>(id:K,more:Partial<Row<K>>={}):Row<K>{
  return {id:crypto.randomUUID(),rev:0,kind:id,...Object.fromEntries(Object.entries(kindOf(id).fields).map(([name,{start}])=>[name,start])),...more} as Row<K>;

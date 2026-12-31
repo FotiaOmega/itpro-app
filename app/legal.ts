@@ -54,7 +54,7 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
   {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetowa note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
   {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
   {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.'+(photos?' Une photo pas encore envoyée y attend aussi, chiffrée.':''),'Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
-  {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte et la quantité de données que tu enregistres, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
+  {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, la quantité de données que tu enregistres, et les codes et messages de l’espace client, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
   {title:'Quand tu fermes ton compte',level:3,body:['Dans les réglages, « Fermer mon compte » le ferme tout de suite, sur tous tes appareils. Tu as 30 jours pour emporter tes fiches ou rouvrir ton compte. La nuit suivante, ton compte, ton entreprise et toutes tes fiches sont effacés de la base. Un e-mail te le confirme.']},
@@ -69,7 +69,7 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
     `Elles ne sont ni vendues, ni louées, ni utilisées pour de la publicité. ${publisher.name} est la seule personne à pouvoir ouvrir la base, et seulement pour réparer une panne ou répondre à ta demande écrite. Trois prestataires interviennent :`,
     [
       'Cloudflare (États-Unis) héberge l’application'+(photos?', la base et les photos':' et la base')+', vérifie que tu n’es pas un robot et transmet les e-mails d’aide. Comme tout hébergeur, il voit l’adresse IP de ta connexion.',
-      'Brevo (France) envoie les e-mails d’Arwetowa : ton code de connexion, puis la fermeture et l’effacement de ton compte. Il reçoit ton adresse e-mail et ces messages, jamais tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
+      'Brevo (France) envoie les e-mails d’Arwetowa : ton code de connexion, puis la fermeture et l’effacement de ton compte. Si tu te sers de l’espace client, il envoie aussi leurs codes à tes clients, tes réponses, tes nouvelles du chantier, la copie de leurs devis signés, et il te prévient quand un client agit. Il reçoit ces messages et les adresses où ils vont, jamais le reste de tes fiches. Il garde la trace de l’envoi [À CONFIRMER AVANT LA BÊTA : la durée réglée dans Brevo].',
       'Google (Gmail) reçoit les e-mails d’aide que tu envoies.'
     ]]},
   {title:'Hors de l’Union européenne',level:2,body:[
@@ -83,6 +83,7 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
       '__Host-code relie le code reçu à ton navigateur, pendant 10 minutes ;',
       '__Host-session garde ta connexion ouverte, pendant 30 jours au plus.'
     ],
+    'L’espace client en pose deux autres, sur l’appareil du client d’une entreprise : __Host-client-code relie son code à son navigateur, pendant 10 minutes, et __Host-client garde son espace ouvert, pendant 30 jours au plus.',
     'Il n’y a aucun cookie de publicité ni de mesure d’audience. C’est pour cela qu’aucun bandeau ne te demande ton accord.']},
   {title:'Le contrôle anti-robot',level:2,body:[
     'L’écran de connexion utilise Turnstile, de Cloudflare. Il vérifie qu’une vraie personne demande le code. Cloudflare reçoit ton adresse IP, des informations techniques sur ton navigateur et l’adresse du site. Il peut utiliser le stockage de ton navigateur pendant le contrôle. Il ne reçoit pas ton adresse e-mail.',
@@ -95,6 +96,8 @@ const privacy=(photos:boolean):LegalText=>({updated:'2026-12-31',intro:[
   {title:'Vous êtes client d’une entreprise qui utilise Arwetowa ?',level:2,body:[
     'Cette entreprise tient ses rendez-vous, ses devis et ses factures avec Arwetowa. Elle décide de ce qu’elle note et reste responsable de vos données. Adressez-vous à elle pour les consulter, les corriger ou les faire effacer.',
     'Quand vous signez un devis sur son appareil, Arwetowa garde votre nom, votre signature, la date et l’heure, le type d’appareil et l’adresse IP de la connexion. C’est la preuve de votre accord.',
+    'Cette entreprise peut aussi vous ouvrir un espace, avec un lien secret, puis un code. Vous y lisez vos devis, vos factures et l’avancement de vos travaux, et vous lui écrivez. Le lien vaut 180 jours. Le code vaut 10 minutes, ou 48 heures s’il vous est donné de vive voix. Votre appareil est ensuite reconnu pendant 30 jours au plus. Arwetowa ne garde que des empreintes du lien, du code et de votre appareil.',
+    'Un devis signé dans cet espace garde aussi l’adresse e-mail qui a reçu le code et l’heure où vous l’avez tapé. Vos messages, vos demandes de rendez-vous et une rétractation envoyée en ligne restent avec votre fiche. Les e-mails de cet espace passent par Brevo (France).',
     ...(photos?['L’entreprise peut garder des photos de ses travaux, chez vous par exemple. Le lieu et l’appareil inscrits dans le fichier sont enlevés. Demandez-lui de les effacer si vous ne le souhaitez pas.']:[]),
     `Si vous écrivez à ${mail}, votre demande est transmise à l’entreprise concernée.`]},
   {title:'Si cette page change',level:2,body:['La date en haut change aussi. Pour un changement important, tu reçois un e-mail avant.']}
@@ -122,7 +125,7 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
   {title:'Ce qu’Arwetowa ne fait pas',level:2,body:[
     [
       'Il n’envoie pas de facture électronique officielle et n’en reçoit pas. Il ne remplace pas ta [plateforme agréée](https://www.impots.gouv.fr/professionnel/je-decouvre-la-facturation-electronique).',
-      'Il n’envoie ni tes devis, ni tes factures, ni tes relances. Il prépare le document ou le message, et c’est toi qui l’envoies.',
+      'Il n’envoie ni tes devis, ni tes factures, ni tes relances. Il prépare le document ou le message, et c’est toi qui l’envoies. Avec l’espace client, il envoie seulement les codes de tes clients, tes réponses et tes nouvelles quand tu appuies, et la copie d’un devis signé.',
       'Il n’encaisse pas d’argent. Il ne déclare rien à ta place, ni TVA ni cotisations.',
       'Il ne donne pas de conseil juridique, fiscal ou comptable.'
     ]]},
@@ -132,6 +135,7 @@ const terms=(photos:boolean):LegalText=>({...agreed,intro:[
       'Tu télécharges régulièrement une sauvegarde chiffrée, depuis les réglages.',
       'Tu gardes tes factures 10 ans et l’archive de tes règlements 6 ans, même si tu quittes Arwetowa.',
       'Tu préviens tes clients que tu gardes leurs données, et tu réponds à leurs demandes.',
+      'Avant d’ouvrir un espace à un client, tu vérifies son adresse e-mail. Un devis signé à distance t’engage comme un devis signé devant toi. Un particulier peut y renoncer en ligne pendant son délai de rétractation : tu lis sa demande et tu y donnes suite.',
       'Tu préviens chaque personne de ton équipe avant de suivre ses heures ou ses absences, comme le demande le code du travail (article L. 1222-4). Tu retires l’accès de ceux qui partent.',
       ...(photos?['Tu demandes son accord à ton client avant de photographier chez lui, et tu évites les visages. Pour publier une photo, il te faut aussi l’accord du propriétaire.']:[]),
       'Tu n’écris dans tes fiches ni donnée de santé, ni mot de passe, ni numéro de carte bancaire.',
@@ -190,7 +194,8 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Suivi commercial : demandes, montants espérés, relances, échanges notés, origine du contact, étiquettes et refus d’être relancé.',
       'Travaux et rendez-vous : date, heure, lieu, prix, temps passé, compte rendu, signature et nom du signataire.',
       'Contrats : objet, prix, rythme, dates et annonce du renouvellement.',
-      'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
+      'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP). Pour une signature à distance, l’adresse e-mail qui a reçu le code et l’heure où il a été tapé.',
+      'Espace client : adresse e-mail, dernière visite, messages, demandes de rendez-vous, rétractations, nouvelles du chantier.',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
       'Fournisseurs : nom, contact, téléphone, e-mail, numéro de client, commandes.',
@@ -203,19 +208,20 @@ const annexes=(photos:boolean):readonly Section[]=>[
   {title:'Données sensibles',level:3,body:[
     'Aucune n’est prévue. Une absence n’a pas de motif médical : l’application propose « Autre absence ». Les conditions d’utilisation interdisent d’écrire une donnée sensible dans les fiches. Si le responsable du traitement en trouve une, il l’efface.']},
   {title:'Nature du traitement',level:3,body:[
-    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Sauvegarder et effacer.']},
+    'Enregistrer, ranger, conserver, afficher et modifier les fiches. Calculer les montants. Mettre en forme les documents. Montrer ses propres documents à un client, et lui envoyer les messages du responsable du traitement. Sauvegarder et effacer.']},
   {title:'Finalités',level:3,body:[
     'Tenir le planning, les clients, les devis, les comptes rendus, les factures, les règlements et les rappels du responsable du traitement. Organiser le travail de son équipe. Protéger et réparer le service.']},
   {title:'Durée',level:3,body:[
     'Tant que l’espace est ouvert, puis 30 jours pour récupérer les données. La nuit suivante, elles sont effacées de la base, et un e-mail le confirme au responsable du traitement (clause 10, point d). Elles peuvent rester 30 jours de plus dans les copies automatiques de Cloudflare, et 90 jours au plus dans les copies de secours chiffrées.',
     ...(photos?['L’image d’une photo effacée disparaît la nuit suivante au plus tard.']:[]),
-    'Le sous-traitant ultérieur héberge l’application'+(photos?', la base et les photos':' et la base')+' pendant la même durée (annexe IV).']},
+    'Cloudflare héberge l’application'+(photos?', la base et les photos':' et la base')+' pendant la même durée. Brevo reçoit les e-mails de l’espace client tant que l’entreprise s’en sert (annexe IV).']},
   {title:'ANNEXE III. Mesures techniques et organisationnelles',level:2,body:[]},
   {title:'Accès aux données',level:3,body:[
     [
       'Chaque entreprise a ses propres données. Le serveur reconnaît l’entreprise à sa connexion, jamais à ce que l’appareil demande. Des tests automatiques le vérifient à chaque changement.',
       'L’accès se fait sur invitation. Elle est revérifiée à chaque demande : la retirer coupe l’accès aussitôt.',
       'Dans une équipe, le rôle de chaque personne décide de ce que le serveur lui envoie. Un technicien ne reçoit que les travaux qui lui sont confiés et leurs clients, sans les prix.',
+      'Un client ouvre son espace avec un lien secret, puis un code reçu par e-mail ou donné de vive voix, avec 5 essais. Le serveur ne lui envoie que ses propres documents, sans note interne ni prix d’achat. L’entreprise coupe cet accès quand elle veut.',
       'La connexion demande un code à 8 chiffres envoyé par e-mail. Il dure 10 minutes, sert une seule fois et accepte 5 essais. Un contrôle anti-robot précède l’envoi.',
       'L’artisan peut ajouter une double vérification : un code de son téléphone, en plus de celui reçu par e-mail.',
       'Les abus sont freinés : 4 codes par adresse e-mail et 12 demandes par connexion internet, en 15 minutes.',
@@ -267,8 +273,15 @@ const annexes=(photos:boolean):readonly Section[]=>[
       `Transferts hors de l’Union européenne : clauses types de la Commission européenne et cadre de protection des données entre l’Union européenne et les États-Unis, selon [son contrat](${cloudflareTerms}).`,
       'Cloudflare publie [ses propres sous-traitants](https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/).'
     ],
-    'Brevo n’est pas dans cette liste : il envoie les codes de connexion et les messages sur la fermeture du compte. Il ne reçoit aucune donnée des clients du responsable du traitement.',
-    '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']}
+    '[À CONFIRMER AVANT LA BÊTA : le lieu des copies de secours. Si un service en ligne les garde, il s’ajoute à cette liste.]']},
+  {title:'Brevo',level:3,body:[
+    [
+      'Adresse : 9-17 rue Salneuve, 75017 Paris [À CONFIRMER AVANT LA BÊTA : l’adresse écrite sur son contrat].',
+      'Contact : délégué à la protection des données, [dpo@brevo.com](mailto:dpo@brevo.com).',
+      'Traitement : envoi des e-mails de l’espace client. Il reçoit l’adresse e-mail du client, le nom de l’entreprise et le message : code, réponse, nouvelle du chantier, copie du devis signé, accusé de réception d’une rétractation.',
+      'Lieu : Union européenne. Certains de ses prestataires peuvent y accéder depuis un autre pays, dans les conditions de [son contrat](https://www.brevo.com/fr/legal/termsofuse/).'
+    ],
+    'Sans l’espace client, Brevo ne reçoit aucune donnée des clients du responsable du traitement.']}
 ];
 
 const contract=(photos:boolean):LegalText=>({...agreed,intro:[

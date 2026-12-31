@@ -1,0 +1,62 @@
+import type {Company} from '../app/company';
+import {amounts,quantity,rateText,sums,unitPrice} from '../app/lines';
+import {euros,pretty,quoteNumber,type Quote} from '../app/model';
+import {parisTime} from '../app/paris';
+import {agreementText,placeText,quoteTerms} from '../app/quotes';
+import {markDay} from '../app/retention';
+import {legalName,type Seller} from '../app/seller';
+import {withdrawalForm,withdrawalNotice} from '../app/withdrawal';
+import type {Letter} from './mail';
+
+// Les e-mails de l'espace client. Ceux du client portent le nom de l'entreprise, et sa réponse lui revient. Ils le vouvoient.
+type Firm=Pick<Company,'name'|'email'|'phone'>;
+// Un nom d'expéditeur tient sur une ligne : ni retour, ni signe qui casserait l'en-tête.
+const signed=(firm:Firm,letter:Letter):Letter=>({...letter,from:firm.name.replace(/[\u0000-\u001f<>"@]/g,' ').trim().slice(0,70)||'Arwetowa',...(firm.email&&{reply:firm.email})});
+const foot=(firm:Firm)=>'Ce message vous est envoyé par Arwetowa pour '+firm.name+(firm.phone?', '+firm.phone:'')+'.';
+
+export const codeLetter=(firm:Firm,code:string)=>signed(firm,{subject:'Votre code pour l’espace client de '+firm.name,text:[
+  'Votre code\u00a0: '+code,
+  'Il est valable 10 minutes, sur l’appareil où vous l’avez demandé.',
+  'Ne le donnez à personne, même par téléphone. Si vous n’avez rien demandé, ignorez cet e-mail.',
+  foot(firm)
+].join('\n\n')});
+
+// Le devis signé, entier, en texte : le client garde les prix, les conditions, sa signature et le formulaire de rétractation, même si l'espace ferme un jour.
+export function copyLetter(firm:Firm&Pick<Company,'trade'>,q:Quote,s:Seller):Letter{
+  const taxed=s.tax==='tva',ttc=taxed?' TTC':'',t=sums(q.lines),name='Devis '+quoteNumber(q);
+  const lines=q.lines.map(l=>'- '+l.label+'\u00a0: '+quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?', TVA '+rateText(l.rate):'')+' = '+euros(amounts(l).gross)+ttc);
+  return signed(firm,{subject:name+' signé, votre exemplaire',text:[
+    'Bonjour,',
+    'Vous venez de signer ce devis. Gardez cet e-mail\u00a0: il en contient une copie complète.'+(q.withdrawal?' Pour renoncer en ligne, ouvrez votre espace client et choisissez «\u00a0Renoncer au contrat ici\u00a0».':''),
+    name.toUpperCase()+'\n'+q.label+'\nÉtabli le '+pretty(q.date)+'\nLieu\u00a0: '+placeText(q,firm.trade),
+    'Entreprise\n'+[legalName(s),s.address,'SIREN '+s.siren,s.vatId&&'TVA '+s.vatId,s.phone,s.email].filter(Boolean).join('\n'),
+    'Client\n'+[q.buyer,q.buyerAddress].filter(Boolean).join('\n'),
+    lines.join('\n'),
+    [...(taxed?['Total HT\u00a0: '+euros(t.net),...[...t.byRate].map(([rate,part])=>'TVA '+rateText(rate)+' sur '+euros(part.net)+'\u00a0: '+euros(part.tax))]:[]),'Total'+ttc+'\u00a0: '+euros(t.gross)].join('\n'),
+    quoteTerms(q,s,q.buyer).join('\n'),
+    agreementText(q).join('\n'),
+    ...(q.withdrawal?['Droit de rétractation\n'+withdrawalNotice(q,s).join('\n'),'Formulaire de rétractation\n'+withdrawalForm(q,s).join('\n')]:[]),
+    foot(firm)
+  ].join('\n\n')});
+}
+// L'accusé de réception d'une rétractation en ligne : ce qui a été déclaré, avec la date et l'heure (code de la consommation, L221-21 et D221-5).
+export const receiptLetter=(firm:Firm,q:Quote,name:string,at:string)=>signed(firm,{subject:'Accusé de réception de votre rétractation, devis '+quoteNumber(q),text:[
+  'Bonjour,',
+  'Votre déclaration de rétractation a bien été reçue le '+markDay(at)+' à '+parisTime(at)+' (heure de Paris). Gardez cet e-mail\u00a0: il en est la preuve.',
+  'Contenu de votre déclaration\u00a0:\n'+name+' déclare renoncer au contrat du devis '+quoteNumber(q)+' («\u00a0'+q.label+'\u00a0»), signé le '+pretty(q.accepted)+'.',
+  firm.name+' en est informé au même moment. Pour toute question, répondez à cet e-mail'+(firm.phone?' ou appelez le '+firm.phone:'')+'.',
+  foot(firm)
+].join('\n\n')});
+
+export const answerLetter=(firm:Firm,text:string)=>signed(firm,{subject:'Message de '+firm.name,text:['Bonjour,',text,'Vous pouvez répondre à cet e-mail, ou écrire depuis votre espace client.',foot(firm)].join('\n\n')});
+export const feedLetter=(firm:Firm,job:string,text:string)=>signed(firm,{subject:'Des nouvelles de votre chantier',text:['Bonjour,',job+'\u00a0:\n'+text,'La suite, avec les photos s’il y en a, est dans votre espace client.',foot(firm)].join('\n\n')});
+
+// Ce que l'artisan reçoit quand son client agit. Court : tout est dans l'application.
+const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});
+export const newsLetters={
+  accord:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' signé par '+who,who+' vient de signer le devis «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+'.','Une copie vient de partir à son adresse e-mail. Il reste à planifier le travail.'),
+  refus:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' refusé par '+who,who+' a refusé le devis «\u00a0'+q.label+'\u00a0».'),
+  retractation:(who:string,q:Quote,name:string,at:string)=>news('Rétractation sur le devis '+quoteNumber(q),name+' (fiche client\u00a0: '+who+') a déclaré renoncer au devis «\u00a0'+q.label+'\u00a0» le '+markDay(at)+' à '+parisTime(at)+'.','Si ce droit s’applique, tu as quatorze jours pour rendre ce qui a été payé. Arwetowa n’a rien annulé à ta place\u00a0: ouvre le devis et le travail prévu.'),
+  rdv:(who:string,text:string)=>news('Demande de rendez-vous de '+who,who+' demande un rendez-vous.'+(text?'\n\n«\u00a0'+text+'\u00a0»':'')),
+  message:(who:string,text:string)=>news('Message de '+who,'«\u00a0'+text+'\u00a0»')
+};

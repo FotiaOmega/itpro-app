@@ -4,9 +4,10 @@ import {Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,Rec
 import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
-import {LineEditor,PDFButtons,PaperHead} from './paper';
-import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,filterBills,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
-import {amounts,quantity,rateText,sums,unitPrice} from './lines';
+import {LineEditor,PDFButtons} from './paper';
+import {BillSheet} from './sheets';
+import {billFile,billTotal,bookCsv,currentBills,draftSchema,emptyBook,filterBills,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,type Bill,type Book,type Draft} from './invoicing';
+import {sums} from './lines';
 import {euros,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './PaymentsView';
 import {held,kept,paymentsOf,quoteJournal} from './payments';
@@ -170,27 +171,9 @@ export function DraftForm({id}:{id:string}){
 }
 
 // « logo » : l'image d'une copie d'archive, lue dans la sauvegarde.
-function Paper({bill:b,draft=false,logo}:{bill:Bill;draft?:boolean;logo?:string}){
- const known=useLogo(b.issuer.logo),d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
- return <article className="bill-paper paper" data-help="bill.paper">
-  <PaperHead issuer={s} image={logo??known} title={draft?'BROUILLON':billName(b)+' '+b.number}/>
-  <div className="bill-parties">
-   <div><small>Émetteur</small><b>{legalName(s)}</b><div>{s.address}</div>SIREN {s.siren}{s.vatId&&<div>TVA {s.vatId}</div>}<div>{s.email}</div></div>
-   <div><small>Client</small><b>{d.buyer}</b><div>{d.address}</div>{d.buyerSiren&&<div>SIREN {d.buyerSiren}</div>}{d.buyerVat&&<div>TVA {d.buyerVat}</div>}</div>
-  </div>
-  <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
-  {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
-  {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>Livraison à {d.delivery}</>}</p>
-  {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
-  <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
-  <b>{money(amounts(l).net)} HT</b></div>)}
-  <div className="bill-line"><span>Total HT</span><b>{money(t.net)}</b></div>
-  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {money(v.net)}</span><b>{money(v.tax)}</b></div>)}
-  {deposits.length>0&&<div className="bill-line"><span>Total TTC</span><b>{money(t.gross)}</b></div>}
-  {deposits.map((x,i)=><div className="bill-line" key={i}><span>{deductedName(x)}</span><b>{money(-sums(x.lines).gross)}</b></div>)}
-  <div className="billtotal">{totalName(b)}<b>{money(billTotal(b))}</b></div>
-  <div className="bill-terms">{terms(b).map((line,i)=><p key={i}>{line}</p>)}</div>
- </article>
+function Paper({bill,draft=false,logo}:{bill:Bill;draft?:boolean;logo?:string}){
+ const known=useLogo(bill.issuer.logo);
+ return <BillSheet bill={bill} draft={draft} image={logo??known}/>
 }
 export function Issue({id}:{id:string}){
  const {book,rows,show,busy,day,billAction}=useWork();

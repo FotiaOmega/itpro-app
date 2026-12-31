@@ -10,6 +10,7 @@ import {LegalPage,versionOf} from '../app/LegalPage.tsx';
 import {LegalLinks,legalPages} from '../app/legal-links.tsx';
 import {draft,legalTexts,textsWith} from '../app/legal.ts';
 import {announced} from '../app/photos.ts';
+import {linkDays,spokenHours,visitDays} from '../app/portal.ts';
 import {clauses} from '../app/clauses.ts';
 import {host,publisher} from '../app/publisher.ts';
 import {Login} from '../app/Login.tsx';
@@ -101,20 +102,26 @@ test('Un texte pas encore relu le dit, et rien ne peut rester entre crochets ens
 });
 
 test('Les cookies et les durées annoncés sont ceux du code',async()=>{
-  const site=openSite('paul@exemple.fr'),call=site.browser(),privacy=said('/confidentialite'),contract=said('/sous-traitance'),start=Date.now();
+  const site=openSite('paul@exemple.fr,marie@exemple.fr'),call=site.browser(),privacy=said('/confidentialite'),contract=said('/sous-traitance'),start=Date.now();
   const words=seconds=>seconds>=86400?seconds/86400+' jours':seconds/60+' minutes';
   const answers=[await call('/api/login/code',post({email:'paul@exemple.fr'})),await call('/api/login/verify',post({code:site.mail.get('paul@exemple.fr')}))];
+  const longest=Math.max(...site.sqlite.prepare('SELECT expires FROM limits').all().map(row=>row.expires-start));
+  // L'espace client pose les deux siens, sur l'appareil du client.
+  const boss=await site.enter('marie@exemple.fr');await boss.company({...newCompany(),name:'Essai',contact:'Paul',modules:[...newCompany().modules,'portal']});
+  const {space}=await boss.read(),{row}=await (await boss.write({...newPerson(),name:'Alice',email:'alice@client.fr'},space)).json(),{token}=await (await boss.call('/api/portal',post({action:'link',client:row.id},{'X-App-Space':space}))).json(),guest=site.browser();
+  answers.push(await guest('/api/client',post({action:'code',token})));answers.push(await guest('/api/client',post({action:'enter',token,code:site.letters.at(-1).text.match(/\d{4} \d{4}/)[0].replace(' ','')})));
   const cookies=answers.flatMap(answer=>answer.headers.getSetCookie()).map(line=>line.match(/^([^=]+)=.*Max-Age=(\d+)/)).filter(m=>m[2]!=='0');
-  assert.equal(cookies.length,2);
-  assert.deepEqual([...new Set(privacy.match(/__Host-\w+/g))].sort(),cookies.map(m=>m[1]).sort());
+  assert.equal(cookies.length,4);
+  assert.deepEqual([...new Set(privacy.match(/__Host-[\w-]+/g))].sort(),cookies.map(m=>m[1]).sort());
   for(const [,name,life] of cookies){
     assert.ok(privacy.split('\n').some(line=>line.includes(name)&&line.includes(words(Number(life)))),name);
     assert.ok(contract.includes(words(Number(life))),name);
   }
-  const longest=Math.max(...site.sqlite.prepare('SELECT expires FROM limits').all().map(row=>row.expires-start));
   for(const text of [privacy,contract])assert.ok(text.includes(words(Math.round(longest/60_000)*60)));
   // Les deux compteurs d'une journée sont dits à l'artisan et dans le registre : fermer son compte, et la quantité de données enregistrées.
   for(const text of [privacy,readFileSync('docs/juridique/registre.md','utf8')])assert.match(text,/fermetures d[^.|]*quantité de données[^.|]*/);
+  // L'espace client : le lien, l'appareil et le code de vive voix durent ce que disent la page et le registre.
+  for(const text of [privacy,readFileSync('docs/juridique/registre.md','utf8')])for(const life of [linkDays+' jours',visitDays+' jours',spokenHours+' heures'])assert.ok(text.includes(life),life);
   // Copies de secours : la même durée dans les trois textes et dans le programme qui les efface.
   for(const path of ['/confidentialite','/conditions','/sous-traitance'])assert.ok(said(path).includes(keptDays+' jours'),path);
   // Fermer son compte : le même délai partout, et l'e-mail promis par la clause 10 du contrat.

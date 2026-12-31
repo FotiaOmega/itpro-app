@@ -1,6 +1,8 @@
 'use client';
+import {later} from './later';
+import {openAsks} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus} from 'lucide-react';
+import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -36,6 +38,7 @@ export function Shortcuts(){
  </div>
 }
 // Tout ce qui attend l'artisan, compté à un seul endroit : l'accueil le montre, l'icône de l'application en donne le nombre.
+const AskLine=later(()=>import('./PortalView').then(m=>m.AskLine));
 function useTodo(){
  const {day,rows,marks,pocket,vault,photos}=useWork(),has=useModules(),{me,crew,on,may,can}=useRole(),kept=useKept(),reports=pocket?.reports??[];
  // En équipe, chacun ne voit ici que ce qu'il peut faire : ses rappels, et ce que son rôle permet.
@@ -50,11 +53,12 @@ function useTodo(){
  const years=may('money')?archiveMissing(rows.payments,day):[];
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;
  // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
+ const asks=can('ask')?openAsks(rows):[];
  const more=[{help:'focus.post',page:'team' as const,icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team' as const,icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar' as const,icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
   {help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts' as const,icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts' as const,icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit' as const,icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit' as const:'team' as const,icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
   {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0}].filter(m=>m.n);
- const count=stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
- return {stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
+ const count=asks.length+stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ return {asks,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
 }
 // Le nombre sur l'icône, quand l'application est installée. Rien d'autre ne sort : ni nom, ni montant.
 export function IconCount(){
@@ -63,11 +67,13 @@ export function IconCount(){
  return null;
 }
 export function Focus(){
- const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
+ const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{asks,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
+  {asks.slice(0,3).map(a=><AskLine key={a.id} ask={a} help="focus.ask"/>)}
+  {asks.length>3&&<button className="clientline" data-help="focus.asks" onClick={()=>show({type:'list',kind:'ask'})}><span className="tile"><MailQuestion/></span><span className="grow">Autres demandes de clients</span><strong>{asks.length-3}</strong></button>}
   {stuck>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><CloudUpload/></span><span className="grow"><b>{stuck===1?'Une fiche changée des deux côtés':stuck+' fiches changées des deux côtés'}</b><small>Choisis la version à garder</small></span><ChevronRight size={18}/></button>}
   {blurred>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><Camera/></span><span className="grow"><b>{blurred===1?'Une photo n’est pas partie':blurred+' photos ne sont pas parties'}</b><small>Regarde pourquoi, puis décide</small></span><ChevronRight size={17}/></button>}
   {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile warm"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}

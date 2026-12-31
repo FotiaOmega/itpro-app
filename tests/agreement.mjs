@@ -127,7 +127,7 @@ test('Chaque nouvelle version se demande une fois, et peut attendre jusqu’à s
 });
 
 // L'empreinte des deux textes, pour chaque version. Le texte entier se retrouve dans git, à la date de la version.
-const prints={'2026-12-31':'2ad684db8500927887e9e68a51678459db9493225972585231005459082a7320'};
+const prints={'2026-12-31':'05e9e63b6fa27cf2ddf67c166e7a597c0579de41991b026dc13386e0e52f94d1'};
 test('Un texte ne change pas sans nouvelle version, annoncée trente jours avant',()=>{
   const now=createHash('sha256').update(JSON.stringify(both.map(path=>{const {intro,sections}=legalTexts[path];return [intro,sections]}))).digest('hex');
   assert.equal(now,prints[current.version],'Les conditions ou le contrat ont changé. La marche à suivre est dans le README, « Changer les conditions ou le contrat ». Nouvelle empreinte : '+now);

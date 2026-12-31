@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./tokens.css";
+import "./tints.css";
 import "./globals.css";
 import "./manager.css";
+import "./public.css";
 
 export const metadata: Metadata = {
   title: "Arwetowa",

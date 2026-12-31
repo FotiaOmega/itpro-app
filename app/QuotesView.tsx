@@ -5,14 +5,14 @@ import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,us
 import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
-import {LineEditor,PDFButtons,PaperHead} from './paper';
-import {accept,agreementText,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTerms,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
-import {amounts,quantity,rateText,sums,unitPrice} from './lines';
-import {emptyBook,legalName} from './invoicing';
+import {later} from './later';
+import {LineEditor,PDFButtons} from './paper';
+import {QuoteSheet} from './sheets';
+import {accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
+import {emptyBook} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
 import {kept} from './payments';
-import {withdrawalForm,withdrawalNotice} from './withdrawal';
 import {worksite} from './trades';
 import {placeName,stateNames} from './words';
 import {euros,parseMoney,pretty,quoteNumber,shift,shortDate,type Place,type Quote} from './model';
@@ -20,6 +20,7 @@ import {daysApart} from './activity';
 import type {Service} from './company';
 import {What,useNote} from './assist';
 
+const QuoteDoor=later(()=>import('./PortalView').then(m=>m.QuoteDoor));
 // Un devis porte l'identité légale de l'entreprise : elle est demandée avant le premier, une seule fois.
 export function useNewQuote(){
  const {company,day,rows,book=emptyBook(),show}=useWork();
@@ -115,30 +116,7 @@ function QuotePaper({q}:{q:Quote}){
  const {getPerson,company,training}=useWork(),name=useName(q);
  const {issuer:s,buyer,address}=parties(q,useIssuer(),getPerson(q.clientId)),image=useLogo(s?.logo);
  if(!s)return null;
- const taxed=s.tax==='tva',t=sums(q.lines),ttc=taxed?' TTC':'';
- const rights=q.withdrawal&&<>{withdrawalNotice(q,s).map((line,i)=><p key={i}>{line}</p>)}
-  <div className="tear-off"><h3>Formulaire de rétractation</h3>{withdrawalForm(q,s).map((line,i)=><p key={i}>{line}</p>)}</div></>;
- return <article className="bill-paper paper" data-help="quote.paper">
-  {training&&<p className="sample">EXEMPLE</p>}
-  <PaperHead issuer={s} image={image} title={name}/>
-  <div className="bill-parties">
-   <div><small>Entreprise</small><b>{legalName(s)}</b><div>{s.address}</div>{'SIREN '+s.siren}{s.vatId&&<div>{'TVA '+s.vatId}</div>}<div>{s.phone}</div><div>{s.email}</div></div>
-   <div><small>Client</small><b>{buyer}</b><div>{address}</div></div>
-  </div>
-  <p><b>{q.label}</b><br/>{'Devis du '+pretty(q.date)}<br/>{'Lieu\u00a0: '+placeText(q,company.trade)}</p>
-  {q.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
-   <small>{quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?' · TVA '+rateText(l.rate):'')}</small></div><b>{euros(amounts(l).gross)+ttc}</b></div>)}
-  {taxed&&<><div className="bill-line"><span>Total HT</span><b>{euros(t.net)}</b></div>
-  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>{'TVA '+rateText(r)+' sur '+euros(v.net)}</span><b>{euros(v.tax)}</b></div>)}</>}
-  <div className="billtotal">{'Total'+ttc}<b>{euros(t.gross)}</b></div>
-  <div className="bill-terms">{quoteTerms(q,s,buyer).map((line,i)=><p key={i}>{line}</p>)}</div>
-  {q.accepted?<div className="agreed">{agreementText(q).map((line,i)=>i?<small key={i}>{line}</small>:<b key={i}>{line}</b>)}
-   {q.signature&&<svg viewBox="0 0 500 170" role="img" aria-label={'Signature de '+q.signer}><path d={q.signature} stroke="#132551" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
-  :<div className="only-paper sign-here">{q.withdrawal&&<p><span/>{earlyRequest}</p>}
-   <div><b>Pour l’entreprise</b><small>Date et signature&nbsp;:</small></div><div><b>Pour le client</b><small>Date, signature et mention «&nbsp;Bon pour accord&nbsp;»&nbsp;:</small></div></div>}
-  {rights&&<><details className="fold withdrawal not-paper"><summary data-help="quote.rights">Droit de rétractation et formulaire<ChevronDown size={18}/></summary><div>{rights}</div></details>
-   <section className="withdrawal only-paper"><h3>Droit de rétractation</h3>{rights}</section></>}
- </article>
+ return <QuoteSheet q={q} title={name} issuer={s} buyer={buyer} address={address} image={image} where={placeText(q,company.trade)} sample={!!training}/>
 }
 export function QuotePDF({q,print}:{q:Quote;print?:boolean}){
  const {getPerson,company}=useWork(),name=quoteNumber(q),sides=parties(q,useIssuer(),getPerson(q.clientId)),logo=useLogo(sides.issuer?.logo);
@@ -176,6 +154,7 @@ export function QuoteDetail({id}:{id:string}){
     {work?<button className={main} data-help="quote.job" onClick={()=>show({type:'detail',id:work.id})}><ChevronRight/>{'Voir '+job.the}</button>
      :own&&state==='agreed'&&<button className={main} data-help="quote.plan" onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
     {own&&pending&&numbered&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
+    {own&&pending&&numbered&&issuer&&!training&&has('portal')&&can('person')&&<QuoteDoor q={q}/>}
     {own&&<div className="tools split">
      {numbered&&(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}

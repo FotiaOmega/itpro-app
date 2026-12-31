@@ -20,6 +20,7 @@ import {Pairing,SecurityState,SpareList} from '../../app/SecurityView.tsx';
 import {Welcome} from '../../app/Welcome.tsx';
 import {PlanState} from '../../app/PlanView.tsx';
 import {Absences,Changes,HoursTab,InviteReady,People,Talk} from '../../app/TeamView.tsx';
+import {DoorSheet,Portal} from '../../app/PortalView.tsx';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
 import {warm} from '../../app/later.tsx';
 import {offers as selling,rightsOf} from '../../app/plans.ts';
@@ -212,6 +213,20 @@ function together(plain){
     ...menuFor(firm,crew[1].role).map(m=>draw({page:m.id,entries:[client,lent,...aways.slice(0,1),...talks]},1)),...[{type:'detail',id:lent.id},{type:'visit',row:lent},{type:'new'},{type:'more'},{type:'contact',id:client.id},{type:'report',row:lent}].map(panel=>draw({panel,entries:[client,lent]},1))
   ];
 }
+// L'espace client : des demandes de chaque sorte, un devis ouvert à la signature, un client sans adresse, et des nouvelles d'un chantier.
+const silent={...client,id:crypto.randomUUID(),name:'Client sans adresse',email:''},ask=(about,more={})=>({...newRow('ask'),rev:1,clientId:client.id,about,text:'Bonjour',date:day,time:'10:00',at:day+'T10:00:00.000Z',...more});
+const asks=[ask('message'),ask('rdv',{wish:shift(day,3),part:'am'}),ask('accord',{quoteId:'devis-3'}),ask('refus',{quoteId:'devis-5',text:''}),ask('retractation',{quoteId:'devis-4'}),ask('message',{from:'nous',done:day}),ask('message',{done:day,restored:day+'T10:00:00.000Z'}),ask('message',{clientId:silent.id,done:day})];
+function guests(firm){
+  const open={...offers(firm)[0],shared:shift(day,-1)},all=[...rows,silent,...offers(firm).slice(1),open,...asks,{...newRow('feed'),rev:1,visitId:started.id,date:day,text:'La dalle est coulée.',shots:['avant']},{...newRow('feed'),rev:1,visitId:started.id,date:day,text:'Sans photo.'}],book={...emptyBook(),issuer:seller,docs:[bill]};
+  const draw=options=>render(firm,{entries:all,book,...options}),doors=[{client:client.id,links:1,until:Date.parse(day)+9e9,seen:Date.parse(day)},{client:silent.id,links:1,until:Date.parse(day)+9e9,seen:0}],mute={...open,id:'devis-8',clientId:silent.id};
+  const door=(panel,more)=>render(firm,{entries:[...all,mute],book,panel:{type:'door',...panel},view:()=>el(DoorSheet,{...panel,...more})});
+  return [
+    draw({page:'portal'}),draw({page:'portal',view:()=>el(Portal,{known:doors})}),draw({page:'portal',view:()=>el(Portal,{known:[]})}),render(firm,{entries:[client],page:'portal'}),draw({}),
+    ...[{type:'door',id:''},{type:'door',id:client.id},{type:'door',id:'absent'},{type:'thread',id:client.id},{type:'thread',id:silent.id},{type:'thread',id:'absent'},{type:'preview',id:client.id},{type:'preview',id:'absent'},{type:'look'},{type:'feed',id:started.id},{type:'feed',id:'absent'},{type:'detail',id:started.id},{type:'contact',id:client.id},{type:'quote',id:open.id},{type:'list',kind:'ask'},...asks.map(({id})=>({type:'card',kind:'ask',id}))].map(panel=>draw({panel})),
+    door({id:client.id},{known:doors}),door({id:silent.id},{known:doors}),door({id:client.id,quote:open.id},{known:[]}),door({id:silent.id,quote:mute.id},{known:[]}),door({id:client.id,quote:open.id},{ready:{token:'x'.repeat(32)}}),door({id:silent.id},{ready:{token:'x'.repeat(32),code:'12345678'}}),
+    draw({panel:{type:'feed',id:done.id},photos:album([taken('avant','before')],[film('attente')])}),render(firm,{entries:[client,started],panel:{type:'thread',id:client.id}})
+  ];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -248,7 +263,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

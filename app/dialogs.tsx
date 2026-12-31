@@ -47,6 +47,7 @@ const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet))
 const ClientPacts=later(()=>import('./ContractsView').then(m=>m.ClientPacts));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet)),WidgetsSheet=later(()=>import('./WidgetsSheet').then(m=>m.WidgetsSheet));
 const InviteSheet=later(()=>import('./TeamView').then(m=>m.InviteSheet)),MemberSheet=later(()=>import('./TeamView').then(m=>m.MemberSheet)),BranchesSheet=later(()=>import('./TeamView').then(m=>m.BranchesSheet)),HistorySheet=later(()=>import('./TeamView').then(m=>m.HistorySheet)),JobTalk=later(()=>import('./TeamView').then(m=>m.JobTalk));
+const DoorSheet=later(()=>import('./PortalView').then(m=>m.DoorSheet)),PreviewSheet=later(()=>import('./PortalView').then(m=>m.PreviewSheet)),ThreadSheet=later(()=>import('./PortalView').then(m=>m.ThreadSheet)),LookSheet=later(()=>import('./PortalView').then(m=>m.LookSheet)),FeedSheet=later(()=>import('./PortalView').then(m=>m.FeedSheet)),ClientDoor=later(()=>import('./PortalView').then(m=>m.ClientDoor)),JobFeed=later(()=>import('./PortalView').then(m=>m.JobFeed));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
@@ -101,6 +102,11 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'member':return <MemberSheet key={panel.id} id={panel.id}/>;
   case 'branches':return <BranchesSheet/>;
   case 'history':return <HistorySheet key={panel.id} id={panel.id}/>;
+  case 'door':return <DoorSheet key={panel.id+panel.quote} id={panel.id} quote={panel.quote}/>;
+  case 'thread':return <ThreadSheet key={panel.id} id={panel.id}/>;
+  case 'preview':return <PreviewSheet id={panel.id}/>;
+  case 'feed':return <FeedSheet key={panel.id} id={panel.id}/>;
+  case 'look':return <LookSheet/>;
   case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
   case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
   case 'list':return <KindSheet kind={panel.kind}/>;
@@ -175,6 +181,7 @@ function Contact({id}:{id:string}){
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3>{can('task')&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button>}</div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
+ {has('portal')&&can('person')&&<ClientDoor p={p}/>}
  {on('pipeline')&&reads('exchange')&&<ClientFollow p={p}/>}
  {has('contracts')&&<ClientPacts p={p}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
@@ -204,7 +211,7 @@ function KeptReport({r,resume}:{r:Kept;resume?:()=>void}){
 }
 const copy=' Recopie ton texte si tu en as besoin, puis efface-le.',vanished='Cette fiche n’existe plus.'+copy,locked='Cette fiche ne change plus\u00a0: elle a déjà une signature, une facture ou un règlement.'+copy;
 function VisitDetail({id}:{id:string}){
- const {getPerson,rows,show,busy,company,pocket,book=emptyBook(),team=[],former=[]}=useWork(),has=useModules(),{may,can,crew,on}=useRole(),job=useJob(),money=useMoney(),begun=useKept()(id);const v=rows.visits.find(r=>r.id===id),clock=useClock(v);
+ const {getPerson,rows,show,busy,company,pocket,book=emptyBook(),team=[],former=[]}=useWork(),has=useModules(),{may,can,crew,on,reads}=useRole(),job=useJob(),money=useMoney(),begun=useKept()(id);const v=rows.visits.find(r=>r.id===id),clock=useClock(v);
  const p=getPerson(v?.clientId||'');
  if(!v||!p)return <Sheet title="Dossier indisponible">{begun?<><h2>{begun.label}</h2><p>{begun.name}</p><KeptReport r={{...begun,problem:vanished}}/></>:'Actualise les données.'}</Sheet>
  const finished=v.state==='fini',approved=!!v.signature,site=siteOf(v,rows.quotes,p).join(', ');
@@ -231,6 +238,7 @@ function VisitDetail({id}:{id:string}){
  {v.state!=='devis'&&(has('loading')||has('stock')&&can('move'))&&<VisitKit v={v}/>}
  {on('profit')&&v.state!=='devis'&&<JobTime v={v}/>}
  {crew&&has('team')&&v.state!=='devis'&&<JobTalk v={v}/>}
+ {on('portal')&&(can('feed')||reads('feed'))&&v.state!=='devis'&&v.state!=='annule'&&<JobFeed v={v}/>}
  {v.state!=='devis'&&<JobPhotos visit={v.id}/>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}

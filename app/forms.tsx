@@ -1,6 +1,8 @@
 'use client';
-import {useEffect,useEffectEvent,useLayoutEffect,useState,useRef,type Dispatch,type FormEvent,type KeyboardEvent,type PointerEvent,type ReactNode,type SetStateAction} from 'react';
-import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
+import {inkProblem} from './ink';
+import {SignaturePad} from './SignaturePad';
+import {useEffect,useEffectEvent,useLayoutEffect,useState,useRef,type FormEvent,type KeyboardEvent,type ReactNode} from 'react';
+import {Check,Trash2,Info} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
 import {holding,origins} from './deals';
@@ -139,33 +141,8 @@ export function ExpenseForm({row}:{row:Expense}){
  <label data-help="expense.notes">Notes<textarea name="notes" defaultValue={row.notes} maxLength={500}/></label></fieldset>{err&&<p className="errorblock" role="alert">{err}</p>}
  <Submit row={row} help="expense.save" canRemove/></form></Sheet>
 }
-// Pourquoi un tracé ne peut pas être gardé, ou un texte vide.
-export const inkProblem=(ink:string)=>ink&&(ink.length<18||!ink.includes('L'))?'Trace une signature complète ou efface le tracé.':ink.length>=21900?'Le tracé est trop long. Efface-le et recommence.':'';
-export function SignaturePad({label,ink,draw,help='agree.sign'}:{label:string;ink:string;draw:Dispatch<SetStateAction<string>>;help?:string}){
- const writing=useRef<number|null>(null);
- const point=(e:PointerEvent<SVGSVGElement>)=>{
-  const rect=e.currentTarget.getBoundingClientRect();
-  const x=Math.max(0,Math.min(500,Math.round(500*(e.clientX-rect.x)/rect.width)));
-  const y=Math.max(0,Math.min(170,Math.round(170*(e.clientY-rect.y)/rect.height)));
-  return x+','+y
- };
- const stop=(e:PointerEvent<SVGSVGElement>)=>{if(e.pointerId===writing.current)writing.current=null};
- return <><div className="siglabel">{label}<button className="link" type="button" data-help="agree.clear" onClick={()=>draw('')}><Undo2 size={16}/>Effacer</button></div>
- <div className="pad-sign paper" data-help={help}>{!ink&&<span><PenLine size={19}/>Signer au doigt</span>}
- <svg viewBox="0 0 500 170" preserveAspectRatio="none" aria-label="Zone de signature"
- onPointerDown={e=>{
-  if(writing.current!==null||ink.length>=21900)return;
-  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
-  writing.current=e.pointerId;const xy=point(e);draw(s=>s+'M'+xy)
- }}
- onPointerMove={e=>{
-  if(writing.current!==e.pointerId)return;
-  const xy=point(e);
-  draw(s=>s.length>=21900||s.endsWith('L'+xy)||s.endsWith('M'+xy)?s:s+'L'+xy)
- }}
- onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
- <path d={ink||undefined} fill="none" stroke="#132551" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div></>
-}
+export {inkProblem};
+export {SignaturePad};
 // Le compte rendu d'un travail, dans l'application comme sans réseau. « blank » : ce qu'il montre quand rien n'est commencé. « begun » : le brouillon à reprendre, pour la fiche « rev ».
 // « keep » reçoit ce qui est écrit, ou rien, quand la page passe en arrière-plan. « done » renvoie le problème à afficher, s'il y en a un.
 // « back » : le bouton « Retour » de l'écran sans réseau. Quelle que soit la façon de le quitter, ce qui est commencé y reste gardé.

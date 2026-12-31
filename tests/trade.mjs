@@ -141,7 +141,7 @@ test('Un module désactivé disparaît de tous les écrans, les autres restent',
   const traces={
     estimates:/Devis|devis|Estimation|Offre en attente/,rates:/Catalogue|Recherche de fuite/,
     tasks:/Rappel|rappel|Commander la pièce/,devices:/Matériel|Appareil|Maintenance|Ballon 200 litres/,
-    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,tools:/Outillage|Déclarer un vol/,vehicles:/Carnet de bord|Contrôle technique/,profit:/Rentabilité|Temps passé|salaire net/,contracts:/Contrats|Planifier le passage/,team:/Équipe/,
+    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,tools:/Outillage|Déclarer un vol/,vehicles:/Carnet de bord|Contrôle technique/,profit:/Rentabilité|Temps passé|salaire net/,contracts:/Contrats|Planifier le passage/,team:/Équipe/,portal:/Espace client|Nouvelles du chantier|Faire signer à distance/,
     finance:/Finances|Dépense|dépense|Bilan|Encaissements|Achat de raccords/,billing:/[Ff]actur/
   };
   const everything=active=>{

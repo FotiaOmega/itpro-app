@@ -90,10 +90,22 @@ Les heures, les absences, les messages et l'historique des fiches appartiennent 
 | Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
 | Ce que fait Arwetowa | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
-| Prestataire | Cloudflare, annexe IV du contrat |
+| Prestataires | Cloudflare. Brevo aussi, pour les e-mails de l'espace client. Annexe IV du contrat |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
 | Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus |
 | Sécurité | Annexe III du contrat |
+
+### L'espace client
+
+Un client de l'artisan ouvre un lien, tape un code, puis lit ses documents et écrit. L'artisan reste responsable : il choisit qui a un accès, et le coupe quand il veut.
+
+| Point | Réponse |
+| --- | --- |
+| Données lues par le client | Les siennes seulement : devis envoyés ou acceptés, factures, travaux, comptes rendus terminés, nouvelles du chantier, garanties, messages. Ni note interne, ni prix d'achat, ni rappel, ni brouillon. La liste exacte est dans `app/portal.ts` (`guestView`) |
+| Données ajoutées | Messages, demandes de rendez-vous, signature à distance (nom, tracé, heure du serveur, appareil, adresse IP, adresse e-mail qui a reçu le code, heure où il a été tapé), refus, rétractation en ligne, dernière visite |
+| Accès | Lien secret de 192 bits, valable 180 jours. Code à 8 chiffres : 10 minutes par e-mail, 48 heures de vive voix, 5 essais. Appareil reconnu 30 jours au plus. La base n'en garde que des empreintes, effacées la nuit après leur fin, avec le client, ou avec le compte |
+| Qui les reçoit | L'entreprise. Cloudflare (hébergement), Brevo (adresse e-mail et contenu des messages) |
+| Durée | Comme les fiches de l'entreprise. Compteurs contre les abus : 24 heures |
 
 ### Ce que garde l'appareil de l'artisan
 

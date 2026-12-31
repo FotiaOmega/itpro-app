@@ -56,6 +56,13 @@ function reached(owner:string,r:Entry,{who,own}:Reach):Part{
  if(r.rev&&(r.kind==='stint'||r.kind==='leave'))parts.push({sql:" AND json_extract(payload,'$.who')=?"+(r.kind==='leave'?" AND json_extract(payload,'$.state')='demande'":''),params:[who]});
  return {sql:parts.map(p=>p.sql).join(''),params:parts.flatMap(p=>p.params)};
 }
+// Une demande de client ne se réécrit pas : seule la case « traitée » change. Les autres sont comparées à celles que la base garde.
+function settled(r:Entry,value:string):Part{
+ const {settles}=isKind(r.kind)?kindOf(r.kind):{settles:undefined};
+ if(!settles)return {sql:'',params:[]};
+ const aside=['rev',...settles].map(name=>",'$."+name+"'").join('');
+ return {sql:' AND json_remove(payload'+aside+')=json_remove(?'+aside+')',params:[value]};
+}
 const everywhere:Reach={who:'',own:false,keep:[]};
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
 // « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
@@ -93,12 +100,12 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[owner,r.id,r.kind,client,value,...family,...origin.params,...near.params]
  };
  // Une case que cette personne ne voit pas garde sa valeur, copiée par la base elle-même. La fiche relue dit ce qui est vraiment enregistré.
- const {keep}=reach,safe=keep.length?'json_set(?'+keep.map(name=>",'$."+name+"',json(COALESCE(payload->'$."+name+"','"+(name==='who'?'[]':'0')+"'))").join('')+')':'?';
+ const {keep}=reach,same=settled(r,value),safe=keep.length?'json_set(?'+keep.map(name=>",'$."+name+"',json(COALESCE(payload->'$."+name+"','"+(name==='who'?'[]':'0')+"'))").join('')+')':'?';
  // Le devis d'origine d'un travail ne change pas après coup.
  return {
   sql:'UPDATE records SET payload='+safe+',client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+origin.sql+
-   " AND (kind!='visit' OR json_extract(payload,'$.quote') IS ?) AND "+free+near.sql+(keep.length?' RETURNING payload':''),
-  params:[value,client,owner,r.id,r.kind,r.rev,...family,...origin.params,r.kind==='visit'?r.quote??null:null,...near.params]
+   " AND (kind!='visit' OR json_extract(payload,'$.quote') IS ?) AND "+free+same.sql+near.sql+(keep.length?' RETURNING payload':''),
+  params:[value,client,owner,r.id,r.kind,r.rev,...family,...origin.params,r.kind==='visit'?r.quote??null:null,...same.params,...near.params]
  };
 }
 
@@ -120,7 +127,8 @@ export function sweep(owner:string,r:Entry):Part[]{
  const children:Part={sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]};
  return r.kind==='visit'?[children,{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]}]
-  :r.kind==='person'?[children,
+  // Un client effacé perd aussi son accès : ses liens et ses navigateurs reconnus.
+  :r.kind==='person'?[children,...['passes','guests'].map(table=>({sql:'DELETE FROM '+table+' WHERE company=? AND '+(table==='passes'?'target':'client')+'=? AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)',params:[owner,r.id,...rest]})),
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone('billDraft'),params:[owner,r.id,...rest]}]:[];
 }
 

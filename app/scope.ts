@@ -44,6 +44,8 @@ export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kin
 // Ce que le serveur écrit lui-même : l'auteur d'un message et son heure, la personne d'un pointage, l'état d'une demande d'absence.
 export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:string):T{
  if(row.kind==='post')return {...row,who:id,at};
+ // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.
+ if(row.kind==='ask'&&!row.rev)return row.from==='nous'?{...row,about:'message',who:id,at,restored:''}:{...row,restored:at};
  if(may(role,'everything'))return row.kind==='leave'&&!row.who?{...row,who:id}:row;
  if((row.kind==='visit'||row.kind==='task')&&!row.rev)return {...row,who:[id]};
  if(row.kind==='stint')return {...row,who:id};

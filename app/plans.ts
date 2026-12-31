@@ -30,7 +30,7 @@ export const features={
  profit:{name:'Rentabilité et estimation du salaire net',plan:'pro',ready:true},
  contracts:{name:'Contrats d’entretien et factures qui reviennent',plan:'pro',ready:true},
  team:{name:'Équipe, rôles, absences et heures',plan:'pro',ready:true},
- portal:{name:'Espace client et signature à distance',plan:'pro',ready:false},
+ portal:{name:'Espace client et signature à distance',plan:'pro',ready:true},
  site:{name:'Site internet, demandes et parrainage',plan:'pro',ready:false},
  mission:{name:'Ordre de mission pour un sous-traitant, sans tes prix',plan:'pro',ready:false},
  arrival:{name:'Suivi de ton arrivée par le client',plan:'pro',ready:false},

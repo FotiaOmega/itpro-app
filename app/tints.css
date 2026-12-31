@@ -1,0 +1,18 @@
+/* La couleur qu'une entreprise montre à ses clients (« app/tints.ts »). Avec « tokens.css », c'est le seul fichier qui écrit une couleur.
+   Le vert sapin est celui d'Arwetowa : il n'a rien à redire. « tests/design.mjs » vérifie les contrastes de chacune, dans les deux thèmes. */
+.tint-ocean{--primary:#0b5a86;--primary-strong:#084567;--tint:#e1eef6;--tint-line:#aecbdf;--deck:#0a3a57}
+.tint-nuit{--primary:#2c4a8c;--primary-strong:#203869;--tint:#e6ebf7;--tint-line:#b6c3e2;--deck:#1a2d57}
+.tint-brique{--primary:#973828;--primary-strong:#772b1e;--tint:#faebe7;--tint-line:#e4bfb6;--deck:#5f2318}
+.tint-prune{--primary:#7a3573;--primary-strong:#5f285a;--tint:#f6e9f4;--tint-line:#dbbcd7;--deck:#4c2048}
+.tint-ardoise{--primary:#45545f;--primary-strong:#33404a;--tint:#e8edf0;--tint-line:#c2ccd3;--deck:#2b363f}
+.tint-olive{--primary:#566216;--primary-strong:#434d10;--tint:#eff2de;--tint-line:#ccd3a4;--deck:#363e0e}
+.tint-cannelle{--primary:#864b10;--primary-strong:#6a3b0b;--tint:#faeedf;--tint-line:#e3c8a5;--deck:#532f0a}
+@media screen and (prefers-color-scheme:dark){
+.tint-ocean{--primary:#7cc3ee;--primary-strong:#9dd3f4;--on-primary:#06202f;--tint:#15303f;--tint-line:#31596f;--deck:#0e2938}
+.tint-nuit{--primary:#a5bdf3;--primary-strong:#bccef7;--on-primary:#0d1a38;--tint:#1d2a47;--tint-line:#3b4d7c;--deck:#162241}
+.tint-brique{--primary:#f3a897;--primary-strong:#f7beb1;--on-primary:#34100a;--tint:#3b201b;--tint-line:#6d4138;--deck:#371912}
+.tint-prune{--primary:#e3a6db;--primary-strong:#ecbde6;--on-primary:#2f0f2b;--tint:#372034;--tint-line:#65405f;--deck:#33172f}
+.tint-ardoise{--primary:#b3c3ce;--primary-strong:#c8d5de;--on-primary:#131b21;--tint:#232d34;--tint-line:#46555f;--deck:#1d262d}
+.tint-olive{--primary:#c3cf7d;--primary-strong:#d2dc98;--on-primary:#1e2306;--tint:#2a301a;--tint-line:#525b30;--deck:#262c0c}
+.tint-cannelle{--primary:#eab883;--primary-strong:#f0ca9f;--on-primary:#2c1703;--tint:#382818;--tint-line:#665036;--deck:#33200c}
+}

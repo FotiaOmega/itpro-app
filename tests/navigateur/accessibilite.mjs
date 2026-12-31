@@ -1,22 +1,13 @@
 // L'accessibilité, contrôlée par axe-core (Deque), un outil que nous n'avons pas écrit : noms lus par un lecteur d'écran ou dits à la commande vocale,
 // rôles, contrastes, titres et repères, d'après les règles WCAG 2.2 A et AA. Il ne remplace pas une personne qui écoute l'application.
-import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
 import {newExpense,newTask,shift,today} from '../../app/model.ts';
 import {newQuote} from '../../app/quotes.ts';
-import {customer,dayOf,job,journey,legal,post,put,snap,startCompany} from './outils.mjs';
+import {audit,customer,dayOf,job,journey,legal,post,put,snap,startCompany} from './outils.mjs';
 
-const tool=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
 const pages=['Planning','Clients','Finances','Facturation','Rappels','Matériel','Devis','Catalogue','Réglages'];
 // Avec le rangement des photos, fermé en ligne pour l'instant : leurs écrans se contrôlent aussi.
 await journey({photos:true},async site=>{
   const {check}=site;
-  // Contrôle ce qui est à l'écran. Rend la règle manquée et la commande en cause.
-  async function audit(page,faults,label){
-    await page.waitForTimeout(300);await page.evaluate(tool);
-    const {violations}=await page.evaluate(()=>axe.run(document,{resultTypes:['violations'],runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
-    for(const {id,nodes} of violations)faults.push(label+' : '+id+', '+nodes[0].html.slice(0,140)+(nodes.length>1?' et '+(nodes.length-1)+' autres':''));
-  }
   const verdict=(faults,count,where)=>check(!faults.length,where+' : '+count+' écrans sans défaut'+(faults.length?'. '+faults.slice(0,8).join(' ; '):''));
 
   // Avant la connexion, puis le premier accueil.

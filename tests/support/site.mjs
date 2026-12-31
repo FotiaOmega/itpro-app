@@ -8,6 +8,8 @@ import {recordsRequest} from '../../lib/records-service.ts';
 import {photosRequest,sweepPhotos} from '../../lib/photo-service.ts';
 import {planNews,planRequest,renewPlans} from '../../lib/plan-service.ts';
 import {teamRequest} from '../../lib/team-service.ts';
+import {portalRequest} from '../../lib/portal-service.ts';
+import {guestRequest} from '../../lib/guest-service.ts';
 import {current} from '../../app/agreement.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
@@ -29,6 +31,9 @@ export function openSite(allowed){
     '/api/security':request=>securityRequest(request,identity(request),db,{key:site.key,now:site.now?.()}),
     '/api/plan':request=>planRequest(request,identity(request),db,{till:site.till,offers:site.offers,now:site.now?.()}),
     '/api/team':request=>teamRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
+    '/api/portal':request=>portalRequest(request,identity(request),db,{post:site.post,offers:site.offers,now:site.now?.()}),
+    // L'espace d'un client : aucun compte, et les e-mails partent par le même service que les autres.
+    '/api/client':request=>guestRequest(request,db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),

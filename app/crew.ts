@@ -4,7 +4,8 @@ import {spanOf} from './profit';
 import type {Former,Mate,Me} from './scope';
 
 // L'équipe à l'écran : les noms, les absences, les heures, et ce qui attend quelqu'un. Le serveur a déjà retiré ce que chacun n'a pas à lire (« scope.ts »).
-export const mateName=(id:string,team:Mate[],former:Former[]=[])=>id&&([...team,...former].find(p=>p.id===id)?.name||'Ancien membre');
+// « client » : ce qu'un client a fait lui-même depuis son espace.
+export const mateName=(id:string,team:Mate[],former:Former[]=[])=>id==='client'?'Le client':id&&([...team,...former].find(p=>p.id===id)?.name||'Ancien membre');
 type Leave=Row<'leave'>;
 export const awayOn=(rows:Store,id:string,date:string)=>rows.more.leave.find(l=>l.who===id&&l.state==='ok'&&l.from<=date&&date<=l.to);
 // Les absences en cours et à venir, la plus proche d'abord. Une demande refusée ou passée ne compte plus.

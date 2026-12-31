@@ -215,6 +215,14 @@ export async function spill(page,widths=[390,360,320]){
   }
   return [...new Set(wrong)];
 }
+// Ce qui est à l'écran, contrôlé par axe-core : la règle manquée et la commande en cause.
+let tool='';
+export async function audit(page,faults,label){
+  tool||=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
+  await page.waitForTimeout(300);await page.evaluate(tool);
+  const {violations}=await page.evaluate(()=>axe.run(document,{resultTypes:['violations'],runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+  for(const {id,nodes} of violations)faults.push(label+' : '+id+', '+nodes[0].html.slice(0,140)+(nodes.length>1?' et '+(nodes.length-1)+' autres':''));
+}
 // Une journée inventée : une cliente et ses travaux, envoyés comme l'application le fait.
 export const dayOf=n=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(Date.now()+n*864e5));
 export const customer=(more={})=>({id:randomUUID(),rev:0,kind:'person',name:'Camille Durand',phone:'06 00 00 00 01',email:'camille@exemple.fr',plan:'Particulier',street:'3 rue des Lilas',city:'68100 Mulhouse',notes:'Digicode 12A',...more});

@@ -4,6 +4,7 @@ import {required,text} from './lines';
 import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
 import {modules,tradeIds,trades,type Module,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
+import {tintIds} from './tints';
 
 const cents=z.number().int().min(0).max(99999999);
 // « price » vide : l'entreprise n'a pas encore fixé ce prix.
@@ -20,6 +21,8 @@ export const companySchema=z.object({
  address:text(320),
  // L'empreinte du logo, vide sans logo. L'image est rangée à part.
  logo:z.union([z.literal(''),hashSchema]).default(''),
+ // La couleur que voient ses clients : espace client, site et carte (« app/tints.ts »).
+ tint:z.enum(tintIds).default('sapin'),
  trade:z.enum(tradeIds),
  modules:z.array(z.enum(modules.map(m=>m.id) as [ModuleId,...ModuleId[]])).refine(unique),
  services:z.array(z.preprocess(withPlace,serviceSchema)).max(150).refine(list=>unique(list.map(s=>s.id))),
@@ -32,7 +35,7 @@ export const companySchema=z.object({
  branches:z.array(required(40)).max(10).refine(unique).default([])
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[]});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[]});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});

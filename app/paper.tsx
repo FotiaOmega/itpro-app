@@ -2,19 +2,14 @@
 import {useEffect,useState} from 'react';
 import {Download,Share2,SquarePen,Trash2} from 'lucide-react';
 import {PrintButton} from './PrintButton';
-import {LogoImage,Notice,holdStill,useAim,useWork} from './ui';
+import {Notice,holdStill,useAim,useWork} from './ui';
 import {addLine,blank,complete,emptyLine,nextSpot,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {amounts,measures,quantity,rateText,rates,sums,unitPrice} from './lines';
 import {euros} from './model';
-import {headName,type Seller} from './seller';
 import {worksite} from './trades';
 import type {Service} from './company';
 
 // Ce que les devis et les factures partagent : un en-tête, des lignes à remplir et un PDF à envoyer.
-// L'en-tête dit le nom que les clients connaissent, avec le logo s'il y en a un. Le nom légal est dans le bloc de l'entreprise.
-export function PaperHead({issuer,image,title}:{issuer:Seller;image:string;title:string}){
- return <div className="section-title"><div className="letterhead">{image&&<LogoImage image={image}/>}<strong>{headName(issuer)}</strong></div><h2>{title}</h2></div>
-}
 // Ce qu'un taux réduit veut dire dans le bâtiment et les espaces verts.
 const reasons:Record<number,string>={1000:', logement de plus de 2 ans',550:', rénovation énergétique'};
 const highFirst=rates.filter(r=>r>0).reverse();

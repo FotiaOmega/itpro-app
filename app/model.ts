@@ -54,7 +54,9 @@ const visitSchema=base.extend({
 // La preuve de l'accord. Le serveur l'écrit lui-même : son heure, l'empreinte du devis signé, l'appareil et son adresse.
 // « restored » date le retour d'un fichier de sauvegarde : le serveur n'a alors pas assisté à l'accord.
 const instant=z.string().datetime();
-const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant])}).strict();
+// « remote » : signé dans l'espace client. L'adresse qui a reçu le code, et l'heure où ce code a été tapé.
+const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant]),
+  remote:z.object({to:text(254),at:instant}).strict().optional()}).strict();
 // Un devis. « seq » à 0 : le serveur lui donne son numéro. « issuer » et les champs « buyer » sont figés le jour de l'accord :
 // le devis signé garde l'identité de l'entreprise et du client, même si elles changent ensuite.
 const quoteSchema=base.extend({
@@ -68,7 +70,9 @@ const quoteSchema=base.extend({
   issuer:sellerSchema.nullable(),buyer:text(150),buyerAddress:text(320),buyerContact:text(300),
   proof:proofSchema.optional(),
   // Le jour de la dernière relance, absent tant que l'artisan n'en a pas fait.
-  chased:day.optional()
+  chased:day.optional(),
+  // Le jour où l'artisan l'a ouvert dans l'espace de son client, pour qu'il le signe à distance.
+  shared:day.optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -99,7 +103,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema,kinds.tool.schema,kinds.theft.schema,kinds.vehicle.schema,kinds.drive.schema,kinds.stint.schema,kinds.contract.schema,kinds.charge.schema,kinds.leave.schema,kinds.post.schema,kinds.ask.schema,kinds.feed.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;

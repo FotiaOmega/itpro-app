@@ -52,7 +52,7 @@ export function newQuote(company:Company,day:string,clientId:string,issuer:Selle
 }
 export function repeatQuote(q:Quote,day:string):Quote{
  const next={...q,...blankId(),seq:0,date:day,until:shift(day,daysApart(q.until,q.date)),...unanswered};
- delete next.proof;delete next.chased;
+ delete next.proof;delete next.chased;delete next.shared;
  return next;
 }
 const home=(p?:Person)=>[p?.street,p?.city].filter(Boolean).join('\n');
@@ -131,6 +131,7 @@ export function agreementText(q:Quote){
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
   !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
+  proof?.remote&&'Signé à distance, après un code envoyé à '+proof.remote.to+' et tapé le '+markDay(proof.remote.at)+' à '+parisTime(proof.remote.at)+'.',
   proof&&'Accord enregistré par Arwetowa le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
   proof&&'Empreinte\u00a0: '+proof.hash
  ].filter((t):t is string=>!!t);

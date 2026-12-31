@@ -23,7 +23,8 @@ flowchart LR
     nuit --- base
   end
   page -- "demandes, avec la session" --> worker
-  worker -- "codes de connexion" --> brevo["Brevo"]
+  worker -- "codes, copies et réponses" --> brevo["Brevo"]
+  client["Page d'un client, sans compte"] -- "lien secret, puis code" --> worker
   page -- "contrôle anti-robot" --> turnstile["Turnstile"]
 ```
 
@@ -50,6 +51,8 @@ flowchart LR
 5. Les contrôles de révision et de liens sont dans la même requête SQL que l'écriture : deux appareils ne peuvent pas passer ensemble.
 6. Une panne est notée par `lib/journal.ts`, sans nom ni contenu, et la réponse est la même pour toutes.
 
+Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien secret (`lib/pass.ts`), et `guestView()` nomme un par un les champs qui sortent.
+
 ## Les données
 
 | Table | Rôle |
@@ -60,6 +63,7 @@ flowchart LR
 | `sessions`, `login_codes`, `factors` | La connexion. Aucun code ni clé n'y est en clair |
 | `events`, `agreements` | L'activité du compte pendant douze mois, les accords donnés |
 | `subscriptions`, `usage`, `promos` | L'abonnement d'une entreprise, ce qu'elle consomme dans le mois, les codes promotionnels. Vides tant que les formules sont fermées |
+| `passes`, `guests` | Les liens secrets donnés à quelqu'un qui n'a pas de compte, et les navigateurs reconnus. Seules des empreintes y sont écrites |
 | `limits` | Les compteurs qui freinent les abus |
 
 L'« organization_id » de la demande de départ existe : c'est `owner` dans `records`, et `company` dans les autres tables.

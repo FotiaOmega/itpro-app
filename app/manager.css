@@ -617,3 +617,15 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .talk .tools{justify-content:space-between;margin-top:4px}
 .talk .link{min-height:36px}
 .invite{margin:18px 0 14px}
+/* L'espace client, du côté de l'artisan. */
+.talk li.fresh{background:var(--warn-tint)}
+.talk li>b{display:block;margin-bottom:2px}
+.talk .warning{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--surface);color:var(--bad)}
+.talk li>.tools{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:10px}
+.guest-preview{border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.guest-preview .guest-head{padding-top:16px}
+.tints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0;padding:0;border:0}
+.tints label{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--stroke);border-radius:12px}
+.tints label:has(:checked){border-color:var(--primary);background:var(--tint)}
+.tints input{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--primary)}
+.swatch{width:22px;height:22px;border-radius:50%;flex:none;background:var(--primary)}

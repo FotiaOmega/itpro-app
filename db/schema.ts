@@ -110,6 +110,34 @@ export const events = sqliteTable('events', {
   device: text('device').notNull()
 }, table => [index('events_by_company').on(table.company, table.at)]);
 
+// Un lien secret remis à quelqu'un qui n'a pas de compte (« lib/pass.ts »). « id » : l'empreinte du lien, jamais le lien. « kind » : ce qu'il ouvre. « target » : la fiche dont il parle.
+// « proof » : l'empreinte d'un code donné de vive voix, avec les essais qui restent.
+export const passes = sqliteTable('passes', {
+  id: text('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  kind: text('kind').notNull(),
+  target: text('target').notNull(),
+  payload: text('payload').notNull().default('{}'),
+  proof: text('proof').notNull().default(''),
+  tries: integer('tries').notNull().default(0),
+  created: integer('created').notNull(),
+  expires: integer('expires').notNull()
+}, table => [index('passes_by_target').on(table.company, table.kind, table.target)]);
+
+// Le navigateur d'un client dans son espace. « id » : l'empreinte de son jeton. « checked » : l'heure où le code a été tapé, vide tant qu'il attend.
+// « mail » : l'adresse qui a reçu ce code, vide pour un code donné de vive voix.
+export const guests = sqliteTable('guests', {
+  id: text('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  client: text('client').notNull(),
+  mail: text('mail').notNull().default(''),
+  proof: text('proof').notNull().default(''),
+  tries: integer('tries').notNull().default(0),
+  checked: integer('checked'),
+  seen: integer('seen').notNull(),
+  expires: integer('expires').notNull()
+}, table => [index('guests_by_client').on(table.company, table.client)]);
+
 // Compteurs contre les abus. « id » contient une empreinte, jamais l'adresse.
 export const limits = sqliteTable('limits', {
   id: text('id').primaryKey(),

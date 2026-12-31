@@ -15,7 +15,7 @@ const value={day,date:day,rows:arrange([]),company:newCompany(),online:true,getP
 const render=(child,more={})=>bare(renderToStaticMarkup(el(Workspace.Provider,{value:{...value,...more}},child)));
 
 // Chaque bloc « sélecteurs{déclarations} », requêtes média comprises.
-const rules=['app/globals.css','app/manager.css'].flatMap(file=>
+const rules=['app/globals.css','app/manager.css','app/public.css'].flatMap(file=>
   [...readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map(([,selectors,body])=>({selectors:selectors.split(',').map(s=>s.trim()),
       style:Object.fromEntries(body.split(';').map(d=>d.split(/:(.*)/s).slice(0,2).map(t=>t.trim())))})));
@@ -50,7 +50,7 @@ test('Le contour de focus se voit sur fond clair et sur la carte sombre',()=>{
   const contrast=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
   const color=({outline='','outline-color':only},theme)=>(only??outline.split(' ').at(-1)).replace(/^var\((--[\w-]+)\)$/,(_,name)=>theme[name]);
   const focus=rules.filter(r=>r.selectors.some(s=>s.includes(':focus'))&&(r.style.outline||r.style['outline-color']));
-  const dark=focus.filter(r=>r.selectors.every(s=>/^\.(revenue|side) /.test(s)));
+  const dark=focus.filter(r=>r.selectors.every(s=>/^\.(revenue|side|guest-head) /.test(s)));
   // Seule exception : un titre lu à voix haute, que le clavier n'atteint pas. Ce n'est ni un bouton, ni un champ.
   const spoken=focus.filter(r=>r.selectors.join()==='h1[tabindex="-1"]:focus');
   assert.equal(spoken.length,1);

@@ -1,3 +1,4 @@
+import {tints} from './tints';
 import {csv,deviceTable} from './activity';
 import {makePDF} from './billPdf';
 import type {Company} from './company';
@@ -41,8 +42,8 @@ const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data
 // Une photo porte la date de son travail et son moment, pour se retrouver sans ouvrir de tableau.
 const photoFile=(p:Photo,v?:Visit)=>'photos/'+(v?.date??p.at.slice(0,10))+'-'+(p.when==='before'?'avant':'apres')+'-'+p.id.slice(0,8)+'.jpg';
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,logo,trade,travel,stages,pay,branches}:Company,{issuer:s}:Book,logos:Logos={}){
-  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
+function profile({name,contact,phone,email,address,logo,tint,trade,travel,stages,pay,branches}:Company,{issuer:s}:Book,logos:Logos={}){
+  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Couleur',tints[tint]],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],['Agences',branches.join(', ')],['Estimation des cotisations',pay.basis?String(pay.rate).replace('.',',')+' % '+(pay.basis==='takings'?'de l’argent reçu':'de ce qui reste après les achats'):''],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
       ['Préfixe des factures',s.prefix],['Premier numéro',String(s.initial)],['Délai de paiement en jours',String(s.delay)],['Instructions de règlement',s.instructions],['Mentions complémentaires',s.mentions]] satisfies [string,string][]:[])];

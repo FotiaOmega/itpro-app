@@ -6,11 +6,12 @@ Ce qui vient après la phase 1. La phase 2 est en cours : `PROGRESS.md` dit ce q
 
 Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
 
-1. Appliquer les migrations `0004_versions` et `0005_securite` à la base d'essai (README, « La version d'essai »). Sans elles, personne ne peut s'y connecter. Les lots 7 à 12 n'en demandent aucune de plus.
-2. Fusionner les lots 7 à 12 dans `main`.
-3. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
-4. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
-5. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône, rappel dans l'agenda.
+1. Les migrations `0004_versions` et `0005_securite` sont passées sur la base d'essai le 31 décembre 2026, avec l'accord de Guillaume.
+2. Appliquer les migrations de la phase 2, à partir de `0006_abonnements`, à la base d'essai, juste avant de fusionner (README, « La version d'essai »). Sans elles, personne ne pourrait s'y connecter : la session lit la table des abonnements.
+3. Fusionner la branche de travail dans `main`.
+4. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
+5. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
+6. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône, rappel dans l'agenda.
 
 ## Prêt à construire, un accord suffit
 
@@ -24,7 +25,7 @@ Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `ma
 
 | Sujet | Ce qui bloque |
 | --- | --- |
-| Devis signé à distance | L'avis d'un avocat sur la rétractation en ligne et sur la preuve |
+| Devis signé à distance | Écrit au lot 19. Il manque l'avis d'un avocat sur la rétractation en ligne et sur la preuve |
 | Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
 | SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
 | Estimation des cotisations | Un risque élevé de chiffre faux. Un simple rappel de date serait plus sûr |

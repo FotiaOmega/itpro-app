@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare} from 'lucide-react';
+import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
 import {isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
@@ -11,7 +11,7 @@ import {shown} from './values';
 import {Avatar,Empty,Long,SearchBox,Sheet,useRole,useWork} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -40,18 +40,19 @@ export function Values({row,skip=[]}:{row:Extra;skip?:string[]}){
 }
 // Toutes les fiches d'un genre : les fournisseurs, les lieux, les véhicules.
 export function KindSheet({kind}:{kind:KindId}){
- const {rows}=useWork(),{many,one,e}=kindOf(kind);
- return <Sheet title={cap(many)}><div className="section-title"><h2>{(rows.more[kind] as Extra[]).length+' '+(rows.more[kind].length>1?many:one)}</h2><NewButton kind={kind} row={()=>newRow(kind) as Extra}/></div>
-  <RecordList items={rows.more[kind] as Row<KindId>[]} none={[(e?'Aucune ':'Aucun ')+one,'Ajoute la première fiche avec le bouton du haut.']}/></Sheet>
+ // Ce qui vient d'un client ne s'ajoute pas ici, et sa ligne porte son nom.
+ const {rows}=useWork(),{many,one,e,settles}=kindOf(kind);
+ return <Sheet title={cap(many)}><div className="section-title"><h2>{(rows.more[kind] as Extra[]).length+' '+(rows.more[kind].length>1?many:one)}</h2>{!settles&&<NewButton kind={kind} row={()=>newRow(kind) as Extra}/>}</div>
+  <RecordList items={rows.more[kind] as Row<KindId>[]} client={!!settles} sub={settles?row=>titleOf(row as Extra):undefined} none={[(e?'Aucune ':'Aucun ')+one,settles?'Rien n’est arrivé pour l’instant.':'Ajoute la première fiche avec le bouton du haut.']}/></Sheet>
 }
 export function RecordCard({kind,id}:{kind:KindId;id:string}){
- const {rows,show,busy,getPerson}=useWork(),{can,may}=useRole(),row=(rows.more[kind] as Extra[]).find(r=>r.id===id),Section=cards[kind],{one,fixed}=kindOf(kind);
+ const {rows,show,busy,getPerson}=useWork(),{can,may}=useRole(),row=(rows.more[kind] as Extra[]).find(r=>r.id===id),Section=cards[kind],{one,fixed,settles}=kindOf(kind);
  if(!row)return <Sheet title="Fiche indisponible"><p>Cette fiche n’existe plus. Actualise les données.</p></Sheet>;
  const person='clientId' in row?getPerson(row.clientId):undefined;
  return <Sheet title={cap(one)}><h2>{titleOf(row)}</h2>
   {person&&<button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:person.id})}><Avatar name={person.name}/><div className="grow"><b>{person.name}</b><small>{person.phone||person.city}</small></div><ChevronRight size={17}/></button>}
   <Values row={row}/>{Section&&<Section row={row as never}/>}
-  <div className="tools split foot">{!fixed&&can(kind)&&!locked(row,may('everything'))&&<button className="btn outline" data-help="record.edit" disabled={busy} onClick={()=>show({type:'record',row})}><SquarePen/>Modifier</button>}
+  <div className="tools split foot">{!fixed&&!settles&&can(kind)&&!locked(row,may('everything'))&&<button className="btn outline" data-help="record.edit" disabled={busy} onClick={()=>show({type:'record',row})}><SquarePen/>Modifier</button>}
    {can(kind,true)&&<button className="btn outline" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row})}><Trash2/>Supprimer</button>}</div>
  </Sheet>
 }

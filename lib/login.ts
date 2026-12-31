@@ -25,21 +25,22 @@ export type Send=(to:string,code:string)=>Promise<boolean>;
 // « crew » : le nombre de personnes de l'entreprise. Seul, l'artisan n'a pas d'historique à garder.
 export type Account={account:string;email:string;company:string|null;closed:number|null;role:string;sub:Subscription|null;crew:number};
 
-const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
-function readCookie(request:Request,name:string){
+// Les mêmes outils servent à l'espace client (« lib/guest-service.ts ») : un jeton au hasard, une empreinte dans la base, un cookie que la page ne lit pas.
+export const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
+export function readCookie(request:Request,name:string){
   return (request.headers.get('cookie')??'').match(new RegExp('(?:^|;\\s*)'+name+'=([0-9a-f]{64})(?:;|$)'))?.[1];
 }
-function secretToken(){
+export function secretToken(){
   return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 // Tirage sans biais : les valeurs au-delà du dernier multiple de cent millions sont retirées.
-function newCode(){
+export function newCode(){
   const n=new Uint32Array(1);
   do crypto.getRandomValues(n);while(n[0]>=4_200_000_000);
   return String(n[0]%100_000_000).padStart(8,'0');
 }
 // Durée identique quelle que soit la position de la première différence.
-function same(a:string,b:string){
+export function same(a:string,b:string){
   let difference=a.length^b.length;
   for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);
   return difference===0;
@@ -66,9 +67,9 @@ function network(ip:string){
   const groups=end?[...start,...Array<string>(Math.max(0,8-start.length-end.length)).fill('0'),...end]:start;
   return groups.slice(0,4).map(group=>parseInt(group,16).toString(16)).join(':');
 }
-const placeOf=(request:Request)=>digest('ip:'+network(request.headers.get('cf-connecting-ip')??''));
+export const placeOf=(request:Request)=>digest('ip:'+network(request.headers.get('cf-connecting-ip')??''));
 // Si cette limite est en panne, la connexion continue : celles de la base restent.
-const tooFast=async(pace:Pace['pace'],place:string)=>!(await pace?.limit({key:place}).catch(()=>null)??{success:true}).success;
+export const tooFast=async(pace:Pace['pace'],place:string)=>!(await pace?.limit({key:place}).catch(()=>null)??{success:true}).success;
 const slowDown=()=>error('Trop de demandes. Attends une minute, puis réessaie.',429);
 const tooLong='Demande trop longue.';
 

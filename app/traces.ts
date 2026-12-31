@@ -14,6 +14,8 @@ export const traces={
  joined:'Personne arrivée dans l’équipe',
  removed:'Personne partie de l’équipe',
  role:'Rôle ou permissions modifiés',
+ portalLink:'Accès donné à un client',
+ portalCut:'Accès d’un client coupé',
  closed:'Compte fermé',
  reopened:'Compte rouvert'
 };

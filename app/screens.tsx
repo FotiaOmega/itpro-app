@@ -33,7 +33,7 @@ import {useClock} from './useClock';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
-const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Team=later(()=>import('./TeamView').then(m=>m.Team));
+const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Team=later(()=>import('./TeamView').then(m=>m.Team)),Portal=later(()=>import('./PortalView').then(m=>m.Portal));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -59,6 +59,7 @@ export function Screens(){
   case 'profit':return <Profit/>;
   case 'contracts':return <Contracts/>;
   case 'team':return <Team/>;
+  case 'portal':return <Portal/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
@@ -211,9 +212,10 @@ export function filterVisits(rows:Store,q:string){
  const ids=new Set(filterPeople(rows,q).map(p=>p.id));
  return rows.visits.filter(v=>ids.has(v.clientId)||normalized(v.label+' '+v.date).includes(normalized(q)))
 }
-export function ClientLine({p}:{p:Person}){
+// « open » : ce que fait un appui, quand la liste sert à choisir un client.
+export function ClientLine({p,open}:{p:Person;open?:()=>void}){
  const {show}=useWork();
- return <button className="clientline" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><span className="grow"><b>{p.name}</b><small>{p.city||'Ville non renseignée'}<em>·</em>{p.plan}</small></span>
+ return <button className="clientline" data-help={open?'door.client':'client.line'} onClick={open??(()=>show({type:'contact',id:p.id}))}><Avatar name={p.name}/><span className="grow"><b>{p.name}</b><small>{p.city||'Ville non renseignée'}<em>·</em>{p.plan}</small></span>
  <span className="secondary desk-only">{p.phone}</span><ChevronRight size={18}/></button>
 }
 function Clients(){

@@ -272,6 +272,7 @@ export const modules=[
  {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false},
  {id:'profit',name:'Rentabilité',text:'Le temps passé et ce que rapporte chaque travail, et ce qu’il te reste vraiment à la fin du mois.',first:false},
  {id:'contracts',name:'Contrats',text:'Les entretiens qui reviennent, à planifier en un geste, et le renouvellement à annoncer à temps.',first:false},
+ {id:'portal',name:'Espace client',text:'Tes clients lisent leurs devis, les signent à distance, suivent le chantier et t’écrivent.',first:false},
  {id:'team',name:'Équipe',text:'Inviter des collègues, leur confier des travaux, suivre les absences et les heures.',first:false}
 ] as const;
 export type Module={id:ModuleId;name:string;text:string;first:boolean};

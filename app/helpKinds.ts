@@ -62,7 +62,11 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   label:'Le nom qui apparaîtra dans tes dépenses.',amount:'Ce que tu paies à chaque échéance, taxes comprises.',every:'La prochaine échéance avance d’autant à chaque paiement noté.',next:'Le jour du prochain paiement.',category:'Celle de la dépense qui sera créée.',closed:'Plus rien ne se rappelle après ce jour.'}},
  leave:{about:'Les jours où une personne ne travaille pas. Un collègue la demande, le bureau répond, et le planning la montre.',says:['congé','vacances','poser des jours','jour de repos'],fields:{
   from:'Le premier jour sans travailler.',to:'Le dernier jour sans travailler. Pour une seule journée, mets la même date.',why:'Seuls la personne et le bureau le lisent. N’écris jamais de motif médical.'}},
- post:{about:'Un mot pour toute l’équipe, ou à propos d’un travail. Tes clients ne le voient jamais.',says:['écrire à un collègue','prévenir mon équipe','messagerie'],fields:{text:'Ce que ton équipe doit savoir. Il ne se corrige pas : si tu te trompes, écris un autre message.'}}
+ post:{about:'Un mot pour toute l’équipe, ou à propos d’un travail. Tes clients ne le voient jamais.',says:['écrire à un collègue','prévenir mon équipe','messagerie'],fields:{text:'Ce que ton équipe doit savoir. Il ne se corrige pas : si tu te trompes, écris un autre message.'}},
+ ask:{about:'Ce qu’un client t’a écrit depuis son espace, ou ce que tu lui as répondu. Son texte ne se change pas.',says:['demande d’un client'],fields:{
+  text:'Ses mots, tels qu’il les a écrits.',date:'Le jour où il a écrit.',time:'L’heure notée par le serveur.',wish:'Le jour qu’il préfère. Rien n’est encore planifié.',part:'Le moment de la journée qui l’arrange.',done:'Le jour où tu l’as marquée comme traitée.'}},
+ feed:{about:'Un mot sur l’avancement d’un chantier, que ton client lit dans son espace.',says:['nouvelle du chantier'],fields:{
+  visitId:'Le travail dont tu parles. Son client est le seul à la lire.',date:'Le jour de cette nouvelle.',text:'Ce qui est fait, et ce qui vient. Ton client lit exactement ces mots.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
@@ -80,6 +84,6 @@ export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{
  const {one,the}=kindOf(id),{about}=kindHelp[id],asks=shownIn(id).slice(0,3).map(([name])=>id+'.'+name);
  return [
   ['form.'+id,{title:scene=>edited(scene)?'Modifier '+the:fresh(id),about,asks:asks.length>1?asks:[...asks,'record.save'],acts:['record.save'],kind:'form',next:'Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard.'}],
-  ['card.'+id,{title:cap(one),about,asks:['record.edit','entry.remove'],kind:'record',next:({panel,work})=>panel?.type==='card'&&!(work?.rows.more[panel.kind] as {id:string}[]|undefined)?.some(r=>r.id===panel.id)?'Ferme cette fenêtre, puis actualise tes données.':kindOf(id).fixed?'Lis la fiche, puis ferme-la.':'Lis la fiche, ou touche « Modifier » pour la corriger.'}]
+  ['card.'+id,{title:cap(one),about,asks:['record.edit','entry.remove'],kind:'record',next:({panel,work})=>panel?.type==='card'&&!(work?.rows.more[panel.kind] as {id:string}[]|undefined)?.some(r=>r.id===panel.id)?'Ferme cette fenêtre, puis actualise tes données.':kindOf(id).fixed||kindOf(id).settles?'Lis la fiche, puis ferme-la.':'Lis la fiche, ou touche « Modifier » pour la corriger.'}]
  ] as [KindScreen,ScreenHelp][];
 })) as Record<KindScreen,ScreenHelp>;
