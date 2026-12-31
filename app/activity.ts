@@ -125,8 +125,8 @@ export function download(name:string,data:string,type:string) {
  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
-const timestamp=(time:number)=>new Date(time).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-const quote=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
+export const timestamp=(time:number)=>new Date(time).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+export const quoted=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
 function fold(s:string){
  const result:string[]=[];let bytes=0,part='';
  const encoder=new TextEncoder();
@@ -137,12 +137,13 @@ function fold(s:string){
  }
  result.push(part);return result.join('\r\n');
 }
-// Marque nos propres rendez-vous : ils sont ignorés quand l'agenda est réimporté.
+export const calendarOf=(events:string[])=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arwetowa//Planning//FR','CALSCALE:GREGORIAN',...events,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+// Marque nos propres rendez-vous et nos rappels : ils sont ignorés quand l'agenda est réimporté.
 export const calendarMark='@burodepoche';
 export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30,quotes:Quote[]=[]){
  const title=cap(jobFor(trade).name);
  const clients=new Map(people.map(p=>[p.id,p]));
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arwetowa//Planning//FR','CALSCALE:GREGORIAN'];
+ const lines:string[]=[];
  const planned=items.filter(openVisit);
  if(!planned.length)throw Error('Aucun rendez-vous à exporter.');
  for(const v of planned){
@@ -151,12 +152,11 @@ export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now
   const location=v.place==='onsite'?siteOf(v,quotes,p).join(', '):placeName(v.place,trade);
   lines.push('BEGIN:VEVENT','UID:'+v.id+calendarMark,'SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
    'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
-   'SUMMARY:'+quote(details?(p?.name||'Client')+' · '+v.label:title));
-  if(details&&location)lines.push('LOCATION:'+quote(location));
+   'SUMMARY:'+quoted(details?(p?.name||'Client')+' · '+v.label:title));
+  if(details&&location)lines.push('LOCATION:'+quoted(location));
   if(lead>0)lines.push('BEGIN:VALARM','TRIGGER:-PT'+lead+'M','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM');
   lines.push('END:VEVENT');
  }
- lines.push('END:VCALENDAR');
- return lines.map(fold).join('\r\n')+'\r\n';
+ return calendarOf(lines);
 }
 

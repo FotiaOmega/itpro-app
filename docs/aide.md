@@ -104,12 +104,12 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**61 écrans**, **437 explications** (418 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
+**61 écrans**, **438 explications** (419 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
 Écrans avec leur aide : **59 vérifiés**, **2 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 510 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 476 boutons, liens et cases dans 35 fichiers, tous reliés.
-- **Vu dans le navigateur** : 607 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 418 explications attachées, et il entoure la bonne commande.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 514 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 478 boutons, liens et cases dans 35 fichiers, tous reliés.
+- **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -139,7 +139,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
 | Le message à ton client | 8 | 10 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
-| Noter un rappel | 8 | 11 | `task` |  | vérifié |
+| Noter un rappel | 12 | 12 | `task` |  | vérifié |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
 | Faire un devis | 28 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | vérifié |
 | Ton devis | 18 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | vérifié |
@@ -252,7 +252,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Le document à imprimer** | Quel papier donner à la fin du travail ?<br>Comment montrer les photos à mon client ?<br>Comment faire une facture ? | Relis le document, puis imprime-le ou enregistre-le en PDF. |
 | **Le message à ton client** | Je peux changer le message ?<br>Comment l’envoyer par e-mail ?<br>Comment l’envoyer par SMS ? | Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ». |
 | **Ton agenda** | Comment mettre mes interventions dans mon agenda ?<br>Comment éviter deux rendez-vous à la même heure ?<br>Comment ouvrir ce fichier dans mon agenda ? | Télécharge le fichier de ton planning, ou choisis l’agenda à lire. |
-| **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>À quoi sert « Prioritaire » ?<br>Faut-il choisir un client ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
+| **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>Comment être prévenu le jour d’un rappel ?<br>À quoi sert « Prioritaire » ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
 | **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
 | **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
 | **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.<br>Attends le retour du réseau : ce devis recevra son numéro, puis tu pourras l’envoyer. |

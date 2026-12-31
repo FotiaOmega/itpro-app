@@ -82,7 +82,7 @@ const planning={
   short:'Ouvre une fenêtre pour gérer tes agendas : elle copie tes {many} dans celui de ton téléphone, ou compare avec ce qui y est déjà.',
   later:'C’est une copie. Si tu changes une date dans Arwetowa, ton agenda ne suit pas : change-la aussi là-bas.',...planned,point:'Touche ce bouton.'},
  'diary.google':{title:'Ouvrir dans Google Agenda',short:'Ouvre Google Agenda avec le jour et l’heure déjà remplis. Le nom de ton client n’y est pas écrit.',then:'Rien n’est ajouté tant que tu n’as pas enregistré dans Google.',target:'diary.file',at:{page:'calendar'},trail:['diary.open']},
- 'diary.lead':{title:'Rappel du fichier calendrier',says:['notification','me prévenir avant','faire sonner mon téléphone'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Arwetowa.',...inAgenda,target:'diary.file'},
+ 'diary.lead':{title:'Rappel du fichier calendrier',says:['me prévenir avant un rendez-vous','sonner avant un rendez-vous'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Arwetowa.',...inAgenda,target:'diary.file'},
  'diary.details':{title:'Inclure les noms et les adresses',short:'Coche pour lire le nom du client et l’adresse dans ton agenda. Sans la coche, le titre reste général.',
   later:'Si tu partages ton agenda avec quelqu’un, cette personne les verra aussi.',...inAgenda,target:'diary.file'},
  'diary.file':{title:'Apple ou Google · fichier .ics',ask:'Comment ouvrir ce fichier dans mon agenda ?',short:'Crée un fichier à ouvrir avec ton agenda. Il contient ce qui reste à faire dans le mois affiché, ou la fiche d’où tu viens.',
@@ -207,6 +207,10 @@ const reminders={
  'task.soon':{title:'Aujourd’hui, Demain, Dans 7 jours',short:'Ces boutons remplissent le jour à ta place.',...taskForm},
  'task.important':{title:'Prioritaire',ask:'À quoi sert « Prioritaire » ?',short:'Ajoute un petit drapeau. Le rappel est aussi rangé dans l’onglet « Prioritaires ».',...taskForm},
  'task.notes':{title:'Notes internes',short:'Un détail pour t’en souvenir. Ton client ne le voit pas.',...taskForm},
+ 'task.ring':{title:'Faire sonner mon téléphone',ask:'Comment être prévenu le jour d’un rappel ?',says:['notification','alarme','alerte','me prévenir','le téléphone doit sonner','rappel qui sonne'],
+  short:'Met ce rappel dans l’agenda de ton téléphone, à 8 h le jour choisi. C’est ton agenda qui sonne, pas Arwetowa.',how:'Touche « Google Agenda », ou « Apple ou autre » pour ouvrir un fichier avec ton agenda, puis enregistre.',
+  then:'Le texte du rappel est écrit dans ton agenda. Tes notes internes n’y sont pas.',later:'Oui. Un changement fait ici ne suit pas : change-le aussi dans ton agenda.',
+  fix:'S’il est déjà plus de 8 h, l’alerte est à l’heure qui vient. Après 20 h, elle est pour demain matin.',when:'La zone apparaît quand le rappel a un texte et qu’il reste à faire.',...taskForm},
  'task.done':{title:'Marquer comme terminé',short:'Enregistre le rappel et le range dans « Terminés ». Le même bouton sert ensuite à le rouvrir.',target:'task.check',...taskList}
 } satisfies Record<string,Topic>;
 

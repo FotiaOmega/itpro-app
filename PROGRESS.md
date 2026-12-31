@@ -17,6 +17,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 9 | Consommation du serveur et règles officielles | Fait |
 | 10 | Photos de chantier, même sans réseau | Écrit et essayé, fermé en attendant l'accord de Guillaume |
 | 11 | Moteur de Safari, qualité du code et mémoire | Fait |
+| 12 | Rappels qui sonnent, copie de secours chaque nuit | Fait. La copie attend la vraie base et un essai sous Windows |
 
 ## État de départ, le 30 décembre 2026
 
@@ -187,7 +188,7 @@ Mesures avec 3 000 fiches (`node --import tsx tests/support/mesures.mjs`) :
 
 - **Moteur de Safari** : `npm run essai:safari` pilote WebKitGTK sous Linux, à la taille d'un téléphone (`tests/support/webkit.mjs`). Il passe par une porte en HTTPS, car Safari refuse un cookie protégé sans elle, et coupe le réseau pour de vrai.
 - **TypeScript** : une variable ou un paramètre inutile, un retour oublié et une méthode remplacée sans le dire sont maintenant des erreurs.
-- **Code mort** : dix fonctions et trois types n'étaient utilisés que dans leur fichier, une constante et un style par personne. Une recherche de copies sur tout le code en trouve deux, de sept lignes. La troisième venait du lot 10 : l'effacement d'une photo passe par la même fonction que les autres gestes confirmés (`decide()`).
+- **Code mort** : dix fonctions et trois types ne sortent plus de leur fichier, le seul qui s'en sert. Une constante et un style qui ne servaient à rien sont partis. Sur tout le code, une recherche de passages recopiés n'en a trouvé que deux, de sept lignes. L'un venait du lot 10 : l'effacement d'une photo passe maintenant par la même fonction que les autres gestes confirmés (`decide()`).
 - **Mémoire** : `poids.mjs` la mesure après l'ouverture, puis après trente changements de page.
 
 Mesures dans Chromium, 2 600 fiches, téléphone ralenti quatre fois. Version de départ (`2dd9fb9`) et version de ce lot sur la même machine, trois fois chacune, valeur du milieu :
@@ -209,3 +210,20 @@ La machine n'est pas la même qu'au lot 2 : seules les deux colonnes se comparen
 **Problèmes restants.** Firefox n'est pas essayé : son téléchargement est refusé dans cet environnement. WebKitGTK n'est pas un iPhone.
 
 **Prochaine action.** Refaire ce parcours sur un vrai iPhone, avec la version d'essai.
+
+## Lot 12 : rappels qui sonnent et copie de secours chaque nuit
+
+**Travail terminé.** Deux points de la demande n'avaient pas encore de réponse : les notifications et les sauvegardes automatiques. Les deux sont gratuits et ne demandent aucun service de plus.
+
+**Modifications réalisées.**
+
+- **Rappel qui sonne** : dans la fiche d'un rappel, « Faire sonner mon téléphone » le met dans l'agenda de l'appareil, avec une alerte à 8 h ce jour-là. Un lien pour Google Agenda, un fichier pour les autres (`app/reminder.ts`, D-095). L'heure est déjà passée : l'alerte est à l'heure qui vient, ou le lendemain matin après 20 h. Les notes internes n'y sont pas. L'aide disait que le téléphone ne sonnait pas : elle dit maintenant comment faire.
+- **Copie de secours chaque nuit** : `npm run copie:planifier [DOSSIER]` fait une première copie, puis crée la tâche dans le Planificateur de tâches de Windows (D-096). Ordinateur éteint à cette heure-là, elle part au prochain démarrage. Une copie ratée laisse un fichier sur le bureau jusqu'à la prochaine réussite, et une copie qui signale un problème ne se planifie pas.
+
+**Résultats des tests.** 687 sur 687, dont 12 nouveaux. Le script de Windows est joué en entier avec PowerShell 7 sous Linux, avec de fausses commandes à la place du Planificateur. Huit fautes introduites exprès : deux passaient, les tests sont complétés, toutes sont attrapées. L'essai `accueil` ouvre le fichier et le lien sur téléphone et sur ordinateur, pour trois métiers.
+
+Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT.md`.
+
+**Problèmes restants.** Le script n'a pas tourné sous Windows. La vraie base n'existe pas encore : la commande le dit et ne planifie rien. Le fichier d'agenda n'a pas été ouvert sur un vrai téléphone. Une vraie notification, envoyée par Arwetowa, demande une clé et des textes de plus : elle est dans `ROADMAP.md`.
+
+**Prochaine action.** Le jour où la vraie base existe : créer la clé privée, puis lancer `npm run copie:planifier` sur l'ordinateur de Guillaume.

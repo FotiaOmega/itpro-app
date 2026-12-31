@@ -32,7 +32,7 @@ const ways={
   detail:['Essai prévu','Essai en cours','Essai fini','Essai réglé','Essai facturé'].map(job),
   report:[[...job('Essai en cours'),'job.finish']],photo:[[...job('Essai fini'),'photo.open']],print:[[...job('Essai fini'),'job.print']],
   message:[[...job('Essai prévu'),'job.message'],[...offer('Offre ouverte'),'quote.send']],
-  diary:[[...page('calendar'),'diary.open'],[...job('Essai prévu'),'diary.open']],task:[['nav.add','new.task']],remove:[[...job('Essai prévu'),'entry.remove']],
+  diary:[[...page('calendar'),'diary.open'],[...job('Essai prévu'),'diary.open']],task:[['nav.add','new.task'],[...page('tasks'),'task.line']],remove:[[...job('Essai prévu'),'entry.remove']],
   estimate:[['nav.add','new.quote'],[...offer('Offre ouverte'),'quote.edit']],
   quote:[offer('Offre ouverte'),offer('Offre signée','Acceptés'),offer('Offre encaissée','Acceptés'),offer('Offre refusée','Refusés')],
   agreement:[[...offer('Offre ouverte'),'quote.agree']],deposit:[[...offer('Offre signée','Acceptés'),'quote.collect']],

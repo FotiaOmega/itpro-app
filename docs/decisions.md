@@ -98,6 +98,8 @@ Une décision qui engage le produit, la sécurité ou l'argent est notée ici. E
 | D-092 | Les photos de chantier sont prêtes, mais fermées. Elles s'ouvrent quand Guillaume crée leur rangement chez Cloudflare (R2, dans l'Union européenne) et change les textes juridiques en même temps (README, « Ouvrir les photos »). D'ici là, aucun écran, aucune aide et aucun texte n'en parle | C'est un service de plus, qui demande un moyen de paiement. La base s'arrête à 10 Go pour toutes les entreprises : les images n'y ont pas leur place | À valider |
 | D-093 | Une fiche garde 12 photos au plus, une entreprise 1 000, et 60 peuvent attendre sur un appareil. Chacune est réduite à 1 600 pixels et 450 Ko, sans le lieu ni le nom de l'appareil. Elles vont dans le rapport seulement si l'artisan coche la case. « Emporter mes fiches » et les copies de secours les contiennent, la sauvegarde chiffrée non | Assez pour voir un joint, assez léger pour un réseau de campagne. La sauvegarde chiffrée deviendrait trop lourde pour un téléphone | À valider |
 | D-094 | Une photo prise sans réseau se garde sur l'appareil, chiffrée, même si l'artisan n'a pas choisi d'y garder ses fiches. Elle s'efface dès qu'elle est partie, ou à la déconnexion après un avertissement | Prise depuis l'application, elle n'existe nulle part ailleurs : la perdre serait pire. Même règle que pour un compte rendu (D-077) | À valider |
+| D-095 | Un rappel peut entrer dans l'agenda du téléphone, qui sonne à 8 h ce jour-là. Arwetowa n'envoie toujours pas de notification lui-même | Gratuit, immédiat, sans service de plus et sans rien changer aux textes. Une vraie notification passe par Apple, Google ou Mozilla : une clé à poser, une adresse par appareil à garder et une ligne de plus dans la page « Confidentialité » | À valider |
+| D-096 | La copie de secours peut partir chaque nuit de l'ordinateur de Guillaume, par le Planificateur de tâches de Windows. Une copie ratée laisse un fichier sur le bureau | Suite de D-058 : toujours gratuit, et aucune autre machine ne voit la base en clair. L'ordinateur doit être allumé, session ouverte | À valider |
 
 ## À faire relire par un artisan
 
@@ -159,7 +161,7 @@ L'application ne vérifie aucune qualification et aucune déclaration. Exemples 
 
 ## Ce que les copies de secours ne font pas encore
 
-- Rien ne les lance tout seul, et rien ne prévient si une semaine est oubliée.
+- « npm run copie:planifier » les lance chaque nuit (D-096), mais rien ne prévient si l'ordinateur reste éteint : aucune copie ne part tant qu'il ne se rallume pas.
 - Elles sont essayées sur des bases locales de Cloudflare, jamais en ligne ni sous Windows.
 - Une copie ne prouve pas qui l'a faite : celui qui peut écrire dans le dossier peut y glisser la sienne, fermée avec la même clé publique.
 - Un client effacé après la copie revient avec elle. Rien n'en garde la liste ailleurs : il faut l'effacer encore.

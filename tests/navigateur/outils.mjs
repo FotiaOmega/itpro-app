@@ -81,7 +81,8 @@ async function devApp(folder,accounts,vars){
 }
 // Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion.
 // « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile. « photos » : avec leur rangement.
-export async function launch({dev=false,vars={},photos=false,accounts=['paul@exemple.fr','lea@exemple.fr']}={}){
+// « tries » : un port libre à l'instant peut être pris avant que le serveur ne s'en serve. L'essai en choisit alors d'autres.
+export async function launch({dev=false,vars={},photos=false,accounts=['paul@exemple.fr','lea@exemple.fr'],tries=3}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
   const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,photos);
@@ -99,7 +100,11 @@ export async function launch({dev=false,vars={},photos=false,accounts=['paul@exe
     },'démarrage du serveur',60_000);
     // En français, les champs de date s'affichent comme chez l'artisan.
     browser=await chromium.launch({args:['--lang=fr-FR'],env:{...process.env,LANGUAGE:'fr_FR'}});
-  }catch(error){stop();throw error}
+  }catch(error){
+    stop();
+    if(tries>1&&journal.includes('Address already in use'))return launch({dev,vars,photos,accounts,tries:tries-1});
+    throw error;
+  }
   mkdirSync(captures,{recursive:true});
   // Ouvre une session dans un navigateur : le code reçu par e-mail n'est pas rejoué. Elle remplace celle qui y était.
   async function signIn(context,email){

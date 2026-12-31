@@ -7,12 +7,13 @@ import {showCount} from './device';
 import {FollowIcon,useJob,useKept,useModules,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
-import {cap,custody,euros,newDevice,newPerson,newTask,normalized,shift,shortDate,type Task,type Device} from './model';
+import {cap,custody,euros,newDevice,newPerson,newTask,normalized,pretty,shift,shortDate,type Task,type Device} from './model';
 import {csv,deviceTable,download,dueTasks,endingWarranty,matchesDevice,needsService,openVisit,relative} from './activity';
 import {backupNotice} from './retention';
 import {chaseReason,jobOf,quoteState,quoteTotal,toChase} from './quotes';
 import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
+import {reminderFile,reminderLink,ringing} from './reminder';
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -98,7 +99,7 @@ export function TaskList(){
   <div className="tabs tracker-tabs" data-help="task.tabs">{['En cours','Prioritaires','Terminés'].map((l,i)=><button key={l} aria-pressed={i===mode} className={i===mode?'on':''} onClick={()=>setMode(i)}>{l}</button>)}</div>
   {visible.filter(g=>g.list.length).map(g=><div key={g.title}><h3>{g.title} <span className="count">{g.list.length}</span></h3><Long items={g.list}>{t=><TaskLine item={t} key={t.id}/>}</Long></div>)}
   {!visible.some(g=>g.list.length)&&<Empty title={q?'Aucun rappel trouvé':mode===2?'Aucun rappel terminé':mode===1?'Aucun rappel prioritaire':'Aucun rappel en cours'}>{!mode&&!q&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day)})}>Créer un rappel</button>}</Empty>}
-  <p className="hint">Les rappels apparaissent ici et sur l’accueil à l’échéance. Le site n’envoie pas de notification.</p>
+  <p className="hint">Les rappels apparaissent ici et sur l’accueil le jour choisi. Pour que ton téléphone sonne, ouvre le rappel et mets-le dans ton agenda.</p>
  </section>
  <div className="stack followup">
   <section className="card pad" data-help="focus.missed"><div className="section-title"><h2>{cap(job.many)} à clôturer</h2><span className="count">{missed.length}</span></div>
@@ -116,6 +117,8 @@ export function TaskEditor({row:t}:{row:Task}){
  const {day,rows,show,save,busy}=useWork();
  const [date,setDate]=useState(t.date);
  const [client,setClient]=useState(t.clientId);
+ // L'heure de l'alerte se lit une fois, à l'ouverture de la fiche.
+ const [label,write]=useState(t.label),[now]=useState(()=>Date.now()),at=ringing(date||day,now),told={...t,label:label.trim()};
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget);
   const toggle=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('name')==='toggle';
@@ -124,7 +127,7 @@ export function TaskEditor({row:t}:{row:Task}){
  }
  return <Sheet title={t.rev?'Modifier le rappel':'Nouveau rappel'}>
   <form className="form" onSubmit={submit}>
-   <label data-help="task.label">À faire<input name="label" required maxLength={120} defaultValue={t.label} placeholder="Rappeler le client, passer une commande…"/></label>
+   <label data-help="task.label">À faire<input name="label" required maxLength={120} value={label} onChange={e=>write(e.target.value)} placeholder="Rappeler le client, passer une commande…"/></label>
    <label data-help="task.client">Client<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Sans client</option>{rows.people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label data-help="task.date">Échéance<input type="date" required min="2000-01-01" max="2099-12-31" value={date} onChange={e=>setDate(e.target.value)}/></label>
    <div className="choices" data-help="task.soon">{['Aujourd’hui','Demain','Dans 7 jours'].map((label,i)=><button key={label} type="button" onClick={()=>setDate(shift(day,[0,1,7][i]))}>{label}</button>)}</div>
@@ -133,6 +136,12 @@ export function TaskEditor({row:t}:{row:Task}){
    <Submit row={t} help="task.save" canRemove/>
    {t.rev>0&&<button className="btn outline" data-help="task.done" name="toggle" type="submit" disabled={busy}>{t.completed?<RotateCcw/>:<Check/>}{t.completed?'Rouvrir ce rappel':'Marquer comme terminé'}</button>}
   </form>
+  {!t.completed&&told.label&&<div className="subsection" data-help="task.ring">
+   <h3>Faire sonner mon téléphone</h3>
+   <p className="hint">Ton agenda te prévient le {pretty(at.date)}, vers {+at.time.slice(0,2)}&nbsp;h. Il reçoit le texte de ce rappel. S’il change ici, change-le aussi là-bas.</p>
+   <div className="tools split"><a className="btn outline" href={reminderLink(told,at)} target="_blank" rel="noreferrer noopener"><CalendarPlus/>Google Agenda</a>
+    <button className="btn outline" onClick={()=>download('Arwetowa-rappel-'+at.date+'.ics',reminderFile(told,at),'text/calendar;charset=utf-8')}><Download/>Apple ou autre</button></div>
+  </div>}
   {t.clientId&&<button className="link full" data-help="client.line" onClick={()=>show({type:'contact',id:t.clientId})}><UserRound size={17}/>Fiche client</button>}
  </Sheet>
 }

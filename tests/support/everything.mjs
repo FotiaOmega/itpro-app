@@ -171,7 +171,7 @@ export function everything(trade){
     {type:'visit',row:visitFor(firm,day)},{type:'visit',row:{...visitFor(firm,day),state:'devis'}},{type:'visit',row:planned,keepPrice:true},{type:'diary',id:planned.id},
     {type:'report',row:started},{type:'report',row:done},{type:'payment',row:done},...log.flatMap(({seq})=>[{type:'entry',seq},{type:'correct',seq}]),{type:'journal'},{type:'print',row:quote},{type:'print',row:done},
     {type:'contact',id:client.id},{type:'person',row:newPerson()},{type:'person',row:client},{type:'remove',row:planned},
-    {type:'task',row:newTask(day)},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
+    {type:'task',row:newTask(day)},{type:'task',row:task},{type:'device',row:newDevice(client.id)},{type:'device',row:followed},{type:'expense',row:newExpense(day)},{type:'year',year:'2026'},{type:'service',row:service}];
   const bills=[{type:'issuer'},{type:'draft',id:done.id},{type:'issue',id:done.id}].map(panel=>render(firm,{panel,book}));
   const invoiced={...book,docs:[bill]},quotes=offers(firm),job={...jobFrom(quotes[3],day),rev:1};
   const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};

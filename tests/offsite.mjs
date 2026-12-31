@@ -475,7 +475,7 @@ test('la commande de la clé dit où elle est, sans jamais l’afficher',async t
 });
 test('une commande mal tapée donne la bonne, et ne fait rien',async t=>{
   const {project,copies}=place(t),{scripts}=JSON.parse(readFileSync('package.json','utf8'));
-  for(const [args,expected] of [[[],/npm run copie </],[['faire',copies,'encore'],/npm run copie </],[['locale'],/npm run copie:locale </],[['cle'],/npm run copie:cle </],
+  for(const [args,expected] of [[[],/npm run copie </],[['faire',copies,'encore'],/npm run copie </],[['locale'],/npm run copie:locale </],[['planifier'],/npm run copie:planifier </],[['cle'],/npm run copie:cle </],
     [['relire','x.sql.age'],/npm run copie:relire <.*> </],[['restaurer','x.sql.age','y'],/npm run copie:restaurer <.*> <.*> </]]){
     const {code,out}=await command(project,...args);
     assert.equal(code,1,args.join());
@@ -543,8 +543,12 @@ test('une photo effacée quitte aussi les copies, 90 jours plus tard',async t=>{
 test('tant que la base en ligne n’existe pas, la commande le dit',async t=>{
   const {project,copies}=await keys(t);
   cpSync('wrangler.jsonc',join(project,'wrangler.jsonc'));
-  const {code,out}=await command(project,'faire',copies);
-  assert.equal(code,1);
-  assert.match(out,/base en ligne n’existe pas encore/);
+  // Rien ne se planifie non plus tant qu'une première copie n'a pas réussi.
+  for(const action of ['faire','planifier']){
+    const {code,out}=await command(project,action,copies);
+    assert.equal(code,1);
+    assert.match(out,/base en ligne n’existe pas encore/);
+    assert.doesNotMatch(out,/crontab|C’est réglé/);
+  }
   assert.deepEqual(readdirSync(copies),[]);
 });

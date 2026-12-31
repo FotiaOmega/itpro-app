@@ -217,7 +217,7 @@ const asked={
   'relance':'ask.chase','relancer un client':'ask.chase','il ma pas repondu':'ask.chase','relancer mon devis':'focus.chase',
   'le client a dit oui':'quote.agree','le client a refusé':'quote.refused','faire signer':'quote.agree','facture sans devis':'bill.prepare','prix horaire':'line.unit','main doeuvre':'line.unit',
   'rdv':'new.visit','deplacer un rdv':'job.edit','annuler un rdv':'job.state','client absent':'job.state','durée du chantier':'job.minutes','bon dintervention':'job.print',
-  'rappel':'new.task','notification':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
+  'rappel':'new.task','notification':'task.ring','mon téléphone doit sonner':'task.ring','me prévenir avant un rendez-vous':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
   'code expirer':'login.again','mot de passe oublié':'login.send','installer':'install.open','iphone':'install.open','pas de reseau':'nav.offline','supprimer mes données':'closing.open','qui voit mes fiches':'nav.private',
   'siret':'issuer.siren','kbis':'issuer.siren','rib':'issuer.instructions','retractation':'quote.withdrawal','mes charges':'new.expense','logo':'logo.pick','écrit trop petit':'ask.small',
   // Les cas rares, avec les mots de quelqu'un qui n'a pas l'habitude.

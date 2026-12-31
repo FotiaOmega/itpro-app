@@ -129,7 +129,7 @@ export const screens:Record<ScreenId,ScreenHelp>={
   fix:'Tant que tu ne l’as pas envoyé, personne ne l’a reçu. Un message déjà parti ne se rattrape pas ici : écris à ton client.',next:'Relis le message, puis touche « Ouvrir l’e-mail » ou « Copier ».'},
  diary:{title:'Ton agenda',about:'Copie ton planning dans ton agenda, ou lis tes heures occupées pour ne pas avoir deux {many} à la fois.',asks:['diary.open','diary.import','diary.file'],guide:'diary',kind:'choice',
   fix:'Une date changée ici ne change pas dans ton agenda : corrige-la aussi là-bas.',next:'Télécharge le fichier de ton planning, ou choisis l’agenda à lire.'},
- task:{title:either('Modifier un rappel','Noter un rappel'),about:'Une chose à ne pas oublier, avec son jour. Elle apparaît sur l’accueil ce jour-là.',asks:['task.date','task.important','task.client'],guide:'task',acts:['task.save'],kind:'form',next:'Écris ce qu’il y a à faire, choisis le jour, puis enregistre.'},
+ task:{title:either('Modifier un rappel','Noter un rappel'),about:'Une chose à ne pas oublier, avec son jour. Elle apparaît sur l’accueil ce jour-là.',asks:['task.date','task.ring','task.important'],guide:'task',acts:['task.save'],kind:'form',next:'Écris ce qu’il y a à faire, choisis le jour, puis enregistre.'},
  remove:{title:'Confirmer une suppression',about:'Rien n’est encore supprimé. « Supprimer » efface cette fiche pour de bon.',asks:['remove.confirm','remove.cancel'],acts:['remove.confirm'],kind:'choice',
   fix:'Rien n’est encore supprimé. Touche « Annuler » pour garder la fiche.',next:'Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer.'},
 

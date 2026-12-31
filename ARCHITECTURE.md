@@ -100,12 +100,14 @@ flowchart TD
 | KV | Non | Sa lecture peut avoir une minute de retard : mauvais pour une session ou un droit retiré |
 | Queues, Durable Objects | Non | Aucun travail ne dure assez pour en avoir besoin |
 
+Arwetowa n'envoie pas de notification : un rappel se met dans l'agenda du téléphone, qui sonne (`app/reminder.ts`).
+
 ## Ce qui protège les données
 
 - Une entreprise par session, vérifiée à chaque demande et par des tests qui essaient de lire celles d'un voisin.
 - Des pages qui n'exécutent que les programmes d'Arwetowa, avec un numéro neuf à chaque réponse.
 - Une double vérification facultative, et la liste des connexions dans les réglages.
-- Des copies de secours chiffrées, hors de Cloudflare, dont la restauration est essayée par les tests.
+- Des copies de secours chiffrées, hors de Cloudflare, dont la restauration est essayée par les tests. Elles peuvent partir chaque nuit de l'ordinateur de Guillaume.
 - Aucune réponse privée dans un cache, aucun nom dans les journaux.
 
 ## Limites connues

@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {inTemp} from './offsite/base';
 import {restore} from './offsite/restore';
 import {keptDays,save} from './offsite/save';
+import {schedule} from './offsite/schedule';
 import {createKey,keyFile} from './offsite/vault';
 import {launch} from './offsite/wrangler';
 
@@ -12,6 +13,7 @@ const usages={
   cle:['npm run copie:cle','<fichier où ranger la clé privée>'],
   faire:['npm run copie','<dossier où ranger la copie>'],
   locale:['npm run copie:locale','<dossier où ranger la copie>'],
+  planifier:['npm run copie:planifier','<dossier où ranger la copie>'],
   relire:['npm run copie:relire','<copie .sql.age>','<fichier de la clé privée>'],
   restaurer:['npm run copie:restaurer','<copie .sql.age>','<fichier de la clé privée>','<nom de la base neuve>']
 };
@@ -40,8 +42,8 @@ async function run(){
     const file=await createKey(target,project);
     say(`Clé privée rangée dans ${file}`,'Garde-la à deux endroits sûrs, jamais avec les copies : ton gestionnaire de mots de passe et une clé USB, par exemple.',
       'Si tu la perds, aucune copie ne s’ouvrira plus. Celui qui a la clé et une copie peut lire toute la base.',`La clé publique est dans ${keyFile}. Envoie ce fichier sur GitHub avec le projet.`);
-  }else if(action==='faire'||action==='locale'){
-    const online=action==='faire';
+  }else if(action==='faire'||action==='locale'||action==='planifier'){
+    const online=action!=='locale';
     if(online&&/"database_id":\s*"0{8}-/.test(readFileSync(join(project,'wrangler.jsonc'),'utf8')))
       throw new Error('La base en ligne n’existe pas encore : wrangler.jsonc garde un identifiant provisoire. Pour t’entraîner avec la base de cet ordinateur : npm run copie:locale <dossier>');
     const done=await inTemp(logs=>save({wrangler:launch(logs),online,project,into:target}));
@@ -51,6 +53,8 @@ async function run(){
     if(done.erased.length)say(`Copies de plus de ${keptDays} jours effacées : ${done.erased.length}.`);
     warn(done.problems);
     if(done.problems.length)console.error('Les anciennes copies sont toutes gardées.');
+    // La première copie se fait devant toi : si elle réussit, la clé, le compte et le dossier conviennent. La suite peut se faire sans personne.
+    if(action==='planifier')say(await schedule({project,folder:target,problems:done.problems}));
   }else{
     const key=path(second);
     if(!existsSync(key))throw new Error(`Le fichier de la clé ${key} n’existe pas.`);

@@ -17,6 +17,7 @@
     "essai:safari": "node --no-warnings --import tsx tests/navigateur/safari.mjs",
     "essai:copie": "node --no-warnings --import tsx --test tests/wrangler/copie.mjs",
     "copie": "node --disable-warning=ExperimentalWarning --import tsx scripts/copie.ts faire",
+    "copie:planifier": "node --disable-warning=ExperimentalWarning --import tsx scripts/copie.ts planifier",
     "copie:locale": "node --disable-warning=ExperimentalWarning --import tsx scripts/copie.ts locale",
     "copie:cle": "node --disable-warning=ExperimentalWarning --import tsx scripts/copie.ts cle",
     "copie:relire": "node --disable-warning=ExperimentalWarning --import tsx scripts/copie.ts relire",

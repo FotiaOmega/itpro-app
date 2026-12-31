@@ -32,10 +32,11 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - règlements, en une ou plusieurs fois. Une correction ou un remboursement est une nouvelle ligne : rien ne se modifie ni ne s'efface, et la base le refuse aussi ;
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
-- export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
+- export et import d'agenda. Un rappel se met aussi dans l'agenda du téléphone, qui sonne ce jour-là ;
+- sauvegarde chiffrée de l'entreprise, à télécharger ;
 - « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetowa. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
-- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
+- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Elle peut partir chaque nuit de ton ordinateur. Essayée sur une base locale, pas encore en ligne ;
 - sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. L'icône donne le nombre de choses à traiter, là où l'appareil le permet ;
 - thème clair ou sombre, qui suit celui de l'appareil. Un devis, une facture et une signature restent sur fond clair ;
@@ -54,7 +55,6 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
 - plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
 - l'estimation des cotisations ;
@@ -148,7 +148,7 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de chaque texte, active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, rejoue un agenda piégé, un nom polonais dans un PDF et un client effacé avec son brouillon, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de chaque texte, active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, rejoue un agenda piégé, un nom polonais dans un PDF et un client effacé avec son brouillon, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il prend aussi des photos de chantier, avec un rangement créé pour lui, met un rappel dans l'agenda et passe chaque écran à un outil d'accessibilité indépendant. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
@@ -365,7 +365,15 @@ La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases loc
 3. Range la clé privée à deux endroits sûrs, jamais avec les copies. Si tu la perds, aucune copie ne s'ouvrira plus. Ne la colle dans aucun message ni aucune conversation.
 4. Envoie `cle-publique-copies.txt` sur GitHub, avec le projet.
 
-**Une fois par semaine**, à une heure calme, car l'application attend pendant la copie :
+**Chaque nuit, toute seule**, depuis ton ordinateur sous Windows :
+
+```sh
+npm run copie:planifier [DOSSIER DES COPIES]
+```
+
+La commande fait une première copie devant toi. Si tout va bien, elle crée une tâche dans le Planificateur de tâches de Windows, « Arwetowa - copie de secours » : chaque nuit à 3 h 40, ou dès que l'ordinateur s'allume, si ta session est ouverte. Le détail s'écrit dans `journal.txt`, à côté des copies. Une copie ratée met un fichier sur ton bureau, et il y reste jusqu'à la prochaine réussite. Pour l'arrêter, désactive la tâche. Sur Mac ou Linux, la commande donne la ligne à ajouter à `crontab`. Le script est essayé avec PowerShell sous Linux, pas encore sous Windows.
+
+**Quand tu veux**, à une heure calme, car l'application attend pendant la copie :
 
 ```sh
 npm run copie [DOSSIER DES COPIES]
