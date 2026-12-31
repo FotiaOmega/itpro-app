@@ -5,9 +5,9 @@ import {useIssuer,useJob,useLogo,useModules,useMoney,useWork,Sheet,Empty,Long,No
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {LineEditor,PDFButtons,PaperHead} from './paper';
-import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
+import {billFile,billName,billTotal,bookCsv,creditText,currentBills,deductedName,draftSchema,emptyBook,filterBills,headName,issueProblem,legalName,makeInvoice,newDraft,nextSeq,operations,prepaid,reference,reversedBills,sellerSchema,terms,totalName,type Bill,type Book,type Draft} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
-import {euros,normalized,pretty,shortDate,total,type Visit} from './model';
+import {euros,pretty,shortDate,total,type Visit} from './model';
 import {MoneyState} from './PaymentsView';
 import {held,kept,paymentsOf,quoteJournal} from './payments';
 import {deducted} from './deposits';
@@ -23,6 +23,14 @@ function status(b:Bill,left:number,given:number,cancelled:boolean,day:string){
  if(!left)return given?'Réglée':'Remboursée';
  return b.draft.due<day?'En retard':'À encaisser';
 }
+// Une facture ou un avoir, sur une ligne. « state » : où en est son règlement, quand l'écran le sait.
+export function BillLine({b,state}:{b:Bill;state?:string}){
+ const {show}=useWork();
+ return <button className="bill-row" data-help="bill.line" onClick={()=>show({type:'document',bill:b})}>
+  <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
+  <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b>{state&&<small className={state==='En retard'?'alert-text':''}>{state}</small>}</span>
+ </button>
+}
 export function Billing(){
  const {book=emptyBook(),rows,day,show,getPerson}=useWork(),job=useJob(),money=useMoney();
  const [query,search]=useState(''),[filter,select]=useState('Toutes');
@@ -36,7 +44,7 @@ export function Billing(){
  const sum=(docs:Bill[])=>docs.reduce((n,b)=>n+left(b),0);
  const selected=book.docs.filter(b=>!period||b.day.startsWith(period));
  const reversed=reversedBills(book.docs),label=(b:Bill)=>status(b,left(b),given(b),reversed.has(b.number),day);
- const found=selected.filter(b=>(filter==='Toutes'||filter==='Impayées'&&['En retard','À encaisser'].includes(label(b))||label(b)===filter)&&normalized([b.draft.buyer,b.number,b.draft.purchase,b.draft.buyerSiren].join(' ')).includes(normalized(query)));
+ const found=filterBills(selected,query).filter(b=>filter==='Toutes'||filter==='Impayées'&&['En retard','À encaisser'].includes(label(b))||label(b)===filter);
  const cleared=new Set(book.docs.filter(b=>b.kind==='invoice').map(b=>b.draft.visitId+':'+b.draft.rev));
  return <div className="billing-board">
   <section className="card bill-stats">
@@ -68,10 +76,7 @@ export function Billing(){
     <div className="bill-filters"><select data-help="bill.filter" aria-label="État" value={filter} onChange={e=>select(e.target.value)}>{['Toutes','Impayées','À encaisser','En retard','Réglée','Remboursée','Annulée','Avoir'].map(f=><option key={f}>{f}</option>)}</select>
     <select data-help="bill.period" aria-label="Période d’émission" value={period} onChange={e=>choose(e.target.value)}><option value="">Tous les mois</option>{[...new Set(book.docs.map(b=>b.day.slice(0,7)))].map(m=><option key={m} value={m}>{pretty(m+'-01',{month:'long',year:'numeric'})}</option>)}</select></div>
     {!found.length&&<Empty title="Aucun document" icon={ReceiptText}>Seules les factures émises et les avoirs apparaissent ici.</Empty>}
-    <Long items={found}>{b=><button className="bill-row" data-help="bill.line" key={b.id} onClick={()=>show({type:'document',bill:b})}>
-     <span className="grow"><b>{b.number} · {b.draft.buyer}</b><small>{shortDate(b.day)+' · '+(b.kind==='credit'?b.original:b.deposit?'Acompte':'Éch. '+shortDate(b.draft.due))}</small></span>
-     <span><b>{euros((b.kind==='credit'?-1:1)*billTotal(b)||0)}</b><small className={label(b)==='En retard'?'alert-text':''}>{label(b)}</small></span>
-    </button>}</Long>
+    <Long items={found}>{b=><BillLine key={b.id} b={b} state={label(b)}/>}</Long>
    </section>
   </div>
  </div>

@@ -23,9 +23,12 @@ import {InstallGuide} from './Install';
 import {LegalLinks} from './legal-links';
 import {AgreementLine} from './AgreementView';
 import {useHelp} from './assist';
+import {useWide} from './useWide';
 
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
+// Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
+const miniDay=(day:string)=>cap(pretty(day,{weekday:'short'}).replace('.',''));
 export function Screens(){
  const {page,view}=useWork();
  switch(page){
@@ -43,30 +46,31 @@ export function Screens(){
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
 function Home(){
- const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),kept=useKept(),month=day.slice(0,7);
+ const {rows,day,go}=useWork(),has=useModules(),job=useJob(),money=useMoney(),kept=useKept(),wide=useWide(),month=day.slice(0,7);
  const waiting=rows.visits.filter(v=>money(v).owed>0),amount=waiting.reduce((a,v)=>a+money(v).owed,0);
  const stats=monthStats(rows,month),next=nextVisit(rows.visits.filter(v=>!kept(v.id)?.ready),day);
- return <div className="dashboard">
- {!rows.people.length&&<FirstClient/>}
- <div className="now">{next&&<NextJob v={next}/>}<Focus/></div>
- <Shortcuts/>
- <OfflineOffer/>
- <section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>
- {has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
+ const busy=has('finance')&&(rows.people.length>0||rows.visits.length>0||rows.expenses.length>0);
+ const following=next&&<NextJob v={next}/>;
+ const agenda=<section className="card agenda"><div className="section-title"><h2>Planning</h2><button className="link" data-help="page.calendar" onClick={()=>go('calendar')}>Tout voir</button></div><Calendar/></section>;
+ const pending=has('finance')&&<section className="card pending"><div className="section-title"><h2>À encaisser</h2><span className="count">{waiting.length}</span></div>
    <div className="balance">{euros(amount)}</div>
    {waiting.slice(0,3).map(v=><DueLine key={v.id} v={v}/>)}
    {!waiting.length&&<p className="muted">Aucun règlement en attente.</p>}
    <button className="link morelink" data-help="page.finance" onClick={()=>go('finance')}>Voir les finances</button>
- </section>}
- {has('finance')&&(rows.people.length>0||rows.visits.length>0||rows.expenses.length>0)&&<><Revenue/>
- <section className="card monthly" data-help="home.month">
+ </section>;
+ const monthly=busy&&<section className="card monthly" data-help="home.month">
   <h2>Ce mois-ci</h2>
   <div className="measures">
     <button onClick={()=>go('calendar')}><span className="tile"><CalendarCheck2/></span><span className="measure-title">{cap(job.many)}<span className="desk-only"> terminé{job.e}s</span></span><b>{stats.count}</b></button>
     <button onClick={()=>go('finance',{month,tab:2})}><span className="tile"><Receipt/></span><span className="measure-title">Dépenses</span><b>{euros(stats.spend)}</b></button>
     <button onClick={()=>go('finance',{month,tab:1})}><span className="tile"><Wallet/></span><span className="measure-title">Solde<span className="desk-only"> du mois</span></span><b>{euros(stats.net)}</b></button>
   </div>
- </section></>}
+ </section>;
+ // Au téléphone, tout se suit. Sur un grand écran, la journée est à gauche, ce qui attend et l'argent à droite.
+ return <div className="dashboard">
+ {!rows.people.length&&<FirstClient/>}
+ {wide?<><div className="lane">{following}<Shortcuts/><OfflineOffer/>{agenda}{monthly}</div><div className="lane"><Focus/>{pending}{busy&&<Revenue/>}</div></>
+  :<>{following}<Focus/><Shortcuts/><OfflineOffer/>{agenda}{pending}{busy&&<Revenue/>}{monthly}</>}
  </div>
 }
 function FirstClient(){
@@ -125,7 +129,7 @@ function Revenue(){
     <path className="under" d={curve+' L592 119 L8 119 Z'}/>
     <path className="curve" d={curve} vectorEffect="non-scaling-stroke"/>
    </svg>
-   {coords.map((p,i)=><button type="button" className={'tick '+(i===pick?'selected':'')+(range===12&&!(i%2)?' skipped':'')} key={i} style={{left:p.x/6+'%',width:95/range+'%'}} aria-label={monthName(months[i])+' · '+euros(series[i].y)} aria-pressed={i===kept} onPointerEnter={e=>{if(e.pointerType==='mouse')setPreview(months[i])}} onFocus={()=>setPreview(months[i])} onBlur={()=>setPreview('')} onClick={()=>choose(months[i])}>
+   {coords.map((p,i)=><button type="button" className={'tick '+(i===pick?'selected':'')+(range===12&&!(i%2)?' skipped':'')} key={i} style={{left:p.x/6+'%',width:95/range+'%'}} aria-label={miniMonth(months[i])+' '+months[i].slice(0,4)+' · '+euros(series[i].y)} aria-pressed={i===kept} onPointerEnter={e=>{if(e.pointerType==='mouse')setPreview(months[i])}} onFocus={()=>setPreview(months[i])} onBlur={()=>setPreview('')} onClick={()=>choose(months[i])}>
     <i style={{top:p.y/119*100+'%'}}/><span>{miniMonth(series[i].m)}</span>
    </button>)}
   </div>
@@ -156,7 +160,7 @@ function Calendar({monthly=false}:{monthly?:boolean}){
    <b>{shortDate(dates[0])} au {shortDate(dates[6])}</b>
    <button aria-label="Semaine suivante" className="iconbtn" onClick={()=>selectDate(shift(date,7))}><ChevronRight/></button></div>
    <div className="cal-nav" data-help="calendar.day">
-   {dates.map(d=><button className={'day '+(d===date?'picked':'')+(d===day?' current':'')} key={d} aria-label={pretty(d)} aria-pressed={d===date} onClick={()=>selectDate(d)}><span>{cap(pretty(d,{weekday:'short'}).replace('.',''))}</span><b>{+d.slice(8)}</b>{slots.some(v=>v.date===d)&&<i/>}</button>)}</div></>}
+   {dates.map(d=><button className={'day '+(d===date?'picked':'')+(d===day?' current':'')} key={d} aria-label={miniDay(d)+' '+ +d.slice(8)+' '+pretty(d,{month:'long',year:'numeric'})} aria-pressed={d===date} onClick={()=>selectDate(d)}><span>{miniDay(d)}</span>{' '}<b>{+d.slice(8)}</b>{slots.some(v=>v.date===d)&&<i/>}</button>)}</div></>}
   {!monthly&&date!==day&&<div className="daybar">{cap(pretty(date,{weekday:'long',day:'numeric', month:'long'}))}<button className="link" data-help="calendar.today" onClick={()=>selectDate(day)}>Aujourd’hui</button></div>}
   {!monthly&&<div className="inline-reminders" data-help="task.line">{rows.tasks.filter(t=>!t.completed&&t.date===date&&!above.includes(t)).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><Clock3 size={16}/>{t.label}</button>)}</div>}
   {visits.map(v=><VisitLine key={v.id} v={v}/>)}

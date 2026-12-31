@@ -190,3 +190,23 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetowa/);
  assert.match(view(),/F-000043/);
 });
+test('Une facture se retrouve par son numéro, son client, son bon de commande ou son SIREN',()=>{
+ const {filterBills}=invoicing,make=(seq,more)=>invoicing.makeInvoice(seller,{...draft,...more},day,day,seq);
+ const docs=[make(43,{buyer:'Boulangerie Roth',purchase:'BC-2027/12',buyerSiren:'552100554'}),make(44,{buyer:'Inès Keller',purchase:'',buyerSiren:''})];
+ const found=q=>filterBills(docs,q).map(b=>b.number);
+ assert.deepEqual(found(''),['F-000043','F-000044']);
+ for(const q of ['F-000043','f000043','roth','bc 2027/12','552 100 554'])assert.deepEqual(found(q),['F-000043'],q);
+ assert.deepEqual(found('ines'),['F-000044']);
+ assert.deepEqual(found('personne'),[]);
+});
+test('La recherche de l’en-tête montre aussi les factures, sauf si le module est masqué',async()=>{
+ const {createElement:el}=await import('react');
+ const {renderToStaticMarkup}=await import('react-dom/server');
+ const {Workspace}=await import('../app/ui.tsx');
+ const {Dialogs}=await import('../app/dialogs.tsx');
+ const {newCompany}=await import('../app/company.ts');
+ const b=invoicing.makeInvoice(seller,draft,day,day,43),book={issuer:seller,drafts:[],docs:[b]},company=newCompany();
+ const view=company=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,company,book,rows:arrange([p,visit]),getPerson:()=>p}},el(Dialogs,{panel:{type:'search'}})));
+ assert.match(view(company),/<h3>Factures<\/h3>[\s\S]*F-000043/);
+ assert.doesNotMatch(view({...company,modules:company.modules.filter(id=>id!=='billing')}),/F-000043/);
+});

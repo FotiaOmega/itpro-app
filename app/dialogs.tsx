@@ -3,8 +3,8 @@ import {DeviceEditor,DeviceLine,TaskEditor,TaskLine} from './tracker';
 import {DraftMessage,VisitTools,YearReport} from './operations';
 import {matchesDevice,siteOf} from './activity';
 import {Diary} from './Diary';
-import {BillDocument,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
-import {currentBills,emptyBook} from './invoicing';
+import {BillDocument,BillLine,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
+import {currentBills,emptyBook,filterBills} from './invoicing';
 import {RebateForm} from './RebateView';
 import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
@@ -104,19 +104,20 @@ function CompanyEditor(){
  }}><LogoField image={image??known} choose={choose}/></CompanyForm></Sheet>
 }
 function SearchAll(){
- const {rows,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();const [q,setQ]=useState('');
+ const {rows,book,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob();const [q,setQ]=useState('');
  const devices=rows.devices.filter(d=>matchesDevice(d,getPerson(d.clientId),q)).slice(0,8);
  const tasks=rows.tasks.filter(t=>normalized([t.label,t.notes,getPerson(t.clientId)?.name].join(' ')).includes(normalized(q))).slice(0,8);
- const quotes=has('estimates')?filterQuotes(rows,q).slice(0,8):[];
+ const quotes=has('estimates')?filterQuotes(rows,q).slice(0,8):[],bills=has('billing')&&book?filterBills(book.docs,q).slice(0,8):[];
  const people=filterPeople(rows,q).slice(0,8),visits=filterVisits(rows,q).reverse().slice(0,10),costs=rows.expenses.filter(e=>normalized(e.label).includes(normalized(q))).slice(0,5);
  return <Sheet title="Rechercher"><SearchBox placeholder={'Nom, ville, '+job.name+(has('estimates')?', devis…':'…')} value={q} set={setQ}/>
  {people.length>0&&<h3>Clients</h3>}{people.map(p=><ClientLine key={p.id} p={p}/>)}
  {quotes.length>0&&<h3>Devis</h3>}{quotes.map(x=><QuoteLine key={x.id} q={x}/>)}
  {visits.length>0&&<h3>{cap(job.many)}</h3>}{visits.map(v=><VisitLine key={v.id} v={v} withDate/>)}
+ {bills.length>0&&<h3>Factures</h3>}{bills.map(b=><BillLine key={b.id} b={b}/>)}
  {costs.length>0&&<h3>Dépenses</h3>}{costs.map(e=><ExpenseLine key={e.id} e={e}/>)}
  {devices.length>0&&<h3>{words.module}</h3>}{devices.map(d=><DeviceLine key={d.id} device={d}/>)}
  {tasks.length>0&&<h3>Rappels</h3>}{tasks.map(t=><TaskLine key={t.id} item={t}/>)}
- {!people.length&&!quotes.length&&!visits.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat" icon={SearchX}>Essaie un nom, une ville, un numéro de téléphone ou un seul mot.</Empty>}</Sheet>
+ {!people.length&&!quotes.length&&!visits.length&&!bills.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat" icon={SearchX}>Essaie un nom, une ville, un numéro de téléphone ou un seul mot.</Empty>}</Sheet>
 }
 function Contact({id}:{id:string}){
  const {getPerson,rows,day,show,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney();const p=getPerson(id);

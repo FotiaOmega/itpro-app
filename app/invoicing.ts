@@ -1,5 +1,5 @@
 import {z} from './zod';
-import {csvCell,euros,modes,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
+import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
 import {lineSchema,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
@@ -50,6 +50,8 @@ export function updateBook(book:Book,item:BillingRow):Book{
 // Les numéros des factures annulées par un avoir. Un avoir partiel n'annule rien.
 export const reversedBills=(docs:Bill[])=>new Set(docs.filter(b=>b.kind==='credit'&&!b.left).map(b=>b.original));
 // La facture en cours de chaque travail. Une facture d'acompte n'est celle d'aucun travail.
+// Les factures et les avoirs qui répondent à une recherche, dans le registre comme dans l'en-tête.
+export const filterBills=(docs:Bill[],q:string)=>docs.filter(b=>normalized([b.draft.buyer,b.number,b.draft.purchase,b.draft.buyerSiren].join(' ')).includes(normalized(q)));
 export function currentBills(book:Book){
  const reversed=reversedBills(book.docs);
  return new Map(book.docs.filter(b=>b.kind==='invoice'&&!b.deposit&&!reversed.has(b.number)).map(b=>[b.draft.visitId,b]));

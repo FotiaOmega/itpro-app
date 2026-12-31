@@ -16,10 +16,10 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
  return <Explorable className="shell" at="page">
   <aside className="side">
    <HomeButton className="wordmark"/>
-   <div className="navgroup">{entries.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} data-help={'page.'+id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} aria-current={id===current.id?'page':undefined} onClick={()=>go(id)}><Icon/>{id==='home'?'Tableau de bord':name}{id==='tasks'&&late>0&&<b className="nav-count">{late}</b>}</button>)}</div>
+   <div className="navgroup">{entries.slice(0,-1).map(({id,icon:Icon,name})=><button key={id} data-help={'page.'+id} aria-label={id==='tasks'&&late>0?name+' '+late+' à faire':name} title={name} className={'navbtn '+(id===current.id?'active':'')} aria-current={id===current.id?'page':undefined} onClick={()=>go(id)}><Icon/>{name}{id==='tasks'&&late>0&&<>{' '}<b className="nav-count">{late}</b></>}</button>)}</div>
    <div className="navbottom">
     <HelpButton className="navbtn"/>
-    <button className="navbtn sync" data-help="nav.sync" aria-label="Actualiser les données" onClick={reload} disabled={refreshing}>{online?<CloudCheck/>:<CloudOff/>}{online?'Synchronisé':'Hors connexion'}<RefreshCw size={15} className={refreshing?'spin':''}/></button>
+    <button className="navbtn sync" data-help="nav.sync" aria-label={(online?'Synchronisé':'Hors connexion')+', actualiser les données'} title="Actualiser les données" onClick={reload} disabled={refreshing}>{online?<CloudCheck/>:<CloudOff/>}{online?'Synchronisé':'Hors connexion'}<RefreshCw size={15} className={refreshing?'spin':''}/></button>
     {entries.slice(-1).map(({id,icon:Icon,name})=><button key={id} data-help={'page.'+id} aria-label={name} title={name} className={'navbtn '+(id===current.id?'active':'')} onClick={()=>go(id)}><Icon/>{name}</button>)}
     <button className="profile" data-help="nav.profile" onClick={()=>go('settings')}><span className="avatar">{initials(company.contact)}</span><span>{company.contact}<small>{company.name}</small></span></button>
    </div>

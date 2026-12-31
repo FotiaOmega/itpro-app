@@ -17,6 +17,8 @@ const run=promisify(execFile),digest=text=>createHash('sha256').update(text).dig
 export const captures=join(root,'outputs/navigateur');
 export const sizes={
   ordinateur:{viewport:{width:1280,height:900}},
+  // Un iPad debout : le menu du téléphone, mais deux colonnes.
+  tablette:{viewport:{width:820,height:1180},isMobile:true,hasTouch:true},
   telephone:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}
 };
 
@@ -126,9 +128,9 @@ export async function launch({dev=false,vars={},accounts=['paul@exemple.fr','lea
       return {
         context,page,
         capture:(label,options={})=>page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options}),
-        // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone.
+        // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone. « Rappels » dit aussi combien il en reste à faire.
         async open(label){
-          if(size==='ordinateur')return page.locator('.side').getByRole('button',{name:label,exact:true}).click();
+          if(size==='ordinateur')return page.locator('.side').getByRole('button',{name:new RegExp('^'+label+'( \\d+ à faire)?$')}).click();
           const bar=page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:label,exact:true});
           if(await bar.count())return bar.click();
           await page.getByRole('button',{name:'Plus d’options'}).click();

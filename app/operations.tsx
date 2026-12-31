@@ -73,7 +73,7 @@ export function MonthCalendar(){
    {keys.map(key=>{
     const n=list.filter(v=>v.date===key).length, reminders=tasks.filter(t=>t.date===key).length;
     return <button key={key} className={(key===date?'picked ':'')+(key===day?'current ':'')+(key.startsWith(m)?'':'outside')} aria-pressed={key===date}
-     aria-label={pretty(key)+', '+n+' '+(n>1?job.many:job.name)+(has('tasks')?', '+reminders+' rappel'+(reminders>1?'s':''):'')} onClick={()=>selectDate(key)}>
+     aria-label={+key.slice(8)+' '+pretty(key,{month:'long',year:'numeric'})+', '+n+' '+(n>1?job.many:job.name)+(has('tasks')?', '+reminders+' rappel'+(reminders>1?'s':''):'')} onClick={()=>selectDate(key)}>
      {Number(key.slice(8))}<span>{n>0&&<i/>}{reminders>0&&<i className="for-task"/>}</span>
     </button>
    })}

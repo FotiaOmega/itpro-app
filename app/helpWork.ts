@@ -15,7 +15,7 @@ const deviceList={module:'devices',at:{page:'devices'}} satisfies Partial<Topic>
 const rateList={module:'rates',at:{page:'rates'}} satisfies Partial<Topic>,rateForm={...rateList,trail:['rate.line','rate.new']} satisfies Partial<Topic>;
 
 const pages={
- 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois. Sur un ordinateur, elle s’appelle « Tableau de bord ».',...inMenu},
+ 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois.',...inMenu},
  'page.calendar':{title:'Planning',ask:'Où sont mes {many} ?',says:['voir mon agenda','mon emploi du temps','qu’est-ce que je fais demain','mes rendez-vous de la semaine','mon planning'],
   short:'Tes {many}, jour par jour. Tu peux voir la semaine ou le mois, trouver un créneau libre et retrouver ce qui est déjà fait.',...inMenu,point:'Touche « Planning ».'},
  'page.clients':{title:'Clients',ask:'Où sont mes clients ?',says:['mon répertoire','la liste de mes clients','mon carnet d’adresses'],

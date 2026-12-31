@@ -72,7 +72,7 @@ main{margin-left:var(--side);min-height:100dvh}
 .mode{padding:7px 12px;font-size:.86rem;color:var(--ok);background:var(--ok-tint);border-radius:40px;line-height:1.25;font-weight:600;gap:5px}
 .mobile-nav,.mobile-top{display:none}
 .card,.revenue{background:var(--surface);border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
-.dashboard,.board,.finances{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(316px,1fr);align-items:start;gap:var(--g)}
+.board,.finances{display:grid;align-items:start;gap:var(--g)}
 .pad,.agenda,.pending,.monthly{padding:var(--pad)}
 .finances,.board{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stack,.actionrows{display:grid;gap:var(--g);min-width:0}
@@ -263,7 +263,6 @@ dialog[open]{animation:rise .2s cubic-bezier(.2,.8,.3,1)}
 .side{padding-inline:12px}
 .navbtn{padding-inline:13px;gap:11px}
 .profile{gap:8px;font-size:.84rem}
-.dashboard{grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr)}
 .wrap{padding-inline:26px}
 .measures button{gap:10px}
 .measure-title{font-size:.88rem}
@@ -305,7 +304,6 @@ dialog[open]{animation:rise .2s cubic-bezier(.2,.8,.3,1)}
 .toast{bottom:calc(136px + env(safe-area-inset-bottom))}
 }
 @media (max-width:740px){
-.dashboard{display:flex;flex-direction:column;align-items:stretch;gap:var(--g)}
 .revenue{padding:18px 21px 17px}
 .graph{min-height:82px;margin-top:4px}
 .revenue-value{margin-top:1px;margin-bottom:5px}
