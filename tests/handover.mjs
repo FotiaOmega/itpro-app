@@ -91,7 +91,7 @@ test('Les tableaux disent les mêmes montants et les mêmes états que l’écra
   assert.deepEqual([first['Numéro'],first['État'],first.Client,first['Objet du devis'],first['Total TTC EUR'],first['Acompte demandé (%)'],first['Délai ou date de réalisation'],first['Accepté le'],first['Signé par'],first.Empreinte],
     ['D-000001','Accepté',client.name,'Salle de bain','250,00','30','2 jours',day,client.name,signed.proof.hash]);
   assert.deepEqual([second['Numéro'],second['État'],second.Client,second['Accepté le']],['D-000002','En attente',neighbour.name,'']);
-  assert.deepEqual(sheet(files,'devis-lignes').map(Object.values),[['D-000001','Pose','2,5','heure','40,00','0','100,00'],['D-000001','Receveur','1','','150,00','0','150,00'],['D-000002','Receveur','1','','150,00','0','150,00']]);
+  assert.deepEqual(sheet(files,'devis-lignes').map(row=>Object.values(row).slice(0,7)),[['D-000001','Pose','2,5','heure','40,00','0','100,00'],['D-000001','Receveur','1','','150,00','0','150,00'],['D-000002','Receveur','1','','150,00','0','150,00']]);
   assert.deepEqual(sheet(files,'factures').map(row=>[row['Numéro'],row.Type,row['TTC EUR'],row['Référence corrigée']]),[['F-000001','Facture','75,00',''],['F-000002','Facture','65,00',''],['F-000003','Avoir','-65,00','F-000002']]);
   assert.deepEqual(sheet(files,'factures-lignes').filter(row=>row.Document==='F-000001').map(row=>row['Total TTC EUR']),['65,00','10,00']);
   assert.deepEqual(sheet(files,'reglements').map(Object.values),[['R-000001',day,'Règlement',client.name,'Dépannage','Carte','75,00','F-000001','',''],
@@ -106,7 +106,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({team,rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={sector:'agence',tags:['Autre'],rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  const others={tongues:['en'],tongue:'en',also:{label:'Anderes Angebot',timing:'',waste:'',note:''},lang:'en',sector:'agence',tags:['Autre'],rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
   // Une fiche essayée porte tous ses champs, même facultatifs : un champ ajouté au modèle doit d'abord s'écrire ici.
   const shapes=Object.fromEntries([...recordSchema.def.out.def.options,sellerSchema].map(({shape})=>[shape.kind.def.values[0],Object.keys(shape).sort()]));
   const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':typeof others[key]===typeof value?others[key]:(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
@@ -118,9 +118,9 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
       assert.notEqual(await tables(wrap({...row,[key]:change(key,value)})),before,(row.kind??'company')+'.'+key+' n’est dans aucun tableau');
   }
   const site={...newRow('estate'),clientId:client.id,label:'Les Tilleuls',street:'4 rue du Port',city:'68000 Colmar'},alone=row=>({rows:[row,site]}),proof={at,hash:'a'.repeat(64),device:'',ip:'',restored:''};
-  await each({...newPerson(),name:'Essai',prospect:false,origin:'Bouche à oreille',tags:['Fidèle'],quiet:false,siret:'12345678200010',sector:'syndic',desk:'VOIRIE',ordered:true},[],alone);
+  await each({...newPerson(),name:'Essai',prospect:false,origin:'Bouche à oreille',tags:['Fidèle'],quiet:false,siret:'12345678200010',sector:'syndic',desk:'VOIRIE',ordered:true,lang:'de'},[],alone);
   await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar',quote:neighbour.id,site:'4 rue du Port',estate:site.id,po:'BC-12'},['service','quote'],alone);
-  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true,hold:true,estate:site.id,po:'BC-12',proof},['issuer','buyerAddress','buyerContact','proof'],alone);
+  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true,hold:true,estate:site.id,po:'BC-12',proof,tongue:'de',also:{label:'Angebot',timing:'',waste:'',note:''}},['issuer','buyerAddress','buyerContact','proof'],alone);
   await each({...newExpense(day),label:'Essai',amount:1000,tax:10,visitId:client.id},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
   await each({...newTask(day,client.id,'Essai'),who:['un']},[],alone);

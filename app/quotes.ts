@@ -1,11 +1,10 @@
-import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,type Person,type Place,type Quote,type Store,type Visit} from './model';
+import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,today,type Person,type Place,type Quote,type Store,type Visit} from './model';
 import {signature,usualPlace,type Company,type Service} from './company';
 import {extraLines} from './extras';
 import {rateText,sums,type Line} from './lines';
 import {franchiseText,type Seller} from './seller';
 import {ordered} from './seal';
 import {daysApart} from './activity';
-import {markDay} from './retention';
 import {parisTime} from './paris';
 import {jobFor} from './words';
 import {worksite,type Trade} from './trades';
@@ -101,26 +100,39 @@ export const placeText=(q:Quote,trade:Trade)=>{
 const housing='certifie que les travaux réalisés concernent des locaux à usage d’habitation achevés depuis plus de deux ans, qu’ils n’auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d’un immeuble neuf au sens du 2° du 2 du I de l’article 257 du CGI, ni d’entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10\u00a0%';
 const energy=' et qu’ils ont la nature de travaux de rénovation énergétique';
 export const reducedRates=(lines:Pick<Line,'rate'>[])=>[1000,550].filter(rate=>lines.some(l=>l.rate===rate));
-function certificates(q:Quote,name:string){
+function certificates(q:Quote,name:string,w:Terms){
  const list=q.housing?reducedRates(q.lines):[];
- return list.map(rate=>(list.length>1?'Travaux à '+rateText(rate)+'\u00a0: ':'')+'Je soussigné(e) '+name+' '+housing+(rate===550?energy:'')+'.');
+ return list.map(rate=>(list.length>1?w.only(rateText(rate)):'')+w.certificate(name,rate===550));
 }
 // Une réparation urgente, demandée par le client chez lui (code de la consommation, L221-28, 8°). Tout le reste demande un autre devis.
 export const urgentText='Dépannage urgent demandé par le client. Un particulier n’a pas de délai de rétractation pour les travaux et les pièces strictement nécessaires à l’urgence (code de la consommation, article L221-28, 8°).';
+// Les phrases d'un devis. Sa traduction suit les mêmes règles avec d'autres mots (« quoteWords.ts ») : rien ne s'y ajoute et rien ne s'y perd.
+export const frenchTerms={
+ day:(d:string)=>pretty(d),fee:(sum:string,until:string)=>'Prix de ce devis\u00a0: '+sum+'. Valable jusqu’au '+until+'.',free:(until:string)=>'Devis gratuit, valable jusqu’au '+until+'.',
+ timing:'Délai\u00a0: ',deposit:(rate:number,sum:string,later:boolean)=>'Acompte'+(later?'':' à la commande')+'\u00a0: '+rate+'\u00a0%, soit '+sum+(later?', à payer à partir du huitième jour après la signature':'')+'.',
+ urgent:urgentText,hold:(sum:string)=>'Avant le départ, '+sum+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
+ franchise:(day:string)=>franchiseText(day),pay:'Règlement\u00a0: ',card:'par carte, une fois le travail terminé',waste:'Déchets du chantier\u00a0: ',
+ only:(rate:string)=>'Travaux à '+rate+'\u00a0: ',certificate:(name:string,saving:boolean)=>'Je soussigné(e) '+name+' '+housing+(saving?energy:'')+'.',
+ insurance:'Assurance professionnelle\u00a0: ',mediator:'Médiateur de la consommation\u00a0: ',
+ agreed:(day:string,signer:string)=>'Bon pour accord, le '+day+' · '+signer,order:'Bon de commande du client\u00a0: ',early:'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
+ written:'Accord donné par écrit, gardé par l’entreprise.',link:'Accepté en ligne, avec le lien envoyé par l’entreprise.',remote:(to:string,day:string,time:string)=>'Signé à distance, après un code envoyé à '+to+' et tapé le '+day+' à '+time+'.',
+ proof:(day:string,time:string,restored:string)=>'Accord enregistré par Arwetowa le '+day+' à '+time+(restored&&', restauré depuis une sauvegarde le '+restored)+'.',print:'Empreinte\u00a0: '
+};
+export type Terms=typeof frenchTerms;
 // Les mentions du devis, à l'écran et dans le PDF. L'attestation porte le nom de celui qui signe.
-export function quoteTerms(q:Quote,issuer:Seller,buyer:string){
+export function quoteTerms(q:Quote,issuer:Seller,buyer:string,w:Terms=frenchTerms){
  return [
-  (q.fee?'Prix de ce devis\u00a0: '+euros(q.fee)+'. Valable':'Devis gratuit, valable')+' jusqu’au '+pretty(q.until)+'.',
-  q.timing&&'Délai\u00a0: '+q.timing,
-  q.deposit&&'Acompte'+(q.withdrawal?'':' à la commande')+'\u00a0: '+q.deposit+'\u00a0%, soit '+euros(depositOf(q))+(q.withdrawal?', à payer à partir du huitième jour après la signature':'')+'.',
-  q.urgent&&urgentText,
-  q.hold&&'Avant le départ, '+euros(quoteTotal(q))+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
-  issuer.tax==='franchise'&&franchiseText(q.date),
-  'Règlement\u00a0: '+(q.hold?'par carte, une fois le travail terminé':issuer.instructions),
-  q.waste&&'Déchets du chantier\u00a0: '+q.waste,
-  ...certificates(q,q.signer||buyer),
-  issuer.insurance&&'Assurance professionnelle\u00a0: '+issuer.insurance,
-  issuer.mediator&&'Médiateur de la consommation\u00a0: '+issuer.mediator,
+  q.fee?w.fee(euros(q.fee),w.day(q.until)):w.free(w.day(q.until)),
+  q.timing&&w.timing+q.timing,
+  q.deposit&&w.deposit(q.deposit,euros(depositOf(q)),!!q.withdrawal),
+  q.urgent&&w.urgent,
+  q.hold&&w.hold(euros(quoteTotal(q))),
+  issuer.tax==='franchise'&&w.franchise(q.date),
+  w.pay+(q.hold?w.card:issuer.instructions),
+  q.waste&&w.waste+q.waste,
+  ...certificates(q,q.signer||buyer,w),
+  issuer.insurance&&w.insurance+issuer.insurance,
+  issuer.mediator&&w.mediator+issuer.mediator,
   issuer.mentions,q.note
  ].filter((t):t is string=>!!t);
 }
@@ -147,17 +159,17 @@ export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
 // Pour commencer avant la fin du délai, il faut une demande claire du client, qui sait aussi ce qu'il perd (L221-25 et L221-28).
 export const earlyRequest='Je demande que la prestation commence avant la fin du délai de rétractation de quatorze jours. Je sais que je perds ce droit une fois la prestation entièrement exécutée.';
 // L'accord du client, écrit en clair sous le devis.
-export function agreementText(q:Quote){
- const {proof}=q;
+export function agreementText(q:Quote,w:Terms=frenchTerms){
+ const {proof}=q,on=(at:string)=>w.day(today(new Date(at)));
  return [
-  'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
-  q.po&&'Bon de commande du client\u00a0: '+q.po,
-  q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
-  !q.signature&&!proof?.link&&'Accord donné par écrit, gardé par l’entreprise.',
-  proof?.link&&'Accepté en ligne, avec le lien envoyé par l’entreprise.',
-  proof?.remote&&'Signé à distance, après un code envoyé à '+proof.remote.to+' et tapé le '+markDay(proof.remote.at)+' à '+parisTime(proof.remote.at)+'.',
-  proof&&'Accord enregistré par Arwetowa le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
-  proof&&'Empreinte\u00a0: '+proof.hash
+  w.agreed(w.day(q.accepted),q.signer),
+  q.po&&w.order+q.po,
+  q.early&&w.early,
+  !q.signature&&!proof?.link&&w.written,
+  proof?.link&&w.link,
+  proof?.remote&&w.remote(proof.remote.to,on(proof.remote.at),parisTime(proof.remote.at)),
+  proof&&w.proof(on(proof.at),parisTime(proof.at),proof.restored&&on(proof.restored)),
+  proof&&w.print+proof.hash
  ].filter((t):t is string=>!!t);
 }
 // Un devis se retrouve par son numéro, son objet ou son client.

@@ -29,7 +29,7 @@ export async function quit(db:Pick<D1Database,'prepare'>,{shop,q,job,person,name
   if(await hasQuit(db,owner,q))return null;
   if(!withdrawable(q,day,job))return error(q.accepted?'Le délai pour renoncer en ligne est passé. Écrivez à '+company.name+'.':'Ce devis n’est pas signé.',422);
   await tellBoss(db,owner,q.clientId,at,day,{about:'retractation',text:name+' renonce au contrat. Accusé de réception envoyé à '+mail+'.',quoteId:q.id},{sql:'NOT EXISTS ('+already+')',params:[owner,q.clientId,q.id]}).run();
-  send(mail,receiptLetter(company,q,name,at));
+  send(mail,receiptLetter(company,q,name,at,q.tongue??(person.lang&&company.tongues.includes(person.lang)?person.lang:'')));
   await warn(newsLetters.retractation(person.name,q,name,at));
   return null;
 }

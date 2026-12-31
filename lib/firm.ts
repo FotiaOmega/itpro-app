@@ -1,4 +1,6 @@
 import {newCompany,type Company} from '../app/company';
+import {lockOf,rightsOf,type Offers} from '../app/plans';
+import {isTongue,type Tongue} from '../app/tongues';
 import {planColumns,planOf,type PlanRow} from './plan-service';
 
 // L'entreprise vue par quelqu'un qui n'y a pas de compte : son profil, son abonnement, et les adresses à prévenir.
@@ -15,4 +17,12 @@ export async function firmOf(db:Db,owner:string):Promise<Firm|null>{
 export async function logoOf(db:Pick<D1Database,'prepare'>,owner:string,hash:string){
   const row=hash?await db.prepare("SELECT json_extract(payload,'$.data') AS data FROM records WHERE owner=? AND id=? AND kind='logo'").bind(owner,'logo:'+hash).first<{data:string}>():null;
   return row?.data??'';
+}
+// Les langues qu'une page sans compte peut prendre, et celle du client. Rien quand l'entreprise n'en propose pas, ou que sa formule ne les a pas.
+// « client » : sa fiche, pour la langue qui y est notée. Absent : la page suit le navigateur.
+export async function speaksOf(db:Pick<D1Database,'prepare'>,{company,sub}:Pick<Firm,'company'|'sub'>,owner:string,{now,offers}:{now:number;offers:Offers},client=''):Promise<{speaks?:{lang:Tongue|'';tongues:Tongue[]}}>{
+  const {tongues}=company;
+  if(!tongues.length||lockOf(rightsOf(sub,now,offers),'languages'))return {};
+  const row=client?await db.prepare("SELECT json_extract(payload,'$.lang') AS lang FROM records WHERE owner=? AND id=? AND kind='person'").bind(owner,client).first<{lang:string|null}>():null,lang=row?.lang;
+  return {speaks:{tongues,lang:isTongue(lang)&&tongues.includes(lang)?lang:''}};
 }

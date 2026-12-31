@@ -4,6 +4,7 @@ import {agreementText,earlyRequest,quoteTerms,type Parties} from './quotes';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';
 import {headName,legalName,type Seller} from './seller';
 import {openPaper,written,type Letters} from './pdfKit';
+import {firmLines,translation,type Translation} from './quoteWords';
 
 // « logo » : l'image du logo de l'entreprise, s'il y en a un.
 type Sides=Parties&{issuer:Seller;place:string;logo?:string};
@@ -31,5 +32,21 @@ async function drawQuote(q:Quote,letters:Letters,{issuer:s,buyer,address,place,l
   for(const line of withdrawalNotice(q,s))page.paragraph(line);
   page.form('Formulaire de rétractation',withdrawalForm(q,s));
  }
+ // Sa traduction vient après, sur ses propres feuilles : le devis français reste entier, et c'est lui qui se signe.
+ const other=translation(q,s,buyer);
+ if(other)drawOther(page,other,s,[buyer,address]);
  return page.save();
+}
+function drawOther(page:Awaited<ReturnType<typeof openPaper>>,t:Translation,s:Seller,client:string[]){
+ const {w}=t,taxed=s.tax==='tva',up=(text:string)=>text.toLocaleUpperCase('fr-FR');
+ page.start();
+ page.chapter(t.title);page.paragraph(w.note+(t.partial?' '+w.left:''),true);page.gap(4);
+ page.parties([up(w.firm),firmLines(s,w)],[up(w.client),client]);
+ page.paragraph(t.label,true);page.paragraph(t.dated);page.paragraph(t.place);page.gap(10);
+ page.table(taxed?176:230,taxed?[{name:up(w.qty),right:290},{name:up(w.price),right:388,size:9},{name:up(w.vat),right:445,size:9},{name:up(w.total),right:547,strong:true}]:[{name:up(w.qty),right:354},{name:up(w.price),right:450,size:9},{name:up(w.total),right:547,strong:true}],
+  t.lines.map(l=>({label:l.label,cells:[l.qty,l.unit,...(taxed?[l.rate]:[]),l.total]})),up(w.item));
+ page.totals(49+t.totals.length*18,t.totals);
+ for(const line of t.terms)page.paragraph(line);
+ if(t.agreed.length)page.agreement(t.agreed,'');
+ if(t.rights.length){page.start();page.paragraph(w.rights,true);for(const line of t.rights)page.paragraph(line);page.form(w.form,t.form)}
 }

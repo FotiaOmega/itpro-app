@@ -64,7 +64,7 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
+export type Plain='tongues'|'live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -80,7 +80,7 @@ export type Panel=
  // L'accès d'un client à son espace, avec le devis à signer s'il y en a un. Puis ses messages, ce qu'il voit, et une nouvelle de son chantier.
  |{type:'door',id:string,quote?:string}|{type:'thread'|'preview'|'feed',id:string}
  // Le site : une de ses parties, un avis à demander pour un travail, un chantier à passer (« ask » : la demande d'où il vient), et le montage avant et après.
- |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'notice'|'dossier'|'errand'|'arrival'|'paylink'|'chorus',id:string}|{type:'relay',id:string,ask?:string}
+ |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'tongue'|'notice'|'dossier'|'errand'|'arrival'|'paylink'|'chorus',id:string}|{type:'relay',id:string,ask?:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};

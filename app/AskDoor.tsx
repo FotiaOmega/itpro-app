@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Camera,CalendarCheck,Send,X} from 'lucide-react';
 import type {FreeDay} from './booking';
 import {GuestFrame} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {CheckFailed,openCheck,type Check} from './human';
 import {bytesOf} from './photos';
 import {readPublic,send} from './session';
@@ -12,24 +12,27 @@ import {hourText} from './dates';
 import {sitePath} from './site';
 
 // Laisser son besoin à une entreprise, sans compte. Trois cases suffisent : un nom, de quoi répondre, et le besoin.
-type Info={name:string;logo:string;tint:string;phone:string;quote:boolean;site:boolean;slots:FreeDay[]|null;minutes:number;photos:boolean;away:{back:string;text:string}|null;sponsor:boolean;robot:string;open:boolean};
+type Info={speaks?:Speaks;name:string;logo:string;tint:string;phone:string;quote:boolean;site:boolean;slots:FreeDay[]|null;minutes:number;photos:boolean;away:{back:string;text:string}|null;sponsor:boolean;robot:string;open:boolean};
 type Sent={wait:boolean;back:string;booked:boolean;drop:string};
 type Asked={a:string;p:string;de:string;pour:string};
 type State={step:'loading'|'gone'|'offline'}|{step:'form';info:Info;asked:Asked}|{step:'done';info:Info;asked:Asked;sent:Sent;lost:boolean;date:string;hour:string};
-const most=4,t=w.lead;
+const most=4;
 
 export function AskDoor(){
+ const {w,offer}=useSpoken(),t=w.lead;
  const [state,set]=useState<State>({step:'loading'});
  async function open(){
   const at=new URLSearchParams(location.search),asked={a:at.get('a')??'',p:at.get('p')??'',de:at.get('de')??'',pour:at.get('pour')??''};
-  try{const {status,data}=await readPublic<Info>({a:asked.a,...(asked.p&&{p:asked.p})});set(data?{step:'form',info:data,asked}:{step:status===404?'gone':'offline'})}catch{set({step:'offline'})}
+  try{const {status,data}=await readPublic<Info>({a:asked.a,...(asked.p&&{p:asked.p})});offer(data?.speaks);set(data?{step:'form',info:data,asked}:{step:status===404?'gone':'offline'})}catch{set({step:'offline'})}
  }
- useEffect(()=>{const start=setTimeout(()=>void open(),0);return ()=>clearTimeout(start)},[]);
+ useEffect(()=>{const start=setTimeout(()=>void open(),0);return ()=>clearTimeout(start)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture, à l'ouverture : la langue de la page ne la refait pas
+ },[]);
  if(state.step==='form'||state.step==='done'){
   const {info,asked}=state;
   return <GuestFrame name={info.name} logo={info.logo} tint={info.tint} phone={info.phone} w={w} foot={<><p>{t.privacy(info.name)}</p><p><a href="/confidentialite">{w.privacy}</a></p></>}>
    {state.step==='form'?<AskForm info={info} asked={asked} done={(sent,lost,date,hour)=>{set({step:'done',info,asked,sent,lost,date,hour});scrollTo(0,0)}}/>
-    :<section className="card pad guest-door" role="status"><h1>{t.done}</h1><p>{state.sent.wait?t.waiting(state.sent.back):state.sent.booked?t.booked(state.date,hourText(state.hour)):t.doneText(info.name)}</p>
+    :<section className="card pad guest-door" role="status"><h1>{t.done}</h1><p>{state.sent.wait?t.waiting(state.sent.back):state.sent.booked?t.booked(state.date,state.hour):t.doneText(info.name)}</p>
      {state.lost&&<p className="warning">{t.lostPhoto}</p>}
      {info.site&&<a className="btn outline full" href={sitePath+asked.a}>{t.see}</a>}<button type="button" className="link full" onClick={()=>set({step:'form',info,asked})}>{t.again}</button></section>}
   </GuestFrame>
@@ -39,6 +42,7 @@ export function AskDoor(){
 }
 
 function AskForm({info,asked,done}:{info:Info;asked:Asked;done:(sent:Sent,lost:boolean,date:string,hour:string)=>void}){
+ const {w}=useSpoken(),t=w.lead;
  const slots=info.slots??[],[booking,book]=useState(!!info.slots&&asked.pour==='rdv'&&slots.length>0),[date,onDay]=useState(slots[0]?.date??''),[hour,at]=useState('');
  const [shots,keep]=useState<Picture[]>([]),[state,say]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false),[tick,needed]=useState(false),place=useRef<HTMLDivElement>(null),check=useRef<Check|null>(null),opened=useRef<Promise<Check|null>>(Promise.resolve(null));
  useEffect(()=>{
@@ -61,9 +65,9 @@ function AskForm({info,asked,done}:{info:Info;asked:Asked;done:(sent:Sent,lost:b
    // Un contrôle qui n'a pas pu se charger se retente une fois : le premier essai a pu tomber dans une zone sans réseau.
    let robot='';
    if(info.robot){const c=check.current??await opened.current.catch(()=>null)??await openCheck(place.current!,needed,{site:info.robot,action:'demande'});check.current=c;robot=await c?.token()??''}
-   const {ok,data}=await send<Sent>('/api/public',{a:asked.a,p:asked.p,via:asked.de==='carte'?'carte':'site',name:value('name'),phone:value('phone'),email:value('email'),city:value('city'),text:value('text'),wish:booking?date:value('wish'),part:booking?'':value('part'),hour:booking?hour:'',urgent:!!form.get('urgent'),check:robot});
+   const {ok,data}=await send<Sent>('/api/public',{a:asked.a,p:asked.p,via:asked.de==='carte'?'carte':'site',name:value('name'),phone:value('phone'),email:value('email'),city:value('city'),text:value('text'),wish:booking?date:value('wish'),part:booking?'':value('part'),hour:booking?hour:'',urgent:!!form.get('urgent'),check:robot,...(w.tongue&&{lang:w.tongue})});
    check.current?.renew();
-   if(!ok){warn(data.message||w.failed);return}
+   if(!ok){warn((data.message?w.problem(data.message):w.failed));return}
    let lost=false;
    for(const [i,shot] of (data.drop?shots:[]).entries()){
     say(t.shot(i+1)+'…');const small=bytesOf(shot.mini);

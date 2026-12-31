@@ -11,7 +11,7 @@ import {stillOpen} from '../db/queries';
 import type {Cashier,CashNews} from './cashier';
 import {rowsOf} from './client-rows';
 import {writeDeposit} from './deposit-service';
-import {firmOf,logoOf,type Firm} from './firm';
+import {firmOf,logoOf,speaksOf,type Firm} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {newsLetters} from './guest-letters';
 import {failed} from './journal';
@@ -103,7 +103,7 @@ export function checkoutRequest(request:Request,identity:Identity<User>,db:Db,op
       const {company}=shop,last=rows.more.online.find(o=>o.target===target&&o.state!=='perime'),view:PayView={from:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,owner,company.logo)},label:found.label,doc:found.doc,day,test:cashier.name==='simulation',
         dues:found.dues.filter(d=>d.about!=='urgence'||cashier.hold).map(d=>({...d,shares:splits.filter(n=>n===1||cashier.times&&d.about!=='urgence')})),
         last:last?{id:last.id,state:last.state,about:last.about,amount:last.amount,got:last.got,times:last.times,date:last.date,until:last.until}:null};
-      return reply({...view,...(url&&{url})});
+      return reply({...view,...await speaksOf(db,shop,owner,{now,offers},client),...(url&&{url})});
     };
     if(order.action==='open')return show();
     if(order.action==='test'){

@@ -9,6 +9,7 @@ import {photoId} from '../app/photos';
 import {offers as usual,type Offers} from '../app/plans';
 import {digest} from '../app/seal';
 import {asksPerDay,asksPerPerson,awayOn,backOn} from '../app/site';
+import {tongueIds} from '../app/tongues';
 import {required,text} from '../app/lines';
 import {stillOpen} from '../db/queries';
 import {firmOf} from './firm';
@@ -19,7 +20,7 @@ import type {Letter,Post} from './mail';
 import {countUp,makePass,newToken,passOf} from './pass';
 import {guestPicture,type Album} from './photo-service';
 import {privacyHeaders} from './private-response';
-import {leadLetter,slotText,thanksLetter} from './public-letters';
+import {leadLetter,thanksLetter} from './public-letters';
 import {shownAt,type Shown} from './public-page';
 import {error,fromApp,readBody,reply,sameApp,spaceFor} from './requests';
 import type {Guard} from './turnstile';
@@ -31,7 +32,7 @@ const minute=60_000,oneDay=86_400_000,newsPerDay=10,mailsPerDay=60,mostPhotos=4;
 const slug=z.string().regex(/^[a-z0-9-]{3,40}$/),token=z.string().max(64);
 const digits=(phone:string)=>phone.replace(/\D/g,'').replace(/^(0033|33)(?=\d{9}$)/,'0');
 const order=z.object({a:slug,name:required(120),phone:z.string().trim().max(35).regex(/^[0-9+ ().-]*$/).refine(p=>!p||digits(p).length>=8),email:z.union([z.literal(''),z.string().trim().email().max(254)]),city:text(100),text:text(2000),
-  wish:z.union([z.literal(''),z.string().date()]),part:z.enum(['','am','pm']),hour:z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/),urgent:z.boolean(),via:z.enum(['site','carte']),p:token,check:z.string().max(2048)}).strict()
+  wish:z.union([z.literal(''),z.string().date()]),part:z.enum(['','am','pm']),hour:z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/),urgent:z.boolean(),via:z.enum(['site','carte']),p:token,check:z.string().max(2048),lang:z.enum(tongueIds).optional()}).strict()
   .refine(o=>!!o.phone||!!o.email).refine(o=>!!o.hour===false||!!o.wish).refine(o=>!!o.text||!!o.hour);
 const gone=()=>error('Cette page n’est pas en ligne. Demandez la bonne adresse à l’entreprise.',404);
 
@@ -60,7 +61,7 @@ export function leadRequest(request:Request,db:Db,options:Options){
       const at=await published(db,searchParams.get('a')??'',{offers,now});
       if(!at)return gone();
       const {face,firm}=at,day=today(new Date(now)),away=awayOn(firm.away,day)?{back:backOn(firm.away,face.week??firm.site.week),text:firm.away.text}:null,from=await passOf(db,'sponsor',searchParams.get('p'),now);
-      return reply({name:face.name,job:face.job,words:face.words,logo:face.logo,tint:face.tint,phone:face.phone,quote:face.quote,site:at.site,slots:(await slotsOf(db,at,now))?.days??null,minutes:firm.site.booking.minutes,photos:!!store,away,sponsor:from?.company===at.company,robot:guard?.site??'',open:!!guard});
+      return reply({name:face.name,job:face.job,words:face.words,logo:face.logo,tint:face.tint,phone:face.phone,quote:face.quote,site:at.site,slots:(await slotsOf(db,at,now))?.days??null,minutes:firm.site.booking.minutes,photos:!!store,away,sponsor:from?.company===at.company,robot:guard?.site??'',open:!!guard,...(at.tongues.length&&{speaks:{tongues:at.tongues,lang:''}})});
     }
     if(!fromApp(request))return error('Requête refusée.',403);
     if(searchParams.has('t'))return picture(request,db,store,searchParams,now);
@@ -83,13 +84,15 @@ async function receive(db:Db,o:z.infer<typeof order>,at:Shown,{post,background,s
   const who=await digest(owner+'|'+(digits(o.phone)||o.email.toLowerCase()));
   if(await countUp(db,'demande-de:'+who,oneDay,now)>asksPerPerson)return error('Vous avez déjà envoyé plusieurs demandes aujourd’hui.'+call,429);
   if(await countUp(db,'demandes:'+space,oneDay,now)>asksPerDay)return error('Trop de demandes sont arrivées aujourd’hui.'+call,429);
+  // La langue de la page au moment d'écrire, gardée sur sa fiche : l'artisan saura dans quelle langue répondre.
+  const lang=o.lang&&at.tongues.includes(o.lang)?o.lang:undefined;
   const stamp=new Date(now).toISOString(),day=today(new Date(now)),wait=awayOn(firm.away,day),back=wait?backOn(firm.away,at.face.week??firm.site.week):'';
   const free=o.hour?await slotsOf(db,at,now):null,taken=()=>error('Ce créneau vient d’être pris. Choisissez-en un autre.',409);
   if(o.hour&&(!free||!isFree(free.days,{date:o.wish,time:o.hour})))return taken();
   const from=await passOf(db,'sponsor',o.p,now),sponsor=from?.company===owner?from.target:'',via=sponsor?'parrain':o.via;
   // Le même téléphone ou la même adresse : c'est sans doute ce client. Sa fiche ne change pas, et la réponse ne dit pas qu'elle existe.
   const known=await db.prepare("SELECT id FROM records WHERE owner=?1 AND kind='person' AND (?2!='' AND lower(json_extract(payload,'$.email'))=?2 OR ?3!='' AND replace(replace(replace(replace(json_extract(payload,'$.phone'),' ',''),'.',''),'-',''),'+33','0')=?3) LIMIT 2").bind(owner,o.email.toLowerCase(),digits(o.phone)).all<{id:string}>();
-  const person:Person={...newPerson(),rev:1,name:o.name,phone:o.phone,email:o.email,city:o.city,prospect:true,origin:sponsor?'Parrainage':o.via==='carte'?'Carte de visite':'Site internet'},id=known.results.length===1?known.results[0].id:person.id,fresh=id===person.id;
+  const person:Person={...newPerson(),rev:1,name:o.name,phone:o.phone,email:o.email,city:o.city,prospect:true,origin:sponsor?'Parrainage':o.via==='carte'?'Carte de visite':'Site internet',...(lang&&{lang})},id=known.results.length===1?known.results[0].id:person.id,fresh=id===person.id;
   const contact=[o.name,[o.phone,o.email].filter(Boolean).join(' · '),o.city].filter(Boolean).join('\n');
   const row:Row<'ask'>={...newRow('ask',{clientId:id,about:'besoin',from:'client',text:o.text,date:day,time:parisTime(stamp),wish:o.wish,part:o.hour?'':o.part,at:stamp,via,contact,urgent:o.urgent,wait,hour:o.hour,minutes:o.hour?firm.site.booking.minutes:0,sponsorId:sponsor}),rev:1};
   // Deux visiteurs peuvent choisir le même créneau au même instant : la base recompte pendant l'écriture. Sans place, rien ne s'écrit, ni la fiche ni la demande.
@@ -106,7 +109,7 @@ async function receive(db:Db,o:z.infer<typeof order>,at:Shown,{post,background,s
   const by={site:'Une demande est arrivée par ton site.',carte:'Une demande est arrivée par ta carte de visite.',parrain:'Une demande est arrivée grâce à un parrainage.'}[via];
   // Dix e-mails par jour à l'artisan, trois fois plus si c'est urgent : au-delà, les demandes l'attendent sur son accueil.
   if(await countUp(db,'nouvelles:'+space,oneDay,now)<=newsPerDay*(o.urgent?3:1))background(firmOf(db,owner).then(f=>Promise.all((f?.bosses??[]).map(to=>send(to,leadLetter(row,by))))));
-  if(o.email&&await countUp(db,'merci:'+await digest(o.email.toLowerCase()),oneDay,now)<=1&&await countUp(db,'mots-client:'+space,oneDay,now)<=mailsPerDay)background(send(o.email,thanksLetter(firm,{back,slot:o.hour?slotText(o.wish,o.hour):''})));
+  if(o.email&&await countUp(db,'merci:'+await digest(o.email.toLowerCase()),oneDay,now)<=1&&await countUp(db,'mots-client:'+space,oneDay,now)<=mailsPerDay)background(send(o.email,thanksLetter(firm,{back,date:o.hour?o.wish:'',hour:o.hour},lang)));
   let drop='';
   if(store){
     drop=newToken();

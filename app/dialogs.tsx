@@ -45,6 +45,7 @@ const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
 const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),OnlinesSheet=later(()=>import('./CheckoutView').then(m=>m.OnlinesSheet)),OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
+const TonguesForm=later(()=>import('./TongueView').then(m=>m.TonguesForm)),TongueSheet=later(()=>import('./TongueView').then(m=>m.TongueSheet));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
 const ChorusSheet=later(()=>import('./EstatesView').then(m=>m.ChorusSheet)),ClientEstates=later(()=>import('./EstatesView').then(m=>m.ClientEstates)),JobPlace=later(()=>import('./EstatesView').then(m=>m.JobPlace));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
@@ -136,6 +137,8 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'cover':return <CoverForm/>;
   case 'spots':return <SpotForm/>;
   case 'live':return <LiveForm/>;
+  case 'tongues':return <TonguesForm/>;
+  case 'tongue':return <TongueSheet key={panel.id} id={panel.id}/>;
   case 'surcharge':return <SurchargeForm/>;
   case 'onlines':return <OnlinesSheet/>;
   case 'paylink':return <PayLinkSheet key={panel.id} id={panel.id}/>;

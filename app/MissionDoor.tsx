@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {CalendarDays,Camera,Check,ClipboardCheck,Download,FileText,Navigation,Phone,X} from 'lucide-react';
 import {GuestFrame} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {routeTo,useInstall} from './device';
 import type {MissionView} from './mission';
 import {fileName,files,sizeText} from './papers';
@@ -14,15 +14,17 @@ import {amount} from './stock';
 
 // L'ordre de mission lu par un confrère : où, quand, quoi, avec quoi. Puis ses photos et son compte rendu. Aucun prix n'arrive jusqu'ici.
 type State={step:'loading'|'gone'|'offline'}|{step:'open';data:MissionView;token:string};
-const t=w.mission;
 export function MissionDoor(){
+ const {w,offer}=useSpoken(),t=w.mission;
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[busy,wait]=useState(''),token=useRef(''),{device}=useInstall();
  async function call(action:'open'|'take'|'refuse'|'done',more={}){
   wait(action);warn('');
-  try{const {ok,status,data}=await send<MissionView>('/api/mission',{action,token:token.current,...more});if(ok)set({step:'open',data:data as MissionView,token:token.current});else if(action==='open')set({step:status===404||status===422?'gone':'offline'});else warn(data.message||w.failed)}
+  try{const {ok,status,data}=await send<MissionView&{speaks?:Speaks}>('/api/mission',{action,token:token.current,...more});offer(data.speaks);if(ok)set({step:'open',data:data as MissionView,token:token.current});else if(action==='open')set({step:status===404||status===422?'gone':'offline'});else warn((data.message?w.problem(data.message):w.failed))}
   catch{if(action==='open')set({step:'offline'});else warn(w.offline)}finally{wait('')}
  }
- useEffect(()=>{const start=setTimeout(()=>{token.current=tokenOf(location.hash);void call('open')},0);return ()=>clearTimeout(start)},[]);
+ useEffect(()=>{const start=setTimeout(()=>{token.current=tokenOf(location.hash);void call('open')},0);return ()=>clearTimeout(start)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture, à l'ouverture : la langue de la page ne la refait pas
+ },[]);
  async function add(input:HTMLInputElement){
   const picked=[...input.files??[]].slice(0,state.step==='open'?state.data.room:0);input.value='';warn('');
   for(const [i,file] of picked.entries()){
@@ -30,7 +32,7 @@ export function MissionDoor(){
    try{
     const {image,mini}=await shrinkPhoto(file).catch(()=>{throw Error('unreadable')}),small=bytesOf(mini);
     const {ok,data}=await send<{sent:number;room:number}>('/api/mission?'+new URLSearchParams({t:token.current,id:crypto.randomUUID(),mini:String(small.length)}),new Blob([small,image],{type:'image/jpeg'}),'',60_000);
-    if(!ok){warn(data.message||w.failed);break}
+    if(!ok){warn((data.message?w.problem(data.message):w.failed));break}
     set(now=>now.step==='open'?{...now,data:{...now.data,sent:data.sent??0,room:data.room??0}}:now);
    }catch(cause){warn(cause instanceof Error&&cause.message==='unreadable'?w.lead.badPhoto:w.offline);break}
   }
@@ -59,6 +61,7 @@ export function MissionDoor(){
 }
 // Un plan ou un document. Il ne se charge qu'au toucher, puis s'enregistre sur l'appareil.
 function Paper({paper,token,warn}:{paper:MissionView['papers'][number];token:string;warn:(text:string)=>void}){
+ const {w}=useSpoken();
  const [url,ready]=useState(''),[busy,wait]=useState(false),link=useRef<HTMLAnchorElement>(null),name=paper.label+' · '+files[paper.type].name+' · '+sizeText(paper.size);
  useEffect(()=>{if(!url)return;link.current?.click();return ()=>URL.revokeObjectURL(url)},[url]);
  async function load(){wait(true);warn('');const made=await readImage('/api/mission',{action:'paper',token,id:paper.id}).catch(()=>'');wait(false);if(made)ready(made);else warn(w.offline)}
@@ -66,6 +69,7 @@ function Paper({paper,token,warn}:{paper:MissionView['papers'][number];token:str
 }
 // Les photos données par l'artisan. Elles restent dans cette page : rien ne s'enregistre sur l'appareil.
 function Shots({n,token}:{n:number;token:string}){
+ const {w}=useSpoken();
  const [list,set]=useState<string[]>([]);
  useEffect(()=>{
   let live=true;const made:string[]=[];

@@ -3,21 +3,23 @@ import {payPath} from './checkout';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Mail} from 'lucide-react';
 import {ClientSpace,CodeStep,GuestFrame,type Reply} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {pickFile} from './pickFile';
 import {tokenOf,type GuestView} from './portal';
 import {send} from './session';
 
 // La page d'un client : le lien, un code, puis son espace. Aucun compte, et rien ne s'affiche avant le code.
 type Door={name:string;phone:string;logo:string;tint:string;mail:string;spoken:boolean;waiting:boolean};
-type Answer={pay:string;view:GuestView;logos:Record<string,string>;mail:string;door:Door;again:boolean};
+type Answer={speaks:Speaks;pay:string;view:GuestView;logos:Record<string,string>;mail:string;door:Door;again:boolean};
 type State={step:'loading'|'gone'|'offline'|'left'}|{step:'door';door:Door;asked:boolean}|{step:'open';view:GuestView;logos:Record<string,string>};
 
 export function ClientDoor(){
+ const {w,offer}=useSpoken();
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[busy,wait]=useState(false),token=useRef(''),last=useRef(0);
  const call=useCallback(async(body:Record<string,unknown>|{path:string;file:Blob;name:string}):Promise<{status:number;data:Partial<Answer>&{message?:string}}>=>{
   const {status,data}='file' in body&&body.file instanceof Blob?await send<Answer>(String(body.path),body.file,'',120_000,{name:String(body.name)}):await send<Answer>('/api/client',token.current?{...body,token:token.current}:body);
   // Le lien du paiement : une page à part, qui n'ouvre pas cet espace.
+  offer(data.speaks);
   if(data.pay)location.assign(payPath+'#'+data.pay);
   if(data.view){
    last.current=Date.now();set({step:'open',view:data.view,logos:data.logos??{}});
@@ -25,7 +27,7 @@ export function ClientDoor(){
    if(location.hash)history.replaceState(null,'',location.pathname);
   }
   return {status,data};
- },[]);
+ },[offer]);
  const open=useCallback(async()=>{
   try{
    const {status,data}=await call({action:'open'});
@@ -40,14 +42,14 @@ export function ClientDoor(){
   document.addEventListener('visibilitychange',back);return ()=>{clearTimeout(start);document.removeEventListener('visibilitychange',back)};
  },[open,call]);
  const act=async(body:Record<string,unknown>):Promise<Reply>=>{
-  try{const {status,data}=await call(body);return status<300?{problem:''}:{problem:data.message||w.failed,again:data.again===true}}catch{return {problem:w.offline}}
+  try{const {status,data}=await call(body);return status<300?{problem:''}:{problem:(data.message?w.problem(data.message):w.failed),again:data.again===true}}catch{return {problem:w.offline}}
  };
  // Un document du client : réduit et vérifié ici, puis rangé avec sa fiche.
  async function drop(file:File):Promise<Reply>{
   const picked=await pickFile(file);
   if('problem' in picked)return {problem:picked.heavy?w.bigFile:w.badFile};
   if(picked.type==='mp4')return {problem:w.badFile};
-  try{const {status,data}=await call({path:'/api/client?'+new URLSearchParams({file:crypto.randomUUID(),hash:picked.hash}),file:picked.blob,name:file.name});return {problem:status<300?'':data.message||w.failed}}catch{return {problem:w.offline}}
+  try{const {status,data}=await call({path:'/api/client?'+new URLSearchParams({file:crypto.randomUUID(),hash:picked.hash}),file:picked.blob,name:file.name});return {problem:status<300?'':(data.message?w.problem(data.message):w.failed)}}catch{return {problem:w.offline}}
  }
  async function ask(door:Door){wait(true);const {problem}=await act({action:'code'});wait(false);warn(problem);if(!problem)set({step:'door',door,asked:true})}
  async function leave(){await act({action:'leave'});token.current='';last.current=0;set({step:'left'})}

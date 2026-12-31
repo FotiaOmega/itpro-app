@@ -3,6 +3,7 @@ import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit
 import {extraLines} from './extras';
 import {lineSchema,maxLines,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,sellerSchema,validSiren,validSiret,vat,type Seller} from './seller';
+import {tongueIds} from './tongues';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
 export * from './seller';
@@ -19,7 +20,9 @@ export const draftSchema=z.object({
  buyerSiren:text(9),buyerVat:text(13),delivery:text(320),purchase:text(100),operation:z.enum(operations),
  due:date,note:text(600),lines:z.array(lineSchema).min(1).max(maxLines),
  // Ajoutés plus tard : le SIRET entier et le service d'un client public, et « ordered » quand le client refuse une facture sans bon de commande.
- buyerSiret:text(14).refine(v=>!v||/^\d{14}$/.test(v)).optional(),desk:text(100).optional(),ordered:z.literal(true).optional()
+ buyerSiret:text(14).refine(v=>!v||/^\d{14}$/.test(v)).optional(),desk:text(100).optional(),ordered:z.literal(true).optional(),
+ // La langue du client : la facture reste en français, avec le nom de ses lignes traduit et un résumé (« quoteWords.ts »).
+ tongue:z.enum(tongueIds).optional()
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
@@ -96,7 +99,7 @@ export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:
  const added=extras.reduce((n,x)=>n+sums(x.lines).gross,0),base=q?q.lines:visitLines({...v,price:Math.max(0,v.price-added)},s.tax==='tva'?2000:0),said=(x:Quote)=>'devis '+quoteNumber(x)+' accepté le '+pretty(x.accepted);
  const draft:Draft={kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
  business:p.plan==='Professionnel',buyerSiren:p.siret?.slice(0,9)??'',buyerVat:'',delivery:v.site||q?.address||'',purchase:v.po||q?.po||'',...publicBuyer(p),operation:q?quoteOperation(q):v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
- due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras)};
+ due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras),...(q?.tongue&&{tongue:q.tongue})};
  if(!deposit)return draft;
  const {buyer,address,business,buyerSiren,buyerVat,buyerSiret,purchase,operation}=deposit.draft;
  return {...draft,buyer,address,business,buyerSiren,buyerVat,...(buyerSiret&&{buyerSiret}),purchase:draft.purchase||purchase,operation};

@@ -6,7 +6,7 @@ import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {digest} from '../app/seal';
 import {askPath,sponsorLinkDays} from '../app/site';
 import {stillOpen} from '../db/queries';
-import {firmOf,logoOf,type Firm} from './firm';
+import {firmOf,logoOf,speaksOf,type Firm} from './firm';
 import {guarded} from './gate';
 import {failed} from './journal';
 import {placeOf,tooFast} from './login';
@@ -43,7 +43,7 @@ export function reviewRequest(request:Request,db:Db,{post,background,pace,offers
       if(refused)return refused;
     }
     const mine=await db.prepare('SELECT payload FROM records WHERE owner=? AND '+theirs).bind(pass.company,job.id).first<{payload:string}>(),review=mine&&JSON.parse(mine.payload) as Row<'review'>,{company}=shop;
-    return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},job:{label:job.label,date:job.date},review:review&&{stars:review.stars,text:review.text,name:review.name,hidden:!!review.motive}});
+    return reply({...await speaksOf(db,shop,pass.company,{now,offers},job.clientId),firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},job:{label:job.label,date:job.date},review:review&&{stars:review.stars,text:review.text,name:review.name,hidden:!!review.motive}});
   });
 }
 

@@ -214,7 +214,7 @@ const rare={
 // L'abonnement. L'aide ne nomme aucun prix : la fenêtre le montre, et il peut changer.
 const inPlan={at:{panel:'plan'}} satisfies Partial<Topic>;
 const plan={
- 'plan.open':{title:'Mon abonnement',ask:'Combien me coûte Arwetowa ?',says:['prix','tarif','formule','abonnement','payer arwetowa','gratuit'],
+ 'plan.open':{title:'Mon abonnement et les formules',ask:'Combien me coûte Arwetowa ?',says:['prix','tarif','formule','abonnement','payer arwetowa','gratuit'],
   short:'Dit où en est ton abonnement et ce que tu utilises. Tant qu’Arwetowa est en version d’essai, il n’y a rien à payer.',at:{page:'settings'}},
  'plan.used':{title:'Ce que j’utilise',ask:'Est-ce que ma formule est assez grande ?',short:'Le nombre de personnes qui ont un accès, et la place que prennent tes fichiers, comparés à ce que ta formule prévoit.',
   fix:'Rien ne s’efface tout seul quand c’est plein. Tu ne peux plus ajouter de fichier tant que tu n’as pas fait de place.',...inPlan},

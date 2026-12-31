@@ -14,7 +14,7 @@ import type {Cashier} from './cashier';
 import {payPass} from './checkout-service';
 import {addedBy} from './extra';
 import {fileReply} from './file-service';
-import {firmOf,logoOf} from './firm';
+import {firmOf,logoOf,speaksOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {copyLetter,newsLetters} from './guest-letters';
 import {failed} from './journal';
@@ -69,7 +69,7 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
     const show=async(q:Quote)=>{
       const {issuer,buyerAddress,buyerContact,signature,proof,chased,...rest}=q;void [issuer,buyerAddress,buyerContact,signature,chased];
       const front=q.issuer??(known&&branded(known,company));
-      return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,owner,company.logo)},issuer:front,image:await logoOf(db,owner,front?.logo??''),
+      return reply({...await speaksOf(db,shop,owner,{now,offers},q.clientId),firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,owner,company.logo)},issuer:front,image:await logoOf(db,owner,front?.logo??''),
         quote:{...rest,address:'',buyerAddress:'',buyerContact:'',signature:'',issuer:null,...(proof&&{proof:{...proof,ip:'',device:''}}),total:quoteTotal(q),where:placeText({...q,address:''},company.trade)},buyer:q.accepted?q.buyer:person.name,job:{label:job.label,date:job.date,time:job.time},state:quoteState(q,day),quit:q.accepted&&await hasQuit(db,owner,q)?'sent':withdrawable(q,day,job)?'open':'',mail:validEmail(person.email),pay:await holds(q),papers:(await papers()).map(({id,label,type})=>({id,label,type})),day});
     };
     if(order.action==='open')return show(q);

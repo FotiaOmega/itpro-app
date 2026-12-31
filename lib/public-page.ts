@@ -2,6 +2,7 @@ import {createElement} from 'react';
 import {CardDocument,contactFile} from '../app/CardPage';
 import {newCompany,type Company} from '../app/company';
 import {today} from '../app/model';
+import type {Tongue} from '../app/tongues';
 import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {cardPath,reviewYears,sitePath,type Away,type Face} from '../app/site';
 import {SiteDocument,type Live,type PublicReview} from '../app/SitePage';
@@ -13,7 +14,8 @@ import {publicHeaders} from './private-response';
 // Les pages que tout le monde peut lire : le site d'une entreprise, sa carte, et ce que les moteurs de recherche demandent.
 // Elles sortent de la table « sites », où n'entre que ce que l'artisan a publié. Aucune session, aucun script, aucun cookie.
 type Db=Pick<D1Database,'prepare'|'batch'>;
-export type Shown={company:string;face:Face;site:boolean;card:boolean;away:Away;firm:Company};
+// « tongues » : les langues que la page de demande peut prendre, en plus du français.
+export type Shown={company:string;face:Face;site:boolean;card:boolean;away:Away;firm:Company;tongues:Tongue[]};
 // Une entreprise publiée, si son compte est ouvert, si le module est allumé et si sa formule contient encore cette page.
 export async function shownAt(db:Db,where:{slug:string}|{domain:string},{offers=usual,now=Date.now()}:{offers?:Offers;now?:number}={}):Promise<Shown|null>{
   const [column,value]=Object.entries(where)[0];
@@ -21,7 +23,7 @@ export async function shownAt(db:Db,where:{slug:string}|{domain:string},{offers=
     .bind(value).first<{company:string;face:string;site:number;card:number;firm:string}&PlanRow>();
   if(!row)return null;
   const rights=rightsOf(planOf(row),now,offers),firm:Company={...newCompany(),...JSON.parse(row.firm)};
-  return {company:row.company,face:JSON.parse(row.face),site:!!row.site&&firm.modules.includes('site')&&!lockOf(rights,'site'),card:!!row.card&&firm.modules.includes('card')&&!lockOf(rights,'card'),away:firm.away,firm};
+  return {company:row.company,face:JSON.parse(row.face),site:!!row.site&&firm.modules.includes('site')&&!lockOf(rights,'site'),card:!!row.card&&firm.modules.includes('card')&&!lockOf(rights,'card'),away:firm.away,firm,tongues:lockOf(rights,'languages')?[]:firm.tongues};
 }
 // Les avis en ligne, les plus récents d'abord, et combien ont été retirés. Un avis repris d'une sauvegarde n'est plus vérifié : il ne paraît pas.
 async function reviewsOf(db:Db,company:string,now:number):Promise<{reviews:PublicReview[];removed:number}>{

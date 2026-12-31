@@ -70,7 +70,7 @@ export function portalRequest(request:Request,identity:Identity<Account>,db:Db,{
     const lock=lockOf(rightsOf(user.sub,now,offers),order.action==='review'||order.action==='hide'?'site':'portal');
     if(lock)return error(lock,402);
     if(order.action==='hide')return hide(db,request,order,{user,company,post,now});
-    if(order.action==='answer'||order.action==='tell')return write(db,order,{user,company,post,now});
+    if(order.action==='answer'||order.action==='tell')return write(db,order,{user,company,post,now,offers});
     if(await countUp(db,'liens:'+await spaceFor(company),oneDay,now)>perDay)return error('Tu as déjà fait '+perDay+' liens aujourd’hui. Réessaie demain.',429);
     const token=newToken();
     if(order.action==='review'){
@@ -93,13 +93,15 @@ export function portalRequest(request:Request,identity:Identity<Account>,db:Db,{
 }
 
 type Word=Extract<z.infer<typeof orders>,{action:'answer'|'tell'}>;
-async function write(db:Db,order:Word,{user,company,post,now}:{user:Account;company:string;post:Post|null;now:number}){
+async function write(db:Db,order:Word,{user,company,post,now,offers}:{user:Account;company:string;post:Post|null;now:number;offers:Offers}){
   const {results}=await db.prepare(order.action==='answer'?"SELECT payload FROM records WHERE owner=?1 AND id=?2 AND kind='person'"
     // La nouvelle, son travail, puis son client.
     :"SELECT f.payload AS payload,v.payload AS job,p.payload AS person FROM records f JOIN records v ON v.owner=f.owner AND v.id=f.client AND v.kind='visit' JOIN records p ON p.owner=v.owner AND p.id=v.client AND p.kind='person' WHERE f.owner=?1 AND f.id=?2 AND f.kind='feed'")
     .bind(company,order.action==='answer'?order.client:order.feed).all<{payload:string;job:string;person:string}>(),[found]=results;
   if(!found)return error('Cette fiche n’existe plus. Actualise les données.',422);
   const firm={...newCompany(),...JSON.parse((await db.prepare('SELECT payload FROM companies WHERE id=?').bind(company).first<{payload:string}>())!.payload)} as Company;
+  // La langue notée sur la fiche, si l'entreprise la propose encore et que sa formule la contient.
+  const spoken=lockOf(rightsOf(user.sub,now,offers),'languages')?[]:firm.tongues,tongueOf=({lang}:Person)=>lang&&spoken.includes(lang)?lang:'';
   const mail=async(to:string,letter:Letter)=>{const sent=!!post&&!!to&&await post(to,letter).catch(()=>false);if(post&&to&&!sent)failed('guest_mail_failed');return sent};
   // Ces e-mails partagent leur réserve avec les codes de connexion : leur nombre est compté.
   const room=async()=>await countUp(db,'mots-client:'+await spaceFor(company),oneDay,now)<=mailsPerDay;
@@ -107,7 +109,7 @@ async function write(db:Db,order:Word,{user,company,post,now}:{user:Account;comp
     const job=JSON.parse(found.job) as Visit,person=JSON.parse(found.person) as Person,news=JSON.parse(found.payload) as Row<'feed'>;
     if(!may(user.role,'everything')&&!job.who?.includes(user.account))return notAllowed();
     if(!person.email)return reply({sent:false});
-    return await room()?reply({sent:await mail(person.email,feedLetter(firm,job.label,news.text))}):error('Tu as déjà envoyé '+mailsPerDay+' e-mails à tes clients aujourd’hui. La nouvelle se lit quand même dans son espace.',429);
+    return await room()?reply({sent:await mail(person.email,feedLetter(firm,job.label,news.text,tongueOf(person)))}):error('Tu as déjà envoyé '+mailsPerDay+' e-mails à tes clients aujourd’hui. La nouvelle se lit quand même dans son espace.',429);
   }
   const person=JSON.parse(found.payload) as Person,at=new Date(now).toISOString(),day=today(new Date(now));
   const row:Row<'ask'>={...newRow('ask',{clientId:order.client,from:'nous',text:order.text,date:day,time:parisTime(at),done:day,at,who:user.account}),rev:1};
@@ -117,7 +119,7 @@ async function write(db:Db,order:Word,{user,company,post,now}:{user:Account;comp
     db.prepare("UPDATE records SET payload=json_set(payload,'$.done',?,'$.rev',revision+1),revision=revision+1 WHERE owner=? AND client=? AND kind='ask' AND json_extract(payload,'$.about')='message' AND json_extract(payload,'$.done')='' AND changes()>0").bind(day,company,order.client)
   ]);
   if(!kept.meta.changes)return closedAccount();
-  return reply({sent:!!person.email&&await room()&&await mail(person.email,answerLetter(firm,order.text))});
+  return reply({sent:!!person.email&&await room()&&await mail(person.email,answerLetter(firm,order.text,tongueOf(person)))});
 }
 
 // Un avis retiré quitte le site tout de suite. Le motif reste écrit, et le site dit combien d'avis ont été retirés.

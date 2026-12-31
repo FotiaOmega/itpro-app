@@ -1,6 +1,7 @@
 import {billName,billTotal,creditText,deductedName,headName,legalName,placeLine,sums,terms,totalName,type Bill} from './invoicing';
 import {amounts,quantity,rateText,unitPrice} from './lines';
 import {openPaper,written,type Letters} from './pdfKit';
+import {billWords} from './quoteWords';
 import {euros,pretty} from './model';
 
 export const makePDF=(b:Bill,logo?:string)=>written(letters=>drawBill(b,letters,logo));
@@ -18,12 +19,14 @@ export async function drawBill(b:Bill,letters:Letters,logo?:string){
  // Les factures sans unité gardent leur mise en page d'avant. Une quantité avec unité demande plus de place.
  page.table(d.lines.some(l=>l.measure)?176:201,
   [{name:'QTÉ',right:290},{name:'PU HT',right:388,size:9},{name:'TVA',right:445,size:9},{name:'TOTAL HT',right:547,strong:true}],
-  d.lines.map(l=>{const a=amounts(l);return {label:l.label,cells:[quantity({...l,qty:sign*l.qty}),unitPrice(a.unitNet),rateText(l.rate),money(a.net)]}}));
+  d.lines.map(l=>{const a=amounts(l);return {label:l.label+(l.also?'\n'+l.also:''),cells:[quantity({...l,qty:sign*l.qty}),unitPrice(a.unitNet),rateText(l.rate),money(a.net)]}}));
  page.totals(103+(t.byRate.size+(deposits.length&&deposits.length+1))*18,[{label:'Total HT',value:money(t.net)},
   ...[...t.byRate].map(([rate,part])=>({label:'TVA '+rateText(rate)+' sur '+money(part.net),value:money(part.tax)})),
   ...(t.byRate.size>1?[{label:'Total TVA',value:money(t.tax)}]:[]),
   ...(deposits.length?[{label:'Total TTC',value:money(t.gross)},...deposits.map(x=>({label:deductedName(x),value:money(-sums(x.lines).gross)}))]:[]),
   {label:totalName(b),value:money(billTotal(b)),strong:true}]);
  for(const line of terms(b))page.paragraph(line);
+ // Le même contenu, en bref, pour un client qui lit une autre langue.
+ billWords(b).forEach((line,i)=>page.paragraph(line,!i));
  return page.save();
 }

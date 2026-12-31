@@ -11,7 +11,7 @@ import {mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
 import {stillOpen,weight} from '../db/queries';
 import {fileReply} from './file-service';
-import {firmOf,logoOf,type Firm} from './firm';
+import {firmOf,logoOf,speaksOf,type Firm} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
 import {placeOf,tooFast,type Account} from './login';
@@ -108,7 +108,7 @@ async function find(db:Db,secret:string|null,{offers,now}:Pick<Tools,'offers'|'n
 }
 const gone=()=>error('Ce lien ne sert plus. Demandez à votre confrère de vous en envoyer un autre.',404);
 async function door(db:Db,order:z.infer<typeof outside>,tools:Tools){
-  const {post,background,store,day}=tools,found=await find(db,order.token,tools);
+  const {post,background,store,day,now,offers}=tools,found=await find(db,order.token,tools);
   if(!found)return gone();
   const {pass,visit,person,quote,mate,shop}=found,{company:owner}=pass;let {mission}=found;
   // Les photos données, dans leur ordre : une photo effacée depuis ne laisse pas de trou.
@@ -133,7 +133,7 @@ async function door(db:Db,order:z.infer<typeof outside>,tools:Tools){
     if(post)background(Promise.all(shop.bosses.map(to=>post(to,missionNews(mate,next,visit.label,action==='done'?order.report:'')).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed')}))));
   }
   const {company}=shop,taken=store?(await db.prepare('SELECT '+here+' AS here').bind(owner,visit.id).first<{here:number}>())!.here:perJob;
-  return reply({...missionView({mission,visit,person,quote,company,logo:await logoOf(db,owner,company.logo),papers:await papers(),photos:(await shots()).length,room:Math.max(0,perJob-taken),until:today(new Date(pass.expires))})});
+  return reply({...missionView({mission,visit,person,quote,company,logo:await logoOf(db,owner,company.logo),papers:await papers(),photos:(await shots()).length,room:Math.max(0,perJob-taken),until:today(new Date(pass.expires))}),...await speaksOf(db,shop,owner,{now,offers})});
 }
 
 // Une photo du confrère. Elle rejoint celles du travail, à « Après », avec l'heure du serveur.

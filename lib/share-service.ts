@@ -5,7 +5,7 @@ import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
 import {fileReply} from './file-service';
-import {firmOf,logoOf} from './firm';
+import {firmOf,logoOf,speaksOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {placeOf,tooFast,type Account} from './login';
 import {countUp,cutPasses,fewPasses,makePass,newToken,passOf} from './pass';
@@ -41,7 +41,7 @@ export function shareRequest(request:Request,identity:Identity<User>,db:Db,{stor
       return file;
     }
     const {company}=shop,{label,type,size}=paper;
-    return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},paper:{label,type,size},until:today(new Date(pass.expires))});
+    return reply({...await speaksOf(db,shop,pass.company,{now,offers}),firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},paper:{label,type,size},until:today(new Date(pass.expires))});
   });
 }
 async function manage(request:Request,db:Db,{action,doc}:{action:'make'|'cut'|'state';doc:string},{user,offers,now}:{user:User|null;offers:Offers;now:number}){

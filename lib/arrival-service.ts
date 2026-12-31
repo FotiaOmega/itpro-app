@@ -6,7 +6,7 @@ import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
 import {spotOf} from '../app/spot';
-import {firmOf,logoOf} from './firm';
+import {firmOf,logoOf,speaksOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {placeOf,tooFast,type Account} from './login';
 import {cutPasses,makePass,newToken,passOf} from './pass';
@@ -82,5 +82,6 @@ async function door(db:Db,token:string,{offers,now}:{offers:Offers;now:number}){
   if(!shop||shop.closed||lockOf(rightsOf(shop.sub,now,offers),'arrival'))return gone();
   const {company}=shop,{by,start,eta,spot='',at=0}=JSON.parse(pass.payload) as Trip,fresh=!!spot&&now-at<=freshMinutes*aMinute;
   const view:ArrivalView={from:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},by,eta:clock(eta),left:left(now,eta),total:left(start,eta),spot:fresh?spot:'',ago:fresh?Math.floor((now-at)/aMinute):0};
-  return reply(view);
+  const client=(await db.prepare("SELECT client FROM records WHERE owner=? AND id=? AND kind='visit'").bind(pass.company,pass.target).first<{client:string}>())?.client;
+  return reply({...view,...await speaksOf(db,shop,pass.company,{now,offers},client)});
 }

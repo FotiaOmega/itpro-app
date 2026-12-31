@@ -1,7 +1,10 @@
 'use client';
 import {useMemo,useState,type FormEvent} from 'react';
 import {Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
-import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
+import {TongueTabs} from './TongueTabs';
+import {useLock,useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
+import {useMessage} from './useMessage';
+import {retoldLines} from './retell';
 import {complete,readLine,typedLine,written} from './drafting';
 import {nextField} from './forms';
 import {EnclosedPDF} from './Enclosed';
@@ -149,7 +152,7 @@ export function readBuyer(f:FormData){
  return {buyer:take(f,'buyer'),address:take(f,'address'),business:f.has('business'),buyerSiren:whole?number.slice(0,9):number,buyerSiret:whole?number:undefined,desk:take(f,'desk')||undefined,buyerVat:compact(take(f,'buyerVat')),purchase:take(f,'purchase'),operation:take(f,'operation')};
 }
 export function DraftForm({id}:{id:string}){
- const {book,rows,day,getPerson,show,busy,billAction}=useWork(),job=useJob(),money=useMoney();
+ const {book,rows,day,getPerson,show,busy,billAction,company}=useWork(),job=useJob(),money=useMoney(),lock=useLock('languages');
  const s=book.issuer!,v=rows.visits.find(x=>x.id===id)!,p=getPerson(v.clientId)!;
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
@@ -161,7 +164,9 @@ export function DraftForm({id}:{id:string}){
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
-  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:written(lines).map(readLine)});
+  // La facture suit la langue du devis, ou celle de la fiche du client.
+  const tongue=d.tongue??(!prev&&!lock&&p.lang&&company.tongues.includes(p.lang)?p.lang:undefined),kept=written(lines).map(readLine);
+  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});
   if(out)show({type:'issue',id});
@@ -215,7 +220,7 @@ export function BillPDF({bill,logo,archive=false}:{bill:Bill;logo?:string;archiv
  return <EnclosedPDF name={billFile(bill)} title={bill.number} content={JSON.stringify([bill,image])} draw={drawBill} only={bill.kind==='invoice'&&!archive?insured:none}/>
 }
 export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boolean;logo?:string}){
- const {book,rows,show,busy,day,billAction,getPerson}=useWork(),{may}=useRole(),has=useModules(),job=useJob(),money=useMoney();
+ const {book,rows,show,busy,day,billAction,getPerson,company}=useWork(),{may}=useRole(),has=useModules(),job=useJob(),money=useMoney();
  const [reason,explain]=useState(''),[credit,toggle]=useState(false),[checked,confirm]=useState(false);
  const [feedback,say]=useState<Message|null>(null),known=useLogo(b.issuer.logo),image=logo??known;
  const v=rows.visits.find(x=>x.id===b.draft.visitId),cancelled=reversedBills(book.docs).has(b.number);
@@ -228,7 +233,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
  const gross=billTotal(b),asked=billTotal(lowered(b,book.docs)),left=v?money(v).owed:asked,given=v?kept(rows,v.id):0;
  const seq=nextSeq(book);
  const body='Bonjour,\n\nJe me permets de vous contacter au sujet de la facture '+b.number+' de '+euros(gross)+(asked<gross?', ramenée à '+euros(asked)+' par avoir':'')+(left<asked?', dont '+euros(left)+' restent à régler':'')+', à échéance du '+pretty(b.draft.due)+'. Si le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+headName(b.issuer);
- const email=v?getPerson(v.clientId)?.email:'';
+ const email=v?getPerson(v.clientId)?.email:'',chase=useMessage({subject:'Suivi de la facture '+b.number,body},getPerson(b.draft.clientId)?.lang,(letters,t)=>letters.billLetter(t,{number:b.number,gross,asked,left,due:b.draft.due},company));
  async function reverse(){
   if(!checked||!live||!v||given||!reason.trim())return;
   const item=await billAction({action:'credit',visitId:v.id,visitRev:v.rev,invoiceId:b.id,day,seq,reason,confirmed:true});
@@ -242,8 +247,9 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   {b.draft.business&&has('estates')&&may('money')&&getPerson(b.draft.clientId)?.sector==='public'&&<button className="btn outline full" data-help="chorus.bill" onClick={()=>show({type:'chorus',id:b.number})}><Landmark/>Déposer sur Chorus Pro</button>}
   {live&&v&&may('money')&&<>{left>0&&<>
     <button className="btn outline full" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>
-    <a className="btn outline full" data-help="bill.chase" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent('Suivi de la facture '+b.number)+'&body='+encodeURIComponent(body)}><Mail/>Préparer une relance</a>
-    <button className="btn outline full" data-help="bill.copy" onClick={async()=>{try{await navigator.clipboard.writeText(body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
+    <TongueTabs tongue={chase.tongue} choices={chase.choices} speak={chase.speak} lost={chase.lost}/>
+    <a className="btn outline full" data-help="bill.chase" href={'mailto:'+encodeURIComponent(email??'')+'?subject='+encodeURIComponent(chase.subject)+'&body='+encodeURIComponent(chase.body)}><Mail/>Préparer une relance</a>
+    <button className="btn outline full" data-help="bill.copy" onClick={async()=>{try{await navigator.clipboard.writeText(chase.body);say({text:'Texte copié'})}catch{say({text:'Copie indisponible. Utilise le brouillon par e-mail.',error:true})}}}><Copy/>Copier la relance</button>
     <Notice message={feedback}/></>}
     {rest(b,book.docs).length>0&&<button className="link minor full" data-help="bill.rebate" onClick={()=>show({type:'rebate',id:v.id})}>Baisser le montant par un avoir</button>}
     <button className="link minor full" data-help="bill.credit" onClick={()=>toggle(!credit)}>Annuler par avoir intégral</button>

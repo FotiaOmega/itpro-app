@@ -1,12 +1,12 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Star} from 'lucide-react';
-import {french as w} from './clientWords';
+import {useSpoken} from './Spoken';
 
 export type Said={stars:number;text:string;name:string};
-const t=w.review;
 // Le même formulaire sur cette page et dans l'espace du client.
 export function ReviewForm({known,firm,give}:{known:Said|null;firm:string;give:(said:Said)=>Promise<string>}){
+ const t=useSpoken().w.review;
  const [stars,rate]=useState(known?.stars??0),[error,warn]=useState(''),[busy,wait]=useState(false);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const form=new FormData(e.currentTarget);

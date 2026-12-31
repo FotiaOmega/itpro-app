@@ -10,6 +10,12 @@ body>.guest{min-height:100dvh}
 .guest-reach a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--on-deck);background:var(--deck-raised)}
 .guest-reach svg{width:20px;height:20px}
 .guest-head a:focus-visible{outline-color:var(--on-deck)}
+.guest-head>.guest-tongues{flex-wrap:wrap;gap:4px 6px;padding-top:10px}
+.guest-tongues button{min-height:40px;padding:6px 12px;border:0;border-radius:10px;background:none;color:var(--on-deck);font:inherit;font-size:.9375rem;cursor:pointer}
+.guest-tongues button[aria-pressed=true]{background:var(--deck-raised);font-weight:650}
+.guest-head button:focus-visible{outline-color:var(--on-deck)}
+.guest-original{margin:26px 0 12px}
+.guest-told{margin-top:14px}
 main.guest-main{max-width:44rem;min-height:0;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}
 .guest-main>div{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);scroll-margin-top:12px}
 .guest-main h1{margin:0;font-size:1.6rem;text-wrap:balance;outline:0}

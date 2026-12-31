@@ -4,7 +4,7 @@ import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
 import {tagDays} from '../app/warranty';
-import {firmOf,logoOf} from './firm';
+import {firmOf,logoOf,speaksOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {placeOf,tooFast,type Account} from './login';
 import {fewPasses,makePass,newToken,passOf} from './pass';
@@ -46,6 +46,6 @@ export function tagRequest(request:Request,identity:Identity<User>,db:Db,{pace,o
     const user=await identity(),own=user?.company===pass.company&&mayRead(user.role,'device')&&(may(user.role,'everything')||
       !!await db.prepare("SELECT 1 FROM records v,json_each(v.payload,'$.who') w WHERE v.owner=? AND v.client=? AND v.kind='visit' AND w.value=?").bind(pass.company,device.clientId,user.account).first());
     const {company}=shop;
-    return reply({firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},item:{label:device.label,until:device.warranty},day:today(new Date(now)),mine:own?{device:device.id,client:device.clientId}:null});
+    return reply({...await speaksOf(db,shop,pass.company,{now,offers},device.clientId),firm:{name:company.name,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},item:{label:device.label,until:device.warranty},day:today(new Date(now)),mine:own?{device:device.id,client:device.clientId}:null});
   });
 }

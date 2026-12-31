@@ -3,6 +3,7 @@ import {billName,billTotal,creditText,deductedName,placeLine,terms,totalName,typ
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,pretty,type Quote} from './model';
 import {agreementText,earlyRequest,quoteTerms} from './quotes';
+import {billWords,firmLines,type Translation} from './quoteWords';
 import {headName,legalName,type Seller} from './seller';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';
 
@@ -40,6 +41,21 @@ export function QuoteSheet({q,title,issuer:s,buyer,address,image,where,sample=fa
    <section className="withdrawal only-paper"><h3>Droit de rétractation</h3>{rights}</section></>}
  </article>
 }
+// Le même devis dans la langue du client. Le français reste le document : cette feuille le dit en premier.
+export function OtherSheet({t,issuer:s,buyer,address}:{t:Translation;issuer:Seller;buyer:string;address:string}){
+ const {w}=t,[legal,...firm]=firmLines(s,w);
+ return <article className="bill-paper paper" data-help="tongue.paper" lang={t.tongue}>
+  <div className="section-title"><strong>{headName(s)}</strong><h2>{t.title}</h2></div>
+  <p className="paper-note">{w.note+(t.partial?' '+w.left:'')}</p>
+  <div className="bill-parties"><div><small>{w.firm}</small><b>{legal}</b>{firm.map((line,i)=><div key={i}>{line}</div>)}</div><div><small>{w.client}</small><b>{buyer}</b><div>{address}</div></div></div>
+  <p><b>{t.label}</b><br/>{t.dated}<br/>{t.place}</p>
+  {t.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}<small>{l.qty+' × '+l.unit+(l.rate?' · '+w.vat+' '+l.rate:'')}</small></div><b>{l.total}</b></div>)}
+  {t.totals.map((x,i)=>x.strong?<div className="billtotal" key={i}>{x.label}<b>{x.value}</b></div>:<div className="bill-line" key={i}><span>{x.label}</span><b>{x.value}</b></div>)}
+  <div className="bill-terms">{t.terms.map((line,i)=><p key={i}>{line}</p>)}</div>
+  {t.agreed.length>0&&<div className="agreed">{t.agreed.map((line,i)=>i?<small key={i}>{line}</small>:<b key={i}>{line}</b>)}</div>}
+  {t.rights.length>0&&<details className="fold withdrawal"><summary data-help="quote.rights">{w.rights}<ChevronDown size={18}/></summary><div>{t.rights.map((line,i)=><p key={i}>{line}</p>)}<div className="tear-off"><h3>{w.form}</h3>{t.form.map((line,i)=><p key={i}>{line}</p>)}</div></div></details>}
+ </article>
+}
 export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;image:string}){
  const d=b.draft,s=b.issuer,t=sums(d.lines),credit=b.kind==='credit',factor=credit?-1:1,money=(n:number)=>euros(n*factor||0),{deposits=[]}=b;
  return <article className="bill-paper paper" data-help="bill.paper">
@@ -51,7 +67,7 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   <p>{d.operation}<br/>Émission le {pretty(b.day)} · {b.deposit?'Acompte reçu le '+pretty(b.deposit.day)+' · '+b.deposit.method:'Prestation ou livraison le '+pretty(b.serviceDay)}
   {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
   {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>{placeLine(d)}</>}</p>
-  {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}
+  {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}{l.also&&<span className="told-line" lang={d.tongue}>{l.also}</span>}
   <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
   <b>{money(amounts(l).net)} HT</b></div>)}
   <div className="bill-line"><span>Total HT</span><b>{money(t.net)}</b></div>
@@ -60,5 +76,6 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   {deposits.map((x,i)=><div className="bill-line" key={i}><span>{deductedName(x)}</span><b>{money(-sums(x.lines).gross)}</b></div>)}
   <div className="billtotal">{totalName(b)}<b>{money(billTotal(b))}</b></div>
   <div className="bill-terms">{terms(b).map((line,i)=><p key={i}>{line}</p>)}</div>
+  {d.tongue&&<div className="bill-terms told-bill" lang={d.tongue}>{billWords(b).map((line,i)=><p key={i}>{i?line:<b>{line}</b>}</p>)}</div>}
  </article>
 }

@@ -11,6 +11,7 @@ import {guestView,masked,papersFor,spelled,visitDays,type About} from '../app/po
 import {accept,jobOf} from '../app/quotes';
 import {branded} from '../app/seller';
 import {inkProblem} from '../app/ink';
+import type {Tongue} from '../app/tongues';
 import {digest} from '../app/seal';
 import {change,noted,raise,stillOpen} from '../db/queries';
 import {addedBy} from './extra';
@@ -23,7 +24,7 @@ import {failed} from './journal';
 import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast} from './login';
 import type {Letter,Post} from './mail';
 import {countUp,passOf,type Pass} from './pass';
-import {firmOf,type Firm} from './firm';
+import {firmOf,speaksOf,type Firm} from './firm';
 import {rowsOf} from './client-rows';
 import {fileReply,sentFile,storeFile,troubled} from './file-service';
 import {imageReply,type Album} from './photo-service';
@@ -69,7 +70,7 @@ async function logosFor(db:Db,owner:string,{company}:Firm,{rows,book}:Found):Pro
 async function spaceOf(db:Db,shop:Firm,at:At,{store,offers,now,mail,found,pays}:{store:boolean;offers:Offers;now:number;mail:string;found?:Found;pays:boolean}){
   const {company}=shop,all=found??await rowsOf(db,at.company,at.client),logos=await logosFor(db,at.company,shop,all);
   const view=guestView({...all,company,logo:logos[company.logo]??'',client:at.client,day:today(new Date(now)),remote:!!all.rows.people[0]?.email,pictures:store,reviews:company.modules.includes('site')&&!lockOf(rightsOf(shop.sub,now,offers),'site'),papers:store&&files(shop,offers,now),pays:pays&&!lockOf(rightsOf(shop.sub,now,offers),'online')});
-  return view&&{view,logos,mail:masked(mail)};
+  return view&&{view,logos,mail:masked(mail),...await speaksOf(db,shop,at.company,{now,offers},at.client)};
 }
 export function guestRequest(request:Request,db:Db,{post,background,store,pace,offers=usual,now=Date.now(),cashier=null}:{cashier?:Cashier|null;post:Post|null;background:(work:Promise<unknown>)=>void;store?:Album|null;pace?:Pick<RateLimit,'limit'>;offers?:Offers;now?:number}){
   return guarded('guest_failed','Votre espace est momentanément indisponible. Réessayez dans un instant.',async()=>{
@@ -113,9 +114,9 @@ export function guestRequest(request:Request,db:Db,{post,background,store,pace,o
       const person=await personOf(db,at.company,at.client);
       if(!person)return gone();
       const logos=await logosFor(db,at.company,shop,{rows:arrange([]),book:{issuer:null,drafts:[],docs:[]} satisfies Book});
-      return reply({door:{name:company.name,phone:company.phone,logo:logos[company.logo]??'',tint:company.tint,mail:masked(person.email),spoken:spokenUntil(pass!)>now,waiting:!!readCookie(request,codeCookie)}});
+      return reply({door:{name:company.name,phone:company.phone,logo:logos[company.logo]??'',tint:company.tint,mail:masked(person.email),spoken:spokenUntil(pass!)>now,waiting:!!readCookie(request,codeCookie)},...await speaksOf(db,shop,at.company,{now,offers},at.client)});
     }
-    if(order.action==='code')return askGuestCode(db,{company,at,ready:!!post,now,background,send});
+    if(order.action==='code')return askGuestCode(db,{company,at,ready:!!post,now,background,send,tongue:(await speaksOf(db,shop,at.company,{now,offers},at.client)).speaks?.lang??''});
     if(order.action==='enter')return enterGuest(request,db,{at,pass,token:order.token??'',mine,code:order.code,now,view});
     if(!mine)return lost();
     return act(request,db,{order,guest:mine,shop,offers,post,now,send,background,cashier,view:found=>view(mine.mail,found)});
@@ -127,7 +128,7 @@ const spokenUntil=(pass:Pass)=>pass.proof&&pass.tries>0?Number((JSON.parse(pass.
 
 type At={company:string;client:string};
 // Un code part à l'adresse écrite sur la fiche du client, jamais à une adresse tapée ici.
-async function askGuestCode(db:Db,{company,at,ready,now,background,send}:{company:Company;at:At;ready:boolean;now:number;background:(work:Promise<unknown>)=>void;send:(to:string,letter:Letter)=>Promise<boolean>}){
+async function askGuestCode(db:Db,{company,at,ready,now,background,send,tongue}:{tongue:Tongue|'';company:Company;at:At;ready:boolean;now:number;background:(work:Promise<unknown>)=>void;send:(to:string,letter:Letter)=>Promise<boolean>}){
   const person=await personOf(db,at.company,at.client);
   if(!person)return gone();
   if(!person.email)return error('Aucune adresse e-mail n’est enregistrée pour vous. Demandez un code à '+company.name+'.',422);
@@ -142,7 +143,7 @@ async function askGuestCode(db:Db,{company,at,ready,now,background,send}:{compan
     db.prepare('DELETE FROM guests WHERE expires<=?').bind(now),
     db.prepare('INSERT INTO guests (id,company,client,mail,proof,tries,checked,seen,expires) VALUES (?,?,?,?,?,?,NULL,?,?)').bind(await digest(secret),at.company,at.client,person.email,await digest(secret+':'+code),tries,now,now+codeLife)
   ]);
-  background(send(person.email,codeLetter(company,spelled(code))));
+  background(send(person.email,codeLetter(company,spelled(code),tongue)));
   return reply({},202,[cookie(codeCookie,secret,codeLife)]);
 }
 async function enterGuest(request:Request,db:Db,{at,pass,token,mine,code,now,view}:{at:At;pass:Pass|null;token:string;mine:Guest|null;code:string;now:number;view:(mail:string)=>Promise<object|null>}){

@@ -151,6 +151,17 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Durée | Celle du règlement, avec la facture. Une page de paiement ouverte puis abandonnée s'efface de l'écran, et sa ligne part avec le travail |
 | Destinataires | Le prestataire de paiement choisi par l'artisan, responsable de ses propres traitements. Aucun aujourd'hui |
 
+### La langue d'un client
+
+| | |
+| --- | --- |
+| À quoi ça sert | Écrire à un client et lui montrer son devis dans une langue qu'il lit |
+| Donnée | « Allemand » ou « anglais » sur sa fiche. Rien quand il lit le français. Ce n'est ni une nationalité, ni une origine, et l'écran ne les demande pas |
+| D'où elle vient | L'artisan la choisit, ou le client choisit la langue de la page où il laisse sa demande |
+| Base légale | L'intérêt légitime de l'entreprise à être comprise |
+| Durée | Celle de la fiche du client |
+| Traduction | Le vocabulaire est dans l'application. Aucun texte ne part chez un service de traduction |
+
 ### Les lieux des syndics, des agences et des mairies
 
 | | |

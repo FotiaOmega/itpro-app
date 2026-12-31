@@ -207,7 +207,7 @@ export function AskReviewSheet({id,ready=''}:{id:string;ready?:string}){
  if(!v)return <Sheet title="Demander un avis"><p>Choisis le travail terminé.</p><Long items={recent}>{x=><button key={x.id} className="clientline" data-help="review.job" onClick={()=>show({type:'askreview',id:x.id})}><span className="tile"><ListChecks/></span><span className="grow"><b>{getPerson(x.clientId)!.name}</b><small>{x.label+' · '+shortDate(x.date)}</small></span></button>}</Long>
   {!recent.length&&<Empty title="Aucun travail terminé" icon={ListChecks}>Un avis se demande après un travail terminé, dans les six mois.</Empty>}</Sheet>;
  const p=getPerson(v.clientId);
- if(made&&p)return <Sheet title="Le lien est prêt"><Compose person={p} subject={'Votre avis sur '+company.name} body={reviewText(company,v,origin()+'/avis#'+made)} note={'Avis demandé pour «\u00a0'+v.label+'\u00a0»'}/></Sheet>;
+ if(made&&p)return <Sheet title="Le lien est prêt"><Compose person={p} subject={'Votre avis sur '+company.name} body={reviewText(company,v,origin()+'/avis#'+made)} other={(l,t)=>l.reviewLetter(t,company,v,origin()+'/avis#'+made)} note={'Avis demandé pour «\u00a0'+v.label+'\u00a0»'}/></Sheet>;
  return <Sheet title="Demander un avis"><h2>{p?.name??'Client'}</h2><p>{v.label+', le '+pretty(v.date)+'.'}</p><p className="info">Son avis paraîtra tel quel sur ton site, bon ou mauvais, avec la date du travail. Tu pourras y répondre. Ne propose rien en échange&nbsp;: la loi l’interdit sans le dire à côté de l’avis.</p>
   <Problem text={problem}/><button className="btn primary full" data-help="review.make" disabled={working} onClick={()=>void make()}><MessageSquareQuote/>Préparer le lien</button></Sheet>
 }

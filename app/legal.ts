@@ -229,7 +229,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
     ]]},
   {title:'Catégories de données',level:3,body:[
     [
-      'Identité et coordonnées : nom, type de client, e-mail, téléphone, adresse, notes.',
+      'Identité et coordonnées : nom, type de client, e-mail, téléphone, adresse, langue de lecture, notes.',
       'Suivi commercial : demandes, montants espérés, relances, échanges notés, origine du contact, étiquettes et refus d’être relancé.',
       'Travaux et rendez-vous : date, heure, lieu, prix, temps passé, compte rendu, signature et nom du signataire.',
       'Contrats : objet, prix, rythme, dates et annonce du renouvellement.',

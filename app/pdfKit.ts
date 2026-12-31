@@ -99,10 +99,10 @@ export async function openPaper({title,author,head=author,logo,dated,letters='si
   }))+16;
  }
  // Le tableau des lignes. L'en-tête revient en haut de chaque page.
- function table(room:number,columns:Column[],rows:{label:string;cells:string[]}[]){
+ function table(room:number,columns:Column[],rows:{label:string;cells:string[]}[],first='DÉSIGNATION'){
   const header=()=>{
    rect(38,y,519,26,ink);
-   text('DÉSIGNATION',47,y+17,9,bold,white);
+   text(first,47,y+17,9,bold,white);
    for(const {name,right} of columns)text(name,right,y+17,9,bold,white,true);
    y+=26;
   };

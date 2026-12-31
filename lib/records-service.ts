@@ -160,6 +160,9 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     }
     const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
+    // Une traduction fait partie d'une formule. Déjà écrite, elle se corrige et se signe : le client l'a peut-être lue.
+    const told=!remove&&row.kind==='quote'?row.tongue:undefined,shut=told?lockOf(rights,'languages'):'';
+    if(shut&&(await db.prepare("SELECT json_extract(payload,'$.tongue') AS tongue FROM records WHERE owner=? AND id=?").bind(owner,row.id).first<{tongue:string|null}>())?.tongue!==told)return error(shut,402);
     // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
     const history=past(row,remove,kept);
     // Un ajout accepté, abandonné ou rouvert change le prix de son travail dans la même suite d'écritures.

@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -20,6 +20,7 @@ import {filterQuotes,quoteState,quoteTotal,toChase} from './quotes';
 import {filled,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {keptDays} from './closing';
+import {tongues} from './tongues';
 import {trades} from './trades';
 import {placeName} from './words';
 import {InstallGuide} from './Install';
@@ -316,6 +317,7 @@ function Settings(){
   {may('money')&&<Choice help="issuer.open" icon={<IdCard/>} act={()=>show({type:'issuer'})}>Mes informations légales</Choice>}
   {photos&&may('profile')&&<Choice help="spots.open" icon={<MapPin/>} act={()=>show({type:'spots'})}>{'Lieu des photos\u00a0: '+(company.spots?'noté':'non noté')}</Choice>}
   {may('profile')&&<Choice help="live.open" icon={<Navigation/>} act={()=>show({type:'live'})}>{'Arrivée en direct\u00a0: '+(company.live?'heure et position':'heure seulement')}</Choice>}
+  {may('profile')&&<Choice help="tongues.open" icon={<Languages/>} act={()=>show({type:'tongues'})}>{'Langues\u00a0: '+['français',...company.tongues.map(t=>tongues[t].toLowerCase())].join(', ')}</Choice>}
   {may('profile')&&<Choice help="settings.modules" icon={<SlidersHorizontal/>} act={()=>show({type:'modules'})}>Métier et modules</Choice>}
   <Choice help="journal.open" icon={<ListOrdered/>} act={()=>show({type:'journal'})}>Journal des règlements</Choice>
  </div></div>}

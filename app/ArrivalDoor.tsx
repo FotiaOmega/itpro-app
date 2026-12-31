@@ -3,20 +3,21 @@ import {useEffect,useRef,useState} from 'react';
 import {MapPin,Phone,Truck} from 'lucide-react';
 import {everySeconds,type ArrivalView} from './arrival';
 import {GuestFrame} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {tokenOf} from './portal';
 import {send} from './session';
 import {spotMap} from './spot';
 
 // Ce que voit le client pendant un trajet. La page se relit toute seule tant qu'elle est à l'écran, puis dit que c'est fini.
 type State={step:'loading'|'gone'|'over'|'offline'}|{step:'open';data:ArrivalView;stale:boolean};
-const t=w.arrival;
 export function ArrivalDoor(){
+ const {w,offer}=useSpoken(),t=w.arrival;
  const [state,set]=useState<State>({step:'loading'}),token=useRef(''),seen=useRef(false);
  async function read(){
   if(document.hidden&&seen.current)return;
   try{
-   const {ok,status,data}=await send<ArrivalView>('/api/arrival',{action:'open',token:token.current});
+   const {ok,status,data}=await send<ArrivalView&{speaks?:Speaks}>('/api/arrival',{action:'open',token:token.current});
+   offer(data.speaks);
    if(ok){seen.current=true;set({step:'open',data:data as ArrivalView,stale:false});return}
    // Une minute trop chargée ou un serveur en panne n'effacent pas ce qui est affiché.
    if(status===404||status===422)set({step:seen.current?'over':'gone'});else set(old=>old.step==='open'?{...old,stale:true}:{step:'offline'});
@@ -26,6 +27,7 @@ export function ArrivalDoor(){
   const start=setTimeout(()=>{token.current=tokenOf(location.hash);void read()},0),again=setInterval(()=>void read(),everySeconds*1000),shown=()=>{if(!document.hidden)void read()};
   document.addEventListener('visibilitychange',shown);
   return ()=>{clearTimeout(start);clearInterval(again);document.removeEventListener('visibilitychange',shown)};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule minuterie, posée à l'ouverture : la langue de la page ne la refait pas
  },[]);
  if(state.step==='open'){
   const {from,by,eta,left,total,spot,ago}=state.data,done=total?Math.min(1,Math.max(0,1-left/total)):1;

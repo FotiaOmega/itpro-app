@@ -38,7 +38,7 @@ export const features={
  mission:{name:'Travail confié à un sous-traitant, sans tes prix',plan:'pro',ready:true},
  rush:{name:'Dépannage urgent, avec tes majorations du soir et du week-end',plan:'pro',ready:true},
  arrival:{name:'Suivi de ton arrivée par le client',plan:'pro',ready:true},
- languages:{name:'Devis en allemand et en anglais',plan:'pro',ready:false},
+ languages:{name:'Devis, messages et espace client en allemand et en anglais',plan:'pro',ready:true},
  online:{name:'Paiement en ligne',plan:'pro',ready:false},
  video:{name:'Diagnostic en vidéo',plan:'pro',ready:false},
  ai:{name:'Assistant pour écrire tes textes',plan:'pro',ready:false},

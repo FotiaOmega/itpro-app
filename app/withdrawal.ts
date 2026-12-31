@@ -6,7 +6,7 @@ import type {Seller} from './seller';
 // (annexes des articles R. 221-1 et R. 221-3), publiée en français par l'administration : https://guichet.public.lu
 // La télécopie a été retirée en 2022 (décret n° 2022-424). Un avocat doit relire ces textes avant l'ouverture au public.
 // S'ils changent un jour, garder les anciens pour les devis déjà signés.
-const us=(s:Seller,phone:string)=>[s.legal,s.address.replace(/\s*\n\s*/g,', '),phone,s.email].filter(Boolean).join(', ');
+export const us=(s:Seller,phone:string)=>[s.legal,s.address.replace(/\s*\n\s*/g,', '),phone,s.email].filter(Boolean).join(', ');
 // Un devis ouvert à la signature en ligne doit aussi dire où renoncer en ligne : c'est la phrase (3) du même modèle, depuis le 19 juin 2026 (décret n° 2026-3).
 // Un devis signé sur place n'a pas cette ligne, et ceux d'avant gardent leur texte.
 // Des travaux en plus s'acceptent avec leur propre lien, sans espace client : la phrase dit alors ce lien.

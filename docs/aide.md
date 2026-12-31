@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**185 écrans**, **1078 explications** (1050 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**187 écrans**, **1088 explications** (1060 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **37 vérifiés**, **24 partiels**, **124 à tester**, **0 manquant**. S’y ajoutent 19 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **126 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1522 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 957 boutons, liens et cases dans 74 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1539 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 971 boutons, liens et cases dans 76 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -123,13 +123,13 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 8 | 6 | `prices` |  | partiel |
-| Tes réglages | 20 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 21 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 24 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 31 | 15 | `person` | `clavier` | partiel |
-| Ajouter un client | 21 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
+| Ajouter un client | 22 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 24 | 18 | `visit`, `move` |  | partiel |
@@ -137,20 +137,20 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
-| Le message à ton client | 8 | 10 | `send` |  | vérifié |
+| Le message à ton client | 9 | 10 | `send` |  | partiel |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
 | Faire un devis | 29 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
 | Des travaux en plus | 18 | 0 |  |  | à tester |
-| Ton devis | 25 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
-| L’accord de ton client | 11 | 12 | `agree` |  | partiel |
+| Ton devis | 28 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
+| L’accord de ton client | 12 | 12 | `agree` |  | partiel |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
 | Tes informations légales | 16 | 18 | `bill`, `quote`, `issuer` | `corrections` | partiel |
 | Un brouillon de facture | 16 | 16 | `bill` | `argent` | partiel |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
-| Une facture émise | 16 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
+| Une facture émise | 17 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
 | Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
 | Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
@@ -264,6 +264,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes paiements en ligne | 2 | 0 |  |  | à tester |
 | Déposer sur Chorus Pro | 7 | 0 |  |  | à tester |
 | En route | 14 | 0 |  |  | à tester |
+| Tes langues | 4 | 0 |  |  | à tester |
+| La traduction du devis | 5 | 0 |  |  | à tester |
 | Arrivée en direct | 3 | 0 |  |  | à tester |
 | Confier une intervention | 13 | 0 |  |  | à tester |
 | Passer un chantier | 12 | 0 |  |  | à tester |
@@ -315,6 +317,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ShareDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SitePage.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/Spoken.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/TagDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/global-error.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -515,6 +518,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes paiements en ligne** | Où voir ce que mon client a payé en ligne ?<br>Quand encaisser une somme bloquée ?<br>Le travail est annulé. Que faire de la somme bloquée ? | Touche une ligne pour voir ce qu’il reste à faire. |
 | **Déposer sur Chorus Pro** | C’est quoi Chorus Pro ?<br>Quels numéros demande Chorus Pro ?<br>C’est quoi le code service de Chorus Pro ? | Recopie les numéros, dépose le fichier sur le site, puis note ici que c’est fait. |
 | **En route** | Comment prévenir mon client que j’arrive ?<br>Mon client peut-il voir où je suis ?<br>Je suis en retard. Comment le dire à mon client ? | Choisis la durée, puis touche le bouton juste en dessous.<br>Ferme cette fenêtre : il n’y a plus rien à suivre. |
+| **Tes langues** | Quelles langues Arwetowa connaît-elle ?<br>Comment traduire un devis ?<br>Comment dire que mon client parle allemand ? | Coche les langues de tes clients, puis enregistre. |
+| **La traduction du devis** | Arwetowa a-t-elle bien traduit ?<br>Quel texte compte, le français ou la traduction ?<br>Comment écrire à un client en allemand ? | Complète les cases vides si tu peux, puis enregistre. |
 | **Arrivée en direct** | Ai-je le droit de suivre mes salariés avec Arwetowa ?<br>Mon client peut-il voir où je suis ? | Coche ou non, puis enregistre. |
 | **Confier une intervention** | Mon confrère voit-il mes prix ?<br>Dois-je donner le numéro de mon client à mon sous-traitant ?<br>Que vérifier avant de faire appel à un sous-traitant ? | Écris ce qu’il doit faire, choisis ce qui part, puis prépare le lien.<br>Ferme cette fenêtre, puis actualise tes données. |
 | **Passer un chantier** | Comment recommander un confrère ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Mon confrère doit-il avoir Arwetowa ? | Choisis le client qui en a besoin.<br>Écris ce qu’il faut, coche l’accord de ton client, puis prépare le lien. |

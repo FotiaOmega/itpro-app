@@ -69,7 +69,7 @@ export function DormantSheet(){
  const {rows,day,company,save,busy,show}=useWork(),[months,since]=useState(12),[chosen,choose]=useState(''),list=dormant(rows,day,months),one=list.find(({person})=>person.id===chosen);
  if(one)return <Sheet title="Recontacter ce client" back={()=>choose('')}><div className="customer"><Avatar name={one.person.name}/><div className="grow"><h2>{one.person.name}</h2><small>{one.last.label+' · '+pretty(one.last.date)}</small></div></div>
   <Contacts p={one.person} to="" mail={false}/>
-  <Compose key={one.person.id} person={one.person} subject={'Des nouvelles de '+company.name} body={wakeText(company,one.last)} note="Message pour reprendre contact"/>
+  <Compose key={one.person.id} person={one.person} subject={'Des nouvelles de '+company.name} body={wakeText(company,one.last)} other={(l,t)=>l.wakeLetter(t,company,one.last)} note="Message pour reprendre contact"/>
   <button className="link full" data-help="dormant.quiet" disabled={busy} onClick={async()=>{if(await save({...one.person,quiet:true}))choose('')}}><BellOff size={16}/>Ne plus le recontacter</button></Sheet>;
  return <Sheet title="Clients à recontacter"><p className="hint">Leur dernier travail est ancien, et rien n’est prévu avec eux. Écris seulement à tes propres clients, pour un service du même genre.</p>
   <div className="tabs" data-help="dormant.since">{[12,24].map(n=><button key={n} className={months===n?'on':''} aria-pressed={months===n} onClick={()=>since(n)}>{'Plus de '+n+' mois'}</button>)}</div>

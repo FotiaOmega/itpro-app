@@ -4,6 +4,7 @@ import {lineSchema,maxLines,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
 import {sellerSchema,validSiret} from './seller';
+import {tongueIds} from './tongues';
 import {outgoings} from './spending';
 
 const day = z.string().date();
@@ -40,7 +41,9 @@ export const personSchema = base.extend({
   // Le suivi commercial. Facultatif : une fiche d'avant n'en a pas, et reste un client. « quiet » : il ne veut plus être relancé.
   prospect:z.boolean().optional(),origin:text(60).optional(),tags:z.array(text(30).refine(t=>!!t)).max(12).optional(),quiet:z.boolean().optional(),
   // Un professionnel. « siret » : repris sur ses factures. « desk » : le code du service, sur Chorus Pro. « ordered » : pas de facture sans bon de commande.
-  siret:z.string().refine(v=>!v||validSiret(v)).optional(),sector:z.enum(Object.keys(sectors) as [Sector,...Sector[]]).optional(),desk:text(100).optional(),ordered:z.literal(true).optional()
+  siret:z.string().refine(v=>!v||validSiret(v)).optional(),sector:z.enum(Object.keys(sectors) as [Sector,...Sector[]]).optional(),desk:text(100).optional(),ordered:z.literal(true).optional(),
+  // La langue qu'il lit, quand ce n'est pas le français.
+  lang:z.enum(tongueIds).optional()
 }).strict();
 const ink=z.string().max(22000).regex(/^[ML0-9 ,]*$/);
 const optionalDay=z.union([z.literal(''),day]);
@@ -89,7 +92,9 @@ const quoteSchema=base.extend({
   // Le client bloque cette somme sur sa carte avant le départ. Elle ne s'encaisse qu'à la fin du travail (« checkout.ts »).
   hold:z.literal(true).optional(),
   // Le lieu enregistré d'où vient « address », et le bon de commande du client.
-  estate:z.string().guid().optional(),po:text(50).optional()
+  estate:z.string().guid().optional(),po:text(50).optional(),
+  // La langue du client et la traduction de ce que l'artisan a écrit. Celle de chaque ligne est dans la ligne. Le français fait foi.
+  tongue:z.enum(tongueIds).optional(),also:z.object({label:text(200),timing:text(240),waste:text(700),note:text(800)}).strict().optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -116,6 +121,8 @@ function quoteProblems(q:Quote){
     q.job&&q.deposit>0&&'Un ajout à un travail en cours n’a pas d’acompte.',
     q.hold&&!q.urgent&&'Seul un dépannage urgent bloque une somme avant le départ.',
     q.urgent&&(!q.job||!!q.withdrawal)&&'Un dépannage urgent s’attache à un travail, sans formulaire de rétractation.',
+    !q.tongue===!!q.also&&'Une traduction va avec sa langue.',
+    !q.tongue&&q.lines.some(l=>l.also)&&'Une ligne traduite demande la langue du devis.',
     !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
     agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
     agreed&&(!issuer||!q.buyer||!q.signer)&&'L’accord demande le nom du signataire et l’identité légale de l’entreprise.',

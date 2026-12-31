@@ -10,7 +10,7 @@ import {required} from '../app/lines';
 import {digest} from '../app/seal';
 import {relayLinkDays} from '../app/site';
 import {stillOpen} from '../db/queries';
-import {firmOf,logoOf} from './firm';
+import {firmOf,logoOf,speaksOf} from './firm';
 import {guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
 import {placeOf,tooFast,type Account} from './login';
@@ -94,7 +94,7 @@ async function door(db:Db,order:z.infer<typeof outside>,{post,background,store,o
     state=next;
     if(post)background(Promise.all(shop.bosses.map(to=>post(to,relayNews(mate,next,relay.need)).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed')}))));
   }
-  return reply({from:{name:company.name,contact:company.contact,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},need:relay.need,date:relay.date,city:person.city,photos:store&&state!=='refuse'?relay.shots.length:0,state,contact:state==='pris'?contactOf(person):null});
+  return reply({...await speaksOf(db,shop,pass.company,{now,offers}),from:{name:company.name,contact:company.contact,phone:company.phone,tint:company.tint,logo:await logoOf(db,pass.company,company.logo)},need:relay.need,date:relay.date,city:person.city,photos:store&&state!=='refuse'?relay.shots.length:0,state,contact:state==='pris'?contactOf(person):null});
 }
 async function keep(db:Db,secret:string,{company,now,at,day}:{company:string;now:number;at:string;day:string}){
   const found=await find(db,secret,now),shop=found&&await firmOf(db,found.pass.company),mine=await firmOf(db,company);

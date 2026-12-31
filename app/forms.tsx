@@ -10,6 +10,7 @@ import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {CrewField} from './CrewField';
 import {EstateField} from './EstateField';
+import {isTongue,tongues} from './tongues';
 import {validSiret} from './seller';
 import {BranchSelect} from './BranchSelect';
 import {PlaceOptions,useJob,useModules,useRole,useWork,Sheet} from './ui';
@@ -38,14 +39,16 @@ export function nextField(e:KeyboardEvent<HTMLFormElement>){
  (after.find(f=>!f.value)??after[0])?.focus();
 }
 export function PersonForm({row}:{row:Person}){
- const {show,save,rows}=useWork(),job=useJob(),has=useModules(),estates=has('estates');
+ const {show,save,rows,company}=useWork(),job=useJob(),has=useModules(),estates=has('estates');
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email),[plan,setPlan]=useState(row.plan),[sector,setSector]=useState<Sector|''>(row.sector??''),[error,warn]=useState(''),pro=plan==='Professionnel';
  const existing=similarClient(rows.people,row.id,phone,email);
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const f=new FormData(e.currentTarget),siret=stringValue(f,'siret').replace(/\D/g,'');
   if(pro&&siret&&!validSiret(siret)){warn('Vérifie le SIRET\u00a0: quatorze chiffres. Tu peux aussi laisser la case vide.');return}
-  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan,street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes'),
+  const lang=stringValue(f,'lang'),p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan,street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes'),
    ...(pro&&{siret:siret||undefined}),...(pro&&estates&&{sector:sector||undefined}),...(pro&&estates&&has('billing')&&{desk:stringValue(f,'desk')||undefined,ordered:f.has('ordered')||undefined}),
+   // Sans langue choisie dans les réglages, celle qui était notée reste.
+   ...(company.tongues.length>0&&{lang:isTongue(lang)?lang:undefined}),
    // Sans le module, ce qui était noté reste tel quel.
    ...(has('pipeline')&&{prospect:f.has('prospect'),quiet:f.has('quiet'),origin:stringValue(f,'origin'),tags:[...new Set(stringValue(f,'tags').split(',').map(t=>t.trim().slice(0,30)).filter(Boolean))].slice(0,12)})};
   if(await save(p))show({type:'contact',id:row.id})
@@ -58,6 +61,7 @@ export function PersonForm({row}:{row:Person}){
  {existing&&<div className="warning" role="status" data-help="client.same">Ces coordonnées figurent aussi sur la fiche «&nbsp;{existing.name}&nbsp;». Vérifie qu’il s’agit bien d’un autre client.</div>}
  <label data-help="client.street">Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label data-help="client.city">Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
+ {company.tongues.length>0&&<label data-help="client.lang">Langue qu’il lit<select name="lang" defaultValue={row.lang??''}><option value="">Français</option>{company.tongues.map(t=><option key={t} value={t}>{tongues[t]}</option>)}</select></label>}
  {pro&&<label data-help="client.siret">Son SIRET<input name="siret" inputMode="numeric" maxLength={20} defaultValue={row.siret} autoComplete="off" placeholder="14 chiffres" onChange={()=>warn('')}/></label>}
  {pro&&estates&&<><label data-help="client.sector">Ce qu’il est<select name="sector" value={sector} onChange={e=>setSector(e.target.value as Sector|'')}><option value="">Une entreprise comme une autre</option>{Object.entries(sectors).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
   {sector==='public'&&has('billing')&&<label data-help="client.desk">Code de son service sur Chorus Pro<input name="desk" maxLength={100} defaultValue={row.desk} autoComplete="off"/></label>}

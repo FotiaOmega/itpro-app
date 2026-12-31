@@ -2,28 +2,30 @@
 import {useEffect,useRef,useState} from 'react';
 import {Check,FolderPlus,MapPin,Phone,X} from 'lucide-react';
 import {GuestFrame} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {tokenOf} from './portal';
 import {readImage,readSpace,send} from './session';
 
 // Un chantier proposé par un confrère : le besoin et la commune, puis les coordonnées du client à qui le prend.
 type Contact={name:string;phone:string;email:string;street:string;city:string};
-type Answer={from:{name:string;contact:string;phone:string;tint:string;logo:string};need:string;date:string;city:string;photos:number;state:'envoye'|'pris'|'refuse';contact:Contact|null};
+type Answer={speaks:Speaks;from:{name:string;contact:string;phone:string;tint:string;logo:string};need:string;date:string;city:string;photos:number;state:'envoye'|'pris'|'refuse';contact:Contact|null};
 type State={step:'loading'|'gone'|'offline'}|{step:'open';data:Answer;token:string};
-const t=w.relay;
 
 export function RelayDoor(){
+ const {w,offer}=useSpoken(),t=w.relay;
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[kept,said]=useState(''),[busy,wait]=useState(false),token=useRef('');
  async function call(action:'open'|'take'|'refuse'){
   wait(true);warn('');
-  try{const {ok,status,data}=await send<Answer>('/api/relay',{action,token:token.current});if(ok)set({step:'open',data:data as Answer,token:token.current});else if(action==='open')set({step:status===404||status===401||status===422?'gone':'offline'});else warn(data.message||w.failed)}
+  try{const {ok,status,data}=await send<Answer>('/api/relay',{action,token:token.current});offer(data.speaks);if(ok)set({step:'open',data:data as Answer,token:token.current});else if(action==='open')set({step:status===404||status===401||status===422?'gone':'offline'});else warn((data.message?w.problem(data.message):w.failed))}
   catch{if(action==='open')set({step:'offline'});else warn(w.offline)}finally{wait(false)}
  }
- useEffect(()=>{const start=setTimeout(()=>{token.current=tokenOf(location.hash);void call('open')},0);return ()=>clearTimeout(start)},[]);
+ useEffect(()=>{const start=setTimeout(()=>{token.current=tokenOf(location.hash);void call('open')},0);return ()=>clearTimeout(start)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture, à l'ouverture : la langue de la page ne la refait pas
+ },[]);
  // Le confrère est peut-être déjà connecté à Arwetowa dans ce navigateur : le chantier va alors dans ses fiches.
  async function keep(){
   wait(true);warn('');
-  try{const {space}=await readSpace('',true).catch(()=>({space:''}));if(!space){warn(t.signIn);return}const {ok,data}=await send('/api/relay',{action:'keep',token:token.current},space);if(ok)said(t.kept);else warn(data.message||w.failed)}
+  try{const {space}=await readSpace('',true).catch(()=>({space:''}));if(!space){warn(t.signIn);return}const {ok,data}=await send('/api/relay',{action:'keep',token:token.current},space);if(ok)said(t.kept);else warn((data.message?w.problem(data.message):w.failed))}
   catch{warn(w.offline)}finally{wait(false)}
  }
  if(state.step==='open'){
@@ -40,6 +42,7 @@ export function RelayDoor(){
 }
 // Les photos du besoin, jointes par le client. Elles restent dans cette page : rien ne s'enregistre sur l'appareil.
 function Shots({n,token}:{n:number;token:string}){
+ const t=useSpoken().w.relay;
  const [list,set]=useState<string[]>([]);
  useEffect(()=>{
   let live=true;const made:string[]=[];

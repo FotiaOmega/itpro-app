@@ -1,9 +1,14 @@
 import {hourText} from './dates';
 import {euros,pretty,readable,shortDate} from './model';
+import {earlyRequest} from './quotes';
+import type {Tongue} from './tongues';
 
 // Ce que lit le client dans son espace. Les montants, les dates et les textes de loi viennent d'ailleurs : ici, seulement des phrases, qui le vouvoient.
 const day=(d:string)=>pretty(d,{day:'numeric',month:'long',year:'numeric'});
 export const french={
+ tongue:'' as Tongue|'',short:(d:string)=>shortDate(d),bill:(kind:'invoice'|'deposit'|'credit')=>({invoice:'Facture',deposit:'Facture d’acompte',credit:'Avoir'})[kind],quote:'Devis',serial:(n:string)=>'N° '+n,
+ // Un refus du serveur, écrit en français, tel qu'il se lit ici.
+ problem:(text:string)=>text,
  title:'Espace client',loading:'Ouverture de votre espace…',offline:'Pas de connexion. Vérifiez votre réseau, puis réessayez.',failed:'Ce service est momentanément indisponible. Réessayez dans un instant.',retry:'Réessayer',
  // La porte.
  lost:'Ouvrez le lien reçu',lostText:'Votre espace s’ouvre avec le lien envoyé par votre artisan. S’il ne marche plus, demandez-lui en un nouveau.',
@@ -22,6 +27,8 @@ export const french={
  // « e » : le mot du métier est au féminin, comme une intervention.
  job:(state:'plan'|'actif'|'fini',e:string)=>({plan:'Prévu'+e,actif:'En cours',fini:'Terminé'+e})[state],
  warranties:'Vos garanties',covered:(until:string)=>'Sous garantie jusqu’au '+day(until),over:(until:string)=>'Garantie terminée depuis le '+day(until),
+ // Un devis traduit : sa traduction d'abord, puis l'original, qui engage.
+ original:'Le devis',version:'Traduction',
  // Un document ouvert.
  back:'Retour',pdf:'Préparer le PDF',making:'Préparation…',save:'Enregistrer le PDF',noPdf:'Le PDF n’a pas pu être préparé. Imprimez la page.',print:'Imprimer',
  owe:(sum:number,until:string)=>'Il reste '+euros(sum)+' à régler avant le '+day(until)+'.',how:'Comment régler',recall:(number:string)=>'Rappelez le numéro '+number+' avec votre règlement.',
@@ -29,7 +36,7 @@ export const french={
  expired:(until:string)=>'Ce devis n’est plus valable depuis le '+day(until)+'. Demandez-en un nouveau.',
  // La signature.
  sign:'Signer ce devis',signer:'Votre prénom et votre nom',ink:'Votre signature',inkWords:['Effacer','Signez du doigt','Zone de signature'] as [string,string,string],
- housing:'J’ai lu l’attestation pour la TVA réduite, écrite dans le devis, et je la signe en même temps.',
+ housing:'J’ai lu l’attestation pour la TVA réduite, écrite dans le devis, et je la signe en même temps.',early:earlyRequest,
  order:'Signer et commander, avec obligation de paiement',proof:'L’heure, votre appareil, votre adresse internet et votre adresse e-mail sont gardés avec le devis\u00a0: ils prouvent votre accord.',
  noMail:(name:string)=>'Pour signer ici, il faut une adresse e-mail. Demandez à '+name+' d’ajouter la vôtre.',
  fresh:'Avant de signer, confirmez que c’est bien vous.',done:'C’est signé. Une copie part à votre adresse e-mail.',

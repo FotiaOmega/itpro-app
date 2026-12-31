@@ -58,7 +58,7 @@ function shares(journal:Entry[]){
 // La facture d'acompte. « journal » : les lignes déjà écrites sur ce devis. Elle est émise le jour où il est noté, et porte le jour où il est reçu.
 export function makeDeposit(issuer:Seller,q:Quote,{seq,...buyer}:z.infer<typeof billing>,{seq:entry,day,method,amount}:Pick<Payment,'seq'|'day'|'amount'>&{method:typeof modes[number]},issued:string,journal:Entry[]=[]):Bill{
  const name=quoteNumber(q);
- return {...makeInvoice(issuer,{kind:'billDraft',rev:0,visitId:q.id,clientId:q.clientId,...buyer,delivery:q.address,due:issued,
+ return {...makeInvoice(issuer,{kind:'billDraft',rev:0,visitId:q.id,clientId:q.clientId,...buyer,delivery:q.address,due:issued,...(q.tongue&&{tongue:q.tongue}),
   note:'Devis '+name+' accepté le '+pretty(q.accepted)+', d’un montant de '+euros(quoteTotal(q))+(issuer.tax==='tva'?' TTC.':'.'),
   lines:depositLines(q.lines,amount,'Acompte sur devis '+name+'\u00a0: '+q.label,shares(journal).taken)},day,issued,seq),id:'deposit:'+q.id+':'+seq,deposit:{entry,day,method}};
 }

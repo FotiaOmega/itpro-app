@@ -1,12 +1,14 @@
 import type {Online} from '../app/checkout';
 import type {Company} from '../app/company';
 import {amounts,quantity,rateText,sums,unitPrice} from '../app/lines';
-import {euros,pretty,quoteNumber,type Quote} from '../app/model';
+import {euros,pretty,quoteNumber,today,type Quote} from '../app/model';
 import {parisTime} from '../app/paris';
 import {agreementText,placeText,quoteTerms} from '../app/quotes';
 import {markDay} from '../app/retention';
 import {legalName,type Seller} from '../app/seller';
 import {withdrawalForm,withdrawalNotice} from '../app/withdrawal';
+import {translation} from '../app/quoteWords';
+import {clock,dated,type Tongue} from '../app/tongues';
 import type {Letter} from './mail';
 
 // Les e-mails de l'espace client. Ceux du client portent le nom de l'entreprise, et sa réponse lui revient. Ils le vouvoient.
@@ -15,12 +17,19 @@ export type Firm=Pick<Company,'name'|'email'|'phone'>;
 export const signed=(firm:Firm,letter:Letter):Letter=>({...letter,from:firm.name.replace(/[\u0000-\u001f<>"@]/g,' ').trim().slice(0,70)||'Arwetowa',...(firm.email&&{reply:firm.email})});
 export const foot=(firm:Firm)=>'Ce message vous est envoyé par Arwetowa pour '+firm.name+(firm.phone?', '+firm.phone:'')+'.';
 
-export const codeLetter=(firm:Firm,code:string)=>signed(firm,{subject:'Votre code pour l’espace client de '+firm.name,text:[
+// Le même e-mail dans la langue du client, puis en français. Un seul e-mail part : les deux textes se suivent.
+type Told={subject:string;text:string[]};
+const line='— — —',ours:Record<Tongue,(firm:Firm)=>string>={de:firm=>'Diese Nachricht wird Ihnen von Arwetowa im Auftrag von '+firm.name+(firm.phone?', '+firm.phone:'')+', geschickt.',en:firm=>'This message is sent to you by Arwetowa on behalf of '+firm.name+(firm.phone?', '+firm.phone:'')+'.'};
+export const both=(french:Letter,tongue:Tongue|'',told:Record<Tongue,()=>Told>):Letter=>{if(!tongue)return french;const {subject,text}=told[tongue]();return {...french,subject,text:[...text,line,french.text].join('\n\n')}};
+export const codeLetter=(firm:Firm,code:string,tongue:Tongue|''='')=>both(signed(firm,{subject:'Votre code pour l’espace client de '+firm.name,text:[
   'Votre code\u00a0: '+code,
   'Il est valable 10 minutes, sur l’appareil où vous l’avez demandé.',
   'Ne le donnez à personne, même par téléphone. Si vous n’avez rien demandé, ignorez cet e-mail.',
   foot(firm)
-].join('\n\n')});
+].join('\n\n')}),tongue,{
+ de:()=>({subject:'Ihr Code für den Kundenbereich von '+firm.name,text:['Ihr Code: '+code,'Er gilt 10 Minuten, auf dem Gerät, auf dem Sie ihn angefordert haben.','Geben Sie ihn niemandem, auch nicht am Telefon. Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail.',ours.de(firm)]}),
+ en:()=>({subject:'Your code for the client area of '+firm.name,text:['Your code: '+code,'It is valid for 10 minutes, on the device where you asked for it.','Do not give it to anyone, even by telephone. If you did not ask for anything, ignore this e-mail.',ours.en(firm)]})
+});
 
 // Le devis signé, entier, en texte : le client garde les prix, les conditions, sa signature et le formulaire de rétractation, même si l'espace ferme un jour.
 export function copyLetter(firm:Firm&Pick<Company,'trade'>,q:Quote,s:Seller):Letter{
@@ -37,20 +46,33 @@ export function copyLetter(firm:Firm&Pick<Company,'trade'>,q:Quote,s:Seller):Let
     quoteTerms(q,s,q.buyer).join('\n'),
     agreementText(q).join('\n'),
     ...(q.withdrawal?['Droit de rétractation\n'+withdrawalNotice(q,s).join('\n'),'Formulaire de rétractation\n'+withdrawalForm(q,s).join('\n')]:[]),
-    foot(firm)
+    foot(firm),...toldQuote(q,s)
   ].join('\n\n')});
 }
+// La traduction du devis signé, à la suite. Le contrat est au-dessus, en français.
+function toldQuote(q:Quote,s:Seller):string[]{
+  const t=translation(q,s,q.buyer);if(!t)return [];
+  return [line,t.title.toUpperCase()+'\n'+t.w.note+(t.partial?' '+t.w.left:''),t.label+'\n'+t.dated+'\n'+t.place,t.lines.map(l=>'- '+l.label+': '+l.qty+' × '+l.unit+(l.rate?', '+t.w.vat+' '+l.rate:'')+' = '+l.total).join('\n'),t.totals.map(x=>x.label+': '+x.value).join('\n'),t.terms.join('\n'),t.agreed.join('\n'),...(t.rights.length?[t.w.rights+'\n'+t.rights.join('\n'),t.w.form+'\n'+t.form.join('\n')]:[])];
+}
 // L'accusé de réception d'une rétractation en ligne : ce qui a été déclaré, avec la date et l'heure (code de la consommation, L221-21 et D221-5).
-export const receiptLetter=(firm:Firm,q:Quote,name:string,at:string)=>signed(firm,{subject:'Accusé de réception de votre rétractation, devis '+quoteNumber(q),text:[
+export const receiptLetter=(firm:Firm,q:Quote,name:string,at:string,tongue:Tongue|''=q.tongue??'')=>both(signed(firm,{subject:'Accusé de réception de votre rétractation, devis '+quoteNumber(q),text:[
   'Bonjour,',
   'Votre déclaration de rétractation a bien été reçue le '+markDay(at)+' à '+parisTime(at)+' (heure de Paris). Gardez cet e-mail\u00a0: il en est la preuve.',
   'Contenu de votre déclaration\u00a0:\n'+name+' déclare renoncer au contrat du devis '+quoteNumber(q)+' («\u00a0'+q.label+'\u00a0»), signé le '+pretty(q.accepted)+'.',
   firm.name+' en est informé au même moment. Pour toute question, répondez à cet e-mail'+(firm.phone?' ou appelez le '+firm.phone:'')+'.',
   foot(firm)
-].join('\n\n')});
+].join('\n\n')}),tongue,{
+ de:()=>({subject:'Eingangsbestätigung Ihres Widerrufs, Angebot '+quoteNumber(q),text:['Guten Tag,','Ihre Widerrufserklärung ist am '+dated('de',today(new Date(at)))+' um '+clock('de',parisTime(at))+' (Pariser Zeit) eingegangen. Bewahren Sie diese E-Mail auf: Sie ist der Nachweis dafür.',
+  'Inhalt Ihrer Erklärung:\n'+name+' erklärt den Widerruf des Vertrags zum Angebot '+quoteNumber(q)+' („'+(q.also?.label||q.label)+'“), unterschrieben am '+dated('de',q.accepted)+'.',firm.name+' wird gleichzeitig benachrichtigt. Bei Fragen antworten Sie auf diese E-Mail'+(firm.phone?' oder rufen Sie die Nummer '+firm.phone+' an':'')+'.',ours.de(firm)]}),
+ en:()=>({subject:'Acknowledgement of receipt of your withdrawal, quote '+quoteNumber(q),text:['Hello,','Your withdrawal statement was received on '+dated('en',today(new Date(at)))+' at '+parisTime(at)+' (Paris time). Keep this e-mail: it is the proof of it.',
+  'Content of your statement:\n'+name+' declares that they withdraw from the contract for quote '+quoteNumber(q)+' (“'+(q.also?.label||q.label)+'”), signed on '+dated('en',q.accepted)+'.',firm.name+' is informed at the same time. For any question, reply to this e-mail'+(firm.phone?' or call '+firm.phone:'')+'.',ours.en(firm)]})
+});
 
-export const answerLetter=(firm:Firm,text:string)=>signed(firm,{subject:'Message de '+firm.name,text:['Bonjour,',text,'Vous pouvez répondre à cet e-mail, ou écrire depuis votre espace client.',foot(firm)].join('\n\n')});
-export const feedLetter=(firm:Firm,job:string,text:string)=>signed(firm,{subject:'Des nouvelles de votre chantier',text:['Bonjour,',job+'\u00a0:\n'+text,'La suite, avec les photos s’il y en a, est dans votre espace client.',foot(firm)].join('\n\n')});
+// Le texte de l'artisan n'est jamais traduit à sa place : il se lit une seule fois, entre les deux langues.
+export const answerLetter=(firm:Firm,text:string,tongue:Tongue|''='')=>tongue?signed(firm,{subject:tongue==='de'?'Nachricht von '+firm.name:'Message from '+firm.name,text:[tongue==='de'?'Guten Tag,':'Hello,',text,tongue==='de'?'Sie können auf diese E-Mail antworten oder aus Ihrem Kundenbereich schreiben.':'You can reply to this e-mail, or write from your client area.','Vous pouvez répondre à cet e-mail, ou écrire depuis votre espace client.',ours[tongue](firm)].join('\n\n')})
+ :signed(firm,{subject:'Message de '+firm.name,text:['Bonjour,',text,'Vous pouvez répondre à cet e-mail, ou écrire depuis votre espace client.',foot(firm)].join('\n\n')});
+export const feedLetter=(firm:Firm,job:string,text:string,tongue:Tongue|''='')=>tongue?signed(firm,{subject:tongue==='de'?'Neuigkeiten von Ihrer Baustelle':'News from your site',text:[tongue==='de'?'Guten Tag,':'Hello,',job+':\n'+text,tongue==='de'?'Mehr dazu, gegebenenfalls mit Fotos, finden Sie in Ihrem Kundenbereich.':'The rest, with any photos, is in your client area.','La suite, avec les photos s’il y en a, est dans votre espace client.',ours[tongue](firm)].join('\n\n')})
+ :signed(firm,{subject:'Des nouvelles de votre chantier',text:['Bonjour,',job+'\u00a0:\n'+text,'La suite, avec les photos s’il y en a, est dans votre espace client.',foot(firm)].join('\n\n')});
 
 // Ce que l'artisan reçoit quand son client agit. Court : tout est dans l'application.
 export const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});

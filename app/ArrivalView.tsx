@@ -43,7 +43,7 @@ export function ArrivalSheet({id,ready=null,known=null,sends=null}:{id:string;re
    :trip?.mine&&<button type="button" className="btn outline full" data-help="arrival.show" disabled={working||!online} onClick={()=>sharing.start(id,name,push)}><MapPin/>Montrer ma position</button>}
    {shared?.visit===id&&shared.problem&&<p className="warning" role="status">{shared.problem}</p>}</div>;
  if(trip?.live)return <Sheet title="En route" back={back}><h2>{'Arrivée annoncée vers '+trip.eta}</h2>
-  {made?<Compose person={to} subject={company.name+' est en route'} body={arrivalText(company,made.by,made.eta,(typeof location==='undefined'?'':location.origin)+'/suivi#'+made.token)}/>:<p>{(trip.by||'Quelqu’un')+' est en route chez '+name+'.'}</p>}
+  {made?<Compose person={to} subject={company.name+' est en route'} body={arrivalText(company,made.by,made.eta,(typeof location==='undefined'?'':location.origin)+'/suivi#'+made.token)} other={(l,t)=>l.arrivalLetter(t,company,made.by,made.eta,(typeof location==='undefined'?'':location.origin)+'/suivi#'+made.token)}/>:<p>{(trip.by||'Quelqu’un')+' est en route chez '+name+'.'}</p>}
   {position}
   <form className="form subsection" onSubmit={e=>{e.preventDefault();void ask('late',{minutes})}}>{times}<button className="btn outline full" data-help="arrival.late" disabled={working||!online}><Clock3/>Changer l’heure annoncée</button></form>
   <button type="button" className="btn outline full" data-help="arrival.stop" disabled={working} onClick={()=>void stop()}><X/>Arrêter le suivi</button><p className="hint">{'Il s’arrête tout seul quand tu démarres '+job.the+', ou au bout de '+arrivalHours+' heures.'}</p><Notice message={info}/></Sheet>;

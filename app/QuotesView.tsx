@@ -1,12 +1,13 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
-import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
+import {useLock,Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
 import {EstateField} from './EstateField';
+import {later} from './later';
+import {retold} from './retell';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
-import {later} from './later';
 import {EnclosedPDF} from './Enclosed';
 import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
@@ -59,10 +60,11 @@ export function QuoteLine({q}:{q:Quote}){
   <div className="moneyend"><b>{euros(quoteTotal(q))}</b><small>{next}</small></div>
  </button>
 }
+const TongueBox=later(()=>import('./TongueView').then(m=>m.TongueBox)),TonguePaper=later(()=>import('./TongueView').then(m=>m.TonguePaper));
 const typed=(cents:number)=>cents?centsText(cents):'';
 export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules();
- const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer);
+ const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer),lock=useLock('languages');
  // Des travaux en plus : le client et le lieu sont ceux du travail, et il n'y a pas d'acompte.
  const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job;
  const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed)));
@@ -93,7 +95,9 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   if(wrong){setErr('Ligne '+(lines.indexOf(wrong)+1)+'\u00a0: indique une quantité et un prix positifs, avec au plus deux décimales.');return}
   const next={...q,withdrawal,label:q.label.trim()||firstLabel(kept),lines:kept.map(readLine),fee:fee.trim()?parseMoney(fee):0,housing:q.housing&&reduced};
   if(!Number.isFinite(next.fee)){setErr('Indique un prix de devis positif, ou laisse la case vide si le devis est gratuit.');return}
-  if(await client.store(next))show({type:'quote',id:q.id});
+  // Un client qui lit une autre langue reçoit son devis traduit dès le premier enregistrement. Ensuite, la traduction suit ce qui change.
+  const lang=client.who.lang,tongue=next.tongue??(!row.rev&&!lock&&lang&&company.tongues.includes(lang)?lang:'');
+  if(await client.store(tongue?await retold(next,tongue,row):next))show({type:'quote',id:q.id});
  }
  // Où en est la saisie, pour l'aide. Aucun nom n'y passe.
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),named:lines.some(l=>!!l.label.trim()&&l.label!==tripLabel),priced:written(lines).every(complete),
@@ -173,6 +177,7 @@ export function QuoteDetail({id}:{id:string}){
     {own&&extra&&state==='waiting'&&grows&&numbered&&issuer&&!training&&<button className="btn primary" data-help="extra.link" onClick={()=>show({type:'addon',id})}><MessageSquareText/>Faire accepter par SMS</button>}
     {own&&pending&&grows&&numbered&&<button className={'btn '+(extra?'outline':'primary')} data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
     {own&&pending&&!extra&&numbered&&issuer&&!training&&has('portal')&&can('person')&&<QuoteDoor q={q}/>}
+    {own&&state==='waiting'&&numbered&&<TongueBox q={q}/>}
     {own&&<div className="tools split">
      {numbered&&(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
@@ -181,7 +186,7 @@ export function QuoteDetail({id}:{id:string}){
     </div>}
    </div>
   </div>
-  {!numbered?<p className="info" role="status">Ce devis attend le réseau. Il recevra son numéro en arrivant&nbsp;: tu pourras alors le montrer, l’envoyer et le faire signer.</p>:issuer?<><QuotePaper q={q}/>{training?<p className="hint">Sur un vrai devis, tu trouves ici les boutons pour télécharger, partager ou imprimer le PDF.</p>:<QuotePDF q={q}/>}</>:
+  {!numbered?<p className="info" role="status">Ce devis attend le réseau. Il recevra son numéro en arrivant&nbsp;: tu pourras alors le montrer, l’envoyer et le faire signer.</p>:issuer?<><QuotePaper q={q}/><TonguePaper q={q}/>{training?<p className="hint">Sur un vrai devis, tu trouves ici les boutons pour télécharger, partager ou imprimer le PDF.</p>:<QuotePDF q={q}/>}</>:
    <div className="info"><Building2/><span>Tes informations légales manquent pour afficher et envoyer ce devis. {may('money')&&<button className="link" data-help="quote.issuer" onClick={()=>show({type:'issuer',next:{type:'quote',id}})}>Les remplir</button>}</span></div>}
   {own&&<div className="not-paper stack">
    {pending&&<><button className="link minor" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy size={16}/>Dupliquer</button>
@@ -208,7 +213,7 @@ export function Agreement({id}:{id:string}){
   if(await save({...accept(q!,{accepted:written?get('date'):day,signer:get('signer'),signature:written?'':ink,early:f.has('early')},issuer!,p!),...(get('po')&&{po:get('po')})}))back();
  }
  return <Sheet title="Accord du client" back={back} wide>
-  <QuotePaper q={q}/>
+  <QuotePaper q={q}/><TonguePaper q={q}/>
   {mixed?<div className="not-paper form"><p className="errorblock" role="alert">Ton régime de TVA a changé depuis ce devis. Vérifie les prix et les taux avant de le faire signer.</p>
    <button className="btn primary" data-help="quote.edit" onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier le devis</button></div>:
   <form onSubmit={submit} className="not-paper form">

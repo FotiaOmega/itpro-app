@@ -13,7 +13,9 @@ const worth=(qty:number,unit:number)=>Math.round(Math.round(qty*100)*unit/100);
 export const maxLines=30;
 export const lineSchema=z.object({label:required(160),qty:z.number().min(.01).max(9999).refine(n=>Math.round(n*100)/100===n),
  unit:z.number().int().min(1).max(999999999),rate:z.number().int().refine(n=>rates.some(r=>r===n)),
- measure:z.enum(measures).optional()}).strict().refine(l=>{const gross=worth(l.qty,l.unit);return gross>=1&&gross<=299999997});
+ measure:z.enum(measures).optional(),
+ // La même désignation dans la langue du client, quand le document est traduit (« tongues.ts »).
+ also:text(200).optional()}).strict().refine(l=>{const gross=worth(l.qty,l.unit);return gross>=1&&gross<=299999997});
 export type Line=z.infer<typeof lineSchema>;
 export const rateText=(bps:number)=>(bps/100).toLocaleString('fr-FR')+'\u00a0%';
 export function amounts(line:Line){

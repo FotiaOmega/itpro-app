@@ -9,6 +9,8 @@ import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/in
 import {deducted,makeDeposit} from '../../app/deposits.ts';
 import {lowered,makeRebate} from '../../app/rebate.ts';
 import {accept,jobFrom,moreWork,newQuote} from '../../app/quotes.ts';
+import {translated} from '../../app/glossary.ts';
+import {withTongue} from '../../app/tongues.ts';
 import {Sheet,Workspace,menuFor} from '../../app/ui.tsx';
 import {Compose} from '../../app/Compose.tsx';
 import {kindIds,kindOf,newRow} from '../../app/kinds.ts';
@@ -332,6 +334,15 @@ function estates(firm){
     draw({type:'estimate',row:q},{entries:[...all,q]}),draw({type:'agreement',id:q.id},{entries:[...all,q]}),draw({type:'rush',client:block.id}),draw({type:'draft',id:jobs[1].id},{book:{...book,docs:[],drafts:[{...newDraft(jobs[1],block,issuer,day),rev:1}]}}),draw({type:'draft',id:jobs[0].id},{book:{...book,docs:[],drafts:[{...newDraft(jobs[0],town,issuer,day),rev:1}]}}),
     ...[bill,bare].map(b=>draw({type:'chorus',id:b.number})),draw({type:'chorus',id:bill.number},{entries:[...all,filed]}),draw({type:'chorus',id:'absente'}),draw({type:'document',bill}),draw({type:'card',kind:'filing',id:filed.id},{entries:[...all,filed]})];
 }
+// Un client qui lit une autre langue : le choix de l'entreprise, un devis à traduire, un autre à compléter, un troisième signé, puis sa facture et ses messages.
+function spoken(firm){
+  const abroad={...firm,tongues:['de','en']},anna={...client,id:crypto.randomUUID(),lang:'de'},issuer={...seller,phone:'0600000000'},base=(label,more={})=>({...newQuote(abroad,day,anna.id,issuer),id:crypto.randomUUID(),label,rev:1,timing:'Deux jours',waste:'Déchetterie',note:'Merci',withdrawal:'goods',lines:[{label:'Déplacement',qty:1,unit:4500,rate:0},{label:'Robinet doré',qty:2,unit:12000,rate:0}],...more});
+  const bare=base('Devis à traduire',{seq:21}),half=withTongue(base('Devis traduit',{seq:22}),'de',translated),whole={...half,id:crypto.randomUUID(),seq:23,also:{label:'Angebot',timing:'Zwei Tage',waste:'Deponie',note:'Danke'},lines:half.lines.map(l=>({...l,also:l.also??'Goldener Wasserhahn'}))},agreed={...accept({...whole,id:crypto.randomUUID(),seq:24},{accepted:day,signer:anna.name,signature:''},issuer,anna),rev:2};
+  const job={...jobFrom(agreed,day),state:'fini',rev:1},bill={...makeInvoice(issuer,{...newDraft(job,anna,issuer,day,agreed),rev:1},day,day,1),id:'invoice:'+job.id+':1'},entries=[client,anna,bare,half,whole,agreed,job],book={...emptyBook(),issuer,docs:[bill]},draw=(panel,more={})=>render(abroad,{entries,book,panel,...more});
+  return [render(firm,{panel:{type:'tongues'}}),draw({type:'tongues'}),draw({type:'tongues'},{rights:rightsOf({plan:'essentiel',cycle:'month',status:'active',until:Infinity,ending:false,next:'',promo:'',extras:{}},0,{...selling,open:true})}),render(abroad,{page:'settings'}),
+    ...[bare,half,whole,agreed].flatMap(({id})=>[draw({type:'quote',id}),draw({type:'message',id})]),...[half,whole,agreed,bare].map(({id})=>draw({type:'tongue',id})),draw({type:'estimate',row:half}),draw({type:'agreement',id:whole.id}),...[anna,client].map(row=>draw({type:'person',row})),
+    draw({type:'quote',id:bare.id},{entries:entries.map(r=>r.id===anna.id?{...r,lang:undefined}:r)}),draw({type:'document',bill}),draw({type:'message',id:job.id}),draw({type:'draft',id:job.id},{book:{...book,docs:[],drafts:[{...newDraft(job,anna,issuer,day,agreed),rev:1}]}})];
+}
 // Les litiges : une facture en retard sans dossier, puis un dossier dans chaque état, pour un professionnel et un particulier. Le lieu des photos et le partage d'un document vont avec.
 function disputes(firm){
   const old=shift(day,-90),issuer={...seller,phone:'0600000000'},one=(more={},who=client)=>{const v={...done,id:crypto.randomUUID(),date:old,clientId:who.id,signature:'',signer:'',...more};return {v,bill:{...makeInvoice(issuer,{...newDraft(v,who,issuer,old),rev:1,business:who.plan==='Professionnel'},old,old,1),id:'invoice:'+v.id+':1'}}};
@@ -380,7 +391,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

@@ -288,3 +288,15 @@ test('Un chantier transmis : chaque geste une seule fois, dans l’ordre, et jam
   assert.equal((await me.ask('/api/relay',{action:'keep',token:taken.token},tom,space)).status,422);assert.equal((await keep(taken.token)).status,200);
 });
 
+
+test('Une demande faite en allemand garde la langue de la personne, si l’entreprise la propose',async()=>{
+  const me=await shop({...withSite(),tongues:['de']});await me.publish();
+  const seen=await me.visitor().see({a:'martin'});assert.deepEqual(seen.speaks,{tongues:['de'],lang:''});
+  assert.equal((await me.visitor().ask({name:'Anna Vogel',email:'anna@exemple.de',lang:'de'})).status,200);
+  const [person]=me.site.sqlite.prepare("SELECT payload FROM records WHERE kind='person'").all().map(r=>JSON.parse(r.payload)).filter(p=>p.name==='Anna Vogel');assert.equal(person.lang,'de');
+  const thanks=me.site.letters.find(l=>l.to==='anna@exemple.de');assert.match(thanks.subject,/hat Ihre Anfrage erhalten/);assert.match(thanks.text,/Vielen Dank für Ihre Anfrage/);assert.match(thanks.text,/Merci pour votre demande/);
+  // Une langue que l'entreprise ne propose pas ne se garde pas, et ne bloque pas la demande.
+  assert.equal((await me.visitor().ask({name:'John Smith',phone:'0700000001',email:'john@exemple.com',lang:'en'})).status,200);
+  assert.equal(me.site.sqlite.prepare("SELECT payload FROM records WHERE kind='person'").all().map(r=>JSON.parse(r.payload)).find(p=>p.name==='John Smith').lang,undefined);assert.doesNotMatch(me.site.letters.find(l=>l.to==='john@exemple.com').text,/Thank you/);
+  assert.equal((await me.visitor().ask({name:'X Y',email:'x@exemple.com',lang:'es'})).status,422);
+});

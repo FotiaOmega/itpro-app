@@ -3,27 +3,29 @@ import {useEffect,useRef,useState} from 'react';
 import {CreditCard,Lock} from 'lucide-react';
 import type {About,Due,PayView,Split} from './checkout';
 import {GuestFrame} from './ClientSpace';
-import {french as w} from './clientWords';
+import {useSpoken,type Speaks} from './Spoken';
 import {euros} from './model';
 import {tokenOf} from './portal';
 import {send} from './session';
 
 // La page où un client règle un acompte, une facture ou un dépannage. Elle montre la somme, puis ouvre la page du prestataire : aucun numéro de carte ne se tape ici.
-type Answer=PayView&{url?:string};
+type Answer=PayView&{url?:string;speaks?:Speaks};
 type State={step:'loading'|'gone'|'offline'}|{step:'open';data:PayView};
-const t=w.pay,kept='payer';
+const kept='payer';
 // Le lien secret attend dans cet onglet le temps du paiement, et s'efface au retour. Il ne part jamais chez le prestataire.
 const wait=(token:string)=>{try{sessionStorage.setItem(kept,token)}catch{/* Sans cette mémoire, le client rouvre le lien reçu. */}};
 const back=()=>{try{const token=sessionStorage.getItem(kept)??'';sessionStorage.removeItem(kept);return token}catch{return ''}};
 export function PayDoor(){
+ const {w,offer}=useSpoken(),t=w.pay;
  const [state,set]=useState<State>({step:'loading'}),[error,warn]=useState(''),[busy,hold]=useState(false),token=useRef(''),turns=useRef(0);
  async function call(body:object){
   hold(true);warn('');
   try{
    const {ok,status,data}=await send<Answer>('/api/checkout',{...body,token:token.current});
    if(ok&&data.url){wait(token.current);location.assign(data.url);return}
+   offer(data.speaks);
    if(ok)set({step:'open',data:data as PayView});
-   else set(old=>{if(old.step==='open'){warn(data.message||w.failed);return old}return {step:status===404||status===422?'gone':'offline'}});
+   else set(old=>{if(old.step==='open'){warn((data.message?w.problem(data.message):w.failed));return old}return {step:status===404||status===422?'gone':'offline'}});
   }catch{set(old=>{if(old.step==='open'){warn(w.offline);return old}return {step:'offline'}})}
   hold(false);
  }
@@ -50,6 +52,7 @@ export function PayDoor(){
   :state.step==='gone'?<><h1>{w.lost}</h1><p>{t.lostText}</p></>:<><p className="errorblock" role="alert">{w.offline}</p><button type="button" className="btn primary full" onClick={()=>void read()}>{w.retry}</button></>}</section></GuestFrame>
 }
 function Pay({d,day,name,busy,go}:{d:Due&{shares:Split[]};day:string;name:string;busy:boolean;go:(about:About,times:Split)=>void}){
+ const t=useSpoken().w.pay;
  const later=d.from>day,more=d.shares.filter(n=>n>1);
  return <section className="card pad form"><div className="section-title"><h2>{t.abouts[d.about]}</h2><b className="pay-sum">{euros(d.amount)}</b></div>
   {later?<p>{t.from(d.from)}</p>:d.about==='urgence'?<><p>{t.holdText(name)}</p><button type="button" className="btn primary full" disabled={busy} onClick={()=>go(d.about,1)}><CreditCard/>{t.hold(d.amount)}</button></>

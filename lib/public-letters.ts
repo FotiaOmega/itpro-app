@@ -1,7 +1,8 @@
 import {pretty} from '../app/model';
 import {motives,parts,type Row} from '../app/kinds';
 import {hourText} from '../app/dates';
-import {foot,news,signed,type Firm} from './guest-letters';
+import {clock,dated,type Tongue} from '../app/tongues';
+import {both,foot,news,signed,type Firm} from './guest-letters';
 
 // Les e-mails du site : une demande reçue, une réponse automatique, un avis, un parrainage, un chantier transmis.
 type Ask=Row<'ask'>;
@@ -9,13 +10,18 @@ const wished=(a:Pick<Ask,'wish'|'hour'|'part'>)=>a.hour?'le '+pretty(a.wish)+' �
 export const leadLetter=(a:Ask,by:string)=>news((a.urgent?'Demande urgente':a.hour?'Créneau demandé':'Nouvelle demande')+' de '+a.contact.split('\n')[0],
   by+'\n\n'+a.contact,...(a.text?['«\u00a0'+a.text+'\u00a0»']:[]),...(wished(a)?[(a.hour?'Créneau à confirmer\u00a0: ':'Souhaité ')+wished(a)+'.']:[]),...(a.wait?['Tu es absent\u00a0: la demande est sur ta liste d’attente, et la personne sait quand tu reviens.']:[]));
 // L'accusé ne répète rien de ce qui a été tapé dans le formulaire : personne ne peut s'en servir pour écrire à quelqu'un d'autre.
-export const thanksLetter=(firm:Firm,{back,slot}:{back:string;slot:string})=>signed(firm,{subject:firm.name+' a bien reçu votre demande',text:[
+export const thanksLetter=(firm:Firm,{back,date,hour}:{back:string;date:string;hour:string},tongue:Tongue|''='')=>both(signed(firm,{subject:firm.name+' a bien reçu votre demande',text:[
   'Bonjour,',
   back?'Merci pour votre demande. '+firm.name+' est absent en ce moment et reprend le '+pretty(back)+'. Vous êtes sur la liste d’attente, traitée en priorité au retour.'
-   :slot?'Merci pour votre demande. Le créneau du '+slot+' vous est réservé, et '+firm.name+' vous le confirme bientôt.':'Merci pour votre demande. '+firm.name+' vous répond dès que possible.',
+   :hour?'Merci pour votre demande. Le créneau du '+slotText(date,hour)+' vous est réservé, et '+firm.name+' vous le confirme bientôt.':'Merci pour votre demande. '+firm.name+' vous répond dès que possible.',
   ...(firm.phone?['Pour une urgence, appelez le '+firm.phone+'.']:[]),
   'Vous n’avez rien demandé\u00a0? Ignorez cet e-mail, aucun compte n’a été ouvert.',foot(firm)
-].join('\n\n')});
+].join('\n\n')}),tongue,{
+ de:()=>({subject:firm.name+' hat Ihre Anfrage erhalten',text:['Guten Tag,',back?'Vielen Dank für Ihre Anfrage. '+firm.name+' ist zurzeit abwesend und am '+dated('de',back)+' zurück. Sie stehen auf der Warteliste und werden nach der Rückkehr vorrangig behandelt.'
+   :hour?'Vielen Dank für Ihre Anfrage. Der Termin am '+dated('de',date)+' um '+clock('de',hour)+' ist für Sie reserviert, und '+firm.name+' bestätigt ihn bald.':'Vielen Dank für Ihre Anfrage. '+firm.name+' antwortet Ihnen so bald wie möglich.',...(firm.phone?['In dringenden Fällen rufen Sie die Nummer '+firm.phone+' an.']:[]),'Sie haben nichts angefragt? Ignorieren Sie diese E-Mail, es wurde kein Konto eröffnet.']}),
+ en:()=>({subject:firm.name+' has received your request',text:['Hello,',back?'Thank you for your request. '+firm.name+' is away at the moment and back on '+dated('en',back)+'. You are on the waiting list, handled first after that date.'
+   :hour?'Thank you for your request. The slot on '+dated('en',date)+' at '+clock('en',hour)+' is reserved for you, and '+firm.name+' will confirm it soon.':'Thank you for your request. '+firm.name+' will answer you as soon as possible.',...(firm.phone?['In an emergency, call '+firm.phone+'.']:[]),'You did not ask for anything? Ignore this e-mail, no account has been opened.']})
+});
 export const slotText=(date:string,hour:string)=>pretty(date)+' à '+hourText(hour);
 
 export const reviewNews=(who:string,stars:number,text:string,changed:boolean)=>news((changed?'Avis modifié\u00a0: ':'Nouvel avis\u00a0: ')+stars+' sur 5',who+(changed?' a modifié son avis.':' a donné son avis.')+(text?'\n\n«\u00a0'+text+'\u00a0»':''),'Tu peux y répondre\u00a0: ta réponse s’affiche sous l’avis.');
