@@ -56,3 +56,7 @@ main.guest-main{max-width:44rem;min-height:0;margin:0 auto;padding:22px max(16px
 .guest-stars output{margin-left:8px;color:var(--muted)}
 @media screen{.guest-main .bill-paper{padding:22px;border:1px solid var(--stroke);border-radius:18px;background:var(--surface)}}
 @media print{.guest-head,.guest-foot{display:none}main.guest-main{padding:0;max-width:none}}
+/* Le trajet : la barre avance avec le temps qui passe, le camion est au bout. */
+.trip{height:44px;border-radius:22px;background:var(--quiet-tint)}
+.trip span{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;height:44px;padding:0 10px;border-radius:22px;background:var(--primary);color:var(--on-primary);transition:width .6s}
+.trip svg{flex:none;width:24px;height:24px}

@@ -5,6 +5,7 @@ import {firstName} from './company';
 import {initials} from './model';
 import {NetworkState} from './OfflineView';
 import {Screens} from './screens';
+import {SharingBar} from './SharingBar';
 import {Explorable,HomeButton,Practice,menuFor,useRole,useWork} from './ui';
 
 // Le cadre de l'application : le menu, le titre et la page. L'entraînement montre le même, avec un espace inventé.
@@ -24,7 +25,7 @@ export function Shell({refreshing=false}:{refreshing?:boolean}){
     <button className="profile" data-help="nav.profile" onClick={()=>go('settings')}><span className="avatar">{initials(own)}</span><span>{own}<small>{company.name}</small></span></button>
    </div>
   </aside>
-  <main><Practice/><div className="wrap">
+  <main><Practice/><SharingBar/><div className="wrap">
     <div className="mobile-top"><HomeButton/>
      <span className={'mode'+(online?'':' off')} data-help="nav.private">{online?<><LockKeyhole size={15}/>Privé</>:<><CloudOff size={16}/>Hors ligne</>}</span>
      <button className="iconbtn" data-help="nav.search" aria-label="Rechercher" onClick={()=>show({type:'search'})}><Search/></button>

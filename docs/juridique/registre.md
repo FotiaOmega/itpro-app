@@ -124,6 +124,20 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Travail confié | Le confrère reçoit l'adresse, la date, le travail à faire, le matériel, et les photos et plans choisis. Le nom et le téléphone du client partent seulement si l'artisan coche la case. Aucun prix. Le lien de travail confié se ferme 7 jours après la date prévue. La réponse, les photos et le compte rendu du confrère sont gardés avec le travail |
 | Qui les reçoit | L'entreprise, le confrère qui prend un chantier ou à qui un travail est confié. Cloudflare (hébergement, Turnstile), Brevo (accusés de réception, retraits, parrainage) |
 
+### L'arrivée en direct
+
+« En route » donne au client un lien avec l'heure prévue. La position ne s'y ajoute qu'après deux choix : celui de l'entreprise, puis celui de la personne au volant, à chaque trajet. Le détail des obligations est dans [arrivee.md](arrivee.md).
+
+| Point | Réponse |
+| --- | --- |
+| Données lues par le client | Prénom de la personne en route, nom et téléphone de l'entreprise, heure prévue. Ni l'adresse, ni le travail. Au choix de la personne, sa position arrondie à cent mètres |
+| Base légale | L'intérêt légitime de l'entreprise : prévenir son client. Pas l'accord du salarié, que le lien de subordination empêche d'être libre. La case à cocher reste une protection de plus |
+| Qui voit la position | Le client de ce travail, avec son lien. Dans l'entreprise, personne : le serveur ne la renvoie à aucun écran, et ne compte pas les refus |
+| Durée | Une position efface la précédente. Elle ne se montre plus après cinq minutes sans nouvelle. Le lien d’une arrivée s’éteint quand le travail commence, ou au bout de 3 heures, et la position s'efface avec lui, la nuit suivante au plus tard |
+| Copies | Aucune dans les copies de secours chiffrées. Les copies automatiques de Cloudflare permettent de remettre toute la base à une minute des 30 derniers jours : elles servent à réparer une panne, jamais à relire un trajet |
+| Équipe | Prévenue par écrit avant l'ouverture. Comité social et économique consulté s'il existe |
+| Qui les reçoit | Le client. Cloudflare (hébergement). La carte s'ouvre sur un autre site seulement si le client la demande |
+
 ### Les documents, les liens et les photos
 
 Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.

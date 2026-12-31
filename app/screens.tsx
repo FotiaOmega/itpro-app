@@ -1,6 +1,7 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid} from 'lucide-react';
+import {BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
 import {chartPick,daysApart,download,dueTasks,movements,nextVisit,openVisit,relative,siteOf} from './activity';
@@ -121,7 +122,7 @@ function NextJob({v}:{v:Visit}){
   <Contacts p={p} to={site} mail={false}>
    {/* Sans réseau, « Démarrer » ne s'enregistre pas. Un compte rendu, lui, se garde sur l'appareil. */}
    {!can('visit')?null:running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>Terminer</button>
-    :v.date===day&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button>}
+    :v.date===day&&<><LeaveButton v={v} plain/><button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button></>}
   </Contacts>
  </section>
 }
@@ -313,6 +314,7 @@ function Settings(){
   {may('profile')&&<Choice help="settings.company" icon={<Building2/>} act={()=>show({type:'company'})}>Modifier mon entreprise</Choice>}
   {may('money')&&<Choice help="issuer.open" icon={<IdCard/>} act={()=>show({type:'issuer'})}>Mes informations légales</Choice>}
   {photos&&may('profile')&&<Choice help="spots.open" icon={<MapPin/>} act={()=>show({type:'spots'})}>{'Lieu des photos\u00a0: '+(company.spots?'noté':'non noté')}</Choice>}
+  {may('profile')&&<Choice help="live.open" icon={<Navigation/>} act={()=>show({type:'live'})}>{'Arrivée en direct\u00a0: '+(company.live?'heure et position':'heure seulement')}</Choice>}
   {may('profile')&&<Choice help="settings.modules" icon={<SlidersHorizontal/>} act={()=>show({type:'modules'})}>Métier et modules</Choice>}
   <Choice help="journal.open" icon={<ListOrdered/>} act={()=>show({type:'journal'})}>Journal des règlements</Choice>
  </div></div>}

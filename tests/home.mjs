@@ -54,7 +54,7 @@ test('L’accueil montre le prochain travail, ce qui est à traiter, le planning
   assert.ok(!order.includes(-1),order.join());assert.deepEqual(order,[...order].sort((a,b)=>a-b),order.join());
 });
 test('Une touche suffit pour appeler, trouver l’adresse et démarrer',()=>{
-  assert.match(seen(visit('Fuite sous évier')),/Prochaine intervention Aujourd’hui 10:00 1 h Fuite sous évier Camille Durand 3 rue des Lilas, 68100 Mulhouse Appeler Itinéraire Démarrer/);
+  assert.match(seen(visit('Fuite sous évier')),/Prochaine intervention Aujourd’hui 10:00 1 h Fuite sous évier Camille Durand 3 rue des Lilas, 68100 Mulhouse Appeler Itinéraire En route Démarrer/);
   const markup=card(home([visit('Fuite')],{entries:[{...client,email:'camille@exemple.fr'},visit('Fuite')]}));
   assert.match(markup,/<a href="tel:0600000001"/);
   assert.match(markup,/<a href="https:\/\/maps\.apple\.com\/\?daddr=3%20rue%20des%20Lilas%2C%2068100%20Mulhouse%2C%20France"/);

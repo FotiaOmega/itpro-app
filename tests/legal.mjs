@@ -13,6 +13,8 @@ import {announced} from '../app/photos.ts';
 import {linkDays,spokenHours,visitDays} from '../app/portal.ts';
 import {asksPerDay,asksPerPerson,relayLinkDays,reviewLinkDays,reviewYears,sponsorLinkDays} from '../app/site.ts';
 import {addonDays,addonKept} from '../app/extras.ts';
+import {arrivalHours,freshMinutes} from '../app/arrival.ts';
+import {left} from '../scripts/offsite/archive.ts';
 import {missionDays} from '../app/mission.ts';
 import {dropsPerDay,shareDays} from '../app/papers.ts';
 import {spotDays} from '../app/spot.ts';
@@ -202,6 +204,15 @@ test('Le site, les avis, le parrainage et l’entraide : les textes disent les d
   // Ce qui est public, ce que l'artisan promet, et ce que Brevo envoie de plus.
   assert.match(privacy,/visible de tous/);assert.match(privacy,/sites? et les cartes .{0,60}aucun cookie/i);assert.match(privacy,/formulaire de demande/);assert.match(terms,/avis inventé/);assert.match(terms,/accord .{0,60}confrère|confrère.{0,60}accord/);
   assert.match(contract,/lien de parrainage/);assert.match(contract,/confrères/i);assert.ok(!/Sans l’espace client, Brevo ne reçoit/.test(contract));
+});
+test('L’arrivée en direct : qui voit la position, combien de temps, et ce que l’entreprise doit faire avant',()=>{
+  const flat=text=>text.replace(/[\u00a0\u202f]/g,' '),said=path=>flat(JSON.stringify(textsWith(false)[path])),privacy=said('/confidentialite'),contract=said('/sous-traitance'),terms=said('/conditions'),register=flat(readFileSync('docs/juridique/registre.md','utf8')),duties=flat(readFileSync('docs/juridique/arrivee.md','utf8'));
+  for(const text of [privacy,contract,register]){assert.ok(text.includes('lien d’une arrivée s’éteint quand le travail commence, ou au bout de '+arrivalHours+' heures'));assert.match(text,/cent mètres/);assert.match(text,/position efface la précédente/)}
+  assert.match(privacy,/Ni ton entreprise ni ton équipe ne peuvent la lire/);assert.match(privacy,/la nuit suivante au plus tard/);assert.match(terms,/comité social et économique/);assert.match(terms,/Tu n’obliges personne/);
+  for(const part of ['intérêt légitime','comité social et économique','registre','deux mois','cnil.fr'])assert.ok(duties.toLowerCase().includes(part),part);
+  // La copie de secours ne prend pas les liens : aucune position n'en sort.
+  assert.ok(left.includes('passes'));assert.match(contract,/n’entre dans aucune copie de secours/);
+  assert.equal(freshMinutes,5);assert.match(register,/cinq minutes sans nouvelle/);
 });
 test('Les documents, les liens, le lieu et les litiges : les textes disent les durées et les limites du code',()=>{
   const flat=text=>text.replace(/[\u00a0\u202f]/g,' '),register=flat(readFileSync('docs/juridique/registre.md','utf8')),[shut,open]=[false,true].map(photos=>Object.fromEntries(Object.entries(textsWith(photos)).map(([path,{intro,sections}])=>[path,flat(JSON.stringify([intro,sections]))])));

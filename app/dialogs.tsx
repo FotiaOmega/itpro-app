@@ -34,6 +34,7 @@ import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,p
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
 import {useInstall} from './device';
+import {LeaveButton} from './SharingBar';
 import {InstallGuide} from './Install';
 import {useClock} from './useClock';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
@@ -41,6 +42,7 @@ import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
+const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
@@ -66,6 +68,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
+  case 'arrival':return <ArrivalSheet key={panel.id} id={panel.id}/>;
   case 'errand':return <MissionSheet key={panel.id} id={panel.id}/>;
   case 'notice':return <NoticeSheet id={panel.id}/>;
   case 'dossier':return <DossierSheet key={panel.id} id={panel.id}/>;
@@ -127,6 +130,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'away':return <AwaySheet/>;
   case 'cover':return <CoverForm/>;
   case 'spots':return <SpotForm/>;
+  case 'live':return <LiveForm/>;
   case 'tag':return <TagSheet key={panel.id} id={panel.id}/>;
   case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
   case 'relay':return <RelaySheet key={panel.id} id={panel.id} ask={panel.ask}/>;
@@ -263,6 +267,7 @@ function VisitDetail({id}:{id:string}){
  <div className="stack">
  {v.state==='devis'&&can('visit')&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&!begun&&can('visit')&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button>}
+ {!begun&&<LeaveButton v={v}/>}
  {!begun&&can('visit')&&(v.state==='actif'||v.state==='plan'||finished&&editable)&&<button className={'btn '+(v.state==='actif'?'primary':'outline')} data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>{finished?'Compléter et faire signer':'Terminer et faire signer'}</button>}
  {left>0&&may('money')&&<button className="btn primary" data-help="pay.new" onClick={()=>show({type:'payment',row:v})}><CreditCard/>Enregistrer le règlement</button>}
  {v.state!=='devis'&&(has('loading')||has('stock')&&can('move'))&&<VisitKit v={v}/>}

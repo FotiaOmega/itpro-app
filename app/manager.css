@@ -469,6 +469,10 @@ dialog.help-panel::backdrop{opacity:.6}
 /* L'entraînement se rappelle en haut de chaque écran, avec sa sortie. */
 .practice{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 18px;color:var(--warn);background:var(--warn-tint)}
 .practice small{color:inherit}
+/* Une position part : l'écran le dit en haut de chaque page, avec de quoi l'arrêter. */
+.sharing-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 18px;color:var(--on-primary);background:var(--primary)}
+.sharing-bar svg{flex:none;width:20px;height:20px}
+.sharing-bar .btn{min-height:44px}
 .practice .btn{min-height:44px}
 .sheet .practice{position:static}
 .sample{margin:0 0 12px;padding:8px;border:2px dashed var(--warn-fill);border-radius:10px;color:var(--warn);text-align:center;font-size:1.1rem;font-weight:750;letter-spacing:.14em}

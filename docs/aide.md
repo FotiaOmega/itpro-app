@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**171 écrans**, **998 explications** (971 attachées à une commande ou à une zone, 27 pour répondre à une question) et **23 guides**.
+**173 écrans**, **1010 explications** (983 attachées à une commande ou à une zone, 27 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **42 vérifiés**, **19 partiels**, **110 à tester**, **0 manquant**. S’y ajoutent 17 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **42 vérifiés**, **19 partiels**, **112 à tester**, **0 manquant**. S’y ajoutent 18 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1386 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 891 boutons, liens et cases dans 67 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1406 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 903 boutons, liens et cases dans 69 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 53 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 54 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 7 | 6 | `prices` |  | partiel |
-| Tes réglages | 19 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 20 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 23 | 9 |  | `quotidien` | partiel |
@@ -133,7 +133,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 20 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 58 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 59 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
@@ -251,6 +251,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes cartes à imprimer | 2 | 0 |  |  | à tester |
 | Ton absence | 6 | 0 |  |  | à tester |
 | Demander un avis | 9 | 0 |  |  | à tester |
+| En route | 14 | 0 |  |  | à tester |
+| Arrivée en direct | 3 | 0 |  |  | à tester |
 | Confier une intervention | 13 | 0 |  |  | à tester |
 | Passer un chantier | 12 | 0 |  |  | à tester |
 | Le montage avant et après | 3 | 0 |  |  | à tester |
@@ -287,6 +289,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
 | Les menus, sur toutes les pages | 32 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/ArrivalDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/CardPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ClientDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -486,6 +489,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes cartes à imprimer** | Comment imprimer mes cartes de visite ?<br>Comment un client scanne-t-il ma carte ? | Imprime d’abord une feuille ordinaire, et scanne-la avant d’acheter du beau papier. |
 | **Ton absence** | Que faire de mes demandes pendant mes congés ?<br>Comment mes clients choisissent-ils un créneau ? | Choisis le dernier jour, puis annonce ton absence. |
 | **Demander un avis** | Comment avoir l’avis d’un client ?<br>Puis-je offrir quelque chose contre un avis ?<br>Puis-je enlever un avis de mon site ? | Choisis le travail dont tu veux l’avis.<br>Prépare le lien, relis le message, puis envoie-le. |
+| **En route** | Comment prévenir mon client que j’arrive ?<br>Mon client peut-il voir où je suis ?<br>Je suis en retard. Comment le dire à mon client ? | Choisis la durée, puis touche le bouton juste en dessous.<br>Ferme cette fenêtre : il n’y a plus rien à suivre. |
+| **Arrivée en direct** | Ai-je le droit de suivre mes salariés avec Arwetowa ?<br>Mon client peut-il voir où je suis ? | Coche ou non, puis enregistre. |
 | **Confier une intervention** | Mon confrère voit-il mes prix ?<br>Dois-je donner le numéro de mon client à mon sous-traitant ?<br>Que vérifier avant de faire appel à un sous-traitant ? | Écris ce qu’il doit faire, choisis ce qui part, puis prépare le lien.<br>Ferme cette fenêtre, puis actualise tes données. |
 | **Passer un chantier** | Comment recommander un confrère ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Mon confrère doit-il avoir Arwetowa ? | Choisis le client qui en a besoin.<br>Écris ce qu’il faut, coche l’accord de ton client, puis prépare le lien. |
 | **Le montage avant et après** | Comment montrer mon travail sur les réseaux ?<br>Comment flouter un visage ?<br>Ai-je le droit de publier une photo de chantier ? | Choisis les deux photos, cache ce qui doit l’être, puis partage. |

@@ -34,6 +34,8 @@ export const companySchema=z.object({
  cover:z.number().int().min(0).max(120).default(0),
  // Noter le lieu des photos de chantier. Jamais sans que l'administrateur l'ait choisi.
  spots:z.boolean().default(false),
+ // Ouvrir le partage de position pendant un trajet (« arrival.ts »). Chaque personne choisit ensuite, trajet par trajet.
+ live:z.boolean().default(false),
  // De quoi estimer les cotisations (« pay.ts »). Vide tant que l'artisan n'a rien choisi : aucun taux ne s'invente.
  pay:z.object({basis:z.enum(['','takings','profit']),rate:z.number().min(0).max(80)}).strict().default({basis:'',rate:0}),
  // Les agences, pour trier le planning. Vide : un seul endroit.
@@ -42,7 +44,7 @@ export const companySchema=z.object({
  site:siteSchema.default(newSite),away:awaySchema.default(noAway),referral:referralSchema.default({on:false,gift:''})
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,cover:0,spots:false,pay:{basis:'',rate:0},branches:[],site:newSite(),away:noAway(),referral:{on:false,gift:''}});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,cover:0,spots:false,live:false,pay:{basis:'',rate:0},branches:[],site:newSite(),away:noAway(),referral:{on:false,gift:''}});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});

@@ -9,6 +9,7 @@ import {logosIn} from '../app/logo';
 import {photosOf} from '../app/photos';
 import type {Given} from '../app/agreement';
 import {given} from './agreement-service';
+import {canLeave} from '../app/arrival';
 import {writeBill} from './bill-service';
 import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
@@ -160,7 +161,10 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     const history=past(row,remove,kept);
     // Un ajout accepté, abandonné ou rouvert change le prix de son travail dans la même suite d'écritures.
     const adds=!remove&&kept.kind==='quote'?await addedBy(db,owner,kept):0,job=adds&&kept.kind==='quote'?kept.job!:'';
-    const {change:result,next,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind),adds)),...(job?[run(raise(owner,job,adds))]:[]),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...(remove?sweep(owner,row).map(run):[]));
+    // Le travail commence, se termine ou change de jour : le client n'a plus d'arrivée à suivre, et la position s'efface avec le lien.
+    // Toujours après l'historique, qui compte ce que l'écriture vient de changer. Un travail supprimé perd ses liens avec « sweep ».
+    const arrived=!remove&&row.kind==='visit'&&!canLeave(row,today())?[db.prepare("DELETE FROM passes WHERE company=?1 AND kind='arrival' AND target=?2 AND EXISTS (SELECT 1 FROM records v WHERE v.owner=?1 AND v.id=?2 AND json_extract(v.payload,'$.state')=?3 AND json_extract(v.payload,'$.date')=?4 AND json_extract(v.payload,'$.place')=?5)").bind(owner,row.id,row.state,row.date,row.place)]:[];
+    const {change:result,next,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind),adds)),...(job?[run(raise(owner,job,adds))]:[]),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...arrived,...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];

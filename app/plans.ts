@@ -36,7 +36,7 @@ export const features={
  promo:{name:'Montage avant et après, prêt à publier',plan:'pro',ready:true},
  network:{name:'Entraide entre artisans',plan:'pro',ready:true},
  mission:{name:'Travail confié à un sous-traitant, sans tes prix',plan:'pro',ready:true},
- arrival:{name:'Suivi de ton arrivée par le client',plan:'pro',ready:false},
+ arrival:{name:'Suivi de ton arrivée par le client',plan:'pro',ready:true},
  languages:{name:'Devis en allemand et en anglais',plan:'pro',ready:false},
  online:{name:'Paiement en ligne',plan:'pro',ready:false},
  video:{name:'Diagnostic en vidéo',plan:'pro',ready:false},
