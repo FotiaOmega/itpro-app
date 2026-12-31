@@ -112,6 +112,8 @@ test('Les cookies et les durées annoncés sont ceux du code',async()=>{
   }
   const longest=Math.max(...site.sqlite.prepare('SELECT expires FROM limits').all().map(row=>row.expires-start));
   for(const text of [privacy,contract])assert.ok(text.includes(words(Math.round(longest/60_000)*60)));
+  // Les deux compteurs d'une journée sont dits à l'artisan et dans le registre : fermer son compte, et la quantité de données enregistrées.
+  for(const text of [privacy,readFileSync('docs/juridique/registre.md','utf8')])assert.match(text,/fermetures d[^.|]*quantité de données[^.|]*/);
   // Copies de secours : la même durée dans les trois textes et dans le programme qui les efface.
   for(const path of ['/confidentialite','/conditions','/sous-traitance'])assert.ok(said(path).includes(keptDays+' jours'),path);
   // Fermer son compte : le même délai partout, et l'e-mail promis par la clause 10 du contrat.

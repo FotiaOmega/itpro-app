@@ -178,8 +178,10 @@ export default function App(){
   else return false;
   return true;
  }
+ // Notre propre écriture, posée sur des fiches à jour : cette page les a déjà toutes, la relecture de la minute suivante n'aura rien à lire.
+ const caughtUp=({was,version:next}:{was?:string;version?:string})=>{if(was&&next&&was===version.current)version.current=next};
  // Une facture, un règlement ou un acompte : une seule écriture à la fois, jamais supposée réussie sans la réponse du serveur.
- async function record<T extends {item?:BillingRow|null;entry?:Payment}>(body:object,failure:string,unsure:string,where:Exclude<Work['doubt'],''>='journal'):Promise<T|null>{
+ async function record<T extends {item?:BillingRow|null;entry?:Payment;was?:string;version?:string}>(body:object,failure:string,unsure:string,where:Exclude<Work['doubt'],''>='journal'):Promise<T|null>{
   const expected=activeSpace;
   if(writing.current||access!=='ready'||!expected||space.current!==expected)return null;
   // Rien ne part dans le doute : un règlement ou une facture attend le réseau.
@@ -193,9 +195,9 @@ export default function App(){
    if(!item&&!entry)throw Error();
    if(entry)setPayments(old=>[...old,entry]);
    if(item)setBook(old=>updateBook(old,item));
-   confirm(entry??item!);
+   confirm(entry??item!);caughtUp(data);
    // Le logo a changé à l'instant sur un autre appareil : la page va chercher l'image que ce document porte.
-   if(item&&'issuer' in item&&item.issuer.logo&&!logos[item.issuer.logo])window.setTimeout(load);
+   if(item&&'issuer' in item&&item.issuer.logo&&!logos[item.issuer.logo]){version.current='';window.setTimeout(load)}
    setOnline(true);return data as T;
   }catch{
    if(space.current===expected){setOnline(false);setIssue(unsure);setDoubt(where)}
@@ -296,12 +298,12 @@ export default function App(){
   if(access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-    const {ok,status,data}=await send<{row:Entry,erasedAt:string}>('/api/records',{row,remove},expected,most);
+    const {ok,status,data}=await send<{row:Entry,erasedAt:string,was:string,version:string}>('/api/records',{row,remove},expected,most);
     if(space.current!==expected||refused(status))return null;
     if(!ok)return {status,issue:data.message||'La modification a échoué.'};
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
-    heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);if(!remove)confirm(saved);
+    heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);caughtUp(data);if(!remove)confirm(saved);
     // Le serveur efface aussi le brouillon de facture, qui porte le nom du client.
     if(remove)setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});

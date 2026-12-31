@@ -45,9 +45,9 @@ export const rebate=(v,bill,parts,more={})=>({action:'rebate',visitId:v.id,visit
 
 // Un autre appareil écrit juste entre la lecture et l'écriture du serveur.
 export function interrupted(db,action){
-  let done=false;
-  return {prepare:sql=>({bind:(...values)=>{
-    const s=db.prepare(sql).bind(...values);
-    return {all:()=>s.all(),run:async()=>{if(!done){done=true;await action()}return s.run()}};
-  }})};
+  let done=false;const first=async()=>{if(!done){done=true;await action()}};
+  return {
+    prepare:sql=>({bind:(...values)=>{const s=db.prepare(sql).bind(...values);return {...s,run:async()=>{await first();return s.run()}}}}),
+    batch:async statements=>{await first();return db.batch(statements)}
+  };
 }

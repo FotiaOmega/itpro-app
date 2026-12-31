@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {newPerson,newTask} from '../app/model.ts';
 import {gather,lastOf} from '../db/queries.ts';
 import {recordsRequest} from '../lib/records-service.ts';
-import {client,day,shop,take,work} from './support/shop.mjs';
+import {newDraft} from '../app/invoicing.ts';
+import {client,day,shop,take,vat,work} from './support/shop.mjs';
 import {openSite} from './support/site.mjs';
 
 // La relecture de chaque minute. « known » : le repère que l'appareil a déjà.
@@ -32,6 +33,27 @@ test('Chaque écriture change le repère : fiche, règlement, client effacé, pr
   assert.equal((await me.user.company({...company,contact:'Léa M.'},space)).status,200);await moved('profil');
 });
 
+// L'appareil pose lui-même ce qu'il vient d'écrire : s'il avait le repère d'avant, il prend celui d'après et ne relit rien.
+test('Après sa propre écriture, un appareil à jour n’a rien à relire',async()=>{
+  const me=await shop(vat);let {version}=await me.read();
+  const follows=async(label,answer)=>{
+    assert.equal(answer.status,200,label+' : '+answer.message);assert.equal(answer.was,version,label);assert.notEqual(answer.version,version,label);
+    assert.equal((await again(me,answer.version)).same,true,label);version=answer.version;return answer;
+  };
+  const {row:person}=await follows('ajout',await me.write({...newPerson(),name:'Camille'}));
+  const {row:next}=await follows('modification',await me.write({...person,city:'68100 Mulhouse'}));
+  await follows('client effacé',await me.write(next,true));
+  const {row:job}=await follows('travail',await me.write(work())),{book:{issuer}}=await me.read();
+  await follows('brouillon',await me.bill({action:'draft',value:newDraft(job,client,issuer,day),visitRev:job.rev,issuerRev:issuer.rev}));
+  await follows('règlement',await me.pay(take(job,{rate:2000})));
+});
+test('Un autre appareil a écrit entre-temps : le repère d’avant le dit, et tout se relit',async()=>{
+  const me=await shop(),{version}=await me.read();
+  await me.write({...newPerson(),name:'Depuis le bureau'});
+  const mine=await me.write({...newPerson(),name:'Depuis le chantier'});
+  assert.notEqual(mine.was,version);assert.match(mine.version,/^[0-9a-f]{32}$/);
+  assert.ok((await again(me,version)).rows.some(row=>row.name==='Depuis le bureau'));
+});
 test('Une écriture refusée ne change pas le repère',async()=>{
   const me=await shop(),{version}=await me.read(),{row}=await me.write({...newPerson(),name:'Camille'}),{version:next}=await me.read();
   assert.notEqual(next,version);

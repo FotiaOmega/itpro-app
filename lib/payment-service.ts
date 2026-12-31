@@ -3,6 +3,7 @@ import {bookOf,currentBills} from '../app/invoicing';
 import {balance,detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,seal,type Payment} from '../app/payments';
 import {gather,lastOf,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
+import {stepped,type Step} from './version';
 
 const unclear=reject('Vérifie le montant, la date et le motif.');
 
@@ -10,7 +11,7 @@ const unclear=reject('Vérifie le montant, la date et le motif.');
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
 // Ajoute une ligne au journal des règlements. Aucune fonction d'Arwetowa ne modifie ni n'efface une ligne, et la base le refuse aussi.
 // Comme pour une facture, tout ce qui a été lu est revérifié dans la même écriture SQL.
-export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment}|Refusal>{
+export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,at=new Date().toISOString()):Promise<{entry:Payment}&Step|Refusal>{
  const parsed=paymentCommand.safeParse(command);
  if(!parsed.success)return unclear;
  const cmd=parsed.data,target='target' in cmd?cmd.target:'';
@@ -69,7 +70,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'>,owner:string,co
  }
  // Une ligne incohérente ne se corrigerait plus : elle n'est jamais écrite.
  if(!paymentSchema.safeParse(entry).success)return unclear;
- const change=await db.prepare('INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,?,? WHERE '+where.join(' AND ')+' ON CONFLICT(owner,id) DO NOTHING')
-   .bind(owner,'payment:'+entry.seq,'payment',entry.target||null,entry.seq,JSON.stringify(entry),...checks).run();
- return change.meta.changes?{entry}:stale;
+ const {change,step}=await stepped(db,owner,db.prepare('INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,?,? WHERE '+where.join(' AND ')+' ON CONFLICT(owner,id) DO NOTHING')
+   .bind(owner,'payment:'+entry.seq,'payment',entry.target||null,entry.seq,JSON.stringify(entry),...checks));
+ return change.meta.changes?{entry,...step}:stale;
 }

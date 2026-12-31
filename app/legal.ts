@@ -17,7 +17,7 @@ const mail=`[${publisher.email}](mailto:${publisher.email})`,who=`${publisher.na
 const agreed={updated:current.version,from:current.from};
 const cloudflareTerms='https://www.cloudflare.com/cloudflare-customer-dpa/';
 
-const notices:LegalText={updated:'2026-12-30',intro:[],sections:[
+const notices:LegalText={updated:'2026-12-31',intro:[],sections:[
   {title:'Éditeur',level:2,body:[
     `Arwetowa est édité par ${who}.`,
     [
@@ -26,7 +26,7 @@ const notices:LegalText={updated:'2026-12-30',intro:[],sections:[
       `Téléphone : [${publisher.phone}](tel:+33${publisher.phone.replace(/\s/g,'').slice(1)})`,
       `Registre national des entreprises (RNE) : ${publisher.siren}`,
       `SIRET : ${publisher.siret}`,
-      'TVA non applicable, article 293 B du code général des impôts'
+      'TVA non applicable, article 293 B du code général des impôts (article L. 233-3 du code des impositions sur les biens et services à partir du 1er janvier 2027)'
     ],
     `Directeur de la publication : ${publisher.name}.`]},
   {title:'Hébergeur',level:2,body:[
@@ -36,7 +36,7 @@ const notices:LegalText={updated:'2026-12-30',intro:[],sections:[
     'Arwetowa utilise des logiciels libres. Leurs auteurs et leurs licences sont dans [ce fichier](/licences.txt).']}
 ]};
 
-const privacy:LegalText={updated:'2026-12-30',intro:[
+const privacy:LegalText={updated:'2026-12-31',intro:[
   'Cette page dit ce qu’Arwetowa garde sur toi, pourquoi, combien de temps, et ce que tu peux demander.'
 ],sections:[
   {title:'Qui est responsable',level:2,body:[
@@ -50,7 +50,7 @@ const privacy:LegalText={updated:'2026-12-30',intro:[
   {title:'L’activité de ton compte',level:3,body:['Pour que tu repères une connexion qui n’est pas la tienne, Arwetowa note tes connexions et tes gestes sensibles, comme supprimer une fiche. Il garde l’heure et le type d’appareil pendant 12 mois, sans adresse IP ni nom de client. Tu les lis dans les réglages.']},
   {title:'La double vérification',level:3,body:['Elle est facultative. Si tu l’actives, la base garde la clé de ton application de codes, chiffrée, et l’empreinte de tes codes de secours. Tout s’efface quand tu l’arrêtes, ou avec ton compte.']},
   {title:'Sur ton appareil',level:3,body:['Pour travailler sans réseau, ton appareil garde tes travaux en cours, d’aujourd’hui et de demain, avec le nom, le téléphone et l’adresse de tes clients, et chaque compte rendu pas encore envoyé, avec sa signature. Quelqu’un qui le trouve déverrouillé pourrait les lire, et tout s’efface quand tu t’y déconnectes.','Tu peux aussi choisir d’y garder toutes tes fiches : clients, travaux, devis, factures et règlements. Ce choix se fait appareil par appareil, et rien n’est coché d’avance. Cette copie est chiffrée, s’ouvre pendant 7 jours sans réseau, et s’efface quand tu te déconnectes ou quand tu changes d’avis. Tes changements pas encore envoyés y attendent le réseau.']},
-  {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
+  {title:'La protection contre les abus',level:3,body:['Arwetowa compte les demandes de code. Il se sert pour cela d’une empreinte de ta connexion internet et de l’adresse e-mail saisie, pendant 15 minutes. Il compte aussi les fermetures de compte et la quantité de données que tu enregistres, pendant 24 heures. Ces compteurs sont effacés la nuit suivante au plus tard.']},
   {title:'Les pannes',level:3,body:['Quand une page plante, qu’un enregistrement échoue ou qu’un e-mail ne part pas, un journal note l’heure et le type de panne, sans fiche ni adresse e-mail. Cloudflare le garde 7 jours au plus.']},
   {title:'Tes messages',level:3,body:['Les e-mails que tu envoies pour demander de l’aide, pendant 3 ans après le dernier échange.']},
   {title:'Quand tu fermes ton compte',level:3,body:['Dans les réglages, « Fermer mon compte » le ferme tout de suite, sur tous tes appareils. Tu as 30 jours pour emporter tes fiches ou rouvrir ton compte. La nuit suivante, ton compte, ton entreprise et toutes tes fiches sont effacés de la base. Un e-mail te le confirme.']},

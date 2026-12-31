@@ -18,6 +18,8 @@ import {sealQuote} from './quote-proof';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {closedAccount,error,notAllowed,readBody,reply,sameApp,spaceFor} from './requests';
 import {trace} from './trace';
+import {mark,stepped} from './version';
+import {countVolume} from './volume';
 
 type Db=Pick<D1Database,'prepare'|'batch'>;
 const maxBytes = 48_000;
@@ -30,8 +32,6 @@ const commands:Record<string,Write>={
   payment:(db,owner,command)=>writePayment(db,owner,command),deposit:(db,owner,command)=>writeDeposit(db,owner,command)
 };
 
-// Le repère de l'entreprise, changé par la base à chaque écriture. Le même que celui de l'appareil : il n'a rien à relire.
-const mark=(db:Db,owner:string)=>db.prepare('SELECT mark FROM versions WHERE company=?').bind(owner);
 // Ces fiches-là se lisent avant de partir. Les autres passent telles quelles : les relire une par une prendrait du temps au serveur pour rien.
 const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','erased','backup']),old=/"(?:remote|paid)":/;
 
@@ -72,6 +72,9 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     if(data instanceof Response) return data;
     // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
     if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
+    // Effacer reste toujours possible : cela fait de la place.
+    const erasing=!!data.value && typeof data.value==='object' && 'remove' in data.value && data.value.remove===true;
+    if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
     // Une facture, un règlement, un acompte ou un logo. L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
     for(const [name,write] of Object.entries(commands))if(only(data.value,name)){
       if(!may(role,name==='logo'?'profile':'money'))return notAllowed();
@@ -97,10 +100,10 @@ export function recordsRequest(request:Request,identity:Identity<Pick<Account,'a
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
     // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
     const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params);
-    const [result]=await db.batch<{payload:string}>([run(change(owner,row,remove,at,kept)),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...(remove?sweep(owner,row).map(run):[])]);
+    const {change:result,step}=await stepped<{payload:string}>(db,owner,run(change(owner,row,remove,at,kept)),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];
-    return reply({row:saved?JSON.parse(saved.payload):{...kept,rev:row.rev+1},...(remove&&row.kind==='person'?{erasedAt:at}:{})});
+    return reply({row:saved?JSON.parse(saved.payload):{...kept,rev:row.rev+1},...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});
   });
 }

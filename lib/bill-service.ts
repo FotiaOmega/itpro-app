@@ -6,12 +6,13 @@ import {lowered,makeRebate,rebateProblem} from '../app/rebate';
 import {branded} from '../app/seller';
 import {gather,lastOf,nameplate,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
+import {stepped,type Step} from './version';
 
 // La lecture ne charge que le profil, le dossier concerné et la fin de la série.
 // Toutes les versions observées sont revérifiées dans la même écriture SQL.
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
 // « note » : la trace d'une identité légale changée, écrite avec elle.
-export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,note?:()=>D1PreparedStatement):Promise<{item:BillingRow}|Refusal>{
+export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:string,command:unknown,note?:()=>D1PreparedStatement):Promise<{item:BillingRow}&Step|Refusal>{
  const parsed=commandSchema.safeParse(command);
  if(!parsed.success)return reject('Vérifie les champs et les montants de facturation.');
  const cmd=parsed.data;
@@ -91,6 +92,6 @@ export async function writeBill(db:Pick<D1Database,'prepare'|'batch'>,owner:stri
  const sql='INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,?,? WHERE '+where.join(' AND ')+
   ' ON CONFLICT(owner,id) DO '+(mutable?'UPDATE SET revision=excluded.revision,payload=excluded.payload WHERE records.kind=excluded.kind AND records.revision=excluded.revision-1':'NOTHING');
  const entry=db.prepare(sql).bind(owner,key,item.kind,link,revision,JSON.stringify(item),...checks);
- const change=item.kind==='issuer'&&note?(await db.batch([entry,note()]))[0]:await entry.run();
- return change.meta.changes?{item}:stale;
+ const {change,step}=await stepped(db,owner,entry,...(item.kind==='issuer'&&note?[note()]:[]));
+ return change.meta.changes?{item,...step}:stale;
 }

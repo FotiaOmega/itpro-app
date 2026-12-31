@@ -9,6 +9,7 @@ import {accept,jobFrom,newQuote,quoteTotal} from '../app/quotes.ts';
 import {deducted,depositLines} from '../app/deposits.ts';
 import {sums} from '../app/lines.ts';
 import {maxLogos} from '../lib/logo-service.ts';
+import {countVolume,perDay} from '../lib/volume.ts';
 import {makeQuotePDF} from '../app/quotePdf.ts';
 import {makePDF} from '../app/billPdf.ts';
 import {completeText,pdfText,publicFonts} from './support/pdf.mjs';
@@ -78,6 +79,29 @@ test('Une entreprise garde un nombre limité de logos, et peut toujours reprendr
   assert.equal((await me.send({logo:image(0)})).status,200);
   assert.equal((await next.send({logo:image(99)})).status,200);
 });
+test('Une journée d’écritures a un plafond, compté par entreprise et rendu le lendemain',async()=>{
+  const site=bench(),now=1_800_000_000_000,big=perDay/2,{db}=site;
+  await shop(seller,site);await shop(seller,site,'voisin@exemple.fr');
+  site.sqlite.exec('DELETE FROM limits');
+  const [a,b]=site.sqlite.prepare('SELECT id FROM companies').all().map(c=>c.id);
+  assert.equal(await countVolume(db,a,big*1024,now),true);
+  assert.equal(await countVolume(db,a,big*1024,now+1000),true);
+  assert.equal(await countVolume(db,a,1,now+2000),false);
+  assert.equal(await countVolume(db,b,1,now+2000),true,'le voisin écrit toujours');
+  // Un refus ne repousse pas la fin de la journée.
+  assert.equal(await countVolume(db,a,1,now+86_400_000),true);
+});
+test('Au plafond, rien n’entre plus, mais tout se lit et s’efface encore',async()=>{
+  const me=await shop(),{sqlite}=me.site,p=named('Paul');await me.write(p);
+  assert.equal(sqlite.prepare("SELECT count(*) n FROM limits WHERE id LIKE 'ecritures:%'").get().n,1);
+  sqlite.prepare("UPDATE limits SET count=? WHERE id LIKE 'ecritures:%'").run(perDay);
+  const {status,message}=await me.write(named('Refusé'));
+  assert.equal(status,429);assert.match(message,/demain/);
+  assert.equal((await me.read()).rows.length,2);
+  assert.equal((await me.write({...p,rev:1},true)).status,200);
+});
+test('Le plafond laisse passer le plus gros import, cinq mille clients, trois fois par jour',()=>assert.ok(perDay>=15_000));
+
 const line=(unit,rate)=>({label:'x',qty:1,unit,rate});
 const quote=[line(40691,2000),line(45340,1000),line(60234,550)],whole=sums(quote);
 const entry=(seq,action,amount,original=0)=>({seq,action,amount,original,lines:quote,day,at:day+'T10:00:00.000Z',doc:''});

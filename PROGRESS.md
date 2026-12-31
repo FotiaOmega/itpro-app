@@ -1,8 +1,8 @@
 # Avancement
 
-Phase 1 sur 6 : fondations, sécurité, design et hors connexion. Ce fichier est mis à jour à la fin de chaque lot.
+Phase 1 sur 3 : architecture, stabilité, sécurité, design et hors connexion. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
 
-Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Le lot 7 est venu après, sur la même branche.
+Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots suivants sont venus après, sur la même branche : ils ne sont pas dans `main`.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
@@ -13,6 +13,8 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 5 | Hors connexion étendu, sans les photos | Fait |
 | 6 | Tests complets et documents | Fait |
 | 7 | Cinq pannes corrigées après la fusion | Fait |
+| 8 | Accueil sur tablette et ordinateur, factures dans la recherche, accessibilité | Fait |
+| 9 | Consommation du serveur et règles officielles | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -113,4 +115,45 @@ Elles avaient été corrigées le 28 décembre sur la branche `corrections-campa
 
 `tests/robustness.mjs` garde chaque cas, et `tests/navigateur/solidite.mjs` en rejoue trois à l'écran.
 
-Pas repris de cette branche : la limite de 50 Mo enregistrés par jour, qui demande de changer la page « Confidentialité », et la campagne de tests en masse.
+Pas repris de cette branche : la campagne de tests en masse. La limite de 50 Mo enregistrés par jour est reprise au lot 9.
+
+## Lot 8 : tablette, ordinateur, recherche et accessibilité
+
+**Travail terminé.** L'accueil se remplit sans trou sur une tablette et un ordinateur. La recherche trouve les factures. Un outil indépendant contrôle l'accessibilité.
+
+**Modifications réalisées.**
+
+- **Accueil** : au-delà de 740 pixels de large, deux colonnes se remplissent chacune de leur côté (`useWide()`). Le téléphone garde le même ordre qu'avant. Il restait jusqu'à 335 pixels vides entre deux cartes sur ordinateur, et 277 sur tablette.
+- **Recherche de l'en-tête** : elle montre aussi les factures et les avoirs, par numéro, client ou travail.
+- **Noms des boutons** : le nom lu par un lecteur d'écran contient les mots affichés, et la commande vocale trouve le bouton en les disant. « Tableau de bord » s'appelle « Accueil » partout.
+- **Contrôle** : `tests/navigateur/accessibilite.mjs` passe axe-core sur 79 écrans, en clair et en sombre, sur téléphone et ordinateur.
+
+**Résultats des tests.** 642 sur 642. L'essai de l'accueil échoue sur l'ancien écran. axe-core y trouvait une règle manquée, sur les noms des boutons ; il n'en trouve plus.
+
+**Problèmes restants.** Personne n'a encore écouté l'application avec VoiceOver ou TalkBack.
+
+**Prochaine action.** L'écouter sur un vrai téléphone.
+
+## Lot 9 : consommation du serveur et règles officielles
+
+**Travail terminé.** L'application ne relit plus ce qu'elle vient d'écrire. Un compte ne peut plus remplir la base. Les règles françaises qui changent sont relues, et une l'est dans le code.
+
+**Modifications réalisées.**
+
+- **Relecture** : après son propre enregistrement, l'application téléchargeait de nouveau toutes les fiches à la minute suivante. Le serveur rend maintenant le repère d'avant et celui d'après, lus dans la même transaction (`stepped()`, `lib/version.ts`). Si l'appareil avait celui d'avant, il est à jour. Une fiche écrite ailleurs arrive toujours.
+- **Limite par jour** : 50 Mo de fiches enregistrées par entreprise en 24 heures (`lib/volume.ts`, D-091). Le plus gros import en prend environ 5. La page « Confidentialité » et le registre le disent.
+- **Franchise de TVA** : la mention suit la date du document, article 293 B du CGI jusqu'au 31 décembre 2026, puis article L. 233-3 du CIBS (D-090).
+- **Règles relues** : TVA, facture électronique, logiciel de caisse, rétractation en ligne et cybersécurité. Le tableau, avec ses sources et ce qui demande un professionnel, est dans `docs/lancement.md`.
+
+Mesures avec 3 000 fiches (`node --import tsx tests/support/mesures.mjs`) :
+
+| Geste | Avant | Après |
+| --- | --- | --- |
+| La relecture qui suit son propre enregistrement | 3 003 lignes lues, 844 Ko | 1 ligne lue, 0,1 Ko |
+| Ajouter un client | 3 lues, 5 écrites | 9 lues, 6 écrites |
+
+**Résultats des tests.** 646 sur 646, aussi avec l'horloge avancée au 1er janvier 2027 et au 29 février 2028. `tests/navigateur/relecture.mjs` échoue deux fois sur l'ancien code et réussit sur le nouveau.
+
+**Problèmes restants.** Le contrôle anti-remplissage compte les fiches enregistrées, pas la taille totale d'un compte.
+
+**Prochaine action.** Faire relire par l'expert-comptable et l'avocat les points marqués dans `docs/lancement.md`.
