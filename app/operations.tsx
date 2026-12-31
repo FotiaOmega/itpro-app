@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {AlarmClock,Check,ChevronLeft,ChevronRight,Copy,Download,Mail,Share2} from 'lucide-react';
 import {forWhom} from './crew';
+import {SendText,useDirect} from './OutsideView';
 import {TongueTabs} from './TongueTabs';
 import {Contacts,Notice,Sheet,useJob,useModules,useMoney,useRole,useWork,type Message} from './ui';
 import {useMessage} from './useMessage';
@@ -31,7 +32,7 @@ export function DraftMessage({id}:{id:string}){
  const {rows,getPerson,show,save,busy,company,day,book=emptyBook()}=useWork(),money=useMoney();
  const v=rows.visits.find(i=>i.id===id),q=rows.quotes.find(i=>i.id===id),row=v??q;
  const template=v?messageFor(v,company,money(v).owed):q?quoteMessage(q,company,day,depositDue(rows,q)):{body:'',subject:''};
- const {subject,body,tongue,choices,speak,lost,write}=useMessage(template,getPerson(row?.clientId??'')?.lang,(letters,t)=>v?letters.visitLetter(t,v,company,money(v).owed):q?letters.quoteLetter(t,q,company,day,depositDue(rows,q)):template),[info,setInfo]=useState<Message|null>(null);
+ const {subject,body,tongue,choices,speak,lost,write}=useMessage(template,getPerson(row?.clientId??'')?.lang,(letters,t)=>v?letters.visitLetter(t,v,company,money(v).owed):q?letters.quoteLetter(t,q,company,day,depositDue(rows,q)):template),[info,setInfo]=useState<Message|null>(null),sends=useDirect(getPerson(row?.clientId??''));
  if(!row)return <Sheet title="Dossier indisponible">Vérifie la fiche avant de préparer un message.</Sheet>;
  const p=getPerson(row.clientId),paper=q&&parties(q,book.issuer,p).issuer,late=q&&chasing(q,day)?q:undefined;
  const file=paper&&<div className="attachment"><QuotePDF q={q} print={false}/><small>Un e-mail ouvert d’ici ne peut pas joindre le PDF tout seul. Télécharge-le, puis ajoute-le en pièce jointe. Sur un téléphone, «&nbsp;Partager le PDF&nbsp;» l’envoie directement.</small></div>;
@@ -51,7 +52,8 @@ export function DraftMessage({id}:{id:string}){
   <TongueTabs tongue={tongue} choices={choices} speak={speak} lost={lost}/>
   <label data-help="message.subject">Objet de l’e-mail<input value={subject} lang={tongue||undefined} maxLength={120} onChange={e=>write({subject:e.target.value})}/></label>
   <label data-help="message.body">Message<textarea rows={9} value={body} lang={tongue||undefined} maxLength={4000} onChange={e=>{write({body:e.target.value});setInfo(null)}}/></label>
-  {p?.email&&body.trim()&&<a href={mail} className="btn primary" data-help="message.mail"><Mail/>Ouvrir l’e-mail</a>}
+  <SendText person={p} text={body}/>
+  {p?.email&&body.trim()&&<a href={mail} className={'btn '+(sends?'outline':'primary')} data-help="message.mail"><Mail/>Ouvrir l’e-mail</a>}
   <div className="tools split"><button className="btn outline" data-help="message.copy" disabled={!body.trim()} onClick={copy}><Copy/>Copier</button>
    <button className="btn outline" data-help="message.share" disabled={!body.trim()} onClick={share}><Share2/>Partager</button></div>
   <Notice message={info}/>

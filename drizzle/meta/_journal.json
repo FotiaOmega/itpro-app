@@ -71,6 +71,13 @@
       "when": 1798720151996,
       "tag": "0009_sites",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798760221329,
+      "tag": "0010_services",
+      "breakpoints": true
     }
   ]
 }

@@ -283,7 +283,7 @@ const doc=kind('doc',{
  check:r=>r.joined&&r.clientId?'Seul un papier de ton entreprise se joint aux devis.':r.shown&&r.cat==='dossier'?'Un dossier de litige ne se montre pas au client.':r.shown&&!r.clientId?'Choisis d’abord le client à qui le montrer.':''
 });
 // Les cases d'un document que le serveur écrit seul.
-export const serverOnly=['size','type','hash','from','at'] as const;
+export const serverOnly:Partial<Record<string,readonly string[]>>={doc:['size','type','hash','from','at'],dispute:['lre','consent']};
 // Ce qu'un technicien ne lit pas, même sur ses travaux : ces papiers portent des prix.
 export const confidential:readonly string[]=['contrat','facture','dossier'];
 
@@ -305,7 +305,9 @@ const dispute=kind('dispute',{
   sent:date('Mise en demeure envoyée le',{half:true,later:true}),tracking:text('Numéro du recommandé',40,{half:true,later:true}),received:date('Reçue par le client le',{half:true,later:true}),passed:date('Dossier transmis le',{half:true,later:true}),
   counselId:link('Avocat ou commissaire de justice','counsel',{later:true}),
   // Les échanges et les photos que l'artisan écarte : ils ne parlent pas de ce litige.
-  skip:hidden('Pièces écartées',z.array(z.string().guid()).max(200),[])
+  skip:hidden('Pièces écartées',z.array(z.string().guid()).max(200),[]),
+  // Écrits par le serveur seul : le numéro de la lettre électronique chez le prestataire, et le jour où un particulier a accepté d'en recevoir.
+  lre:text('Recommandé électronique',60,{silent:true}),consent:date('Accord pour un recommandé par e-mail',{silent:true})
  },
  title:r=>r.state==='ouvert'?'Litige ouvert':r.state==='fini'?'Litige réglé':disputeStates[r.state],sub:r=>r.story,order:byDate,
  check:r=>r.received&&r.sent&&r.received<r.sent?'La lettre ne peut pas être reçue avant son envoi.':''

@@ -198,6 +198,14 @@ export const promos = sqliteTable('promos', {
   used: integer('used').notNull().default(0)
 });
 
+// Le compte d'une entreprise chez un prestataire extérieur : son numéro d'expéditeur, sa fiche Google. Jamais un mot de passe ni une clé (« app/services.ts »).
+export const links = sqliteTable('links', {
+  company: text('company').notNull().references(() => companies.id),
+  service: text('service').notNull(),
+  account: text('account').notNull(),
+  at: integer('at').notNull()
+}, table => [primaryKey({columns: [table.company, table.service]})]);
+
 // La page publique d'une entreprise : son site, sa carte de visite, ou les deux. « payload » est la photo de ce qu'elle a choisi de montrer (« app/site.ts »),
 // prise au moment de publier : la page en ligne ne lit jamais ses fiches. « slug » : la fin de son adresse. « domain » : son propre nom, si elle en a un.
 export const sites = sqliteTable('sites', {

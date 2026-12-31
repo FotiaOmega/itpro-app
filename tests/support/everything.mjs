@@ -41,6 +41,7 @@ import {MissionSheet} from '../../app/MissionView.tsx';
 import {AddonSheet} from '../../app/AddonView.tsx';
 import {DossierSheet} from '../../app/DisputeView.tsx';
 import {ShareBox} from '../../app/PapersView.tsx';
+import {LetterNews,Registered,ServicesSheet,Suggest} from '../../app/OutsideView.tsx';
 import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
@@ -88,9 +89,9 @@ export const shown=new Map();
 // Les écrans qui se chargent à la demande sont tous prêts avant le premier dessin.
 await warm();
 export const beta=rightsOf(null,0),act=async()=>({problem:''});
-export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null,me,team,former,cashier}={}){
+export function render(firm,{page='home',panel,view,tab,entries=rows,payments=log,book=emptyBook(),closed=null,marks=null,training,reports=[],online=true,vault,photos,rights=beta,plan={sub:null,open:false},statement=null,me,team,former,cashier,services}={}){
   const store=visible(arrange(entries,payments),firm);
-  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,cashier,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
+  const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,cashier,services,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
   if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
@@ -390,6 +391,19 @@ function tickets(firm){
     ...['fix','tell'].flatMap(mode=>[list[0],list[2],list[4],list[5]].map(row=>draw({type:'card',kind:'ticket',id:row.id},all,{view:()=>el('div',null,el(RecordCard,{kind:'ticket',id:row.id}),el(TicketSection,{row,mode}))}))),
     ...[job,over].map(({id})=>draw({type:'detail',id})),draw({type:'contact',id:client.id}),...(follows?[draw({type:'device',row:thing})]:[]),draw({type:'record',row:newRow('ticket',{clientId:client.id,date:day})}),draw({type:'record',row:newRow('ticket',{date:day})}),draw({type:'thread',id:client.id},[...all,ask])];
 }
+// Les services extérieurs, tous branchés. Partout ailleurs dans cette liste aucun ne l'est, et aucun écran ne doit en parler.
+function outside(firm){
+  const services={sms:50,lettre:0,texte:100,google:0},reach={...client,phone:'06 00 00 00 00'},old=shift(day,-90),issuer={...seller,phone:'0600000000'},pro={...reach,id:crypto.randomUUID(),name:'Société test',plan:'Professionnel'},book={...emptyBook(),issuer};
+  const owed=who=>{const v={...done,id:crypto.randomUUID(),date:old,clientId:who.id};return {v,bill:{...makeInvoice(issuer,{...newDraft(v,who,issuer,old),rev:1,business:who.plan==='Professionnel'},old,old,1),id:'invoice:'+v.id+':1'}}},a=owed(reach),b=owed(pro),file=(x,more={})=>({...newRow('dispute',{clientId:x.v.clientId,visitId:x.v.id,date:day}),rev:1,...more});
+  const list=[file(a),file(b),file(a,{state:'lettre',sent:day,tracking:'Électronique n° 4521',lre:'4521',consent:day})],q=offers(firm)[0],extra=offers(firm)[3],job={...jobFrom(extra,day),rev:1,id:crypto.randomUUID()},more={...moreWork(firm,day,job,seller,extra),rev:1,seq:30,label:'Tuyau percé',lines:[{label:'Tuyau percé',qty:1,unit:20000,rate:0}]};
+  const all=[reach,pro,a.v,b.v,...rows.slice(1),...list,q,extra,job,more,...opinions],full={...book,docs:[a.bill,b.bill]},draw=(panel,options={})=>render(firm,{entries:all,book:full,services,photos:album([{...taken('avant','before')},{...taken('apres','after')}],[]),panel,...options}),beside=(panel,node)=>draw(panel,{view:()=>el('div',null,el(Dialogs,{panel}),node)});
+  const seen={links:{lettre:'12345'},used:{sms:3,ai:1}},card={type:'card',kind:'dispute',id:list[2].id},report={type:'report',row:started},build=async()=>new Uint8Array();
+  return [render(firm,{services,page:'settings'}),draw({type:'services'}),...[seen,{links:{},used:{}}].map(first=>draw({type:'services'},{view:()=>el(ServicesSheet,{first})})),render(firm,{panel:{type:'services'}}),render(firm,{services:{sms:50},panel:{type:'services'},view:()=>el(ServicesSheet,{first:seen})}),
+    ...[planned,done,q].map(({id})=>draw({type:'message',id})),draw({type:'addon',id:more.id},{view:()=>el(AddonSheet,{id:more.id,ready:'x'.repeat(32)})}),draw({type:'askreview',id:done.id},{view:()=>el(AskReviewSheet,{id:done.id,ready:'x'.repeat(32)})}),
+    draw(report),beside(report,el(Suggest,{task:'rapport',facts:()=>'Robinet changé.',use(){},first:'Le robinet a été changé.'})),draw({type:'estimate',row:q}),draw({type:'promo',id:done.id}),draw({type:'card',kind:'review',id:opinions[0].id}),
+    ...list.map(row=>draw({type:'card',kind:'dispute',id:row.id})),...list.slice(0,2).map(row=>beside({type:'notice',id:row.id},el(Registered,{d:row,p:row.clientId===pro.id?pro:reach,build}))),beside({type:'notice',id:list[0].id},el(Registered,{d:list[0],p:{...reach,email:''},build})),
+    ...['attente','depose','accepte','refuse','ignore','echec'].map(state=>draw(card,{view:()=>el('div',null,el(RecordCard,{kind:'dispute',id:list[2].id}),el(LetterNews,{d:list[2],first:{state,at:day}}))}))];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -426,7 +440,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

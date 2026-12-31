@@ -1,5 +1,6 @@
 'use client';
 import type {Cashing} from './checkout';
+import type {Opened} from './services';
 import {useCallback,useEffect,useEffectEvent,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {RefreshCw,LogOut} from 'lucide-react';
 import {arrange,recordSchema,shift,today,type Entry,type Visit} from './model';
@@ -65,7 +66,7 @@ export default function App(){
  // Toutes les fiches gardées sur cet appareil, si l'artisan l'a voulu, et les changements qui attendent le réseau.
  const [safe,keepSafe]=useState<''|'oui'|'non'>(''),[ops,setOps]=useState<Op[]>([]),vaulted=safe==='oui';
  const [access,setAccess]=useState<'unavailable'|'ready'|'email'|'code'|'company'>('unavailable');
- const [online,setOnline]=useState(true),[cashier,till]=useState<Cashing|undefined>();
+ const [online,setOnline]=useState(true),[cashier,till]=useState<Cashing|undefined>(),[services,openTo]=useState<Opened|undefined>();
  const [busy,setBusy]=useState(false),[panel,setPanel]=useState<Panel|null>(null),[statement,holdStatement]=useState<Held|null>(null);
  const [loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[issue,setIssue]=useState('');
  // Un envoi coupé a peut-être réussi. Le doute dure jusqu'à la prochaine lecture des données.
@@ -116,7 +117,7 @@ export default function App(){
   own(old=>data.same&&old.rights.state===rights.state?old:{...owns.current,rights});
   if(data.same)return;
   version.current=data.version;
-  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos,data.stored);till(data.cashier);setClosed(data.closed);setAgreements(data.agreements);setCrew({me:data.me,team:data.team,former:data.former});if(data.marks)setMarks(data.marks);
+  setLive(data.rows);setPayments(data.payments);setBook(data.book);setCompany(data.company);setLogos(data.logos);album.fill(data.photos,data.stored);till(data.cashier);openTo(data.services);setClosed(data.closed);setAgreements(data.agreements);setCrew({me:data.me,team:data.team,former:data.former});if(data.marks)setMarks(data.marks);
   // Une étiquette vient d'être scannée : sa fiche s'ouvre.
   const scanned=takeScan(),device=scanned&&data.rows.find(r=>r.id===scanned&&r.kind==='device');if(device&&device.kind==='device')open({type:'device',row:device});
  }
@@ -574,7 +575,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,used:album.used,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,cashier,...crew,keepPrefs,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={statement,holdStatement,space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,used:album.used,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,cashier,services,...crew,keepPrefs,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

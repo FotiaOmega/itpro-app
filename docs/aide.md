@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**194 écrans**, **1143 explications** (1115 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**195 écrans**, **1160 explications** (1132 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **133 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **35 vérifiés**, **26 partiels**, **134 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1635 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1011 boutons, liens et cases dans 81 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1659 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1025 boutons, liens et cases dans 82 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 8 | 6 | `prices` |  | partiel |
-| Tes réglages | 21 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 22 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 25 | 9 |  | `quotidien` | partiel |
@@ -136,14 +136,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La fiche de l’intervention | 70 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | La prise en charge | 15 | 0 |  |  | à tester |
 | Les relevés du jour | 4 | 0 |  |  | à tester |
-| Le compte rendu | 7 | 7 | `finish` |  | vérifié |
+| Le compte rendu | 11 | 7 | `finish` |  | partiel |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
-| Le message à ton client | 9 | 10 | `send` |  | partiel |
+| Le message à ton client | 10 | 10 | `send` |  | partiel |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
-| Faire un devis | 30 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
+| Faire un devis | 32 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
 | Des travaux en plus | 18 | 0 |  |  | à tester |
 | Ton devis | 28 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
 | L’accord de ton client | 12 | 12 | `agree` |  | partiel |
@@ -211,7 +211,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Nouvelle nouvelle | 6 | 0 |  |  | à tester |
 | Nouvelle | 3 | 0 |  |  | à tester |
 | Nouvel avis | 5 | 0 |  |  | à tester |
-| Avis | 7 | 0 |  |  | à tester |
+| Avis | 9 | 0 |  |  | à tester |
 | Nouveau confrère | 9 | 0 |  |  | à tester |
 | Confrère | 3 | 0 |  |  | à tester |
 | Nouveau chantier transmis | 7 | 0 |  |  | à tester |
@@ -221,7 +221,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Nouveau contact juridique | 10 | 0 |  |  | à tester |
 | Contact juridique | 3 | 0 |  |  | à tester |
 | Nouveau litige | 10 | 0 |  |  | à tester |
-| Litige | 13 | 0 |  |  | à tester |
+| Litige | 15 | 0 |  |  | à tester |
 | Nouveau travail confié | 6 | 0 |  |  | à tester |
 | Travail confié | 9 | 0 |  |  | à tester |
 | Nouvelle prise en charge | 10 | 0 |  |  | à tester |
@@ -244,6 +244,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Carnet de bord » | 4 | 0 |  |  | à tester |
 | La page « Rentabilité » | 9 | 0 |  |  | à tester |
 | Régler l’estimation | 8 | 0 |  |  | à tester |
+| Les services reliés | 4 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
 | La page « SAV » | 3 | 0 |  |  | à tester |
 | L’espace client | 5 | 0 |  |  | à tester |
@@ -254,17 +255,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta garantie | 3 | 0 |  |  | à tester |
 | La page « Syndics et mairies » | 5 | 0 |  |  | à tester |
 | La page « Litiges » | 5 | 0 |  |  | à tester |
-| La mise en demeure | 6 | 0 |  |  | à tester |
+| La mise en demeure | 10 | 0 |  |  | à tester |
 | Le dossier de litige | 10 | 0 |  |  | à tester |
 | Le lieu des photos | 3 | 0 |  |  | à tester |
-| Faire accepter des travaux en plus | 9 | 0 |  |  | à tester |
+| Faire accepter des travaux en plus | 11 | 0 |  |  | à tester |
 | Une étiquette à coller | 4 | 0 |  |  | à tester |
 | Une partie de ton site | 23 | 0 |  |  | à tester |
 | L’aperçu de ton site | 3 | 0 |  |  | à tester |
 | L’aperçu de ta carte | 3 | 0 |  |  | à tester |
 | Tes cartes à imprimer | 2 | 0 |  |  | à tester |
 | Ton absence | 6 | 0 |  |  | à tester |
-| Demander un avis | 9 | 0 |  |  | à tester |
+| Demander un avis | 11 | 0 |  |  | à tester |
 | Dépannage urgent | 15 | 0 |  |  | à tester |
 | Tes majorations | 7 | 0 |  |  | à tester |
 | Faire payer en ligne | 3 | 0 |  |  | à tester |
@@ -505,6 +506,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Carnet de bord »** | Comment suivre le véhicule de mon entreprise ?<br>Comment ajouter un ticket ?<br>Combien me coûte un kilomètre ? | Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un. |
 | **La page « Rentabilité »** | Comment est calculé mon vrai salaire net ?<br>Comment régler mes cotisations ?<br>Quel client me rapporte le plus ? | Touche un travail, s’il y en a, pour voir le détail. |
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
+| **Les services reliés** | Combien de SMS me reste-t-il ?<br>Où trouver mon numéro de compte ? | Regarde ce qui est branché, et recopie ton numéro de compte si une case le demande. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
 | **La page « SAV »** | Comment noter une panne signalée par un client ?<br>Comment fermer un ticket ?<br>Comment passer d’un ticket à une intervention ? | Touche un ticket pour t’en occuper, ou le bouton du haut pour en noter un. |
 | **L’espace client** | Comment faire signer un devis à distance ?<br>Comment donner un accès à un client ?<br>Où sont les messages de mes clients ? | Touche une demande pour y répondre, ou ouvre un accès à un client. |

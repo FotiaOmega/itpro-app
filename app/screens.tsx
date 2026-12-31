@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -309,7 +309,7 @@ function Finance(){
 const Choice=({help,icon,act,off=false,children}:{help:string;icon:ReactNode;act:()=>void;off?:boolean;children:string})=>
  <button data-help={help} disabled={off} onClick={act}><span className="tile">{icon}</span><span className="grow">{children}</span><ChevronRight size={18}/></button>;
 function Settings(){
- const {show,reload,marks,rows,day,company,signOut,busy,photos}=useWork(),{may}=useRole(),job=useJob();
+ const {show,reload,marks,rows,day,company,signOut,busy,photos,services}=useWork(),{may}=useRole(),job=useJob();
  const backup=may('backup')?backupNotice(marks,filled(rows),day):'';
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
@@ -326,6 +326,7 @@ function Settings(){
   <p className="hint">Connecte-toi avec la même adresse e-mail sur ton téléphone et ton ordinateur&nbsp;: tu y retrouves les mêmes fiches.</p>
   <div className="actionrows">
   {may('plan')&&<Choice help="plan.open" icon={<BadgeCheck/>} act={()=>show({type:'plan'})}>Mon abonnement</Choice>}
+  {services&&may('plan')&&<Choice help="services.open" icon={<Plug/>} act={()=>show({type:'services'})}>Services reliés</Choice>}
   <Choice help="widgets.open" icon={<LayoutGrid/>} act={()=>show({type:'widgets'})}>Choisir ce que montre mon accueil</Choice>
   <Choice help="security.open" icon={<ShieldCheck/>} act={()=>show({type:'security'})}>Sécurité de mon compte</Choice>
   <Choice help="nav.sync" icon={<RefreshCw/>} act={reload}>Actualiser les données</Choice>

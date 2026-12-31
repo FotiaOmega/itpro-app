@@ -705,3 +705,7 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .facts li::before{content:'';position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--primary)}
 .facts time{color:var(--muted);font-size:.85rem}
 .facts p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:.95rem}
+/* Une proposition de texte : le texte d'abord, puis le choix. Elle reste à part de la case de l'artisan. */
+.suggest{display:grid;gap:10px}
+.suggestion{display:grid;gap:12px;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface)}
+.suggestion p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--ink)}

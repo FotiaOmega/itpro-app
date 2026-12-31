@@ -35,6 +35,8 @@ export async function spend(db:Pick<Db,'prepare'>,company:string,kind:Counter,co
  const {meta}=await db.prepare('INSERT INTO usage (company,kind,month,count) VALUES (?,?,?,?) ON CONFLICT(company,kind,month) DO UPDATE SET count=count+excluded.count WHERE count+excluded.count<=?').bind(company,kind,month,count,most).run();
  return !!meta.changes;
 }
+// Rend ce qui n'a pas servi : le prestataire a refusé, et rien n'est parti.
+export const unspend=(db:Pick<Db,'prepare'>,company:string,kind:Counter,count:number,month:string)=>db.prepare('UPDATE usage SET count=MAX(0,count-?) WHERE company=? AND kind=? AND month=?').bind(count,company,kind,month).run();
 // Ce que l'entreprise utilise : ses personnes, le poids de ses fichiers, ses compteurs du mois.
 export async function usageOf(db:Pick<Db,'batch'|'prepare'>,company:string,month=today().slice(0,7)):Promise<Used&{month:Partial<Record<Counter,number>>}>{
  const [people,files,counts]=await db.batch<{n:number;kind:Counter}>([

@@ -43,8 +43,11 @@ export const features={
  online:{name:'Paiement en ligne',plan:'pro',ready:false},
  video:{name:'Diagnostic en vidéo',plan:'pro',ready:false},
  ai:{name:'Assistant pour écrire tes textes',plan:'pro',ready:false},
+ sms:{name:'SMS envoyés depuis Arwetowa',plan:'pro',ready:false},
+ google:{name:'Publication sur ta fiche Google',plan:'pro',ready:false},
  dispute:{name:'Dossier de litige et mise en demeure',plan:'entreprise',ready:true},
  public:{name:'Syndics, agences et mairies',plan:'entreprise',ready:true},
+ registered:{name:'Lettre recommandée électronique',plan:'entreprise',ready:false},
  prices:{name:'Indice des prix fournisseurs',plan:'entreprise',ready:false},
  forecast:{name:'Prévision de trésorerie',plan:'entreprise',ready:true},
  permissions:{name:'Droits choisis personne par personne',plan:'entreprise',ready:true},
@@ -77,7 +80,13 @@ export const betaStorage=2;
 export type Offers={open:boolean;trialPlan:PlanId;trialDays:number;freeMonths:number;lateDays:number;prices:Partial<Record<ExtraId,number>>;quotas:Partial<Record<PlanId,Partial<Record<Counter,number>>>>};
 export const offers:Offers={open:false,trialPlan:'pro',trialDays:14,freeMonths:0,lateDays:7,prices:{},quotas:{}};
 // Une adresse d'essai peut les ouvrir sans toucher au code. Ce réglage n'encaisse rien : le paiement a le sien (« lib/till.ts »).
-export const offersFor=(env:{ABONNEMENTS?:string}):Offers=>env.ABONNEMENTS==='ouverts'?{...offers,open:true}:offers;
+// « QUOTAS », par exemple « sms=50,ai=100 » : ce que chaque formule qui contient la fonction peut consommer par mois. Sans lui, un quota non décidé reste à zéro, et la fonction fermée.
+const counters:Record<Counter,FeatureId>={ai:'ai',sms:'sms',phone:'phone'};
+function quotasOf(text=''):Offers['quotas']{
+ const chosen=Object.fromEntries(text.split(',').map(part=>part.trim().split('=')).filter(([name,count])=>Object.hasOwn(counters,name)&&/^\d{1,6}$/.test(count??'')).map(([name,count])=>[name,Number(count)]));
+ return Object.fromEntries(planIds.map(plan=>[plan,Object.fromEntries(Object.entries(chosen).filter(([name])=>featuresOf(plan).has(counters[name as Counter])))]));
+}
+export const offersFor=(env:{ABONNEMENTS?:string;QUOTAS?:string}):Offers=>env.ABONNEMENTS==='ouverts'||env.QUOTAS?{...offers,open:env.ABONNEMENTS==='ouverts',quotas:quotasOf(env.QUOTAS)}:offers;
 
 export type Status='trial'|'active'|'late'|'ended';
 // « until » : le dernier instant payé, ou la fin de l'essai. « ending » : arrêté par l'artisan, à cette date. « next » : la formule plus petite qui commence ensuite.

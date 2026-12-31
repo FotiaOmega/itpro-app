@@ -359,6 +359,33 @@ Avant de l'ouvrir pour de vrai :
 2. Une réponse de l'avocat aux questions 29 et 30 (`docs/juridique/questions.md`) : somme bloquée avant un dépannage, et paiement en trois ou quatre fois.
 3. La page « Confidentialité », l'annexe du contrat et les conditions nomment le prestataire, puis `ready` devient vrai pour `online` dans `app/plans.ts`.
 
+## Les services extérieurs
+
+Quatre services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+
+Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
+
+```
+SIMULATIONS=sms,lettre,texte,google
+QUOTAS=sms=50,ai=100
+```
+
+« Réglages », « Services reliés » montre alors ce qui est branché. Les prestataires simulés ne répondent que sur ton ordinateur : ailleurs, ce réglage ne fait rien. `QUOTAS` dit ce qu'une formule contient par mois. Un quota qui n'est pas écrit vaut zéro, et la fonction reste fermée.
+
+| Service | Prestataire prévu | Réglages | Ce qu'il faut avant |
+| --- | --- | --- | --- |
+| SMS | Brevo, le même que pour les e-mails | `SMS_OUVERT=oui`, avec la clé Brevo déjà posée | Acheter des SMS, et déclarer le nom d'expéditeur si Brevo le demande |
+| Texte proposé | Anthropic | `ANTHROPIC_CLE`, `ANTHROPIC_MODELE` si besoin | Un compte et un plafond de dépense par mois |
+| Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan |
+| Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
+
+Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
+
+1. La page « Confidentialité », l'annexe du contrat et `docs/juridique/registre.md` nomment le prestataire, ce qu'il reçoit et où (README, « Changer les conditions ou le contrat »).
+2. Son nom s'ajoute à `declared`, dans `app/services.ts`. Un test compare cette liste aux textes.
+3. Son quota s'écrit dans `QUOTAS`, et `ready` devient vrai pour sa fonction dans `app/plans.ts`.
+4. La clé se pose avec `npx wrangler secret put`, jamais dans un fichier.
+
 ## Les taux des retards de paiement
 
 `app/penalties.ts` garde les deux taux de chaque semestre : l'intérêt légal et celui de la Banque centrale européenne. Ils changent le 1er janvier et le 1er juillet. Un semestre absent ne se calcule pas, et l'écran le dit.

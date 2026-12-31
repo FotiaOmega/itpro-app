@@ -21,6 +21,7 @@ import {balance,type Payment,type PaymentCommand} from './payments';
 import {lockOf,type FeatureId,type Rights,type Subscription} from './plans';
 import type {DepositCommand} from './deposits';
 import type {Cashing} from './checkout';
+import type {Opened,ServiceId} from './services';
 import type {Photo} from './photos';
 import type {SitePart} from './SiteView';
 import type {Album} from './useAlbum';
@@ -65,7 +66,7 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='tongues'|'live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
+export type Plain='services'|'tongues'|'live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -108,6 +109,8 @@ export type Work={
  photos?:Album;
  // Ce que sait faire la caisse des artisans. Absent tant qu'aucune n'est branchée : aucun écran ne propose alors de payer en ligne.
  cashier?:Cashing;
+ // Les services extérieurs branchés que la formule contient, avec leur quota du mois. Absent aujourd'hui : aucun écran n'en parle (« app/services.ts »).
+ services?:Opened;
  // Le relevé de banque ouvert, gardé en mémoire le temps de le parcourir. Il ne s'enregistre nulle part.
  statement?:Held|null;holdStatement?:(held:Held|null)=>void;
  // Présent pendant l'entraînement seulement. « note » répond à une commande qui n'y fait rien.
@@ -177,6 +180,7 @@ export function useLock(feature:FeatureId){
  const {rights}=useWork();
  return rights?lockOf(rights,feature):''
 }
+export const useService=(id:ServiceId)=>{const {services}=useWork();return !!services&&id in services};
 export const FollowIcon=()=>useWords().object?<Wrench/>:<PawPrint/>;
 // Le même dessin que « public/favicon.svg », dans la page : il s'affiche avec elle, sans demande de plus.
 export const Mark=({size=37}:{size?:number})=><svg className="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b5c58"/><path d="M15 48 32 16l17 32" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><path d="M26 41h12" fill="none" stroke="#f2a765" strokeWidth="7" strokeLinecap="round"/></svg>;

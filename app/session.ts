@@ -1,4 +1,5 @@
 import type {Cashing} from './checkout';
+import type {Opened} from './services';
 import type {Given} from './agreement';
 import type {Company} from './company';
 import {emptyBook,type Book} from './invoicing';
@@ -37,12 +38,12 @@ export async function readSpace(expected:string,sessionOnly:boolean,known='') {
       if(setup) throw new SessionChanged('company',invites);
     }
     if(!r.ok) throw Error();
-    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],stored?:number,plan?:Subscription|null,open?:boolean,me?:Me,team?:Mate[],former?:Former[],cashier?:Cashing};
+    const data=await r.json() as {space:string,same?:boolean,version?:string,rows:Entry[],company:Company,book?:Book,payments?:Payment[],marks?:Marks,closed?:number|null,agreements?:Given[],logos?:Logos,photos?:Photo[],stored?:number,plan?:Subscription|null,open?:boolean,me?:Me,team?:Mate[],former?:Former[],cashier?:Cashing,services?:Opened};
     if(typeof data.space!=='string' || !/^[0-9a-f]{64}$/.test(data.space)) throw Error();
     if(expected && data.space!==expected) throw new SessionChanged('reload');
     const same=!!known&&data.same===true;
     if(!sessionOnly && !same && (!Array.isArray(data.rows) || !data.company)) throw Error();
-    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos,stored:data.stored??0,me:data.me??alone,team:data.team??[],former:data.former??[],cashier:data.cashier};
+    return {space:data.space,same,version:data.version??'',company:data.company,rows:sessionOnly?[]:data.rows,book:sessionOnly?emptyBook():data.book??emptyBook(),payments:data.payments??[],marks:sessionOnly?undefined:data.marks,closed:data.closed??null,plan:data.plan??null,open:data.open===true,agreements:data.agreements??[],logos:data.logos??{},photos:data.photos,stored:data.stored??0,me:data.me??alone,team:data.team??[],former:data.former??[],cashier:data.cashier,services:data.services};
   } finally {clearTimeout(timer)}
 }
 

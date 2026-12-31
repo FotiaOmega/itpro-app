@@ -21,6 +21,7 @@ import {lastWithdrawal,quoteTotal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
 import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,type Sector,plans,sectors,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {Suggest} from './OutsideView';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
 export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
@@ -165,7 +166,8 @@ export {SignaturePad};
 // Le compte rendu d'un travail, dans l'application comme sans réseau. « blank » : ce qu'il montre quand rien n'est commencé. « begun » : le brouillon à reprendre, pour la fiche « rev ».
 // « keep » reçoit ce qui est écrit, ou rien, quand la page passe en arrière-plan. « done » renvoie le problème à afficher, s'il y en a un.
 // « back » : le bouton « Retour » de l'écran sans réseau. Quelle que soit la façon de le quitter, ce qui est commencé y reste gardé.
-export function ReportForm({blank,begun,rev,top,keep,done,back,children}:{blank:Said;begun?:Kept;rev:number;top:ReactNode;keep:(said:Said|null)=>void;done:(said:Said)=>string|Promise<void>;back?:()=>void;children:ReactNode}){
+// « aid » : l'assistant d'écriture, là où l'application répond. Il lit la case et la remplit.
+export function ReportForm({blank,begun,rev,top,keep,done,back,aid=false,children}:{blank:Said;begun?:Kept;rev:number;top:ReactNode;keep:(said:Said|null)=>void;done:(said:Said)=>string|Promise<void>;back?:()=>void;aid?:boolean;children:ReactNode}){
  const [start]=useState<Said>(()=>begun?resumed(begun,rev):blank),[unsigned]=useState(()=>!!begun?.signature&&begun.rev!==rev);
  const form=useRef<HTMLFormElement>(null),sending=useRef(false),[ink,draw]=useState(start.signature),[error,setError]=useState('');
  const read=()=>{const f=new FormData(form.current!);return {work:stringValue(f,'work'),signer:stringValue(f,'signer'),signature:ink}};
@@ -185,6 +187,7 @@ export function ReportForm({blank,begun,rev,top,keep,done,back,children}:{blank:
  {top}
  {unsigned&&<div className="warning" role="status">La fiche a changé depuis que ton client a signé. Sa signature est enlevée&nbsp;: fais-le signer de nouveau si tu veux.</div>}
  <label data-help="report.work">Travail réalisé<textarea name="work" required maxLength={3000} defaultValue={start.work} placeholder="Diagnostic, actions et résultat…" rows={4}/></label>
+ {aid&&<Suggest task="rapport" facts={()=>read().work} use={text=>{const box=form.current!.elements.namedItem('work') as HTMLTextAreaElement;box.value=text;box.focus()}}/>}
  <label data-help="report.signer">Nom du signataire<input name="signer" maxLength={120} required={!!ink} defaultValue={start.signer}/></label>
  <SignaturePad label="Signature du client · facultative" help="report.sign" ink={ink} draw={next=>{draw(next);setError('')}}/>
  <small>Une signature fige le rapport dans cette fiche.</small>
@@ -198,7 +201,7 @@ export function Report({row}:{row:Visit}){
  const blank={work:row.work,signer:getPerson(row.clientId)?.name??'',signature:''},begun=pocket?.reports.find(r=>r.id===row.id);
  return <Sheet title="Compte rendu" back={back}>
  <ReportForm blank={blank} begun={begun} rev={row.rev} top={<div className="billtotal"><span>{row.label}</span>{may('books')&&<b>{euros(total(row))}</b>}</div>}
-  keep={said=>pocket?.draft(row,said)} done={async said=>{if(await (pocket?pocket.finish(row,said):save(finished(row,said))))back()}}>
+  aid keep={said=>pocket?.draft(row,said)} done={async said=>{if(await (pocket?pocket.finish(row,said):save(finished(row,said))))back()}}>
   <Submit row={row} help="report.save" label={row.state==='fini'?'Enregistrer le rapport':'Terminer '+job.the}/>
  </ReportForm></Sheet>
 }

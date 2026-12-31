@@ -8,6 +8,7 @@ import {emptyBook} from './invoicing';
 
 import {motives,type Row} from './kinds';
 import {pretty,shift,shortDate,today,parseMoney,type Visit} from './model';
+import {Suggest} from './OutsideView';
 import {photoPath} from './photos';
 import {RecordLine} from './Records';
 import {SitePage,type Live} from './SitePage';
@@ -207,7 +208,7 @@ export function AskReviewSheet({id,ready=''}:{id:string;ready?:string}){
  if(!v)return <Sheet title="Demander un avis"><p>Choisis le travail terminé.</p><Long items={recent}>{x=><button key={x.id} className="clientline" data-help="review.job" onClick={()=>show({type:'askreview',id:x.id})}><span className="tile"><ListChecks/></span><span className="grow"><b>{getPerson(x.clientId)!.name}</b><small>{x.label+' · '+shortDate(x.date)}</small></span></button>}</Long>
   {!recent.length&&<Empty title="Aucun travail terminé" icon={ListChecks}>Un avis se demande après un travail terminé, dans les six mois.</Empty>}</Sheet>;
  const p=getPerson(v.clientId);
- if(made&&p)return <Sheet title="Le lien est prêt"><Compose person={p} subject={'Votre avis sur '+company.name} body={reviewText(company,v,origin()+'/avis#'+made)} other={(l,t)=>l.reviewLetter(t,company,v,origin()+'/avis#'+made)} note={'Avis demandé pour «\u00a0'+v.label+'\u00a0»'}/></Sheet>;
+ if(made&&p)return <Sheet title="Le lien est prêt"><Compose direct person={p} subject={'Votre avis sur '+company.name} body={reviewText(company,v,origin()+'/avis#'+made)} other={(l,t)=>l.reviewLetter(t,company,v,origin()+'/avis#'+made)} note={'Avis demandé pour «\u00a0'+v.label+'\u00a0»'}/></Sheet>;
  return <Sheet title="Demander un avis"><h2>{p?.name??'Client'}</h2><p>{v.label+', le '+pretty(v.date)+'.'}</p><p className="info">Son avis paraîtra tel quel sur ton site, bon ou mauvais, avec la date du travail. Tu pourras y répondre. Ne propose rien en échange&nbsp;: la loi l’interdit sans le dire à côté de l’avis.</p>
   <Problem text={problem}/><button className="btn primary full" data-help="review.make" disabled={working} onClick={()=>void make()}><MessageSquareQuote/>Préparer le lien</button></Sheet>
 }
@@ -219,7 +220,7 @@ export function ReviewSection({row:r}:{row:Row<'review'>}){
  return <>{r.text&&<p className="notes">{r.text}</p>}<p className="hint">{'Travail du '+pretty(r.date)+(r.at?'. Publié le '+pretty(dayOf(r.at)):'')+(r.edited?', modifié le '+pretty(r.edited):'')+'.'}</p>
   {job&&<button className="link" data-help="job.line" onClick={()=>show({type:'detail',id:job.id})}>{job.label}</button>}
   {r.restored?<p className="info">Cet avis vient d’une sauvegarde. Rien ne prouve plus qui l’a écrit : il ne s’affiche pas sur ton site.</p>:r.motive?<p className="warning">{'Retiré le '+pretty(r.removed)+' : '+motives[r.motive].toLowerCase()+'.'}</p>:can('review')&&<>
-   <form className="form" onSubmit={submit}><label data-help="review.reply">Ta réponse, visible sur ton site<textarea rows={3} maxLength={800} value={reply} onChange={e=>write(e.target.value)}/></label><button className="btn primary full" data-help="review.send" disabled={busy||reply.trim()===r.reply}>Enregistrer ma réponse</button></form>
+   <form className="form" onSubmit={submit}><label data-help="review.reply">Ta réponse, visible sur ton site<textarea rows={3} maxLength={800} value={reply} onChange={e=>write(e.target.value)}/></label><Suggest task="avis" facts={()=>'Note\u00a0: '+r.stars+' sur 5. '+(r.text||'Sans commentaire.')} use={write}/><button className="btn primary full" data-help="review.send" disabled={busy||reply.trim()===r.reply}>Enregistrer ma réponse</button></form>
    {asked?<div className="unsaved" data-help="review.hide"><label>Pourquoi le retirer<select value={motive} onChange={e=>pick(e.target.value as typeof motive)}><option value="">Choisis un motif</option>{Object.entries(motives).filter(([id])=>id).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><p>Une mauvaise note n’est pas un motif. Son auteur reçoit celui que tu choisis, et ton site dit combien d’avis ont été retirés.</p>
      <div className="tools split"><button type="button" className="btn outline" onClick={()=>open(false)}>Garder</button><button type="button" className="btn delete" disabled={!motive||working} onClick={()=>void hide()}>Retirer</button></div></div>:<button type="button" className="link minor" data-help="review.hide" onClick={()=>open(true)}>Retirer cet avis</button>}</>}
   {problem&&<p className="errorblock" role="alert">{problem}</p>}</>

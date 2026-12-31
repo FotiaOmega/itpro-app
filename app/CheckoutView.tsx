@@ -34,7 +34,7 @@ export function PayLinkSheet({id,ready=''}:{id:string;ready?:string}){
  async function make(){wait(true);tell(null);const {data,problem}=await act<{token:string}>('/api/checkout',{action:'link',target:id},'token');wait(false);if(data)set(data.token);else if(problem)tell({text:problem,error:true})}
  if(token){
   const what={...due,doc:found.doc,label:found.label},link=(typeof location==='undefined'?'':location.origin)+payPath+'#'+token,{subject,body}=payMessage(what,company,link);
-  return <Sheet title="Le lien est prêt" back={back}><Compose person={p} subject={subject} body={body} other={(l,t)=>l.payLetter(t,what,company,link)} note={(due.about==='urgence'?'Empreinte de carte demandée':'Paiement en ligne demandé')+'\u00a0: '+found.label}/></Sheet>
+  return <Sheet title="Le lien est prêt" back={back}><Compose direct person={p} subject={subject} body={body} other={(l,t)=>l.payLetter(t,what,company,link)} note={(due.about==='urgence'?'Empreinte de carte demandée':'Paiement en ligne demandé')+'\u00a0: '+found.label}/></Sheet>
  }
  return <Sheet title="Faire payer en ligne" back={back}><h2>{found.label}</h2><ul className="plain-list">{found.dues.map(d=><li key={d.about}>{onlineAbouts[d.about]+'\u00a0: '+euros(d.amount)+(d.from>day?', à partir du '+pretty(d.from):'')}</li>)}</ul>
   <p>{due.about==='urgence'?p.name+' bloque la somme sur sa carte. Tu l’encaisses une fois le travail terminé, dans les sept jours.':p.name+' paie par carte'+(cashier.times?', en une ou plusieurs fois':'')+'. Le règlement s’inscrit tout seul dans ton journal'+(quote?', avec la facture d’acompte.':'.')}</p>

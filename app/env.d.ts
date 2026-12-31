@@ -20,6 +20,17 @@ declare namespace Cloudflare {
     CAISSE?: string
     CAISSE_STRIPE_CLE?: string
     CAISSE_STRIPE_SIGNATURE?: string
+    // Les services extérieurs (README, « Les services extérieurs »). Absents, aucun écran n'en parle.
+    // « sms,lettre,texte,google » : des prestataires simulés, sur un ordinateur seulement. Ailleurs, ce réglage ne fait rien.
+    SIMULATIONS?: string
+    // Ce que chaque formule contient par mois : « sms=50,ai=100 ». Un quota qui n'est pas écrit vaut zéro.
+    QUOTAS?: string
+    SMS_OUVERT?: string
+    AR24_JETON?: string
+    AR24_CLE?: string
+    ANTHROPIC_CLE?: string
+    ANTHROPIC_MODELE?: string
+    GOOGLE_JETON?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

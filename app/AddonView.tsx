@@ -36,7 +36,7 @@ export function AddonSheet({id,ready=''}:{id:string;ready?:string}){
  }
  if(token){
   const link=(typeof location==='undefined'?'':location.origin)+'/accord#'+token,{subject,body}=q.urgent?rushMessage(q,v,company,link):extraMessage(q,v.label,company,link);
-  return <Sheet title="Le lien est prêt" back={back}><Compose person={p} subject={subject} body={body} other={(l,t)=>q.urgent?l.rushLetter(t,q,v,company,link):l.extraLetter(t,q,v.label,company,link)} note={(q.urgent?'Dépannage urgent envoyé':'Travaux en plus envoyés')+' pour accord\u00a0: '+q.label}/>{q.urgent&&<p className="hint">{'Dès qu’il accepte, tu reçois un e-mail et '+job.the+' prend ce prix. Touche ensuite «\u00a0En route\u00a0» pour le prévenir de ton arrivée.'}</p>}</Sheet>
+  return <Sheet title="Le lien est prêt" back={back}><Compose direct person={p} subject={subject} body={body} other={(l,t)=>q.urgent?l.rushLetter(t,q,v,company,link):l.extraLetter(t,q,v.label,company,link)} note={(q.urgent?'Dépannage urgent envoyé':'Travaux en plus envoyés')+' pour accord\u00a0: '+q.label}/>{q.urgent&&<p className="hint">{'Dès qu’il accepte, tu reçois un e-mail et '+job.the+' prend ce prix. Touche ensuite «\u00a0En route\u00a0» pour le prévenir de ton arrivée.'}</p>}</Sheet>
  }
  return <Sheet title="Faire accepter par SMS" back={back}><h2>{q.label}</h2><p>{q.urgent?euros(quoteTotal(q))+' en tout, le '+pretty(v.date)+' vers '+hourText(v.time)+'.':euros(quoteTotal(q))+' en plus, pour «\u00a0'+v.label+'\u00a0».'}</p>
   <p>{p.name} lit le détail sur son téléphone, écrit son nom et touche «&nbsp;Accepter&nbsp;». L’heure, son appareil et son adresse internet sont gardés comme preuve, et le prix du travail suit tout seul.</p>

@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type PointerEvent as Press} from 'react';
 import {Copy,Download,ImagePlus,Share2} from 'lucide-react';
+import {GooglePost,Suggest} from './OutsideView';
 import {albumOf,photoPath} from './photos';
 import {cover,frame,promoText,sizes,touch,type Blur} from './promo';
 import {shrinkPhoto} from './shrink';
@@ -94,9 +95,10 @@ export function PromoSheet({id}:{id:string}){
   {(before||after)&&<div data-help="promo.size"><p className="hint">Touche chaque visage, chaque plaque et chaque numéro de rue pour le cacher. Touche encore pour annuler.</p><div className="choices">{(Object.keys(sizes) as (keyof typeof sizes)[]).map(s=><button key={s} type="button" aria-pressed={size===s} onClick={()=>pick(s)}>{'Flou '+s}</button>)}</div></div>}
   <Notice message={info}/>
   {before&&after&&<><canvas ref={canvas} className="promo-board" width={frame.width} height={frame.height} role="img" aria-label="Le montage, avant à gauche et après à droite"/>
-   <form className="form" onSubmit={e=>e.preventDefault()}><label data-help="promo.text">Le texte qui l’accompagne<textarea rows={6} maxLength={1500} value={text} onChange={e=>write(e.target.value)}/></label>
+   <form className="form" onSubmit={e=>e.preventDefault()}><label data-help="promo.text">Le texte qui l’accompagne<textarea rows={6} maxLength={1500} value={text} onChange={e=>write(e.target.value)}/></label><Suggest task="montage" facts={()=>text} use={write}/>
     <label className="check" data-help="promo.sure"><input type="checkbox" checked={sure} onChange={e=>agree(e.target.checked)}/>Mon client est d’accord pour montrer son chantier. Aucun visage ni aucune plaque ne se lit.</label>
     <div className="tools split"><button type="button" className="btn primary" data-help="promo.share" disabled={!sure} onClick={()=>void share()}><Share2/>Partager</button><button type="button" className="btn outline" data-help="promo.save" disabled={!sure} onClick={()=>void keep()}><Download/>Enregistrer l’image</button></div>
+    <GooglePost text={text} ready={sure}/>
     <button type="button" className="btn outline" data-help="promo.copy" onClick={()=>void copy()}><Copy/>Copier le texte</button>
     {photos&&<button type="button" className="btn outline" data-help="promo.file" disabled={!sure||busy} onClick={()=>void file2job()}><ImagePlus/>Ranger sur la fiche, pour mon site</button>}</form></>}
  </Sheet>

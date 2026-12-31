@@ -23,6 +23,7 @@ import {priced} from './site';
 import {worksite} from './trades';
 import {placeName,stateNames} from './words';
 import {euros,parseMoney,pretty,quoteNumber,shift,shortDate,type Place,type Quote} from './model';
+import {Suggest} from './OutsideView';
 import {daysApart} from './activity';
 import type {Service} from './company';
 import {What,useNote} from './assist';
@@ -131,6 +132,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
    {!extra&&<><div className="asked"><label data-help="quote.deposit">Acompte demandé (%)<input type="number" inputMode="numeric" min={0} max={100} value={q.deposit||''} placeholder="0" onChange={e=>update({deposit:Math.trunc(Number(e.target.value))})}/>{q.deposit>0&&<small>Soit {euros(depositOf({lines:ready,deposit:q.deposit}))}</small>}</label><What topic="quote.deposit">C’est quoi un acompte&nbsp;?</What></div>
    <label data-help="quote.fee">Prix de ce devis (€)<input inputMode="decimal" maxLength={9} value={fee} placeholder="Vide&nbsp;: devis gratuit" onChange={e=>{setFee(e.target.value);setErr('')}}/></label></>}
    <label data-help="quote.note">Note pour ton client<textarea rows={3} maxLength={600} value={q.note} onChange={e=>update({note:e.target.value})}/></label>
+   <Suggest task="devis" facts={()=>[q.label,...q.lines.map(l=>l.label),q.note].filter(Boolean).join('\n')} use={note=>update({note:note.slice(0,600)})}/>
   </div></details>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="quote.save" label="Enregistrer le devis"/>
  </form></Sheet>

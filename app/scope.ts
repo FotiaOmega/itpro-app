@@ -44,7 +44,7 @@ export function veil<T extends {kind:string}>(row:T,{id,role}:Pick<Me,'id'|'role
 }
 export const veilCompany=(company:Company,role:string):Company=>may(role,'books')?company:{...company,travel:0,pay:newCompany().pay,services:company.services.map(s=>({...s,price:null}))};
 // Ce que la base garde de l'ancienne fiche, quoi que cette personne envoie : un prix qu'elle ne voit pas, et à qui le travail est confié.
-export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kind==='visit'?['price','travel','parts']:(secrets[kind]??[]).map(([name])=>name)),...((kind==='visit'||kind==='task')&&!may(role,'everything')?['who']:[]),...(kind==='doc'?serverOnly:[])];
+export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kind==='visit'?['price','travel','parts']:(secrets[kind]??[]).map(([name])=>name)),...((kind==='visit'||kind==='task')&&!may(role,'everything')?['who']:[]),...(serverOnly[kind]??[])];
 // Ce que le serveur écrit lui-même : l'auteur d'un message et son heure, la personne d'un pointage, l'état d'une demande d'absence.
 export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:string):T{
  if(row.kind==='post')return {...row,who:id,at};
@@ -52,6 +52,7 @@ export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:
  if(row.kind==='intake'&&!row.rev)return {...row,at};
  // Le fichier d'un document arrive après sa fiche, par une autre porte. Une fiche seule ne dit donc jamais qu'il est là.
  if(row.kind==='doc'&&!row.rev)return {...row,size:0,type:'',hash:'',from:'nous',at:''};
+ if(row.kind==='dispute'&&!row.rev)return {...row,lre:'',consent:''};
  // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.
  // Un avis vient du client, par le serveur. Celui qui arrive par ici n'est plus vérifié : il ne paraîtra pas sur le site.
  // De même pour un paiement en ligne : seul le prestataire dit ce qui est payé.

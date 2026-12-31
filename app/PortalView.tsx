@@ -72,7 +72,7 @@ export function DoorSheet({id,quote,known=null,ready=null}:{id:string;quote?:str
  if(made){
   const link=linkOf(typeof location==='undefined'?'':location.origin,made.token),{subject,body}=doorMessage(company,link,q);
   return <Sheet title="Le lien est prêt">{made.code&&<p className="info" data-help="door.code"><span>Donne-lui ce code de vive voix, jamais dans le même message{'\u00a0'}: <b>{spelled(made.code)}</b>. Il est valable {spokenHours}&nbsp;heures.</span></p>}
-   <Compose person={p} subject={subject} body={body} other={(l,t)=>l.doorLetter(t,company,link,q)} note={q?'Devis envoyé pour signature à distance\u00a0: '+q.label:'Accès à son espace client envoyé'}/></Sheet>
+   <Compose direct person={p} subject={subject} body={body} other={(l,t)=>l.doorLetter(t,company,link,q)} note={q?'Devis envoyé pour signature à distance\u00a0: '+q.label:'Accès à son espace client envoyé'}/></Sheet>
  }
  return <Sheet title={q?'Faire signer à distance':'Espace client'}><h2>{p.name}</h2>
   {lock?<><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></>:q&&!p.email?<><p className="warning">Pour signer à distance, ton client reçoit un code par e-mail. Ajoute d’abord son adresse à sa fiche.</p>

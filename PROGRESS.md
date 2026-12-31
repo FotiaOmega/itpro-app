@@ -29,6 +29,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
 | 22 | Ordre de mission sans prix, arrivée en direct, dépannage urgent, paiement en ligne | Fait. Le paiement en ligne est écrit et essayé, fermé |
 | 23 | Syndics et mairies, trois langues, champs par métier | Fait. Les traductions et le papier de prise en charge attendent une relecture |
+| 24 | Services extérieurs, facture électronique, tournée, prix des fournisseurs, API, visio et nom de domaine | En cours |
 
 ## État de départ, le 30 décembre 2026
 
@@ -467,3 +468,11 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les traductions n'ont été relues par aucun traducteur, ni par un avocat (question 31). Le papier de prise en charge attend l'avis d'un avocat (question 32). Rien n'est envoyé à Chorus Pro. Les photos avant et après, et celles d'un dégât, attendent le rangement chez Cloudflare (D-092). Les types et les cases des 73 métiers viennent de sources publiques : aucun artisan ne les a relus.
 
 **Prochaine action.** Lot 24 : facture électronique, API et services externes désactivés.
+
+## Lot 24 : facture électronique, API et services externes désactivés
+
+**Ce qui marche déjà.**
+
+- **Quatre services extérieurs**, écrits et essayés avec un prestataire simulé, puis fermés (D-142) : envoi d'un SMS depuis un message, texte proposé pour un compte rendu, une note de devis, un avis ou une publication, lettre recommandée électronique avec son suivi, texte publié sur la fiche Google. Sans service branché, aucun écran n'en parle.
+- **« Réglages », « Services reliés »** montre ce qui est branché, ce qu'il en reste ce mois-ci, et garde le numéro de compte de l'artisan chez son prestataire.
+- **Les quotas** se prennent avant l'appel. Un refus net du prestataire rend ce qui était pris. Le quota épuisé se dit, avec son retour le mois suivant.

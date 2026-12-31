@@ -56,8 +56,8 @@ function useAid(){
  }
  return {...help,work,trade,say,push,close,go,follow};
 }
-const stateOf=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'>,id:string)=>{const role=scene.work?.me?.role,state=moduleState(topic,scene.work?.company,openedIn(scene),role);return state==='on'&&shut(id,role)?'closed':state};
-const allowed=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'>|undefined,id:string)=>!topic||stateOf(scene,topic,id)==='on';
+const stateOf=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'|'service'|'serviced'>,id:string)=>{const role=scene.work?.me?.role,state=moduleState(topic,scene.work?.company,openedIn(scene),role);return state==='on'&&shut(id,role)?'closed':state};
+const allowed=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'|'service'|'serviced'>|undefined,id:string)=>!topic||stateOf(scene,topic,id)==='on';
 const refused='Ton rôle n’ouvre pas cette partie. Demande à l’administrateur de ton entreprise.';
 
 // Une ligne qui mène à une autre réponse.

@@ -6,6 +6,7 @@ import {may,mayOpen,mayWrite} from './roles';
 import {alone} from './scope';
 import type {KindScreen} from './helpKinds';
 import type {Confirmed,Page,Panel,Plain,Work} from './ui';
+import type {ServiceId} from './services';
 
 // Les règles de l'aide, sans aucun affichage. Les textes sont dans « helpTexts », les guides dans « guides ».
 // L'aide regarde l'application et ne fait rien à sa place : elle n'enregistre, n'envoie et ne supprime rien.
@@ -49,6 +50,10 @@ export type Topic={
  photos?:boolean;
  // De même pour la caisse des artisans : le paiement en ligne ne s'explique que là où il existe.
  cashier?:boolean;
+ // Un service extérieur (« app/services.ts ») : l'aide n'en parle que s'il est branché.
+ service?:ServiceId;
+ // Vrai : seulement quand au moins un service extérieur est branché.
+ serviced?:true;
  // « Montre-moi » : quel élément entourer s'il ne porte pas le même nom (aucun s'il est vide), et la phrase à côté.
  // Ailleurs, « at » ouvre la page, ou la première de la liste que l'entreprise n'a pas masquée. « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
  target?:string;point?:string;at?:Move|Move[];trail?:string[];
@@ -83,9 +88,10 @@ export function fill(text:string,trade:Trade){
 // « photos » : cet espace a des photos. L'aide n'en promet pas tant que leur rangement n'est pas ouvert.
 // « closed » : le module est là, mais pas pour ce rôle.
 // Ce qui dépend d'un service branché ou non. Vrai tout seul veut dire « avec des photos ».
-export type Opened=boolean|{photos?:boolean;cashier?:boolean};
-export function moduleState(topic:Pick<Topic,'module'|'photos'|'cashier'>,company?:Company,opened:Opened=false,role=alone.role):'on'|'off'|'gone'|'closed'{
- const {photos=false,cashier=false}=typeof opened==='object'?opened:{photos:opened};
+export type Opened=boolean|{photos?:boolean;cashier?:boolean;services?:readonly string[]};
+export function moduleState(topic:Pick<Topic,'module'|'photos'|'cashier'|'service'|'serviced'>,company?:Company,opened:Opened=false,role=alone.role):'on'|'off'|'gone'|'closed'{
+ const {photos=false,cashier=false,services=[]}=typeof opened==='object'?opened:{photos:opened};
+ if(topic.service&&!services.includes(topic.service)||topic.serviced&&!services.length)return 'gone';
  if(topic.photos!==undefined&&topic.photos!==photos||topic.cashier!==undefined&&topic.cashier!==cashier)return 'gone';
  if(!topic.module||!company)return 'on';
  if(topic.module==='devices'&&!trades[company.trade].follow)return 'gone';
@@ -105,7 +111,7 @@ export const shut=(id:string,role=alone.role)=>locks.some(([name,open])=>name.te
 
 // Cet espace a des photos. Sans réseau, c'est la journée gardée qui le dit.
 const pictured=({work,facts}:Pick<Scene,'work'|'facts'>)=>!!work?.photos||facts.camera===true;
-export const openedIn=(scene:Pick<Scene,'work'|'facts'>):Opened=>({photos:pictured(scene),cashier:!!scene.work?.cashier});
+export const openedIn=(scene:Pick<Scene,'work'|'facts'>):Opened=>({photos:pictured(scene),cashier:!!scene.work?.cashier,services:Object.keys(scene.work?.services??{})});
 
 // La recherche. Elle part des mots de l'artisan : sans accents, avec des fautes, l'apostrophe oubliée ou le pluriel de travers.
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
@@ -142,7 +148,7 @@ function near(typed:string,known:string){
  return bare!==typed&&bare.length>3?(bare===known?.95:bare.length>4&&mistakes(bare,known,1)<=1?.7:0):0;
 }
 // Ce qui se cherche : les explications, et les moments de doute.
-export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'|'photos'|'cashier'>>;
+export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'|'photos'|'cashier'|'service'|'serviced'>>;
 export function searcher(topics:Library,trade:Trade){
  const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].map((line,i)=>{const text=fill(line,trade),whole=plain(text);return {own:i<2,whole,roots:[...new Set(rootsOf(text))],words:new Set(whole.split(' '))}}).filter(({whole})=>whole)}));
  const seen=new Map<string,number>();

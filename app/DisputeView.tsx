@@ -6,7 +6,8 @@ import {chasesOf,claimOf,delays,disputable,disputeFor,nearest,noticeText,passTex
 import {dossierName,gather} from './dossier';
 import {emptyBook} from './invoicing';
 import {disputeStates,newRow} from './kinds';
-import {euros,pretty,shortDate,type Visit} from './model';
+import {euros,pretty,shortDate,type Person,type Visit} from './model';
+import {LetterNews,Registered} from './OutsideView';
 import {PDFButtons} from './paper';
 import {latest,semesterName} from './penalties';
 import {useFiling} from './PapersView';
@@ -51,6 +52,7 @@ export function DisputeSection({row:d}:{row:Dispute}){
  if(!v)return <p className="warning">Le travail de ce litige n’existe plus.</p>;
  return <><button className="clientline" data-help="job.line" onClick={()=>show({type:'detail',id:v.id})}><span className="tile"><FileText/></span><span className="grow"><b>{v.label}</b><small>{pretty(v.date)}</small></span><ChevronRight size={17}/></button>
   {claim?<Due claim={claim} day={day}/>:<p className="info">Aucune facture en cours pour ce travail. Sans elle, rien ne peut être réclamé&nbsp;: émets-la d’abord.</p>}
+  {edits&&<LetterNews d={d}/>}
   <div className="stack">{edits&&claim&&claim.owed>0&&<button className={'btn '+(d.sent?'outline':'primary')} data-help="dispute.notice" onClick={()=>show({type:'notice',id:d.id})}><Mail/>Mise en demeure</button>}
    <button className={'btn '+(d.sent?'primary':'outline')} data-help="dispute.file" onClick={()=>show({type:'dossier',id:d.id})}><FolderOpen/>Exporter le dossier en PDF</button>
    {edits&&d.state!=='fini'&&<button className="link minor" data-help="dispute.done" disabled={busy} onClick={()=>void save({...d,state:'fini'})}><Check size={16}/>C’est réglé</button>}</div>
@@ -63,11 +65,11 @@ const FactLine=({f,drop,busy}:{f:Fact;drop?:()=>void;busy:boolean})=><li><time>{
 export function NoticeSheet({id}:{id:string}){
  const {rows,book=emptyBook(),day,company,show,save,busy,getPerson}=useWork(),issuer=useIssuer(),d=rows.more.dispute.find(x=>x.id===id),claim=d?claimOf(rows,book,d,day):null,p=getPerson(d?.clientId??'');
  if(!d||!p||!claim||!claim.owed||!issuer)return <Sheet title="Mise en demeure"><p className="info">{!issuer&&d?'Remplis d’abord tes informations légales\u00a0: elles sont écrites sur la lettre.':'Il n’y a rien à réclamer pour ce travail.'}</p>{!issuer&&d&&<button className="btn primary full" data-help="issuer.open" onClick={()=>show({type:'issuer',next:{type:'notice',id}})}>Les remplir</button>}</Sheet>;
- return <Letter key={id} d={d} claim={claim} back={()=>show({type:'card',kind:'dispute',id})} lines={[p.street,p.city].filter(Boolean)} name={p.name} issuer={issuer} company={company} day={day} chased={chasesOf(rows,claim)} busy={busy}
+ return <Letter key={id} d={d} person={p} claim={claim} back={()=>show({type:'card',kind:'dispute',id})} lines={[p.street,p.city].filter(Boolean)} name={p.name} issuer={issuer} company={company} day={day} chased={chasesOf(rows,claim)} busy={busy}
   sent={async()=>{const row=await save({...d,state:d.state==='ouvert'?'lettre':d.state,sent:day});if(row)show({type:'record',row:row as Dispute})}}/>
 }
-type LetterProps={d:Dispute;claim:Claim;back:()=>void;lines:string[];name:string;issuer:NonNullable<ReturnType<typeof useIssuer>>;company:ReturnType<typeof useWork>['company'];day:string;chased:string[];busy:boolean;sent:()=>Promise<void>};
-function Letter({claim,back,lines,name,issuer,company,day,chased,busy,sent}:LetterProps){
+type LetterProps={d:Dispute;person:Person;claim:Claim;back:()=>void;lines:string[];name:string;issuer:NonNullable<ReturnType<typeof useIssuer>>;company:ReturnType<typeof useWork>['company'];day:string;chased:string[];busy:boolean;sent:()=>Promise<void>};
+function Letter({d,person,claim,back,lines,name,issuer,company,day,chased,busy,sent}:LetterProps){
  const write=(delay:Delay)=>noticeText({claim,issuer,company,delay,day,chased}),[delay,wait]=useState<Delay>(15),[body,type]=useState(()=>write(15).body),[ready,fix]=useState(''),logo=useLogo(company.logo),{subject}=write(delay);
  const content=JSON.stringify([ready,subject,name,lines,ownerOf(company,issuer),logo,day,cityOf(issuer.address)]);
  const build=useCallback(async()=>{const [text,subject,name,lines,owner,logo,day,city]=JSON.parse(content);return (await import('./disputePdf')).makeNoticePDF({subject,body:text,owner:{...owner,logo:logo||undefined},client:{name,lines},day,city})},[content]);
@@ -77,6 +79,7 @@ function Letter({claim,back,lines,name,issuer,company,day,chased,busy,sent}:Lett
   <label data-help="notice.delay">Délai pour payer<select value={delay} onChange={e=>{const next=Number(e.target.value) as Delay;wait(next);type(write(next).body);fix('')}}>{Object.entries(delays).map(([n,text])=><option key={n} value={n}>{text}</option>)}</select><small>Changer le délai remet le texte de départ.</small></label>
   <label data-help="notice.body">Texte de la lettre<textarea rows={18} maxLength={5000} value={body} onChange={e=>{type(e.target.value);fix('')}}/></label>
   {ready===body&&ready?<PDFButtons name="Mise-en-demeure" title={subject} build={build} print={false}/>:<button type="button" className="btn primary full" data-help="notice.make" disabled={!body.trim()} onClick={()=>fix(body)}><FileText/>Préparer la lettre</button>}
+  {ready===body&&!!ready&&<Registered d={d} p={person} build={build}/>}
   {!!ready&&<button type="button" className="btn outline full" data-help="notice.sent" disabled={busy} onClick={()=>void sent()}><Send/>C’est envoyé, noter le numéro</button>}
   <small>Si la somme est importante ou contestée, fais relire la lettre par un avocat.</small></div></Sheet>
 }
