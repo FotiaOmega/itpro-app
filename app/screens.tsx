@@ -27,7 +27,7 @@ import {AgreementLine} from './AgreementView';
 import {useHelp} from './assist';
 import {useWide} from './useWide';
 
-const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline));
+const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -46,6 +46,8 @@ export function Screens(){
   case 'rates':return <Catalogue/>;
   case 'settings':return <Settings/>;
   case 'pipeline':return <Pipeline/>;
+  case 'stock':return <Stock/>;
+  case 'loading':return <Loading/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.

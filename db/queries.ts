@@ -36,7 +36,7 @@ function sameQuote(owner:string,q:Quote,value:string):Part{
 // Une fiche signée, facturée ou réglée ne change plus. Une facture annulée par avoir et de l'argent rendu la libèrent.
 const free="(kind!='visit' OR (json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))"+
  " AND COALESCE((SELECT SUM(json_extract(pay.payload,'$.amount')) FROM records pay WHERE pay.owner=records.owner AND pay.client=records.id AND pay.kind='payment'),0)=0))";
-// Ce qui part avec son client : ses échanges et ses demandes. Rien n'oblige à les garder, et elles ne parlent que de lui.
+// Ce qui part avec sa fiche : les échanges d'un client, le matériel prévu d'un travail. Rien n'oblige à les garder.
 const faded=fading.map(kind=>"'"+kind+"'").join();
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
 // « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
@@ -49,7 +49,7 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
+  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')",
   params:[owner,owner,r.id,r.kind,r.rev,owner,r.id]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});
@@ -85,9 +85,10 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
 // À lancer juste après l'effacement, dans la même transaction. Un effacement refusé laisse la fiche, donc le brouillon et les photos.
 export function sweep(owner:string,r:Entry):Part[]{
  const gone=(kind:string)=>" AND kind='"+kind+"' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
- return r.kind==='visit'?[{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
+ const children:Part={sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]};
+ return r.kind==='visit'?[children,{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]}]
-  :r.kind==='person'?[{sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]},
+  :r.kind==='person'?[children,
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone('billDraft'),params:[owner,r.id,...rest]}]:[];
 }
 

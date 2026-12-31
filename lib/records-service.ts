@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {newCompany} from '../app/company';
 import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
-import {isKind,kindOf} from '../app/kinds';
+import {isKind,kindIds,kindOf} from '../app/kinds';
 import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
@@ -27,6 +27,11 @@ import {countVolume} from './volume';
 type Db=Pick<D1Database,'prepare'|'batch'>;
 const maxBytes = 48_000;
 const mutation = z.object({row:recordSchema,remove:z.boolean()}).strict();
+// Plusieurs fiches écrites ensemble : une réception et ses entrées en stock. Un devis attend son numéro, il passe donc seul.
+const together=z.array(recordSchema.refine(row=>row.kind!=='quote')).min(1).max(80);
+// Les fiches qui portent un prix d'achat ou un salaire.
+const secrets=Object.fromEntries(kindIds.map(id=>[id,Object.entries(kindOf(id).fields).filter(([,f])=>f.secret)]).filter(([,list])=>list.length)) as Record<string,[string,{start:unknown}][]>;
+const veiled=<T extends {kind:string}>(row:T):T=>({...row,...Object.fromEntries((secrets[row.kind]??[]).map(([name,{start}])=>[name,start]))});
 // Une demande qui n'a qu'un seul champ : { billing: … }, { payment: … }, { deposit: … }, { logo: … } ou { backup: true }.
 const only=<K extends string>(value:unknown,key:K):value is Record<K,unknown> => !!value && typeof value==='object' && key in value && Object.keys(value).length===1;
 type Write=(db:Db,owner:string,command:unknown,note:()=>D1PreparedStatement)=>Promise<object|Refusal>;
@@ -49,7 +54,7 @@ async function readAll(db:Db,owner:string,space:string,known:string|null,{role,s
   ]);
   // Sans le droit « argent », ni facture, ni règlement, ni identité bancaire ne sort de la base. Le logo reste, et les photos suivent les travaux.
   const all=records.results.filter(r=>read.has(r.kind)&&(r.kind==='photo'?album&&mayRead(role,'visit'):may(role,'money')||r.kind==='logo')).map(r=>JSON.parse(r.payload));
-  const rows=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)).map(({payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):payload);
+  const rows=records.results.filter(r=>!read.has(r.kind)&&mayRead(role,r.kind)).map(({kind,payload})=>old.test(payload)?JSON.stringify(renewed(JSON.parse(payload))):secrets[kind]&&!may(role,'money')?JSON.stringify(veiled(JSON.parse(payload))):payload);
   // Un champ ajouté après la création de l'entreprise prend sa valeur de départ.
   const [own]=companies.results,company={...newCompany(),...JSON.parse(own.payload)};
   const rest=JSON.stringify({space,version:versions.results[0]?.mark,closed:own.closed,plan:sub,open,agreements:agreements.results,company:{...company,services:company.services.map(withPlace)},
@@ -96,14 +101,34 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
       await db.batch([db.prepare(sql).bind(...params),trace(db,request,account,'backup')]);
       return reply({at});
     }
+    // Ce que ce rôle et cette formule empêchent d'écrire. Une réponse, ou rien.
+    const held=(row:z.infer<typeof recordSchema>,remove:boolean)=>{
+      if(!mayWrite(role,row.kind,remove))return notAllowed();
+      if(!isKind(row.kind)||remove)return null;
+      // Une fiche d'un module que la formule n'a pas se lit et s'efface, mais ne s'écrit pas.
+      const {feature,fixed}=kindOf(row.kind),lock=lockOf(rights,feature);
+      return lock?error(lock,402):fixed&&row.rev?error('Cette ligne ne se corrige pas. Ajoute-en une autre.',422):null;
+    };
+    const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params);
+    if(only(data.value,'rows')){
+      const {data:rows}=together.safeParse(data.value.rows);
+      if(!rows)return error('Vérifie les champs du formulaire.',422);
+      for(const row of rows){const no=held(row,false);if(no)return no}
+      const safe=may(role,'money')?rows:rows.map(veiled);
+      // Une écriture sans effet arrête tout : « json » refuse ce texte, et la base annule ce qui précède.
+      const sure=db.prepare("SELECT CASE WHEN changes()=0 THEN json('refus') END AS sure");
+      try{
+        const {step}=await stepped(db,owner,...safe.flatMap(row=>[run(change(owner,row,false,at)),sure]));
+        return reply({rows:safe.map(row=>({...row,rev:row.rev+1})),...step});
+      }catch(cause){
+        if(!/malformed JSON/i.test(String(cause)))throw cause;
+        return error('Une de ces fiches a changé ou n’existe plus. Rien n’a été enregistré. Actualise les données, puis recommence.',409);
+      }
+    }
     const parsed=mutation.safeParse(data.value);
     if(!parsed.success) return error('Vérifie les champs du formulaire.',422);
-    const {row,remove}=parsed.data;
-    if(!mayWrite(role,row.kind,remove))return notAllowed();
-    // Une fiche d'un module que la formule n'a pas se lit et s'efface, mais ne s'écrit pas.
-    const lock=isKind(row.kind)&&!remove?lockOf(rights,kindOf(row.kind).feature):'';
-    if(lock)return error(lock,402);
-    if(isKind(row.kind)&&kindOf(row.kind).fixed&&row.rev&&!remove)return error('Cette ligne ne se corrige pas. Ajoute-en une autre.',422);
+    const {remove}=parsed.data,row=may(role,'money')?parsed.data.row:veiled(parsed.data.row),no=held(row,remove);
+    if(no)return no;
     if(remove && row.rev===0) return error('Fiche non enregistrée.',422);
     if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
       return error('La réponse du client est datée dans le futur.',422);
@@ -111,7 +136,6 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     const kept=!remove && row.kind==='quote' ? await sealQuote(request,row,at) : row;
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
     // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
-    const run=({sql,params}:ReturnType<typeof change>)=>db.prepare(sql).bind(...params);
     const {change:result,step}=await stepped<{payload:string}>(db,owner,run(change(owner,row,remove,at,kept)),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.

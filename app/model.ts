@@ -92,7 +92,7 @@ function quoteProblems(q:Quote){
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
-  kinds.deal.schema,kinds.exchange.schema]).superRefine((row,ctx)=>{
+  kinds.deal.schema,kinds.exchange.schema,kinds.supplier.schema,kinds.spot.schema,kinds.item.schema,kinds.move.schema,kinds.order.schema,kinds.kit.schema,kinds.load.schema]).superRefine((row,ctx)=>{
   if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;

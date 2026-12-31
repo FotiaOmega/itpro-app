@@ -177,11 +177,13 @@ function plans(firm){
   return [draw(null,false,{used,selling:false,simulated:false}),draw(null),...[{status:'trial'},{},{ending:true},{status:'late'},{status:'ended'},{next:'essentiel',cycle:'year'}].map(more=>draw({...base,...more})),render(firm,{panel:{type:'plan'}})];
 }
 // Les fiches simples des modules : chaque formulaire vide puis rempli, chaque fiche, et la page du module avec et sans elles.
-const filledRow=(id,links={})=>({...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?f.to==='person'?client.id:links[f.to]??'':f.is==='date'?day:f.is==='time'?'09:00':f.is==='money'?12000:f.is==='number'?Math.min(f.max??3,Math.max(f.min??1,3)):f.is==='choice'?Object.keys(f.options).at(-1):f.is==='check'?true:f.is==='phone'?'0600000000':f.is==='mail'?'essai@exemple.fr':'Essai '+id]))});
+const filledRow=(id,links={})=>({...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?f.to==='person'?client.id:f.to==='visit'?started.id:links[f.to]??'':f.is==='date'?day:f.is==='time'?'09:00':f.is==='money'?12000:f.is==='number'?Math.min(f.max??3,Math.max(f.min??1,3)):f.is==='choice'?Object.keys(f.options).at(-1):f.is==='check'?true:f.is==='lines'?[{item:links.item??'',label:'Essai article',qty:3,price:1200},{item:'',label:'Autre chose',qty:1,price:0}]:f.is==='phone'?'0600000000':f.is==='mail'?'essai@exemple.fr':'Essai '+id]))});
 const samples={};for(const id of kindIds)samples[id]=filledRow(id,Object.fromEntries(Object.entries(samples).map(([k,r])=>[k,r.id])));
 const deals=['new','meeting'].map((stage,i)=>({...samples.deal,id:crypto.randomUUID(),stage,next:i?day:''})),closedDeals=[{...samples.deal,id:crypto.randomUUID(),closed:day,next:''},{...samples.deal,id:crypto.randomUUID(),closed:day,next:'',lost:'Trop cher'}];
 const former={...client,id:crypto.randomUUID(),name:'Ancienne cliente',phone:'0600000000',origin:'Google',tags:['fidèle']},old={...done,id:crypto.randomUUID(),clientId:former.id,date:'2025-02-03'},twin={...former,id:crypto.randomUUID(),name:'Ancienne Cliente',quiet:true};
-export const extras=[former,twin,old,...Object.values(samples),...deals,...closedDeals];
+// Le stock : un article sous son seuil, une commande dans chaque état, un matériel prévu et un autre déjà sorti.
+const orders=['brouillon','envoyee','recue','annulee'].map(state=>({...samples.order,id:crypto.randomUUID(),state})),low={...samples.item,id:crypto.randomUUID(),label:'Joint',low:5,target:20},kits=[{...samples.kit,id:crypto.randomUUID(),visitId:planned.id},{...samples.kit,id:crypto.randomUUID(),visitId:done.id,used:day}];
+export const extras=[former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
   return [
@@ -189,6 +191,8 @@ function added(firm){
     render(firm,{entries:all,panel:{type:'card',kind:'deal',id:'absente'}}),...[...deals,...closedDeals].map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'deal',id}})),
     ...modules.filter(m=>!m.first).map(m=>render(firm,{entries:all,page:m.id})),render(stages,{entries:all,page:'pipeline'}),render(firm,{entries:all}),render(firm,{entries:all,page:'clients'}),
     ...['stages','dormant','twins'].flatMap(type=>[render(firm,{entries:all,panel:{type}}),render(firm,{entries:[client],panel:{type}})]),...[former,twin].map(row=>render(firm,{entries:all,panel:{type:'person',row}})),render(firm,{entries:all,panel:{type:'contact',id:former.id}}),
+    ...orders.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'order',id}})),...[...['supplier','spot'].map(kind=>({type:'list',kind})),{type:'orders'},{type:'count'},{type:'labels'},{type:'receive',id:orders[1].id},{type:'place',id:samples.kit.id},{type:'transfer',id:low.id},{type:'transfer',id:'absent'},{type:'receive',id:'absente'},{type:'place',id:'absente'}].flatMap(panel=>[render(firm,{entries:all,panel}),render(firm,{entries:[client],panel})]),
+    ...[started,planned,done].map(({id})=>render(firm,{entries:all,panel:{type:'detail',id}})),
     render(firm,{entries:all,panel:{type:'dormant'},view:()=>el(Sheet,{title:'Recontacter ce client'},el(Compose,{person:former,subject:'Essai',body:'Essai',note:'Essai'}))})
   ];
 }

@@ -1,6 +1,6 @@
 import {isKind,titleOf,type Extra} from './kinds';
 import {euros,pretty,type Store} from './model';
-import type {Field} from './shapes';
+import type {Field,Item} from './shapes';
 
 // Ce qu'une case contient, écrit pour être lu.
 export function shown(field:Field,value:unknown,rows:Store):string{
@@ -9,6 +9,8 @@ export function shown(field:Field,value:unknown,rows:Store):string{
  if(field.is==='check')return value?'Oui':'';
  if(field.is==='date')return value?pretty(String(value)):'';
  if(field.options)return field.options[String(value)]??'';
+ if(field.is==='lines')return (value as Item[]).map(l=>String(l.qty).replace('.',',')+' × '+l.label+(field.priced&&l.price?' à '+euros(l.price):'')).join('\n');
+ if(Array.isArray(value))return value.length?String(value.length):'';
  if(field.is==='link')return nameIn(rows,field.to!,String(value));
  return String(value??'');
 }

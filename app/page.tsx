@@ -334,6 +334,21 @@ export default function App(){
   }catch{if(space.current!==expected)return null;setOnline(false);return {status:0,issue:'Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.'}}
   finally{writing.current=false;setBusy(false)}
  }
+ // Plusieurs fiches ensemble : le serveur les écrit toutes, ou aucune.
+ async function saveAll(list:Entry[]):Promise<Entry[]|null>{
+  if(writing.current)return null;
+  if(vaulted&&!online){setIssue(needsNetwork);return null}
+  const expected=activeSpace;
+  setIssue('');writing.current=true;setBusy(true);++sequence.current;
+  try{
+   const {ok,status,data}=await send<{rows:Entry[];was:string;version:string}>('/api/records',{rows:list},expected);
+   if(space.current!==expected||refused(status))return null;
+   if(!ok||!data.rows){complain({status,issue:data.message||'La modification a échoué.'});return null}
+   const {rows}=data,ids=new Set(rows.map(r=>r.id));
+   heard.current=Date.now();setLive(old=>[...old.filter(r=>!ids.has(r.id)),...rows]);setOnline(true);caughtUp(data);confirm(rows[0]);msg('Enregistré dans ton espace');return rows;
+  }catch{if(space.current===expected){setOnline(false);complain({status:0,issue:'Enregistrement non confirmé. Vérifie ta connexion et actualise les données avant de recommencer.'})}return null}
+  finally{writing.current=false;setBusy(false)}
+ }
  function complain({status,issue}:{status:number;issue:string}){setIssue(issue);if(!status)setDoubt('rows')}
  // Pas de réponse, ou un serveur en panne : ce qui est gardé sur l'appareil repart plus tard.
  const silent=(status:number)=>!status||status===429||status>=500;
@@ -536,7 +551,7 @@ export default function App(){
  </Explorable></Assist>;
  // Un module désactivé sur un autre appareil ramène à l'accueil.
  const current=entries.find(m=>m.id===page)??entries[0];
- const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
+ const work:Work={space:activeSpace,company,logos,keepLogo,saveCompany,signOut,rows,day,date,selectDate,page:current.id,go,view,show,save,saveAll,pocket:{reports:mine,draft:(row,said)=>pocket.keepDraft(row.id,said&&written(activeSpace,{...row,name:getPerson(row.clientId)?.name??''},said,false)),finish,send:sendReport,drop:pocket.dropReport},vault:{on:vaulted,asked:!!safe,since:heard.current,ops,theirs:id=>live.find(r=>r.id===id),turn,send:op=>void sendOp(op),drop:op=>void dropOp(op)},busy,msg,online,issue,doubt,confirmed,getPerson,snapshot,photos:photos?{list:photos,shots:album.shots,stalled:album.stalled||!online,add:album.add,remove:removePhoto,retry:album.retry,drop:album.drop,picture:album.picture}:undefined,book,billAction,payAction,depositAction,marks,recordBackup,closed,rights:owned.rights,plan:owned,act,closeAccount,agreements,agree,sources,replaceSource:(key,items)=>setSources(old=>({...old,[key]:items})),reload:()=>load(true)};
  return <Workspace.Provider value={work}><Assist scene={{access,panel,asked:!!asked}} training={training} train={train}>
  {closed?<ClosedAccount/>:asked?<AgreementAsked asked={asked} wait={()=>setWaiting(true)}/>:<Shell refreshing={refreshing}/>}
  {panel&&<Dialogs key={panel.type} panel={panel}/>}</Assist>

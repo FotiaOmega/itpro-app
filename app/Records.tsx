@@ -1,17 +1,17 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {Check,ChevronRight,Handshake,MessageSquareText,Plus,SquarePen,Trash2,type LucideIcon} from 'lucide-react';
+import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
-import {isKind,kindOf,titleOf,type Extra,type KindId,type Row} from './kinds';
+import {isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
 import {cards} from './cards';
-import {cap,normalized,parseMoney,recordSchema} from './model';
-import type {Field} from './shapes';
+import {cap,normalized,parseMoney,recordSchema,shortDate} from './model';
+import type {Field,Item} from './shapes';
 import {shown} from './values';
 import {Avatar,Empty,Long,SearchBox,Sheet,useWork} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -36,7 +36,13 @@ export function RecordList<K extends KindId>({items,none,end,sub,client}:{items:
 // Les valeurs d'une fiche, une par ligne. Ce qui est vide ne s'affiche pas, ni ce que le titre dit déjà.
 export function Values({row,skip=[]}:{row:Extra;skip?:string[]}){
  const {rows}=useWork(),list=Object.entries(kindOf(row.kind).fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&!skip.includes(name)).map(([name,f])=>[f.label.replace(/ \(€\)$/,''),shown(f,loose(row)[name],rows),f.is] as const).filter(([,text])=>text&&text!==titleOf(row));
- return list.length>0&&<dl className="values">{list.map(([label,text,is])=><div key={label} className={is==='long'?'wide':''}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+ return list.length>0&&<dl className="values">{list.map(([label,text,is])=><div key={label} className={is==='long'||is==='lines'?'wide':''}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+}
+// Toutes les fiches d'un genre : les fournisseurs, les lieux, les véhicules.
+export function KindSheet({kind}:{kind:KindId}){
+ const {rows}=useWork(),{many,one,e}=kindOf(kind);
+ return <Sheet title={cap(many)}><div className="section-title"><h2>{(rows.more[kind] as Extra[]).length+' '+(rows.more[kind].length>1?many:one)}</h2><NewButton kind={kind} row={()=>newRow(kind) as Extra}/></div>
+  <RecordList items={rows.more[kind] as Row<KindId>[]} none={[(e?'Aucune ':'Aucun ')+one,'Ajoute la première fiche avec le bouton du haut.']}/></Sheet>
 }
 export function RecordCard({kind,id}:{kind:KindId;id:string}){
  const {rows,show,busy,getPerson}=useWork(),row=(rows.more[kind] as Extra[]).find(r=>r.id===id),Section=cards[kind],{one,fixed}=kindOf(kind);
@@ -51,14 +57,23 @@ export function RecordCard({kind,id}:{kind:KindId;id:string}){
 }
 
 // Ce qui est tapé reste du texte jusqu'à l'enregistrement : « 12, » n'est pas encore un nombre.
-type Typed=Record<string,string|boolean>;
-const write=(field:Field,value:unknown)=>field.is==='check'?value===true:field.is==='money'?value?centsText(Number(value)):'':field.is==='number'?value||field.must?String(value).replace('.',','):'':String(value??'');
-const read=(field:Field,text:string|boolean)=>typeof text==='boolean'?text:field.is==='money'?text.trim()?parseMoney(text):0:field.is==='number'?text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0:text;
-export function FieldBox({kind,name,field,value,set}:{kind:KindId;name:string;field:Field;value:string|boolean;set:(value:string|boolean)=>void}){
+type TypedLine={item:string;label:string;qty:string;price:string};
+type Value=string|boolean|TypedLine[];
+type Typed=Record<string,Value>;
+const decimal=(n:number)=>String(n).replace('.',',');
+const blank=():TypedLine=>({item:'',label:'',qty:'1',price:''});
+const writeLines=(list:Item[]):TypedLine[]=>list.length?list.map(l=>({item:l.item,label:l.label,qty:decimal(l.qty),price:l.price?centsText(l.price):''})):[blank()];
+// Une ligne vide ne compte pas. « got » suit sa ligne : une commande déjà reçue en partie ne l'oublie pas.
+const readLines=(list:TypedLine[],old:Item[])=>list.filter(l=>l.label.trim()).map(l=>{const got=old.find(o=>o.item===l.item&&o.label===l.label)?.got;return {item:l.item,label:l.label.trim(),qty:toNumber(l.qty),price:l.price.trim()?parseMoney(l.price):0,...(got!==undefined&&{got})}});
+const toNumber=(text:string)=>text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0;
+const write=(field:Field,value:unknown):Value=>field.is==='lines'?writeLines(value as Item[]):field.is==='check'?value===true:field.is==='money'?value?centsText(Number(value)):'':field.is==='number'?value||field.must?String(value).replace('.',','):'':String(value??'');
+const read=(field:Field,text:Value,old:unknown)=>Array.isArray(text)?readLines(text,old as Item[]):typeof text==='boolean'?text:field.is==='money'?text.trim()?parseMoney(text):0:field.is==='number'?toNumber(text):text;
+export function FieldBox({kind,name,field,value,set}:{kind:KindId;name:string;field:Field;value:Value;set:(value:Value)=>void}){
  const {rows}=useWork(),help=kind+'.'+name,{is,label,must,max,min,hint,options,to,unit}=field;
  if(is==='check')return <label className="check" data-help={help}><input type="checkbox" checked={value===true} onChange={e=>set(e.target.checked)}/>{label}</label>;
+ if(Array.isArray(value))return <LinesBox help={help} label={label} priced={!!field.priced} list={value} set={set}/>;
  const text=String(value),change=(e:{target:{value:string}})=>set(e.target.value),common={required:must,value:text,onChange:change};
- const linked=to==='person'?rows.people.map(p=>[p.id,p.name]):to&&isKind(to)?(rows.more[to] as Extra[]).map(r=>[r.id,titleOf(r)]):[];
+ const linked=to==='person'?rows.people.map(p=>[p.id,p.name]):to==='visit'?rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis').slice(-60).reverse().map(v=>[v.id,shortDate(v.date)+' · '+v.label]):to&&isKind(to)?(rows.more[to] as Extra[]).map(r=>[r.id,titleOf(r)]):[];
  return <label data-help={help}>{label+(unit?' ('+unit+')':'')}
   {options||to?<select {...common}>{to&&<option value="">{must?'Choisis dans la liste':'Aucun'}</option>}{(options?Object.entries(options):linked).map(([id,shownName])=><option key={id} value={id}>{shownName}</option>)}</select>
   :is==='long'?<textarea {...common} maxLength={max} placeholder={hint} rows={3}/>
@@ -66,13 +81,24 @@ export function FieldBox({kind,name,field,value,set}:{kind:KindId;name:string;fi
     {...(is==='date'&&{lang:'fr',min:'2000-01-01',max:'2099-12-31'})} {...(['money','number'].includes(is)&&{inputMode:'decimal' as const,title:min!==undefined&&min>0?'Au moins '+min:undefined})}/>}
  </label>
 }
+// Les lignes d'une commande ou d'une liste de matériel : un article du stock, ou un nom écrit à la main.
+function LinesBox({help,label,priced,list,set}:{help:string;label:string;priced:boolean;list:TypedLine[];set:(list:TypedLine[])=>void}){
+ const {rows}=useWork(),stock=rows.more.item,edit=(i:number,patch:Partial<TypedLine>)=>set(list.map((l,n)=>n===i?{...l,...patch}:l));
+ return <fieldset className="lines" data-help={help}><legend>{label}</legend>{list.map((l,i)=><div className="line" key={i}>
+  {stock.length>0&&<label>Article<select value={l.item} onChange={e=>{const one=stock.find(s=>s.id===e.target.value);edit(i,one?{item:one.id,label:one.label,...(priced&&{price:one.buy?centsText(one.buy):''})}:{item:'',label:''})}}><option value="">Autre, à écrire</option>{stock.map(s=><option key={s.id} value={s.id}>{s.label+(s.ref?' · '+s.ref:'')}</option>)}</select></label>}
+  {!l.item&&<label>Nom<input value={l.label} maxLength={160} onChange={e=>edit(i,{label:e.target.value})}/></label>}
+  <div className="line-end"><label>Quantité<input inputMode="decimal" maxLength={9} value={l.qty} onChange={e=>edit(i,{qty:e.target.value})}/></label>
+   {priced&&<label>Prix unitaire (€)<input inputMode="decimal" maxLength={12} value={l.price} onChange={e=>edit(i,{price:e.target.value})}/></label>}
+   {list.length>1&&<button type="button" className="iconbtn danger" data-help="record.drop" aria-label={'Enlever la ligne '+(i+1)} onClick={()=>set(list.filter((_,n)=>n!==i))}><Trash2/></button>}</div></div>)}
+  {list.length<60&&<button type="button" className="btn outline" data-help="record.more" onClick={()=>set([...list,blank()])}><Plus/>Ajouter une ligne</button>}</fieldset>
+}
 export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
  const {show,save}=useWork(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'),owned='clientId' in row&&!!def.fields.clientId.must;
  const [typed,type]=useState<Typed>(()=>Object.fromEntries(fields.map(([name,f])=>[name,write(f,loose(row)[name])]))),[error,warn]=useState('');
  const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id});
  async function submit(e:FormEvent){
   e.preventDefault();warn('');
-  const next={...row,...('clientId' in row&&{clientId:person}),...Object.fromEntries(fields.map(([name,f])=>[name,read(f,typed[name])]))} as Extra;
+  const next={...row,...('clientId' in row&&{clientId:person}),...Object.fromEntries(fields.map(([name,f])=>[name,read(f,typed[name],loose(row)[name])]))} as Extra;
   // Un client qui s'écrit sur place n'a pas encore d'identifiant : le reste se vérifie sans lui.
   const checked=recordSchema.safeParse(owned&&!person?{...next,clientId:client.draft.id}:next);
   if(!checked.success){

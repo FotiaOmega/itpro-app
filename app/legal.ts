@@ -177,6 +177,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
     [
       'Les clients et les prospects du responsable du traitement, et leurs contacts quand le client est une entreprise.',
       'Les personnes qui signent un devis ou un compte rendu.',
+      'Ses fournisseurs et leurs contacts.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
   {title:'Catégories de données',level:3,body:[
@@ -187,6 +188,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',
       'Matériel, véhicules ou animaux suivis : numéro de série, garantie, entretien, notes.',
+      'Fournisseurs : nom, contact, téléphone, e-mail, numéro de client, commandes.',
       ...(photos?['Photos des travaux, sans le lieu ni l’appareil inscrits dans le fichier. Elles peuvent montrer l’intérieur d’un logement.']:[]),
       'Rappels et dépenses.'
     ]]},

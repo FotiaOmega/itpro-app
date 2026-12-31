@@ -4,18 +4,18 @@ import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {newCompany} from '../app/company.ts';
 import {kindHelp} from '../app/helpKinds.ts';
 import {fading,isKind,kindIds,kindOf,newRow,parentOf} from '../app/kinds.ts';
-import {arrange,filled,newPerson,recordSchema} from '../app/model.ts';
+import {arrange,filled,newPerson,newVisit,recordSchema} from '../app/model.ts';
 import {alike,differences,ordered} from '../app/outbox.ts';
 import {offers} from '../app/plans.ts';
 import {mayRead,mayWrite} from '../app/roles.ts';
 import {openSite} from './support/site.mjs';
 
 // Les fiches simples des modules, décrites dans « kinds.ts ». Ces contrôles valent pour toutes, y compris celles des lots suivants.
-const day='2027-03-10',space='a'.repeat(64),client={...newPerson(),rev:1,name:'Léa'};
+const day='2027-03-10',space='a'.repeat(64),client={...newPerson(),rev:1,name:'Léa'},job={...newVisit(day,client.id),rev:1,label:'Pose'};
 // Une fiche remplie, avec les fiches dont elle dépend.
 export function sample(id,made={}){
-  const links={person:client.id,...Object.fromEntries(Object.entries(made).map(([kind,row])=>[kind,row.id]))};
-  return {...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?links[f.to]??'':f.is==='date'?day:f.is==='time'?'09:00':f.is==='money'?100:f.is==='number'?Math.max(f.min??1,1):f.is==='choice'?Object.keys(f.options)[0]:f.is==='check'?false:f.is==='phone'?'06 00 00 00 01':f.is==='mail'?'a@exemple.fr':'Essai']))};
+  const links={person:client.id,visit:job.id,...Object.fromEntries(Object.entries(made).map(([kind,row])=>[kind,row.id]))};
+  return {...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?links[f.to]??'':f.is==='date'?day:f.is==='time'?'09:00':f.is==='money'?100:f.is==='number'?Math.max(f.min??1,1):f.is==='choice'?Object.keys(f.options)[0]:f.is==='check'?false:f.is==='lines'?[{item:links.item??'',label:'Essai',qty:2,price:0}]:f.is==='phone'?'06 00 00 00 01':f.is==='mail'?'a@exemple.fr':'Essai']))};
 }
 const all=()=>{const made={};for(const id of kindIds)made[id]=sample(id,made);return made};
 
@@ -40,12 +40,12 @@ test('Chacun lit et écrit ce que son rôle permet, quel que soit le genre',()=>
   }
 });
 test('Une sauvegarde rend les fiches des modules, et refuse celle qui a perdu la sienne',async()=>{
-  const made=all(),phrase='quatre mots pour cet essai',rows=arrange([client,...Object.values(made)]),snapshot={space,day,rows,company:{...newCompany(),rev:1,name:'Martin',contact:'Léa'}};
+  const made=all(),phrase='quatre mots pour cet essai',rows=arrange([client,job,...Object.values(made)]),snapshot={space,day,rows,company:{...newCompany(),rev:1,name:'Martin',contact:'Léa'}};
   assert.ok(filled(rows)&&!filled(arrange([])));
   const file=await sealBackup(snapshot,phrase),back=await openBackup(file,phrase);
   assert.deepEqual(back.rows.more,rows.more);
   const plan=restorePlan(back,{space,day,rows:arrange([])}),order=plan.pending.map(r=>r.kind);
-  assert.deepEqual(order,['person',...kindIds]);assert.ok(plan.pending.every(r=>r.rev===0));
+  assert.deepEqual(order,['person','visit',...kindIds]);assert.ok(plan.pending.every(r=>r.rev===0));
   const child=kindIds.find(id=>parentOf(made[id])),lost={...made[child]};lost[kindOf(child).parent?.[0]??'clientId']=crypto.randomUUID();
   await assert.rejects(sealBackup({...snapshot,rows:arrange([client,lost])},phrase),'une fiche sans la sienne');
   // Le client a changé depuis : ses fiches ne se posent pas sur un autre.
@@ -67,6 +67,8 @@ test('Une formule sans le module refuse d’y écrire, mais laisse lire et effac
   assert.equal((await me.write({...person,rev:1,city:'Colmar'},space)).status,200,'le reste continue');
   assert.ok((await me.read()).rows.some(r=>r.kind==='deal'));assert.equal((await me.write({...row,rev:1},space,true)).status,200);
 });
-test('Ce qui part avec un client ne parle que de lui',()=>{
-  for(const id of fading){const def=kindOf(id);assert.ok(def.fields.clientId?.must,id);assert.ok(!def.fixed,id)}
+test('Ce qui part avec une fiche en dépend toujours, et une ligne d’historique ne part pas toute seule',()=>{
+  for(const id of fading){const def=kindOf(id);assert.ok(def.fields[def.parent?.[0]??'clientId']?.must,id);assert.ok(!def.fixed,id)}
+  // Un prix d'achat caché à un salarié ne revient pas à zéro quand il enregistre la fiche.
+  for(const id of kindIds){const {fields,access,fixed}=kindOf(id);if(Object.values(fields).some(f=>f.secret))assert.ok(access!=='all'||fixed,id)}
 });

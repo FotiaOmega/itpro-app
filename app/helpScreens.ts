@@ -1,6 +1,7 @@
 import type {Move,Scene,ScreenHelp,ScreenId} from './help';
 import {moduleState} from './help';
 import {kindScreens} from './helpKinds';
+import {kindOf as kindOfRow} from './kinds';
 import {currentBills,reversedBills} from './invoicing';
 import {total} from './model';
 import {balance,kept,mendable} from './payments';
@@ -202,6 +203,15 @@ export const screens:Record<ScreenId,ScreenHelp>={
  pipeline:{title:'La page « Prospects »',about:'Les demandes pas encore signées, rangées par étape. Celles à relancer sont en haut.',asks:['deal.new','dormant.open','deal.rate'],kind:'list',fix:'Ouvre l’affaire à corriger, modifie-la, puis enregistre.',next:'Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une.'},
  dormant:{title:'Tes clients à recontacter',about:'D’anciens clients sans rien de prévu. Tu choisis à qui écrire, un message à la fois.',asks:['dormant.quiet','dormant.open'],kind:'list',next:'Choisis depuis combien de temps, puis touche un client s’il y en a.'},
  twins:{title:'Tes fiches en double',about:'Des clients qui ont peut-être deux fiches. Rien ne s’efface d’ici.',asks:['twins.open','entry.remove'],kind:'list',next:'Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les.'},
+ stock:{title:'La page « Stock »',about:'Tes articles et ce qu’il t’en reste. À côté, les commandes, l’inventaire, les fournisseurs et les lieux.',asks:['item.new','orders.fill','count.open'],kind:'list',fix:'Ouvre l’article à corriger. Pour une quantité fausse, fais l’inventaire.',next:'Touche un article pour l’ouvrir, ou le bouton du haut pour en ajouter un.'},
+ loading:{title:'La page « Chargement »',about:'Ce qu’il faut mettre dans le camion, travail par travail.',asks:['loading.tick','kit.new'],kind:'list',next:'Coche ce qui est chargé, ou choisis « Demain » pour préparer la suite.'},
+ list:{title:({panel})=>panel?.type==='list'?'Tes '+kindOfRow(panel.kind).many:'Tes fiches',about:'Toutes les fiches de ce genre. Touche une ligne pour l’ouvrir.',asks:['record.edit','record.save'],kind:'list',next:'Touche une fiche, ou le bouton du haut pour en ajouter une.'},
+ orders:{title:'Tes commandes',about:'Ce que tu as demandé à tes fournisseurs, avec ce qui est arrivé et ce qui est en route.',asks:['order.new','orders.fill'],kind:'list',next:'Touche une commande pour l’envoyer ou la recevoir.'},
+ count:{title:'Ton inventaire',about:'Tu comptes un lieu à la fois. Seuls les écarts s’enregistrent.',asks:['count.open','stock.level'],kind:'form',next:'Écris les quantités que tu vois, s’il y a des articles, puis enregistre.'},
+ labels:{title:'Tes étiquettes',about:'Une planche à imprimer et à coller sur tes bacs.',asks:['stock.scan','item.new'],kind:'final',fix:'Un nom ou une référence à corriger ? Change la fiche de l’article, puis reviens ici.',next:'Vérifie l’aperçu, puis imprime s’il y a des étiquettes.'},
+ receive:{title:'Recevoir une commande',about:'Ce qui devait arriver, à corriger avec ce qui est vraiment dans le colis.',asks:['orders.open','count.open'],acts:['receive.save'],kind:'form',next:'Corrige les quantités, choisis où ranger, puis enregistre.'},
+ place:{title:'Les pièces posées',about:'Ce qui était prévu pour ce travail, à corriger avec ce qui a servi.',asks:['kit.place','count.open'],acts:['place.save'],kind:'form',next:'Corrige les quantités, choisis d’où viennent les pièces, puis enregistre.'},
+ transfer:{title:'Changer un article de lieu',about:'Une pièce qui passe d’un endroit à un autre. Le total ne change pas.',asks:['stock.spots','count.open'],acts:['transfer.save'],kind:'form',next:'Choisis les deux lieux et la quantité, puis enregistre.'},
  stages:{title:'Tes étapes',about:'Le chemin d’une demande, avec tes mots, de la première à la dernière étape avant la réponse.',asks:['stages.open','deal.new'],acts:['stages.save'],kind:'form',next:'Corrige les noms, puis touche « Enregistrer ».'},
  plan:{title:'Ton abonnement',about:'Ce que tu utilises, ce que ta formule ouvre, et de quoi la changer ou l’arrêter quand les formules se vendent.',asks:['plan.used','plan.choose','plan.stop'],acts:['plan.stop'],kind:'choice',
   next:'Rien à faire ici tant que tout va bien. Ferme cette fenêtre pour continuer.'},
@@ -235,7 +245,9 @@ export const moduleOff:Record<ModuleId,string>={
  devices:'Le module « {things} » est désactivé dans ton espace. Tes fiches enregistrées sont conservées.',
  finance:'Les finances sont désactivées dans ton espace. Tes dépenses et tes règlements enregistrés sont conservés.',
  billing:'La facturation est désactivée dans ton espace. Tes factures enregistrées sont conservées.',
- pipeline:'Le suivi commercial est désactivé dans ton espace. Tes affaires et tes échanges enregistrés sont conservés.'
+ pipeline:'Le suivi commercial est désactivé dans ton espace. Tes affaires et tes échanges enregistrés sont conservés.',
+ loading:'Le chargement est désactivé dans ton espace. Tes listes à emporter enregistrées sont conservées.',
+ stock:'Le stock est désactivé dans ton espace. Tes articles et tes commandes enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={

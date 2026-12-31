@@ -141,7 +141,7 @@ test('Un module désactivé disparaît de tous les écrans, les autres restent',
   const traces={
     estimates:/Devis|devis|Estimation|Offre en attente/,rates:/Catalogue|Recherche de fuite/,
     tasks:/Rappel|rappel|Commander la pièce/,devices:/Matériel|Appareil|Maintenance|Ballon 200 litres/,
-    pipeline:/Prospect|prospect|Affaire/,
+    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,
     finance:/Finances|Dépense|dépense|Bilan|Encaissements|Achat de raccords/,billing:/[Ff]actur/
   };
   const everything=active=>{

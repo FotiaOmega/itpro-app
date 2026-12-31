@@ -1,5 +1,5 @@
 import {z} from './zod';
-import {choice,date,long,link,money,text,time,type Field} from './shapes';
+import {choice,date,hidden,lines,long,link,mail,money,number,phone,text,time,type Field} from './shapes';
 import type {FeatureId} from './plans';
 import type {ModuleId} from './trades';
 
@@ -19,7 +19,7 @@ type Info<F extends Fields>={
  order:(a:Values<F>&Base,b:Values<F>&Base)=>number;
  // Le champ qui désigne la fiche dont elle dépend, quand ce n'est pas « clientId ». Tant qu'elle existe, l'autre ne s'efface pas.
  parent?:[keyof F&string,string];
- // Elle part avec son client : elle ne parle que de lui, et rien n'oblige à la garder.
+ // Elle part avec la fiche dont elle dépend : elle ne parle que d'elle, et rien n'oblige à la garder.
  fades?:boolean;
  // Une ligne d'historique : elle s'ajoute et ne se corrige pas.
  fixed?:boolean;
@@ -56,8 +56,60 @@ const exchange=kind('exchange',{
  title:r=>ways[r.way],sub:r=>r.notes,order:(a,b)=>(b.date+b.time).localeCompare(a.date+a.time)
 });
 
+const named=(a:{label:string},b:{label:string})=>a.label.localeCompare(b.label,'fr');
+// Le stock. Une quantité n'est jamais écrite : elle est la somme des mouvements (« stock.ts »).
+const supplier=kind('supplier',{
+ one:'fournisseur',the:'le fournisseur',of:'du fournisseur',many:'fournisseurs',e:'',module:'stock',feature:'stock',access:'shown',
+ fields:{label:text('Nom',120,{must:true,hint:'Ex. Négoce du Rhin'}),contact:text('Ton contact',120),phone:phone('Téléphone',{half:true}),mail:mail('E-mail',{half:true}),account:text('Ton numéro de client',60),notes:long('Notes',1000)},
+ title:r=>r.label,sub:r=>[r.contact,r.phone].filter(Boolean).join(' · '),order:named
+});
+const spot=kind('spot',{
+ one:'lieu',the:'le lieu',of:'du lieu',many:'lieux de stock',e:'',module:'stock',feature:'stock',access:'shown',
+ fields:{label:text('Nom',60,{must:true,hint:'Ex. Camion blanc'}),notes:long('Notes',500)},title:r=>r.label,order:named
+});
+export const units={u:'pièce',m:'m',m2:'m²',m3:'m³',kg:'kg',l:'litre',boite:'boîte',lot:'lot'} as const;
+const item=kind('item',{
+ one:'article',the:'l’article',of:'de l’article',many:'articles',e:'',module:'stock',feature:'stock',access:'shown',
+ fields:{
+  label:text('Nom',120,{must:true,hint:'Ex. Mitigeur de lavabo'}),ref:text('Référence',60,{half:true}),code:text('Code-barres',60,{half:true}),
+  supplierId:link('Fournisseur habituel','supplier'),unit:choice('Unité',units),
+  buy:money('Prix d’achat (€)',{half:true,secret:true}),sell:money('Prix de vente (€)',{half:true,secret:true}),
+  low:number('Prévenir à moins de',0,99999,{half:true}),target:number('Quantité souhaitée',0,99999,{half:true}),notes:long('Notes',1000)
+ },
+ title:r=>r.label,sub:r=>r.ref,order:named,
+ check:r=>r.target&&r.target<r.low?'La quantité souhaitée est plus petite que le seuil.':''
+});
+// Ce qui entre ou sort. Le signe vient du motif : une quantité écrite est toujours positive.
+export const reasons={achat:'Achat reçu',pose:'Posé chez un client',retour:'Retour en stock',perte:'Perdu ou abîmé',plus:'Correction en plus',moins:'Correction en moins',arrive:'Arrivé d’un autre lieu',part:'Parti vers un autre lieu'} as const;
+const move=kind('move',{
+ one:'mouvement',the:'le mouvement',of:'du mouvement',many:'mouvements de stock',e:'',module:'stock',feature:'stock',access:'all',fixed:true,parent:['itemId','item'],
+ fields:{
+  itemId:link('Article','item',{must:true}),why:choice('Motif',reasons),qty:number('Quantité',.01,99999,{must:true,half:true}),date:date('Date',{must:true,half:true}),
+  spotId:link('Lieu','spot'),visitId:link('Pour quel travail','visit'),cost:money('Prix payé à l’unité (€)',{secret:true}),notes:long('Notes',500)
+ },
+ title:r=>reasons[r.why],sub:r=>r.notes,order:(a,b)=>b.date.localeCompare(a.date)
+});
+export const orderStates={brouillon:'À envoyer',envoyee:'Envoyée',recue:'Reçue',annulee:'Annulée'} as const;
+const order=kind('order',{
+ one:'commande',the:'la commande',of:'de la commande',many:'commandes',e:'e',module:'stock',feature:'stock',access:'office',
+ fields:{supplierId:link('Fournisseur','supplier'),date:date('Date',{must:true,half:true}),due:date('Livraison prévue le',{half:true}),state:choice('État',orderStates,{silent:true}),
+  lines:lines('Ce que tu commandes',{must:true,priced:true}),notes:long('Notes pour toi',1000)},
+ title:r=>r.lines.map(l=>l.label).slice(0,3).join(', ')+(r.lines.length>3?'…':''),order:(a,b)=>b.date.localeCompare(a.date)
+});
+// Le matériel prévu pour un travail, et ce qui a été coché dans le camion un matin donné.
+const kit=kind('kit',{
+ one:'liste à emporter',the:'la liste à emporter',of:'de la liste à emporter',many:'listes à emporter',e:'e',module:'loading',feature:'loading',access:'all',fades:true,parent:['visitId','visit'],
+ fields:{visitId:link('Pour quel travail','visit',{must:true}),lines:lines('Ce qu’il faut emporter',{must:true}),used:date('Validé le',{silent:true})},
+ title:r=>r.lines.map(l=>l.label).slice(0,3).join(', ')+(r.lines.length>3?'…':''),order:()=>0
+});
+const load=kind('load',{
+ one:'chargement',the:'le chargement',of:'du chargement',many:'chargements',e:'',module:'loading',feature:'loading',access:'all',
+ fields:{date:date('Jour',{must:true}),done:hidden('Déjà dans le camion',z.array(z.string().max(120)).max(400),[])},
+ title:r=>r.date,order:(a,b)=>b.date.localeCompare(a.date)
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

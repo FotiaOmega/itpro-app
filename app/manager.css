@@ -567,3 +567,23 @@ dialog.help-panel::backdrop{opacity:.6}
 .row-edit label{flex:1}
 .refine[open]{padding-bottom:14px}
 .tools.foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--stroke)}
+/* Le stock : des lignes à remplir, un inventaire et une planche d'étiquettes. */
+.lines{display:grid;gap:14px;border:0;padding:0;margin:0}
+.lines legend{font-weight:600;margin-bottom:8px}
+.lines .line{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--stroke)}
+.line-end{display:flex;align-items:flex-end;gap:10px}
+.line-end label{flex:1;min-width:0}
+.count-line{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:12px}
+.count-line small{display:block;color:var(--muted);font-weight:400}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;font-size:1rem}
+.totals.two{grid-template-columns:1fr 1fr}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.tag{display:grid;justify-items:center;gap:4px;text-align:center;font-size:.85rem;break-inside:avoid}
+.tag .logo{width:92px;height:92px;max-width:none;max-height:none}
+/* Des cases à cocher en liste, assez hautes pour un gant de travail. */
+.ticks{display:grid;margin-top:4px}
+.ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
+.ticks .check input{width:22px;height:22px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
+.ticks .check:has(:checked){color:var(--muted);text-decoration:line-through}
+form.filters{margin-bottom:12px}

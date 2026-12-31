@@ -20,6 +20,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 12 | Rappels qui sonnent, copie de secours chaque nuit | Fait. La copie attend la vraie base et un essai sous Windows |
 | 13 | Formules, essai, quotas, codes et paiement de test | Écrit et essayé, fermé : tout reste ouvert et gratuit |
 | 14 | Prospects, échanges, relances, clients à recontacter, doublons | Fait |
+| 15 | Stock, fournisseurs, commandes, inventaire et chargement du camion | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -269,3 +270,22 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Aucun envoi automatique : un SMS part du téléphone de l'artisan. L'aide de ces écrans est écrite et reliée, mais le tour complet du navigateur ne l'a pas encore lue : `docs/aide.md` les note « à tester ».
 
 **Prochaine action.** Lot 15, le stock.
+
+## Lot 15 : stock, commandes et chargement du camion
+
+**Travail terminé.** Deux modules, éteints au départ. « Stock » compte les pièces, les réserve, les commande et les reçoit. « Chargement » donne chaque matin la liste de ce qu'il faut emporter.
+
+**Modifications réalisées.**
+
+- **Stock** : la quantité est la somme des mouvements (D-101). Dépôt, camion ou autre lieu. Une pièce prévue pour un travail est réservée, puis sort quand l'artisan valide ce qu'il a posé, une seule fois.
+- **Argent** : prix moyen payé, marge, valeur du stock. Un salarié de terrain ne voit aucun prix (D-102).
+- **Commandes** : « Préparer ce qui manque » fait une commande par fournisseur, sans recommander ce qui arrive déjà. Le message donne les références et les quantités, jamais les prix ni les notes. La réception peut être incomplète.
+- **Codes** : recherche par code-barres ou référence entière, lecteur branché, étiquettes à imprimer. L'appareil photo lit un code là où le navigateur sait le faire (Chrome sur Android). Sur iPhone, le bouton n'est pas là.
+- **Chargement** : la liste vient de ce qui est prévu sur la fiche, sinon du devis signé. Deux personnes cochent la même.
+- **Serveur** : un envoi groupé, tout ou rien (`{rows:[…]}`, 80 fiches au plus). Il sert à la réception, aux pièces posées, à l'inventaire et au changement de lieu.
+
+**Résultats des tests.** 13 tests nouveaux, plus ceux des fiches de modules qui valent maintenant pour neuf genres. Seize fautes introduites exprès : cinq passaient, les tests sont complétés, toutes sont attrapées. L'essai `stock` joue le parcours sur téléphone et sur ordinateur, avec la vraie base de Wrangler : un envoi groupé refusé n'écrit rien.
+
+**Problèmes restants.** La lecture d'un code par l'appareil photo n'a pas été essayée sur un vrai téléphone. Une commande ne part pas toute seule : l'artisan envoie le message. Les articles s'ajoutent un par un, il n'y a pas encore d'import.
+
+**Prochaine action.** Lot 16, l'outillage et les véhicules.

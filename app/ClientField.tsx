@@ -25,9 +25,9 @@ export function useClient(id:string,choose:(id:string)=>void){
   choose(next:string){setDraft(newPerson());setFresh(false);warn(null);choose(next)},
   // Range d'abord la fiche du nouveau client, puis « row ». Une fiche que le serveur refuserait ne laisse pas un client derrière elle.
   async store(row:Visit|Quote|Extra&{clientId:string}){
-   if(known)return save({...row,clientId:known.id});
+   if(known)return save({...row,clientId:known.id} as typeof row);
    if(!creating){warn({text:found.length?'Choisis le client dans la liste, ou touche «\u00a0Nouveau client\u00a0».':'Écris le nom du client.'});return null}
-   const next={...row,clientId:draft.id};
+   const next={...row,clientId:draft.id} as typeof row;
    if(recordSchema.safeParse(next).success){
     // Sans réponse claire du serveur, ce client est peut-être déjà rangé : on regarde avant de renoncer.
     if(!await save(draft)&&!await snapshot().then(data=>data.rows.people.some(p=>p.id===draft.id),()=>false))return null;
