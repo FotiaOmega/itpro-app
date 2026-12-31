@@ -27,6 +27,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 19 | Espace client, signature à distance, rétractation en ligne et fil de chantier | Fait |
 | 20 | Site internet, carte de visite, demandes, réservation, avis et entraide | Fait |
 | 21 | Documents, garantie, travaux en plus et dossier de litige | Fait. Le dépôt des fichiers attend R2 |
+| 22 | Ordre de mission sans prix, arrivée en direct, urgence, paiements de test | En cours : le point exact est à la fin de ce fichier |
 
 ## État de départ, le 30 décembre 2026
 
@@ -426,3 +427,14 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les fichiers attendent le rangement R2, comme les photos (D-092) : sans lui, les fiches, les dates et les alertes marchent, pas le dépôt. Les taux d'intérêt sont à relire deux fois par an (README, « Les taux des retards de paiement »). La lettre recommandée en ligne attend un prestataire (lot 24). La mise en demeure et l'accord par lien sont à faire relire par un avocat (`docs/juridique/questions.md`, n° 25 à 27).
 
 **Prochaine action.** Lot 22, la sous-traitance, l'arrivée en direct, l'urgence et les paiements de test.
+
+## Lot 22, en cours : ordre de mission, arrivée en direct, urgence et paiements de test
+
+Commencé le 31 décembre 2026 à 17 h. Ce plan sert à reprendre sans rien perdre. Chaque partie part sur la branche dès qu'elle est finie.
+
+1. **Ordre de mission** (`mission`, module « Entraide ») : un lien temporaire pour un confrère, avec l'adresse, la date, le matériel prévu, les photos et les plans. Aucun prix : le serveur nomme chaque champ qui sort et cache les montants écrits dans un texte. Le confrère accepte ou refuse, envoie ses photos de fin de chantier et son compte rendu.
+2. **Arrivée en direct** (`arrival`) : « En route » prépare un SMS avec un lien. Le client voit l'heure prévue, et la position si la personne au volant l'accepte pour ce trajet. Une seule position à la fois, sans historique. Le lien s'éteint quand le travail démarre, ou après trois heures.
+3. **Urgence** : majorations du soir, du samedi, du dimanche et des jours fériés, fixées par l'artisan et jamais inventées. « Dépannage urgent » crée le travail et son devis, que le client accepte par lien. Pas de droit de rétractation dans ce cas, et le devis le dit.
+4. **Paiements de test** : payer un acompte ou une facture depuis l'espace client, laisser une empreinte de carte avant un dépannage, payer en trois ou quatre fois. Un seul connecteur, fermé par défaut, avec une simulation pour les essais. Aucun argent réel.
+
+**Règles déjà vérifiées.** Un devis écrit est obligatoire dès le premier euro pour un dépannage chez un particulier, et les majorations s'annoncent TTC. Un dépannage urgent demandé par le client échappe au délai de rétractation et à l'interdiction d'encaisser pendant sept jours. Depuis le 20 novembre 2026, un paiement en trois ou quatre fois financé par un organisme est un crédit à la consommation. La position d'un salarié se partage pendant le travail seulement, il doit pouvoir la couper et en être informé (CNIL). À partir de 5 000 € HT, un sous-traitant remet son attestation de vigilance, puis tous les six mois.
