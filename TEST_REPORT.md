@@ -36,7 +36,8 @@ Pendant cette série, l'essai `photos` s'est arrêté une fois avant de commence
 
 - **De vrais appareils** : l'installation, le mode avion, l'appareil photo, le clavier, le nombre sur l'icône et l'agenda qui sonne.
 - **Un lecteur d'écran** : personne n'a écouté l'application avec VoiceOver ou TalkBack.
-- **La case Turnstile** avec la règle des pages : `challenges.cloudflare.com` n'est pas joignable d'ici. À relancer ailleurs avec `npm run essai:connexion`.
+- **La case Turnstile, cochée pour de vrai** : le 31 décembre, essai.itpro68.com ouvert dans un navigateur sous Windows l'affiche bien, avec la règle des pages. Il reste à la cocher et à recevoir un code, ou à relancer `npm run essai:connexion` depuis un réseau qui joint `challenges.cloudflare.com`.
+- **Le mode sans réseau en ligne** : dans ce même navigateur, celui de l'application Claude, le fichier `sw.js` ne s'est pas installé, alors que le site le sert correctement. Dans Chromium et avec le moteur de Safari, il s'installe en local. À regarder dans Chrome ou Edge.
 - **Cloudflare en vrai** : la base, le serveur et le rangement des photos ont tourné en local. La version d'essai est en ligne, mais il manque les migrations 0004 et 0005 à sa base (relu le 31 décembre) : le programme y cherche une colonne absente, donc personne ne peut s'y connecter. Jouées ici sur une base dans le même état, ces deux migrations gardent toutes les lignes.
 - **La copie de nuit sous Windows**, et la copie de secours d'une base en ligne.
 - **Beaucoup d'artisans en même temps** : aucun essai de charge.

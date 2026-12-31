@@ -4,12 +4,13 @@ Ce qui vient après la phase 1. L'ordre suit les dépendances : ce qui bloque le
 
 ## À finir pour la version d'essai
 
-La phase 1 est sur `main` depuis le 31 décembre 2026, et un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
+Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
 
-1. Appliquer les migrations `0004_versions` et `0005_securite` à la base d'essai (README, « La version d'essai »). Sans elles, la nouvelle version ne marche pas.
-2. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
-3. Relancer `npm run essai:connexion` depuis un réseau qui joint `challenges.cloudflare.com` : la case Turnstile n'a pas pu être essayée avec la nouvelle règle des pages.
-4. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône.
+1. Appliquer les migrations `0004_versions` et `0005_securite` à la base d'essai (README, « La version d'essai »). Sans elles, personne ne peut s'y connecter. Les lots 7 à 12 n'en demandent aucune de plus.
+2. Fusionner les lots 7 à 12 dans `main`.
+3. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
+4. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
+5. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône, rappel dans l'agenda.
 
 ## Prêt à construire, un accord suffit
 
@@ -43,6 +44,6 @@ Les questions précises sont dans `docs/juridique/questions.md`.
 ## Améliorations techniques, sans urgence
 
 - Charger les anciennes années à la demande, quand une entreprise dépasse une dizaine de milliers de fiches.
-- Alléger le JavaScript de l'ouverture (294 Ko compressés). Séparer l'écran de connexion a été essayé et ralentissait l'artisan déjà connecté.
-- Un essai avec un vrai lecteur d'écran, VoiceOver et TalkBack.
+- Alléger le JavaScript de l'ouverture (299 Ko compressés). Séparer l'écran de connexion a été essayé et ralentissait l'artisan déjà connecté.
+- Un essai avec un vrai lecteur d'écran, VoiceOver et TalkBack, et un essai dans Firefox.
 - Trois métiers relus par des artisans : les prestations proposées n'ont encore été relues par aucun.

@@ -73,7 +73,7 @@ Le poids du JavaScript n'a pas baissé. Séparer l'écran de connexion a été e
 - **Copies de secours** : les nouvelles tables en font partie, et une ancienne copie se relit toujours.
 - Textes, registre et annexe du contrat mis à jour le même jour. Le README dit quoi faire pour un « Téléphone perdu ».
 
-Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'essai `npm run essai:connexion` a besoin de `challenges.cloudflare.com`, que cet environnement ne laisse pas joindre. La règle autorise le script et le cadre de cette adresse ; l'essai est à relancer ailleurs avant la mise en ligne.
+Pas encore vérifié : la case Turnstile avec la nouvelle règle des pages. L'essai `npm run essai:connexion` a besoin de `challenges.cloudflare.com`, que cet environnement ne laisse pas joindre. Depuis, la version d'essai ouverte en ligne le 31 décembre l'affiche bien. La règle autorise le script et le cadre de cette adresse ; l'essai est à relancer ailleurs avant la mise en ligne.
 
 ## Lot 4 : design
 
