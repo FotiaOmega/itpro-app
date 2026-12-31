@@ -2,6 +2,7 @@ import {z} from './zod';
 import {companySchema,type Company} from './company';
 import {bookSchema,reversedBills,type Book} from './invoicing';
 import {logosSchema,type Logos} from './logo';
+import {isKind,kindIds,noMore,parentOf} from './kinds';
 import {recordSchema, type Entry, type Store} from './model';
 import {paymentSchema,type Payment} from './payments';
 
@@ -25,14 +26,16 @@ const layout=z.object({
     // Les fichiers faits avant les devis, ou avant le journal des règlements, n'ont pas ces listes.
     quotes:z.array(z.unknown()).default([]),payments:z.array(paymentSchema).default([]),
     people:z.array(z.unknown()),visits:z.array(z.unknown()),expenses:z.array(z.unknown()),
-    devices:z.array(z.unknown()),tasks:z.array(z.unknown())
+    devices:z.array(z.unknown()),tasks:z.array(z.unknown()),
+    // Les fiches des modules, par genre. Un fichier d'avant n'en a pas.
+    more:z.partialRecord(z.enum(kindIds),z.array(z.unknown())).default({})
   }).strict()
 }).strict();
 
 function checked(value:unknown):Snapshot {
   const {space,day,rows,company,book,logos={}}=layout.parse(value);
   const known=new Set<string>(), people=new Set<string>(), agreed=new Map<string,string>();
-  const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[],payments:rows.payments};
+  const result:Store={people:[],quotes:[],visits:[],expenses:[],devices:[],tasks:[],payments:rows.payments,more:noMore()};
   for(const name of Object.keys(lists) as (keyof typeof lists)[]){
     const output:Entry[]=result[name];
     for(const input of rows[name]){
@@ -45,6 +48,12 @@ function checked(value:unknown):Snapshot {
       if(row.kind==='quote'&&row.accepted)agreed.set(row.id,row.clientId);
       output.push(row);
     }
+  }
+  // Dans l'ordre de « kinds » : la fiche dont une autre dépend est déjà lue.
+  for(const id of kindIds)for(const input of rows.more[id]??[]){
+    const row=recordSchema.parse(input),parent=parentOf(row);
+    if(row.kind!==id||known.has(row.id)||!row.rev||parent&&!known.has(parent.id))throw Error();
+    known.add(row.id);(result.more[id] as Entry[]).push(row);
   }
   return {space,day,rows:result,...(company?{company}:{}),...(book?{book}:{}),...(Object.keys(logos).length?{logos}:{})};
 }
@@ -100,7 +109,7 @@ export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):P
 export const lostText=(numbers:string[])=>numbers.length>1
   ?'Les avoirs partiels '+numbers.join(', ')+' ne reviennent pas avec les fiches. Ces travaux redemanderont leur prix entier\u00a0: vérifie avant de relancer un client.'
   :'L’avoir partiel '+numbers+' ne revient pas avec les fiches. Ce travail redemandera son prix entier\u00a0: vérifie avant de relancer le client.';
-const entries=(s:Store):Entry[]=>[...s.people,...s.quotes,...s.visits,...s.expenses,...s.devices,...s.tasks];
+const entries=(s:Store):Entry[]=>[...s.people,...s.quotes,...s.visits,...s.expenses,...s.devices,...s.tasks,...kindIds.flatMap(id=>s.more[id] as Entry[])];
 export function restorePlan(backup:Snapshot,current:Snapshot) {
   const incoming=entries(backup.rows);
   const existing=new Map(entries(current.rows).map(row=>[row.id,row]));
@@ -117,7 +126,7 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   const running=(row:Entry)=>row.kind==='visit'&&row.state!=='annule'?row.quote:undefined;
   const planned=new Set([...existing.values()].map(running).filter(Boolean));
   const numbers=new Set(current.rows.quotes.map(q=>q.seq));
-  const refused=(row:Entry)=>'clientId' in row&&(blocked.has(row.clientId)||
+  const refused=(row:Entry)=>isKind(row.kind)?blocked.has(parentOf(row)?.id??''):'clientId' in row&&(blocked.has(row.clientId)||
     (row.kind==='quote'&&!!row.accepted&&numbers.has(row.seq))||
     (row.kind==='visit'&&!!row.quote&&(blocked.has(row.quote)||planned.has(running(row)))));
   const erased=new Set(current.erased);
@@ -133,7 +142,7 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
     // La fiche actuelle est gardée, et ce qui dépend de l'ancienne version est laissé de côté.
     else if(previous||refused(row)){
       conflicts.push(row);
-      if(row.kind==='person'||row.kind==='quote')blocked.add(row.id);
+      if(row.kind==='person'||row.kind==='quote'||isKind(row.kind))blocked.add(row.id);
     }else pending.push({...row,rev:0});
   }
   // Le journal des règlements se reprend après les fiches, dans l'ordre, à la suite exacte de celui qui existe déjà.

@@ -1,3 +1,4 @@
+import {kindIds,kindOf,newRow} from '../app/kinds.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cells,unzip} from './support/zip.mjs';
@@ -103,7 +104,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  const others={stages:[{id:'a',label:'Autre'}],plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
   const change=(key,value)=>others[key]??(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
   // « left » : ce qui ne sert qu'au logiciel, ou recopie une autre fiche. C'est dans tout.json.
   async function each(row,left,wrap){
@@ -118,6 +119,8 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   await each({...newExpense(day),label:'Essai',amount:100},[],alone);
   await each({...newDevice(client.id),label:'Essai'},[],alone);
   await each(newTask(day,client.id,'Essai'),[],alone);
+  // Les fiches des modules, d'après leur description : la liste se complète toute seule.
+  for(const id of kindIds)await each({...newRow(id),...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>f.to||f.is==='date').map(([name,f])=>[name,f.is==='date'?day:f.to==='person'?client.id:'']))},[],alone);
   await each(firm,['modules'],company=>({company}));
   await each({...seller,form:'Société',companyType:'SARL',capital:'1 000 €'},[],issuer=>({issuer}));
 });

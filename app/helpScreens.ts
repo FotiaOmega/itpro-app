@@ -1,5 +1,6 @@
 import type {Move,Scene,ScreenHelp,ScreenId} from './help';
 import {moduleState} from './help';
+import {kindScreens} from './helpKinds';
 import {currentBills,reversedBills} from './invoicing';
 import {total} from './model';
 import {balance,kept,mendable} from './payments';
@@ -197,6 +198,11 @@ export const screens:Record<ScreenId,ScreenHelp>={
  outbox:{title:'Ce qui attend le réseau',about:'Tes changements faits sans réseau, gardés sur cet appareil. Ils partent tout seuls, dans l’ordre.',asks:['outbox.open','outbox.send','photo.retry','ask.offline'],acts:['outbox.send'],kind:'list',
   fix:'Tu t’es trompé ? Abandonne ton changement : la fiche redevient comme avant.',next:({work})=>work?.vault?.ops.some(o=>o.problem)?'Compare les deux versions, puis choisis celle à garder.':work?.photos?.shots.some(s=>s.problem)?'Lis ce qui retient la photo, puis réessaie ou abandonne-la.':'Rien à faire : garde Arwetowa ouvert quand le réseau revient.'},
 
+ ...kindScreens,
+ pipeline:{title:'La page « Prospects »',about:'Les demandes pas encore signées, rangées par étape. Celles à relancer sont en haut.',asks:['deal.new','dormant.open','deal.rate'],kind:'list',fix:'Ouvre l’affaire à corriger, modifie-la, puis enregistre.',next:'Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une.'},
+ dormant:{title:'Tes clients à recontacter',about:'D’anciens clients sans rien de prévu. Tu choisis à qui écrire, un message à la fois.',asks:['dormant.quiet','dormant.open'],kind:'list',next:'Choisis depuis combien de temps, puis touche un client s’il y en a.'},
+ twins:{title:'Tes fiches en double',about:'Des clients qui ont peut-être deux fiches. Rien ne s’efface d’ici.',asks:['twins.open','entry.remove'],kind:'list',next:'Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les.'},
+ stages:{title:'Tes étapes',about:'Le chemin d’une demande, avec tes mots, de la première à la dernière étape avant la réponse.',asks:['stages.open','deal.new'],acts:['stages.save'],kind:'form',next:'Corrige les noms, puis touche « Enregistrer ».'},
  plan:{title:'Ton abonnement',about:'Ce que tu utilises, ce que ta formule ouvre, et de quoi la changer ou l’arrêter quand les formules se vendent.',asks:['plan.used','plan.choose','plan.stop'],acts:['plan.stop'],kind:'choice',
   next:'Rien à faire ici tant que tout va bien. Ferme cette fenêtre pour continuer.'},
  security:{title:'La sécurité de ton compte',about:'Qui s’est connecté, et comment demander un second code à chaque connexion.',asks:['security.start','security.log','security.spares'],acts:['security.start'],kind:'choice',
@@ -228,7 +234,8 @@ export const moduleOff:Record<ModuleId,string>={
  tasks:'Les rappels sont désactivés dans ton espace. Tes rappels enregistrés sont conservés.',
  devices:'Le module « {things} » est désactivé dans ton espace. Tes fiches enregistrées sont conservées.',
  finance:'Les finances sont désactivées dans ton espace. Tes dépenses et tes règlements enregistrés sont conservés.',
- billing:'La facturation est désactivée dans ton espace. Tes factures enregistrées sont conservées.'
+ billing:'La facturation est désactivée dans ton espace. Tes factures enregistrées sont conservées.',
+ pipeline:'Le suivi commercial est désactivé dans ton espace. Tes affaires et tes échanges enregistrés sont conservés.'
 };
 // Un envoi coupé a peut-être réussi. L'aide mène d'abord là où cela se vérifie.
 export const doubts:Record<'journal'|'ledger'|'rows',{text:string;label:string;move:Move}>={

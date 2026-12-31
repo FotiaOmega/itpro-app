@@ -11,11 +11,13 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation, avec une protection contre les robots et les demandes en rafale ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
 - choix du métier, parmi 73 rangés en neuf familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
-- choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
+- choix des modules : devis, catalogue, rappels, matériel, finances, facturation, et ceux de la phase 2, éteints au départ. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix, tous sur un seul écran ;
 - accueil : le prochain travail d'abord, avec Appeler, Itinéraire et Démarrer, puis ce qui est à traiter. Le planning, l'argent à encaisser et le graphique viennent ensuite ;
 - aide : un bouton « Aide » sur chaque écran. Il répond aux questions de cet écran, montre le bon bouton, lit l'explication à voix haute ou guide un geste à la fois. Sa recherche accepte les mots de l'artisan et ses fautes. L'exercice « Je fais mon premier devis » s'essaie sans rien enregistrer. Aucun volontaire ne l'a encore essayée (`docs/aide.md`) ;
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
+- prospects, si l'artisan allume ce module : une demande avance d'étape en étape, avec un montant espéré et une date de relance rappelée à l'accueil. Le devis reprend le client et sa demande. Les étapes portent ses mots. La page donne la part d'affaires gagnées et d'où viennent les clients ;
+- échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
 - trois lieux : sur place, à distance, et à l'atelier (« dans mes locaux » hors de l'artisanat) ;

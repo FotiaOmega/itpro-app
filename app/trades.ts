@@ -257,13 +257,16 @@ export type Trade=keyof typeof trades;
 export const tradeIds=Object.keys(trades) as [Trade,...Trade[]];
 
 // Modules au choix. « id » est aussi la page du menu. Planning, clients et fiches de travail sont toujours là.
+// « first » : allumé dans une entreprise neuve. Les autres s'allument dans les réglages, pour que l'application s'ouvre avec le nécessaire.
 export const modules=[
- {id:'estimates',name:'Devis',text:'Prépare un devis, fais-le signer, puis planifie le travail.'},
- {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.'},
- {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.'},
- {id:'devices',name:'Matériel',text:device.about},
- {id:'finance',name:'Finances',text:'Tes encaissements, tes dépenses et ton bilan.'},
- {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.'}
+ {id:'estimates',name:'Devis',text:'Prépare un devis, fais-le signer, puis planifie le travail.',first:true},
+ {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.',first:true},
+ {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.',first:true},
+ {id:'devices',name:'Matériel',text:device.about,first:true},
+ {id:'finance',name:'Finances',text:'Tes encaissements, tes dépenses et ton bilan.',first:true},
+ {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.',first:true},
+ {id:'pipeline',name:'Prospects',text:'Les demandes en cours, les relances et les clients à recontacter.',first:false}
 ] as const;
+export type Module={id:ModuleId;name:string;text:string;first:boolean};
 export type ModuleId=typeof modules[number]['id'];
 export const planned='Prévu\u00a0: appels ratés et demandes, estimation des cotisations.';

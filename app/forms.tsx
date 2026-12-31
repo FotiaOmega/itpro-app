@@ -3,6 +3,7 @@ import {useEffect,useEffectEvent,useLayoutEffect,useState,useRef,type Dispatch,t
 import {Check,Trash2,Info,Undo2,PenLine} from 'lucide-react';
 import {emptySources,overlaps,period} from './agenda';
 import {similarClient} from './activity';
+import {holding,origins} from './deals';
 import {parisStart} from './paris';
 import {ClientField,useClient} from './ClientField';
 import {PlaceOptions,useJob,useModules,useWork,Sheet} from './ui';
@@ -30,12 +31,14 @@ export function nextField(e:KeyboardEvent<HTMLFormElement>){
  (after.find(f=>!f.value)??after[0])?.focus();
 }
 export function PersonForm({row}:{row:Person}){
- const {show,save,rows}=useWork(),job=useJob();
+ const {show,save,rows}=useWork(),job=useJob(),has=useModules();
  const [phone,setPhone]=useState(row.phone),[email,setEmail]=useState(row.email);
  const existing=similarClient(rows.people,row.id,phone,email);
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();const f=new FormData(e.currentTarget);
-  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes')};
+  const p={...row,name:stringValue(f,'name'),phone:stringValue(f,'phone'),email:stringValue(f,'email'),plan:stringValue(f,'plan') as Person['plan'],street:stringValue(f,'street'),city:stringValue(f,'city'),notes:stringValue(f,'notes'),
+   // Sans le module, ce qui était noté reste tel quel.
+   ...(has('pipeline')&&{prospect:f.has('prospect'),quiet:f.has('quiet'),origin:stringValue(f,'origin'),tags:[...new Set(stringValue(f,'tags').split(',').map(t=>t.trim().slice(0,30)).filter(Boolean))].slice(0,12)})};
   if(await save(p))show({type:'contact',id:row.id})
  };
  return <Sheet title={row.rev?'Modifier le client':'Nouveau client'} back={row.rev?()=>show({type:'contact',id:row.id}):undefined}>
@@ -47,7 +50,12 @@ export function PersonForm({row}:{row:Person}){
  <label data-help="client.street">Adresse<input name="street" maxLength={180} defaultValue={row.street} autoComplete="street-address" placeholder="Numéro et rue"/></label>
  <label data-help="client.city">Code postal et ville<input name="city" maxLength={100} defaultValue={row.city} autoComplete="off"/></label>
  <label data-help="client.notes">Notes internes<textarea name="notes" defaultValue={row.notes} maxLength={1500} placeholder={job.notes}/></label>
- <Submit row={row} help="client.save" canRemove={![...rows.visits,...rows.quotes,...rows.tasks,...rows.devices].some(v=>v.clientId===row.id)}/>
+ {has('pipeline')&&<details className="restore-list" data-help="client.follow" open={!row.rev&&!!row.prospect}><summary>Suivi commercial</summary><div className="form">
+  <label className="check" data-help="client.prospect"><input type="checkbox" name="prospect" defaultChecked={row.prospect}/>Pas encore client</label>
+  <label data-help="client.origin">D’où il vient<input name="origin" list="origins" maxLength={60} defaultValue={row.origin} autoComplete="off"/><datalist id="origins">{origins(rows).map(o=><option key={o} value={o}/>)}</datalist></label>
+  <label data-help="client.tags">Étiquettes, séparées par une virgule<input name="tags" maxLength={200} defaultValue={row.tags?.join(', ')} autoComplete="off"/></label>
+  <label className="check" data-help="client.quiet"><input type="checkbox" name="quiet" defaultChecked={row.quiet}/>Ne pas lui envoyer de relances</label></div></details>}
+ <Submit row={row} help="client.save" canRemove={!holding(rows,row.id)}/>
  </form></Sheet>
 }
 export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){

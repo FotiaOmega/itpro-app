@@ -1,3 +1,4 @@
+import {fading,parentOf} from '../app/kinds';
 import type { Entry,Quote,Visit } from '../app/model';
 
 type Part={sql:string;params:(string|number|null)[]};
@@ -35,14 +36,16 @@ function sameQuote(owner:string,q:Quote,value:string):Part{
 // Une fiche signée, facturée ou réglée ne change plus. Une facture annulée par avoir et de l'argent rendu la libèrent.
 const free="(kind!='visit' OR (json_extract(payload,'$.signature')='' AND NOT EXISTS (SELECT 1 FROM records inv WHERE inv.owner=records.owner AND inv.client=records.id AND inv.kind='invoice' AND NOT EXISTS (SELECT 1 FROM records cr WHERE cr.owner=inv.owner AND cr.id='credit:'||inv.id))"+
  " AND COALESCE((SELECT SUM(json_extract(pay.payload,'$.amount')) FROM records pay WHERE pay.owner=records.owner AND pay.client=records.id AND pay.kind='payment'),0)=0))";
+// Ce qui part avec son client : ses échanges et ses demandes. Rien n'oblige à les garder, et elles ne parlent que de lui.
+const faded=fading.map(kind=>"'"+kind+"'").join();
 // Les vérifications de relation et de version sont dans la même requête que l’écriture.
 // « r » est la fiche reçue, « kept » celle que la base garde : un devis signé y gagne la preuve du serveur.
 export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOString(),kept=r){
- const client='clientId' in r && r.clientId ? r.clientId : null;
+ const link=parentOf(r),client=link?.id??null;
  // Un client supprimé perd toutes ses données. Son identifiant aléatoire et la date restent :
  // la clé primaire empêche ensuite une ancienne sauvegarde de recréer sa fiche ou ses dossiers.
  if(remove&&r.kind==='person')return {
-  sql:"UPDATE records SET kind='erased',client=NULL,revision=revision+1,payload=? WHERE "+stillOpen+" AND owner=? AND id=? AND kind='person' AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=?)",
+  sql:"UPDATE records SET kind='erased',client=NULL,revision=revision+1,payload=? WHERE "+stillOpen+" AND owner=? AND id=? AND kind='person' AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+'))',
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id]
  };
  if(remove)return {
@@ -50,9 +53,9 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[owner,owner,r.id,r.kind,r.rev,owner,r.id]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});
- // Le compte est ouvert, et la fiche est à un client de cette entreprise.
- const parent=stillOpen+" AND (? IS NULL OR EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind='person'))",family=[owner,client,owner,client];
- const link=r.kind==='visit'?fromQuote(owner,r):r.kind==='quote'&&r.rev?sameQuote(owner,r,value):{sql:'',params:[]};
+ // Le compte est ouvert, et la fiche dont celle-ci dépend est dans cette entreprise : son client, son article, son véhicule.
+ const parent=stillOpen+" AND (? IS NULL OR EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind=?))",family=[owner,client,owner,client,link?.kind??'person'];
+ const origin=r.kind==='visit'?fromQuote(owner,r):r.kind==='quote'&&r.rev?sameQuote(owner,r,value):{sql:'',params:[]};
  // La base donne le numéro d'un nouveau devis pendant qu'elle l'écrit. Un devis restauré garde le sien s'il est libre.
  // Un devis déjà signé ne change pas de numéro : il est refusé si le sien est pris.
  // Le numéro ne passe jamais par un paramètre écrit dans le JSON : SQLite le noterait « 12.0 » et la fiche figée ne se reconnaîtrait plus.
@@ -66,14 +69,14 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   };
  }
  if(r.rev===0)return {
-  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+link.sql+' ON CONFLICT(owner,id) DO NOTHING',
-  params:[owner,r.id,r.kind,client,value,...family,...link.params]
+  sql:'INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,?,?,1,? WHERE '+parent+origin.sql+' ON CONFLICT(owner,id) DO NOTHING',
+  params:[owner,r.id,r.kind,client,value,...family,...origin.params]
  };
  // Le devis d'origine d'un travail ne change pas après coup.
  return {
-  sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+link.sql+
-   " AND json_extract(payload,'$.quote') IS ? AND "+free,
-  params:[value,client,owner,r.id,r.kind,r.rev,...family,...link.params,r.kind==='visit'?r.quote??null:null]
+  sql:'UPDATE records SET payload=?,client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+origin.sql+
+   " AND (kind!='visit' OR json_extract(payload,'$.quote') IS ?) AND "+free,
+  params:[value,client,owner,r.id,r.kind,r.rev,...family,...origin.params,r.kind==='visit'?r.quote??null:null]
  };
 }
 
@@ -84,7 +87,8 @@ export function sweep(owner:string,r:Entry):Part[]{
  const gone=(kind:string)=>" AND kind='"+kind+"' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
  return r.kind==='visit'?[{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]}]
-  :r.kind==='person'?[{sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone('billDraft'),params:[owner,r.id,...rest]}]:[];
+  :r.kind==='person'?[{sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]},
+   {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone('billDraft'),params:[owner,r.id,...rest]}]:[];
 }
 
 // Une seule ligne par espace : la date du dernier fichier de sauvegarde téléchargé.

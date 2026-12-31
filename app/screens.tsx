@@ -14,17 +14,20 @@ import {QuoteLine,useNewQuote} from './QuotesView';
 import {EntryLine} from './PaymentsView';
 import {journalVersion,live} from './payments';
 import {filterQuotes,quoteState,quoteTotal,toChase} from './quotes';
-import {total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
+import {filled,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
 import {keptDays} from './closing';
 import {trades} from './trades';
 import {placeName} from './words';
 import {InstallGuide} from './Install';
+import {later} from './later';
+import {origins,pick,tagsOf,type Filters} from './deals';
 import {LegalLinks} from './legal-links';
 import {AgreementLine} from './AgreementView';
 import {useHelp} from './assist';
 import {useWide} from './useWide';
 
+const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -42,6 +45,7 @@ export function Screens(){
   case 'estimates':return <Estimates key={JSON.stringify(view)}/>;
   case 'rates':return <Catalogue/>;
   case 'settings':return <Settings/>;
+  case 'pipeline':return <Pipeline/>;
  }
 }
 // L'accueil répond d'abord à « où je vais, et qu'est-ce qui m'attend ? ». L'argent du mois vient après.
@@ -196,12 +200,24 @@ export function ClientLine({p}:{p:Person}){
  <span className="secondary desk-only">{p.phone}</span><ChevronRight size={18}/></button>
 }
 function Clients(){
- const {rows,show}=useWork();const [q,setQ]=useState(''),[plan,setPlan]=useState('');
- const clients=filterPeople(rows,q).filter(p=>!plan||plan===p.plan);
+ const {rows,show,day}=useWork(),has=useModules();const [q,setQ]=useState(''),[plan,setPlan]=useState(''),[more,refine]=useState<Filters>({});
+ const wanted=has('pipeline')?new Set(pick(rows,more,day)):null,clients=filterPeople(rows,q).filter(p=>(!plan||plan===p.plan)&&(!wanted||wanted.has(p)));
  return <section className="card pad"><div className="section-title"><h2>Tes clients <span className="count">{clients.length}</span></h2><button className="btn primary compact" data-help="new.person" onClick={()=>show({type:'person',row:newPerson()})}><Plus/>Client</button></div>
  <div className="filters"><SearchBox value={q} set={setQ} placeholder="Nom, ville, téléphone…"/><select className="select-small" data-help="clients.filter" value={plan} aria-label="Type de client" onChange={e=>setPlan(e.target.value)}><option value="">Tous</option>{plans.map(p=><option key={p}>{p}</option>)}</select></div>
+ {has('pipeline')&&rows.people.length>0&&<Refine more={more} refine={refine}/>}
  <Long items={clients}>{p=><ClientLine key={p.id} p={p}/>}</Long>{!clients.length&&<Empty title={rows.people.length?'Aucun client trouvé':'Aucun client pour l’instant'} icon={UsersRound}>{rows.people.length?'Essaie un autre nom, une ville ou un numéro.':'Une fiche garde le téléphone, l’adresse et tout ce que tu as fait pour ce client.'}</Empty>}
  <button className="btn outline full import-link" data-help="clients.import" onClick={()=>show({type:'import'})}><FileUp/>{rows.people.length?'Importer des clients':'Importer mes clients'}</button></section>
+}
+// Plusieurs critères à la fois, avec le suivi commercial.
+function Refine({more,refine}:{more:Filters;refine:(more:Filters)=>void}){
+ const {rows}=useWork(),used=Object.values(more).filter(Boolean).length,set=(patch:Filters)=>refine({...more,...patch});
+ const choice=(label:string,key:'who'|'origin'|'tag',list:[string,string][])=><label data-help="clients.more">{label}<select value={more[key]??''} onChange={e=>set({[key]:e.target.value})}><option value="">Peu importe</option>{list.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
+ return <details className="restore-list refine" data-help="clients.more"><summary>{'Plus de critères'+(used?' ('+used+')':'')}</summary><div className="form">
+  <div className="pair">{choice('Client ou prospect','who',[['client','Clients'],['prospect','Prospects']])}{choice('Origine','origin',origins(rows).map(o=>[o,o]))}</div>
+  <div className="pair">{choice('Étiquette','tag',tagsOf(rows).map(t=>[t,t]))}<label>Ville<input value={more.city??''} maxLength={100} onChange={e=>set({city:e.target.value})}/></label></div>
+  <div className="pair"><label>Travaux terminés<select value={more.spent??''} onChange={e=>set({spent:Number(e.target.value)})}><option value="">Peu importe</option>{[50000,200000,500000].map(n=><option key={n} value={n}>{'Au moins '+euros(n)}</option>)}</select></label>
+   <label>Dernier travail<select value={more.since??''} onChange={e=>set({since:Number(e.target.value)})}><option value="">Peu importe</option>{[3,6,12,24].map(n=><option key={n} value={n}>{'Dans les '+n+' derniers mois'}</option>)}</select></label></div>
+  {used>0&&<button type="button" className="link" data-help="clients.reset" onClick={()=>refine({})}>Tout montrer</button>}</div></details>
 }
 // Ce qui attend une réponse, ce qui est à planifier, puis ce qui est classé. Les estimations d'avant restent dans la première liste.
 function Estimates(){
@@ -263,7 +279,7 @@ const Choice=({help,icon,act,off=false,children}:{help:string;icon:ReactNode;act
  <button data-help={help} disabled={off} onClick={act}><span className="tile">{icon}</span><span className="grow">{children}</span><ChevronRight size={18}/></button>;
 function Settings(){
  const {show,reload,marks,rows,day,company,signOut,busy,photos}=useWork(),job=useJob();
- const backup=backupNotice(marks,Object.values(rows).some(list=>list.length>0),day);
+ const backup=backupNotice(marks,filled(rows),day);
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
  <div className="subsection"><h3>Mon entreprise</h3><div className="actionrows">

@@ -23,7 +23,7 @@ export const features={
  warranty:{name:'Garantie affichée sur la fiche du client',plan:'essentiel',ready:false},
  loading:{name:'Liste de chargement du matin',plan:'essentiel',ready:false},
  card:{name:'Carte de visite avec QR code',plan:'essentiel',ready:false},
- crm:{name:'Prospects, relances et clients à recontacter',plan:'pro',ready:false},
+ crm:{name:'Prospects, relances et clients à recontacter',plan:'pro',ready:true},
  stock:{name:'Stock, fournisseurs et commandes',plan:'pro',ready:false},
  tools:{name:'Outillage et dossier en cas de vol',plan:'pro',ready:false},
  vehicles:{name:'Véhicules, échéances et coût au kilomètre',plan:'pro',ready:false},

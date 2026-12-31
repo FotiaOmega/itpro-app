@@ -19,6 +19,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 11 | Moteur de Safari, qualité du code et mémoire | Fait |
 | 12 | Rappels qui sonnent, copie de secours chaque nuit | Fait. La copie attend la vraie base et un essai sous Windows |
 | 13 | Formules, essai, quotas, codes et paiement de test | Écrit et essayé, fermé : tout reste ouvert et gratuit |
+| 14 | Prospects, échanges, relances, clients à recontacter, doublons | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -247,3 +248,24 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Le vrai Stripe, même en test, n'a pas été essayé : il faut une clé de test. Le passage du mois à l'année et la remise d'un code se vérifieront là. Les quotas de l'assistant, des SMS et du téléphone sont à zéro, et les extensions n'ont pas de prix : c'est à Guillaume de les fixer.
 
 **Prochaine action.** Lot 14, le suivi commercial.
+
+## Lot 14 : prospects et suivi commercial
+
+**Travail terminé.** Un module « Prospects », éteint au départ. Il suit une demande depuis le premier appel jusqu'à la réponse du client, et sert de base aux modules suivants.
+
+**Modifications réalisées.**
+
+- **Fiches des modules** : `app/kinds.ts` décrit une fiche simple, case par case. Le contrôle du serveur, le formulaire, la fiche affichée, le tableau de « Emporter mes fiches », la sauvegarde, la file sans réseau, les droits par rôle et l'aide en sortent. Les lots suivants ajoutent une description, pas neuf fichiers.
+- **Affaires** : étapes au nom choisi par l'artisan, montant espéré, date de relance rappelée à l'accueil, motif d'une perte. « Préparer le devis » reprend le client et la demande. Une affaire gagnée fait du prospect un client.
+- **Échanges** : appel, SMS, e-mail, visite ou note, sur la fiche du client. Ils partent avec lui quand il est effacé.
+- **Résultats** : part gagnée sur un an, montant espéré, travaux par origine. Sans affaire classée, aucun pourcentage ne s'affiche.
+- **Clients à recontacter** : dernier travail de plus de 12 ou 24 mois, rien de prévu. Le message est prêt, avec de quoi dire non (D-099). L'artisan l'envoie lui-même.
+- **Clients** : recherche à plusieurs critères, et fiches en double par téléphone, e-mail ou nom et ville.
+- **Montants** : « 4 500 » et « 4 500 € » s'acceptent maintenant partout. L'essai dans le navigateur a montré qu'une espace entre les milliers était refusée.
+- **Textes juridiques** : l'annexe du contrat nomme le suivi commercial. Personne n'avait encore accepté ces textes : seule la date de la première version change.
+
+**Résultats des tests.** 18 tests nouveaux, dont six qui valent pour toutes les fiches de modules à venir. Treize fautes introduites exprès, une passait : le test est complété. L'essai `prospects` joue tout le parcours sur téléphone et sur ordinateur, et vérifie que rien ne déborde à 390, 360 et 320 pixels.
+
+**Problèmes restants.** Aucun envoi automatique : un SMS part du téléphone de l'artisan. L'aide de ces écrans est écrite et reliée, mais le tour complet du navigateur ne l'a pas encore lue : `docs/aide.md` les note « à tester ».
+
+**Prochaine action.** Lot 15, le stock.

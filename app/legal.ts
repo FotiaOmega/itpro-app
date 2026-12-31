@@ -175,13 +175,14 @@ const annexes=(photos:boolean):readonly Section[]=>[
   {title:'ANNEXE II. Description du traitement',level:2,body:[]},
   {title:'Catégories de personnes concernées',level:3,body:[
     [
-      'Les clients du responsable du traitement, et leurs contacts quand le client est une entreprise.',
+      'Les clients et les prospects du responsable du traitement, et leurs contacts quand le client est une entreprise.',
       'Les personnes qui signent un devis ou un compte rendu.',
       'Les autres personnes citées dans une fiche. Il peut s’agir de mineurs, par exemple un élève.'
     ]]},
   {title:'Catégories de données',level:3,body:[
     [
       'Identité et coordonnées : nom, type de client, e-mail, téléphone, adresse, notes.',
+      'Suivi commercial : demandes, montants espérés, relances, échanges notés, origine du contact, étiquettes et refus d’être relancé.',
       'Travaux et rendez-vous : date, heure, lieu, prix, compte rendu, signature et nom du signataire.',
       'Devis : contenu, réponse du client et preuve de son accord (heure, empreinte du document, type d’appareil, adresse IP).',
       'Factures, avoirs, acomptes et règlements : identité, adresse, montants, dates et moyens de paiement.',

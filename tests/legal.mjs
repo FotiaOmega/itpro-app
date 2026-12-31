@@ -27,7 +27,7 @@ import {openSite,post} from './support/site.mjs';
 const paths=['/mentions-legales','/confidentialite','/conditions','/sous-traitance'];
 const page=path=>html(el(LegalPage,{path})),plain=markup=>markup.replace(/<[^>]*>/g,'\n').replaceAll('&#x27;','\'').replaceAll('&quot;','"').replaceAll('&amp;','&').replace(/[\u00a0\u202f]/g,' ');
 const said=path=>plain(page(path)),everything=()=>paths.map(said).join('\n');
-const settings=()=>html(el(Workspace.Provider,{value:{page:'settings',day:'2026-12-25',rows:{},company:newCompany(),agreements:[{version:current.version,at:Date.parse('2026-12-25T13:32:00Z')}],online:true}},el(Screens)));
+const settings=()=>html(el(Workspace.Provider,{value:{page:'settings',day:'2026-12-25',rows:arrange([]),company:newCompany(),agreements:[{version:current.version,at:Date.parse('2026-12-25T13:32:00Z')}],online:true}},el(Screens)));
 const links=markup=>[...markup.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m=>m[1]);
 
 test('Chaque texte a sa page, son titre, sa date et un retour vers l’application',()=>{

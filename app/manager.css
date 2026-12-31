@@ -548,3 +548,22 @@ dialog.help-panel::backdrop{opacity:.6}
 .offer h4{font-size:1.05rem}
 .offer ul{margin:10px 0 14px;padding-left:19px;color:var(--muted);font-size:.92rem;line-height:1.5}
 .offer .confirm{display:grid;gap:12px}
+/* Les fiches des modules : une valeur par ligne, et ce qui est long prend toute la largeur. */
+.values{display:grid;gap:9px;margin:14px 0}
+.values div{display:flex;justify-content:space-between;gap:16px;font-size:.95rem}
+.values dt{color:var(--muted)}
+.values dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.values .wide{display:grid;gap:3px}
+.values .wide dd{text-align:left;white-space:pre-line}
+.clientline small.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tabs.scrolling{overflow-x:auto}
+.tabs.scrolling button{flex:0 0 auto;padding-inline:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.plain{width:100%;border-collapse:collapse;font-size:.92rem}
+.plain :is(th,td){padding:9px 0;text-align:right;border-bottom:1px solid var(--stroke)}
+.plain :is(th,td):first-child{text-align:left}
+.plain th{color:var(--muted);font-weight:550}
+.row-edit{display:flex;align-items:flex-end;gap:8px}
+.row-edit label{flex:1}
+.refine[open]{padding-bottom:14px}
+.tools.foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--stroke)}

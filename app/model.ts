@@ -1,4 +1,5 @@
 import {z} from './zod';
+import {isKind,kindOf,kinds,noMore,titleOf,type Extra,type More} from './kinds';
 import {lineSchema,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
@@ -31,7 +32,9 @@ export const personSchema = base.extend({
   kind:z.literal('person'),name:title, plan:z.enum(plans),
   email:z.union([z.literal(''),z.string().email().max(254)]),
   phone:z.string().max(35).regex(/^[0-9+ ().-]*$/),city:z.string().trim().max(100),
-  street:z.string().trim().max(180), notes:z.string().max(1500)
+  street:z.string().trim().max(180), notes:z.string().max(1500),
+  // Le suivi commercial. Facultatif : une fiche d'avant n'en a pas, et reste un client. « quiet » : il ne veut plus être relancé.
+  prospect:z.boolean().optional(),origin:text(60).optional(),tags:z.array(text(30).refine(t=>!!t)).max(12).optional(),quiet:z.boolean().optional()
 }).strict();
 const ink=z.string().max(22000).regex(/^[ML0-9 ,]*$/);
 const optionalDay=z.union([z.literal(''),day]);
@@ -88,7 +91,9 @@ function quoteProblems(q:Quote){
     agreed&&issuer&&q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0))&&'Les taux des lignes ne correspondent pas au régime de TVA.'
   ].filter(m=>typeof m==='string');
 }
-export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema]).superRefine((row,ctx)=>{
+export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,
+  kinds.deal.schema,kinds.exchange.schema]).superRefine((row,ctx)=>{
+  if(isKind(row.kind)){const message=kindOf(row.kind).check?.(row as never);if(message)ctx.addIssue({code:'custom',message});return}
   if(row.kind==='quote'){for(const message of quoteProblems(row))ctx.addIssue({code:'custom',message});return}
   if(row.kind!=='visit')return;
   if(row.signature && row.state!=='fini')ctx.addIssue({code:'custom',message:'Termine d’abord le travail.'});
@@ -101,17 +106,24 @@ export type Quote=z.infer<typeof quoteSchema>;
 export type Expense=z.infer<typeof expenseSchema>;
 export type Device=z.infer<typeof deviceSchema>;
 export type Task=z.infer<typeof taskSchema>;
-export type Entry=Person|Visit|Quote|Expense|Task|Device;
+export type Entry=Person|Visit|Quote|Expense|Task|Device|Extra;
 // « payments » est le journal des règlements, de la première ligne à la dernière.
-export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expense[],tasks:Task[],devices:Device[],payments:Payment[]};
+export type Store={people:Person[],visits:Visit[],quotes:Quote[],expenses:Expense[],tasks:Task[],devices:Device[],payments:Payment[],more:More};
 export function arrange(rows:Entry[],payments:Payment[]=[]):Store{
+  const more=noMore(),lists=more as unknown as Record<string,Entry[]>;
+  for(const row of rows)if(isKind(row.kind))lists[row.kind].push(row);
+  for(const [id,list] of Object.entries(lists))list.sort(kindOf(id as keyof More).order as unknown as (a:Entry,b:Entry)=>number);
   return {people:rows.filter((r):r is Person=>r.kind==='person').sort((a,b)=>a.name.localeCompare(b.name,'fr')),
   visits:rows.filter((r):r is Visit=>r.kind==='visit').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),
   quotes:rows.filter((r):r is Quote=>r.kind==='quote').sort((a,b)=>(b.seq||1e12)-(a.seq||1e12)),
   tasks:rows.filter((r):r is Task=>r.kind==='task').sort((a,b)=>a.date.localeCompare(b.date)||Number(b.important)-Number(a.important)||a.label.localeCompare(b.label,'fr')),
   devices:rows.filter((r):r is Device=>r.kind==='device').sort((a,b)=>a.label.localeCompare(b.label,'fr')),
-  expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date)),payments};
+  expenses:rows.filter((r):r is Expense=>r.kind==='expense').sort((a,b)=>b.date.localeCompare(a.date)),payments,more};
 }
+// Cet espace contient quelque chose à garder.
+export const filled=({more,...rows}:Store)=>[...Object.values(rows),...Object.values(more)].some(list=>list.length>0);
+// Le nom d'une fiche, quelle qu'elle soit.
+export const nameOf=(row:Entry)=>row.kind==='person'?row.name:isKind(row.kind)?titleOf(row as Extra):(row as Visit).label;
 export function total(v:Visit){return v.price+v.parts+v.travel}
 export const quoteNumber=(q:Pick<Quote,'seq'>)=>q.seq?'D-'+String(q.seq).padStart(6,'0'):'';
 // Une recette compte le jour où l'argent est reçu. Une annulation ou un remboursement compte en moins.
@@ -126,7 +138,8 @@ export function conflict(a:Visit,b:Visit){
  const x=parisStart(a)/60000,y=parisStart(b)/60000;
  return x<y+b.minutes&&y<x+a.minutes;
 }
-export function parseMoney(value:string){const s=value.trim().replace(',','.');return /^\d{1,6}(\.\d{0,2})?$/.test(s)?Math.round(Number(s)*100):NaN}
+// « 4 500 » et « 4 500 € » s'acceptent comme ils se disent. Une espace ailleurs qu'entre les milliers reste une erreur.
+export function parseMoney(value:string){const s=value.trim().replace(/\s*€$/,'').replace(/(?<=\d)\s(?=\d{3}(\D|$))/g,'').replace(',','.');return /^\d{1,6}(\.\d{0,2})?$/.test(s)?Math.round(Number(s)*100):NaN}
 export function euros(value:number){
  return (value/100).toLocaleString('fr-FR',{minimumFractionDigits:value%100?2:0,maximumFractionDigits:2})+'\u00a0€'
 }

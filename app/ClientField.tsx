@@ -3,6 +3,7 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {Plus} from 'lucide-react';
 import {Avatar,holdStill,useAim,useWork} from './ui';
 import {findClients,similarClient} from './activity';
+import type {Extra} from './kinds';
 import {newPerson,plans,recordSchema,type Person,type Quote,type Visit} from './model';
 
 // Le client d'un devis ou d'un travail. On tape son nom : il est déjà là, ou sa fiche se remplit sur place.
@@ -23,7 +24,7 @@ export function useClient(id:string,choose:(id:string)=>void){
   start(){setFresh(true);warn(null)},
   choose(next:string){setDraft(newPerson());setFresh(false);warn(null);choose(next)},
   // Range d'abord la fiche du nouveau client, puis « row ». Une fiche que le serveur refuserait ne laisse pas un client derrière elle.
-  async store(row:Visit|Quote){
+  async store(row:Visit|Quote|Extra&{clientId:string}){
    if(known)return save({...row,clientId:known.id});
    if(!creating){warn({text:found.length?'Choisis le client dans la liste, ou touche «\u00a0Nouveau client\u00a0».':'Écris le nom du client.'});return null}
    const next={...row,clientId:draft.id};

@@ -1,3 +1,4 @@
+import {warm} from '../app/later.tsx';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -20,7 +21,8 @@ function render(page,entries=[],panel,more){
  const value={day,date:day,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id),...more};
  return renderToStaticMarkup(el(Workspace.Provider,{value},panel?el(Dialogs,{panel}):el(Screens)));
 }
-test('Les neuf écrans affichent seulement les données du compte',()=>{
+test('Chaque page affiche seulement les données du compte',async()=>{
+ await warm();
  for(const page of menu){
   const html=render(page.id);
   assert.doesNotMatch(html,/démonstration|démo|données fictives|exemples/i);

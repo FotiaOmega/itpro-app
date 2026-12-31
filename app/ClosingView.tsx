@@ -4,9 +4,8 @@ import {FolderDown,LogOut,UserCheck,UserX} from 'lucide-react';
 import {Brand,Explorable,Notice,Sheet,useWork} from './ui';
 import {archivedAll} from './payments';
 import {keptDays,lastDay} from './closing';
-import {pretty,shift,type Store} from './model';
+import {filled,pretty,shift} from './model';
 
-const filled=(rows:Store)=>Object.values(rows).some(list=>list.length>0);
 const Keep=({className}:{className?:string})=><p className={className}>Garde tes factures 10 ans et l’archive de tes règlements 6 ans&nbsp;: la loi le demande.</p>;
 
 // Ferme le compte. Rien n'est effacé ici : l'artisan a encore trente jours pour changer d'avis.

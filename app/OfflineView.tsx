@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {CloudOff,CloudUpload,FolderLock,Send,Trash2} from 'lucide-react';
 import {relative} from './activity';
-import {today,type Entry} from './model';
+import {nameOf,today,type Entry} from './model';
 import {actOf,differences,type Op} from './outbox';
 import {parisTime} from './paris';
 import {WaitingPhoto} from './PhotosView';
@@ -48,12 +48,12 @@ export function OfflineSetting(){
    <button className="btn outline full" data-help="vault.keep" disabled={busy} onClick={()=>turn(true)}><FolderLock/>Garder mes fiches sur cet appareil</button>}
  </div>
 }
-const nameOf=(row:Entry,person?:string)=>row.kind==='person'?row.name:row.label+(person?' · '+person:'');
+const named=(row:Entry,person?:string)=>nameOf(row)+(row.kind!=='person'&&person?' · '+person:'');
 function Waiting({op}:{op:Op}){
  const {vault,company,busy,getPerson,online}=useWork(),job=useJob(),words=useWords(),theirs=vault?.theirs(op.id);
  const between=op.problem&&theirs&&!op.remove?differences(op.row,theirs,company.trade):[];
  return <section className="outbox-line" data-help="outbox.line">
-  <h3>{nameOf(op.row,'clientId' in op.row?getPerson(op.row.clientId)?.name:'')}</h3>
+  <h3>{named(op.row,'clientId' in op.row?getPerson(op.row.clientId)?.name:'')}</h3>
   <p className="hint">{actOf(op,job.name,words.name)}</p>
   {op.problem?<p className="warning">{op.problem}</p>:<p>{online?'Part dans un instant.':'Partira au retour du réseau.'}</p>}
   {!!between.length&&<table className="versions"><thead><tr><th scope="col">Case</th><th scope="col">Ta version</th><th scope="col">L’autre</th></tr></thead>

@@ -10,6 +10,8 @@ import {actions,archiveCsv,balance,euro,moment,paymentNumber,type Payment} from 
 import {makeQuotePDF} from './quotePdf';
 import {parties,placeText,quoteState,quoteStates} from './quotes';
 import {device,trades} from './trades';
+import {kindIds,kindOf,type Extra} from './kinds';
+import {shown} from './values';
 import {jobFor,placeName,stateNames} from './words';
 import {aside,type Packed} from './zip';
 
@@ -36,8 +38,8 @@ const logoFile=(hash:string,image:string)=>'logos/'+hash+(image.startsWith('data
 // Une photo porte la date de son travail et son moment, pour se retrouver sans ouvrir de tableau.
 const photoFile=(p:Photo,v?:Visit)=>'photos/'+(v?.date??p.at.slice(0,10))+'-'+(p.when==='before'?'avant':'apres')+'-'+p.id.slice(0,8)+'.jpg';
 // Le profil et l'identité légale, une information par ligne. Ce qui n'est pas rempli n'apparaît pas.
-function profile({name,contact,phone,email,address,logo,trade,travel}:Company,{issuer:s}:Book,logos:Logos={}){
-  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],
+function profile({name,contact,phone,email,address,logo,trade,travel,stages}:Company,{issuer:s}:Book,logos:Logos={}){
+  const list:[string,string][]=[['Nom de l’entreprise',name],['Prénom et nom',contact],['Téléphone',phone],['E-mail',email],['Adresse',address],['Logo',logos[logo]?logoFile(logo,logos[logo]):logo],['Métier',trades[trade].name],['Déplacement TTC EUR',travel?euro(travel):''],['Étapes des affaires',stages.map(s=>s.label).join(', ')],
     ...(s?[['Raison sociale',legalName(s)],['SIREN',s.siren],['Adresse du siège',s.address],['Téléphone sur les factures',s.phone??''],['E-mail sur les factures',s.email],
       ['Régime de TVA',s.tax==='tva'?'TVA facturée':'Franchise en base'],['Numéro de TVA',s.vatId],['TVA d’après les débits',yes(s.debits)],['Assurance professionnelle',s.insurance??''],['Médiateur de la consommation',s.mediator??''],
       ['Préfixe des factures',s.prefix],['Premier numéro',String(s.initial)],['Délai de paiement en jours',String(s.delay)],['Instructions de règlement',s.instructions],['Mentions complémentaires',s.mentions]] satisfies [string,string][]:[])];
@@ -52,8 +54,8 @@ function tablesOf({rows,company,book,logos,photos=[]}:Everything,{at,trace}:Opti
   const known=new Map(quotes.map(q=>[q.id,q])),client=(id='')=>people.get(id)??'';
   const followed=deviceTable(rows.devices,rows.people,words),money=(v:Visit)=>balance(rows,v,book.docs);
   return [
-    table('clients','tes clients',['Nom ou raison sociale','Type de client','Téléphone','E-mail','Adresse','Code postal et ville','Notes internes','Identifiant'],
-      rows.people.map(p=>[p.name,p.plan,p.phone,p.email,p.street,p.city,p.notes,p.id])),
+    table('clients','tes clients',['Nom ou raison sociale','Type de client','Téléphone','E-mail','Adresse','Code postal et ville','Notes internes','Prospect','Origine','Étiquettes','Pas de relance','Identifiant'],
+      rows.people.map(p=>[p.name,p.plan,p.phone,p.email,p.street,p.city,p.notes,yes(!!p.prospect),p.origin??'',p.tags?.join(', ')??'',yes(!!p.quiet),p.id])),
     table(job.many,'tes '+job.many,['Date','Heure','Durée en minutes','Client','Intitulé','Statut','Lieu','Prix EUR','Déplacement EUR',job.parts+' EUR','Total EUR','Enlevé par avoir EUR','Reçu EUR','Reste à payer EUR',
       'Devis','Compte rendu','Signé par','Signature','Identifiant','Identifiant du client'],
       rows.visits.map(v=>[v.date,v.time,String(v.minutes),client(v.clientId),v.label,states[v.state],placeName(v.place,trade),euro(v.price),euro(v.travel),euro(v.parts),euro(total(v)),euro(total(v)-money(v).due),euro(money(v).paid),euro(money(v).owed),
@@ -85,6 +87,14 @@ function tablesOf({rows,company,book,logos,photos=[]}:Everything,{at,trace}:Opti
       rows.tasks.map(t=>[t.date,t.label,client(t.clientId),yes(t.important),t.completed,t.notes,t.id,t.clientId])),
     table('catalogue','tes prestations et leurs prix',['Nom','Prix TTC EUR','Durée en minutes','Lieu','Identifiant'],
       company.services.map(s=>[s.label,s.price===null?'':euro(s.price),String(s.minutes),placeName(s.place,trade),s.id])),
+    // Les fiches des modules : une colonne par case, d'après leur description. Un champ ajouté y entre tout seul.
+    ...kindIds.map(id=>{
+      const {many,fields,parent}=kindOf(id),list=[...rows.more[id]] as Extra[],columns=Object.entries(fields);
+      return table(normalized(many).replace(/[^a-z0-9]+/g,'-'),'tes '+many,[...columns.map(([,f])=>f.label.replace('(€)','EUR')),'Identifiant',...(fields.clientId?['Identifiant du client']:parent?['Identifiant lié']:[])],list.reverse().map(row=>{
+        const value=row as unknown as Record<string,unknown>;
+        return [...columns.map(([name,f])=>f.is==='money'?euro(Number(value[name])):f.is==='date'?String(value[name]):f.is==='check'?yes(!!value[name]):f.is==='text'&&f.silent?String(value[name]??''):shown(f,value[name],rows)),row.id,...(fields.clientId||parent?[String(value[parent?.[0]??'clientId'])]:[])];
+      }));
+    }),
     {name:'entreprise',about:'ton entreprise et son identité légale',data:csv([['Information','Valeur'],...profile(company,book,logos)])}
   ].filter(t=>t.count!==0);
 }

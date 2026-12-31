@@ -5,6 +5,7 @@ import {renderToStaticMarkup as html} from 'react-dom/server';
 import {openBase,asD1} from './support/base.mjs';
 import {openSite} from './support/site.mjs';
 import {recordsRequest} from '../lib/records-service.ts';
+import {warm} from '../app/later.tsx';
 import {arrange,newPerson,newVisit,newTask,newDevice,newExpense,normalized,recordSchema} from '../app/model.ts';
 import {newCompany,suggestions,visible,visitFor} from '../app/company.ts';
 import {families,modules,tradeIds,trades} from '../app/trades.ts';
@@ -135,10 +136,12 @@ test('Le catalogue et la fiche affichent les prestations de l’entreprise, avec
   for(const name of [leak.label,boiler.label])assert.ok(!render({...plumber,services:[]},{page:'rates'}).includes(name));
 });
 
-test('Un module désactivé disparaît de tous les écrans, les autres restent',()=>{
+test('Un module désactivé disparaît de tous les écrans, les autres restent',async()=>{
+  await warm();
   const traces={
     estimates:/Devis|devis|Estimation|Offre en attente/,rates:/Catalogue|Recherche de fuite/,
     tasks:/Rappel|rappel|Commander la pièce/,devices:/Matériel|Appareil|Maintenance|Ballon 200 litres/,
+    pipeline:/Prospect|prospect|Affaire/,
     finance:/Finances|Dépense|dépense|Bilan|Encaissements|Achat de raccords/,billing:/[Ff]actur/
   };
   const everything=active=>{

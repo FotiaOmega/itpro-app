@@ -28,7 +28,7 @@ import {visitFor} from './company';
 import {useState} from 'react';
 import {AlarmClock,CalendarPlus,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
-import {cap,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
+import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
 import {useInstall} from './device';
@@ -36,6 +36,8 @@ import {InstallGuide} from './Install';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
+const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
+const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
@@ -82,6 +84,11 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'security':return <SecuritySheet/>;
   case 'outbox':return <OutboxSheet/>;
   case 'plan':return <PlanSheet/>;
+  case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
+  case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
+  case 'stages':return <StagesSheet/>;
+  case 'dormant':return <DormantSheet/>;
+  case 'twins':return <TwinsSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
     <button data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,chosen)})}><span className="tile"><CalendarPlus/></span>{cap(job.name)}</button>
@@ -144,6 +151,7 @@ function Contact({id}:{id:string}){
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3><button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button></div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
+ {has('pipeline')&&<ClientFollow p={p}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
  </Sheet>
 }
@@ -229,7 +237,7 @@ function Document({row:v}:{row:Visit}){
 }
 function Remove({row}:{row:Entry}){
  const {save,show,busy}=useWork(),shots=useShown().filter(p=>p.visit===row.id).length;
- return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement «&nbsp;{row.kind==='person'?row.name:row.label}&nbsp;» de {row.kind==='expense'?'tes dépenses':'ton espace'}&nbsp;?</p>
+ return <Sheet title="Confirmer la suppression"><p>Supprimer définitivement «&nbsp;{nameOf(row)}&nbsp;» de {row.kind==='expense'?'tes dépenses':'ton espace'}&nbsp;?</p>
  {row.kind==='person'&&<p className="hint">Une ancienne sauvegarde ne pourra pas recréer cette fiche. Fais ensuite une nouvelle sauvegarde et détruis les fichiers précédents&nbsp;: ils contiennent encore ses données.</p>}
  {shots>0&&<p className="hint">{shots>1?'Ses '+shots+' photos s’effacent avec elle.':'Sa photo s’efface avec elle.'}</p>}
  <div className="tools split"><button className="btn outline" data-help="remove.cancel" onClick={()=>show(null)}>Annuler</button><button disabled={busy} className="btn delete" data-help="remove.confirm" onClick={async()=>{if(await save(row,true))show(null)}}><Trash2/>Supprimer</button></div></Sheet>

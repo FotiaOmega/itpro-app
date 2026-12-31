@@ -124,7 +124,7 @@ test('Deux réponses ne portent jamais le même nom, ni dans la recherche, ni su
 });
 
 // Tous les textes de l'aide, tels qu'un métier les lit. Les mots que l'artisan tape peuvent être ceux d'un autre métier : ils ne s'affichent pas.
-const files=['helpTexts.ts','helpWork.ts','helpMoney.ts','helpSettings.ts','helpScreens.ts','guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
+const files=['helpTexts.ts','helpWork.ts','helpMoney.ts','helpSettings.ts','helpScreens.ts','helpSales.ts','helpKinds.ts','guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
 const written=files.flatMap(file=>textsIn('app/'+file).map(line=>[file,line]));
 test('Les textes prennent les mots du métier, sans trou ni accord de travers',()=>{
   const names=new Set(Object.keys(wordsOf('plombier')));

@@ -1,3 +1,4 @@
+import {isKind,kindIds,kindOf} from './kinds';
 import {euros,pretty,recordSchema,type Entry,type Quote,type Visit} from './model';
 import {quoteTotal} from './quotes';
 import type {Trade} from './trades';
@@ -39,7 +40,7 @@ export function plan(op:Op,now?:Entry):Entry|'done'|'changed'|'gone'{
  return now.rev===op.base||!!op.tried&&there===op.tried?{...op.row,rev:now.rev}:'changed';
 }
 // Un dossier a besoin de son client, un travail de son devis. Ce qui s'efface part en dernier.
-const rank:Entry['kind'][]=['person','device','quote','visit','task','expense'];
+const rank:Entry['kind'][]=['person','device','quote','visit','task','expense',...kindIds];
 export const ordered=(ops:Op[])=>[...ops].sort((a,b)=>Number(a.remove)-Number(b.remove)||rank.indexOf(a.kind)-rank.indexOf(b.kind)||a.at-b.at);
 
 // Ce qui engage l'artisan ou son client demande le serveur : son heure, son numéro, sa preuve.
@@ -54,7 +55,9 @@ export function refusal(row:Entry,remove:boolean,old?:Entry):string{
 const names:Record<string,string>={name:'Nom',plan:'Type de client',phone:'Téléphone',email:'E-mail',street:'Adresse',city:'Ville',notes:'Notes',label:'Intitulé',date:'Date',time:'Heure',minutes:'Durée',state:'Statut',
  price:'Montant',travel:'Trajet',parts:'Pièces',work:'Compte rendu',amount:'Montant',category:'Catégorie',serial:'Numéro de série',status:'Où il est',warranty:'Garantie jusqu’au',maintenance:'Prochain entretien',important:'Important',completed:'Terminé le',until:'Valable jusqu’au',lines:'Total des lignes',refused:'Refusé le',address:'Adresse'};
 function said(row:Entry,key:string,trade:Trade):string{
- const value=(row as unknown as Record<string,unknown>)[key];
+ const value=(row as unknown as Record<string,unknown>)[key],field=isKind(row.kind)?kindOf(row.kind).fields[key]:undefined;
+ if(field?.is==='money')return euros(Number(value));
+ if(field?.options)return field.options[String(value)]??String(value);
  if(key==='lines')return euros(quoteTotal(row as Quote));
  if(['price','travel','parts','amount'].includes(key))return euros(Number(value));
  if(key==='minutes')return value+' min';
@@ -64,11 +67,13 @@ function said(row:Entry,key:string,trade:Trade):string{
 }
 // Ce qu'un changement fera, avec les mots du métier : « Client à ajouter », « Intervention à modifier ».
 export function actOf({kind,base,remove}:Pick<Op,'kind'|'base'|'remove'>,job:string,follow:string):string{
- const name={person:'client',device:follow,quote:'devis',visit:job,task:'rappel',expense:'dépense'}[kind];
+ const name=isKind(kind)?kindOf(kind).one:{person:'client',device:follow,quote:'devis',visit:job,task:'rappel',expense:'dépense'}[kind];
  return name[0].toUpperCase()+name.slice(1)+(remove?' à supprimer':base?' à modifier':' à ajouter');
 }
 export function differences(mine:Entry,theirs:Entry,trade:Trade):{name:string;mine:string;theirs:string}[]{
  const a=mine as unknown as Record<string,unknown>,b=theirs as unknown as Record<string,unknown>,keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['id','rev','kind','seq'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
- const shown=keys.filter(k=>names[k]).map(k=>({name:k==='parts'?jobFor(trade).parts:names[k],mine:said(mine,k,trade),theirs:said(theirs,k,trade)})).filter(d=>d.mine!==d.theirs);
+ // Le lien vers une autre fiche n'est qu'un numéro : il reste sous « Autres détails ».
+ const field=(k:string)=>isKind(mine.kind)?kindOf(mine.kind).fields[k]:undefined,named=(k:string)=>field(k)?(field(k)!.is==='link'?'':field(k)!.label):names[k];
+ const shown=keys.filter(k=>named(k)).map(k=>({name:field(k)?named(k):k==='parts'?jobFor(trade).parts:names[k],mine:said(mine,k,trade),theirs:said(theirs,k,trade)})).filter(d=>d.mine!==d.theirs);
  return keys.length>shown.length?[...shown,{name:'Autres détails',mine:'Ta version',theirs:'L’autre version'}]:shown;
 }

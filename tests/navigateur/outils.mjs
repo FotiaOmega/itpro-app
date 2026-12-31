@@ -58,7 +58,7 @@ function localBase(folder){
 // Une clé d'essai, connue de tous. Elle ouvre la double vérification de cette base jetable, et rien d'autre.
 // En local, Wrangler ne lit dans « .dev.vars » que les clés obligatoires : celle-ci passe donc par « --var ».
 export const key=Buffer.alloc(32,7).toString('base64');
-async function builtApp(folder,accounts,photos){
+async function builtApp(folder,accounts,photos,vars){
   if(!existsSync(join(root,'dist/server/wrangler.json')))throw Error('Application non construite. Lance « npm run build ».');
   cpSync(join(root,'dist'),join(folder,'dist'),{recursive:true});
   // La configuration construite cherche les migrations à la racine du projet.
@@ -66,7 +66,7 @@ async function builtApp(folder,accounts,photos){
   // Le rangement des photos n'est pas encore ouvert en ligne. Ici, Wrangler en fait un sur cet ordinateur, pour cet essai seulement.
   const settings=join(folder,'dist/server/wrangler.json');
   if(photos)writeFileSync(settings,JSON.stringify({...JSON.parse(readFileSync(settings,'utf8')),r2_buckets:[{binding:'PHOTOS',bucket_name:'photos-essai'}]}));
-  writeFileSync(join(folder,'dist/server/.dev.vars'),'COMPTES_AUTORISES='+accounts.join(',')+'\n');
+  writeFileSync(join(folder,'dist/server/.dev.vars'),Object.entries({COMPTES_AUTORISES:accounts.join(','),...vars}).map(([name,value])=>name+'='+value+'\n').join(''));
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
   const [port,inspector]=[await freePort(),await freePort()];
@@ -85,7 +85,7 @@ async function devApp(folder,accounts,vars){
 export async function launch({dev=false,vars={},photos=false,accounts=['paul@exemple.fr','lea@exemple.fr'],tries=3}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
-  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,photos);
+  const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,photos,vars);
   const base='http://localhost:'+app.port,server=spawn(...app.command,{cwd:dev?root:folder,detached:true,env:{...process.env,...app.env}});
   let journal='';
   for(const stream of [server.stdout,server.stderr])stream.on('data',text=>{journal+=text});
@@ -113,8 +113,9 @@ export async function launch({dev=false,vars={},photos=false,accounts=['paul@exe
     sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
     await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
   }
+  const pages=[];
   return {
-    base,problems,sqlite,signIn,
+    base,problems,sqlite,signIn,pages,
     journal:()=>journal,
     // Codes affichés par le serveur de développement.
     codes:email=>[...journal.matchAll(/Code de connexion pour (\S+) : (\d{8})/g)].filter(m=>m[1]===email).map(m=>m[2]),
@@ -128,7 +129,7 @@ export async function launch({dev=false,vars={},photos=false,accounts=['paul@exe
       const context=await browser.newContext({...sizes[size],locale:'fr-FR',timezoneId:'Europe/Paris',acceptDownloads:true,...more});
       if(email)await signIn(context,email);
       const page=await context.newPage();
-      page.setDefaultTimeout(15_000);
+      page.setDefaultTimeout(15_000);pages.push({name:name+'-'+size,page});
       humanPace(page);
       page.on('pageerror',error=>problems.push(name+' : erreur de page, '+error.message));
       // Les refus attendus (connexion, conflit, champ invalide) ne sont pas des pannes.
@@ -194,6 +195,25 @@ export async function startCompany(site,page,{trade='Plombier',name='Martin Plom
   await page.getByLabel(consent).check();
   await press('Ouvrir mon espace');
   await page.getByRole('heading',{name:'Bonjour '+contact.split(' ')[0]}).waitFor();
+}
+// Allume des modules, comme la fenêtre « Métier et modules ». Leurs pages arrivent ensuite dans le menu.
+export async function turnOn(page,...ids){
+  const {company}=await page.evaluate(async()=>(await fetch('/api/records')).json());
+  if((await post(page,'/api/company',{company:{...company,modules:[...new Set([...company.modules,...ids])]}})).status!==200)throw Error('Modules refusés : '+ids);
+  await page.reload();await page.getByRole('heading',{name:/^Bonjour/}).waitFor();
+}
+// Rien ne dépasse sur le côté, et chaque commande se touche du doigt. Rend ce qui ne va pas.
+export async function spill(page,widths=[390,360,320]){
+  const wrong=[];
+  for(const width of widths){
+    await page.setViewportSize({width,height:844});
+    wrong.push(...await page.evaluate(width=>{
+      const root=document.querySelector('dialog[open] .sheet')??document.querySelector('main'),seen=el=>el.getClientRects().length&&!el.closest('details:not([open])>:not(summary),[data-help^="help."]');
+      return [document.documentElement.scrollWidth>innerWidth+1&&width+' px : la page déborde',root.scrollWidth>root.clientWidth+1&&width+' px : la fenêtre déborde',
+        ...[...root.querySelectorAll('button,a.btn,input:not([type=checkbox],[type=radio],[type=file]),select,textarea')].filter(el=>seen(el)&&el.getBoundingClientRect().height<(el.matches('.link,.iconbtn')?24:36)).map(el=>width+' px : trop petit, '+(el.getAttribute('aria-label')||el.innerText||el.name||el.tagName).slice(0,30))].filter(Boolean);
+    },width));
+  }
+  return [...new Set(wrong)];
 }
 // Une journée inventée : une cliente et ses travaux, envoyés comme l'application le fait.
 export const dayOf=n=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(Date.now()+n*864e5));
@@ -292,7 +312,11 @@ export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.js
 export async function journey(options,steps){
   const site=await launch(options);
   try{await steps(site)}
-  catch(error){site.problems.push(String(error.message).split('\n').slice(0,5).join(' '))}
+  catch(error){
+    site.problems.push(String(error.message).split('\n').slice(0,5).join(' '));
+    // Ce que chaque navigateur montrait à ce moment-là.
+    for(const {name,page} of site.pages){const text=await page.locator('dialog[open],main,.toast').last().innerText({timeout:2000}).catch(()=>'');site.problems.push(name+' montrait : '+text.replace(/\s+/g,' ').slice(0,700))}
+  }
   finally{await site.close()}
 }
 // Le code qu'une application de codes afficherait sur le téléphone. « shift » : trente secondes plus tôt ou plus tard.

@@ -104,19 +104,19 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**62 écrans**, **448 explications** (429 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
+**70 écrans**, **493 explications** (474 attachées à une commande ou à une zone, 19 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **58 vérifiés**, **3 partiels**, **1 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **53 vérifiés**, **8 partiels**, **9 à tester**, **0 manquant**. S’y ajoutent 5 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 521 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 490 boutons, liens et cases dans 37 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 593 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 542 boutons, liens et cases dans 40 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 31 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| L’accueil | 32 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 13 | 15 | `diary` |  | vérifié |
-| Tes clients | 5 | 5 | `import` |  | vérifié |
+| Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 11 | 11 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
 | Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
@@ -126,10 +126,10 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes réglages | 17 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 9 | 9 |  | `quotidien` | vérifié |
+| Ton menu | 10 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
-| La fiche de ton client | 15 | 15 | `person` | `clavier` | vérifié |
-| Ajouter un client | 10 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | vérifié |
+| La fiche de ton client | 17 | 15 | `person` | `clavier` | partiel |
+| Ajouter un client | 17 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 18 | 18 | `visit`, `move` |  | vérifié |
@@ -167,6 +167,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
 | Ce qui attend le réseau | 6 | 6 |  |  | partiel |
+| Nouvelle affaire | 10 | 0 |  |  | à tester |
+| Affaire | 11 | 0 |  |  | à tester |
+| Nouvel échange | 9 | 0 |  |  | à tester |
+| Échange | 4 | 0 |  |  | à tester |
+| La page « Prospects » | 9 | 0 |  |  | à tester |
+| Tes clients à recontacter | 10 | 0 |  |  | à tester |
+| Tes fiches en double | 2 | 0 |  |  | à tester |
+| Tes étapes | 5 | 0 |  |  | à tester |
 | Ton abonnement | 6 | 0 |  |  | à tester |
 | La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
@@ -176,7 +184,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 18 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 19 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -281,6 +289,14 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Emporter tes fiches** | Comment emporter toutes mes fiches ?<br>Que fait « Préparer le dossier » ?<br>Comment sauvegarder mes fiches ? | Touche « Préparer le dossier », puis télécharge-le. |
 | **Fermer ton compte** | Comment supprimer mon compte ?<br>Comment emporter toutes mes fiches ?<br>Comment me déconnecter ? | Prépare d’abord ton dossier. Ferme ensuite ton compte, si tu le veux encore. |
 | **Ce qui attend le réseau** | Mon changement est-il bien enregistré ?<br>La même fiche a changé sur deux appareils. Que faire ?<br>Pourquoi ma photo n’est pas partie ? | Lis ce qui retient la photo, puis réessaie ou abandonne-la.<br>Rien à faire : garde Arwetowa ouvert quand le réseau revient.<br>Compare les deux versions, puis choisis celle à garder. |
+| **Nouvelle affaire** | Que mettre dans « Ce qu’il demande », pour une affaire ?<br>Que mettre dans « Montant espéré (€) », pour une affaire ?<br>Que mettre dans « À relancer le », pour une affaire ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Affaire** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger.<br>Ferme cette fenêtre, puis actualise tes données. |
+| **Nouvel échange** | Que mettre dans « Comment », pour un échange ?<br>Que mettre dans « Date », pour un échange ?<br>Que mettre dans « Heure », pour un échange ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Échange** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
+| **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
+| **Tes fiches en double** | J’ai deux fiches pour le même client<br>Que se passe-t-il si je supprime ? | Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les. |
+| **Tes étapes** | Comment changer les étapes de mes affaires ?<br>Comment ajouter une affaire ? | Corrige les noms, puis touche « Enregistrer ». |
 | **Ton abonnement** | Est-ce que ma formule est assez grande ?<br>Comment changer de formule ?<br>Comment arrêter de payer ? | Rien à faire ici tant que tout va bien. Ferme cette fenêtre pour continuer. |
 | **La sécurité de ton compte** | C’est quoi la double vérification ?<br>Qui s’est connecté à mon compte ?<br>Que faire si je perds mon téléphone ? | Vérifie que tu reconnais chaque ligne de l’activité. |
 | **La connexion** | Comment je me connecte ?<br>J’ai changé de téléphone. Que faire ?<br>Pourquoi je dois me reconnecter ? | Écris ton adresse e-mail, puis touche « Recevoir mon code ». |

@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {newCompany} from '../app/company';
 import {recordSchema, renewed, today, withPlace} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
+import {isKind,kindOf} from '../app/kinds';
 import {change,markBackup,sweep} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
@@ -99,6 +100,10 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     if(!parsed.success) return error('Vérifie les champs du formulaire.',422);
     const {row,remove}=parsed.data;
     if(!mayWrite(role,row.kind,remove))return notAllowed();
+    // Une fiche d'un module que la formule n'a pas se lit et s'efface, mais ne s'écrit pas.
+    const lock=isKind(row.kind)&&!remove?lockOf(rights,kindOf(row.kind).feature):'';
+    if(lock)return error(lock,402);
+    if(isKind(row.kind)&&kindOf(row.kind).fixed&&row.rev&&!remove)return error('Cette ligne ne se corrige pas. Ajoute-en une autre.',422);
     if(remove && row.rev===0) return error('Fiche non enregistrée.',422);
     if(!remove && row.kind==='quote' && [row.accepted,row.refused].some(answered=>answered>today())) {
       return error('La réponse du client est datée dans le futur.',422);

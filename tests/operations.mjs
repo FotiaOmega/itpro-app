@@ -4,6 +4,8 @@ import {openBase} from './support/base.mjs';
 import {journal} from './support/journal.mjs';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {modules} from '../app/trades.ts';
+import {warm} from '../app/later.tsx';
 import {arrange, recordSchema,newVisit,newTask,newDevice,newExpense,newPerson,conflict,shift} from '../app/model.ts';
 import {similarClient,daysApart,relative,monthGrid,shiftMonth,duplicate,eventFile,reportYear,movements,messageFor,needsService,endingWarranty,matchesDevice} from '../app/activity.ts';
 import {parisStart} from '../app/paris.ts';
@@ -124,13 +126,14 @@ test('Brouillons distincts, sans notes privées et sans relancer un paiement re�
  assert.match(messageFor({...job,state:'devis'},company,0).body,/estimation/);
  assert.doesNotMatch(messageFor(cash,company,0).body,/règlement|NOTE RAPPORT|M10,10/);
 });
-test('Rendu des neuf écrans et des nouvelles fenêtres avec des fiches de contrôle',()=>{
+test('Rendu de chaque page et des fenêtres avec des fiches de contrôle',async()=>{
+ await warm();
  const rows=arrange([p,job,task,asset]);
  function view(page,panel,element){
   const value={day:date,date,page,rows,company,agreements:[],online:true,getPerson:id=>rows.people.find(p=>p.id===id)};
   return renderToStaticMarkup(el(Workspace.Provider,{value},element?el(element):panel?el(Dialogs,{panel}):el(Screens)));
  }
- assert.equal(menu.length,10);
+ assert.equal(menu.length,modules.length+4);
  for (const screen of menu)assert.doesNotMatch(view(screen.id),/NaN|undefined|Invalid Date/);
  assert.match(view('tasks'),/Relancer le fournisseur/);
  assert.match(view('devices'),/PC-243/);

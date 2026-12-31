@@ -1,7 +1,8 @@
 import {z} from './zod';
+import {kindOf,type KindId} from './kinds';
 import {required,text} from './lines';
 import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,type Visit} from './model';
-import {modules,tradeIds,trades,type ModuleId,type Trade} from './trades';
+import {modules,tradeIds,trades,type Module,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
 
 const cents=z.number().int().min(0).max(99999999);
@@ -22,10 +23,12 @@ export const companySchema=z.object({
  trade:z.enum(tradeIds),
  modules:z.array(z.enum(modules.map(m=>m.id) as [ModuleId,...ModuleId[]])).refine(unique),
  services:z.array(z.preprocess(withPlace,serviceSchema)).max(150).refine(list=>unique(list.map(s=>s.id))),
+ // Les étapes du suivi commercial, dans l'ordre. Vide : celles d'Arwetowa (« app/deals.ts »).
+ stages:z.array(z.object({id:required(40),label:required(40)}).strict()).max(12).refine(list=>unique(list.map(s=>s.id))).default([]),
  travel:cents
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.map(m=>m.id),services:[],travel:0});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});
@@ -52,7 +55,7 @@ export function visitFor(company:Company,date:string,clientId='',service?:Servic
 }
 // Les modules d'un métier, avec ses mots. Un coiffeur n'a rien à suivre chez ses clients : il n'a pas ce module-là.
 export function modulesFor(trade:Trade){
- const {follow}=trades[trade],all:readonly {id:ModuleId;name:string;text:string}[]=modules;
+ const {follow}=trades[trade],all:readonly Module[]=modules;
  return follow?all.map(m=>m.id==='devices'?{...m,name:follow.module,text:follow.about}:m):all.filter(m=>m.id!=='devices');
 }
 // Un module coché que le métier n'a pas reste enregistré : il revient avec un autre métier.
@@ -64,5 +67,6 @@ export function visible(rows:Store,company:Company):Store{
   visits:has('estimates')?rows.visits:rows.visits.filter(v=>v.state!=='devis'),
   // Un devis signé reste lisible depuis le travail qui en vient, comme une facture déjà émise.
   quotes:has('estimates')?rows.quotes:rows.quotes.filter(q=>q.accepted),
-  tasks:has('tasks')?rows.tasks:[],devices:has('devices')?rows.devices:[],expenses:has('finance')?rows.expenses:[]};
+  tasks:has('tasks')?rows.tasks:[],devices:has('devices')?rows.devices:[],expenses:has('finance')?rows.expenses:[],
+  more:Object.fromEntries(Object.entries(rows.more).map(([id,list])=>{const {module}=kindOf(id as KindId);return [id,!module||has(module)?list:[]]})) as Store['more']};
 }

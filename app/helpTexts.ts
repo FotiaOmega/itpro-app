@@ -1,5 +1,7 @@
 import type {Scene,Topic} from './help';
+import {kindTopics} from './helpKinds';
 import {moneyTopics} from './helpMoney';
+import {recordTopics,salesTopics} from './helpSales';
 import {settingsTopics} from './helpSettings';
 import {workTopics} from './helpWork';
 import {quoteState} from './quotes';
@@ -312,8 +314,10 @@ const identity={
   later:'Corrige-les dans « Réglages » ou « Facturation ». Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-export const topics={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics};
-export type TopicId=keyof typeof topics;
+const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...recordTopics};
+export type TopicId=keyof typeof written;
+// Les cases des fiches simples ont leur aide dans « helpKinds.ts ».
+export const topics:typeof written&Record<string,Topic>={...written,...kindTopics};
 // Les moments de doute se cherchent aussi : ils ouvrent leur page, qui regarde l'écran avant de répondre.
 export const moments={
  lost:{title:'Je suis perdu',says:['où j’en suis','je ne comprends rien','je ne sais plus quoi faire','je comprends rien à cet écran']},

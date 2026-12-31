@@ -9,7 +9,9 @@ import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/in
 import {deducted,makeDeposit} from '../../app/deposits.ts';
 import {lowered,makeRebate} from '../../app/rebate.ts';
 import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
-import {Workspace,menuFor} from '../../app/ui.tsx';
+import {Sheet,Workspace,menuFor} from '../../app/ui.tsx';
+import {Compose} from '../../app/Compose.tsx';
+import {kindIds,kindOf,newRow} from '../../app/kinds.ts';
 import {Screens} from '../../app/screens.tsx';
 import {Dialogs} from '../../app/dialogs.tsx';
 import {ClosedAccount} from '../../app/ClosingView.tsx';
@@ -34,7 +36,7 @@ import {perJob} from '../../app/photos.ts';
 // Trois familles ont d'autres mots que l'artisan : elles donnent des rendez-vous, mènent des missions ou reçoivent dans leurs locaux.
 export const day='2026-12-24',onSite='Services sur place',appointments='Métiers à rendez-vous',desk='Freelances de bureau';
 export const inFamily=name=>tradeIds.filter(id=>trades[id].family===name);
-export const company=trade=>({...newCompany(),rev:1,name:'Studio Martin',contact:'Léa Martin',trade,address:'12 rue du Test\n68000 Colmar',travel:2500});
+export const company=trade=>({...newCompany(),modules:modules.map(m=>m.id),rev:1,name:'Studio Martin',contact:'Léa Martin',trade,address:'12 rue du Test\n68000 Colmar',travel:2500});
 export const client={...newPerson(),rev:1,name:'Cliente de contrôle',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
 const visit=(label,state,more={})=>({...newVisit(day,client.id),rev:1,label,state,price:9000,...more});
 export const quote=visit('Offre en attente','devis'),planned=visit('Visite prévue','plan',{parts:1500}),started=visit('Visite en cours','actif'),
@@ -174,6 +176,22 @@ function plans(firm){
   const draw=(sub,open=true,seen={used,selling:true,simulated:true})=>render(firm,{panel:{type:'plan'},view:()=>el(PlanState,{seen}),plan:{sub,open},rights:rightsOf(sub,now,{...selling,open})});
   return [draw(null,false,{used,selling:false,simulated:false}),draw(null),...[{status:'trial'},{},{ending:true},{status:'late'},{status:'ended'},{next:'essentiel',cycle:'year'}].map(more=>draw({...base,...more})),render(firm,{panel:{type:'plan'}})];
 }
+// Les fiches simples des modules : chaque formulaire vide puis rempli, chaque fiche, et la page du module avec et sans elles.
+const filledRow=(id,links={})=>({...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent).map(([name,f])=>[name,f.is==='link'?f.to==='person'?client.id:links[f.to]??'':f.is==='date'?day:f.is==='time'?'09:00':f.is==='money'?12000:f.is==='number'?Math.min(f.max??3,Math.max(f.min??1,3)):f.is==='choice'?Object.keys(f.options).at(-1):f.is==='check'?true:f.is==='phone'?'0600000000':f.is==='mail'?'essai@exemple.fr':'Essai '+id]))});
+const samples={};for(const id of kindIds)samples[id]=filledRow(id,Object.fromEntries(Object.entries(samples).map(([k,r])=>[k,r.id])));
+const deals=['new','meeting'].map((stage,i)=>({...samples.deal,id:crypto.randomUUID(),stage,next:i?day:''})),closedDeals=[{...samples.deal,id:crypto.randomUUID(),closed:day,next:''},{...samples.deal,id:crypto.randomUUID(),closed:day,next:'',lost:'Trop cher'}];
+const former={...client,id:crypto.randomUUID(),name:'Ancienne cliente',phone:'0600000000',origin:'Google',tags:['fidèle']},old={...done,id:crypto.randomUUID(),clientId:former.id,date:'2025-02-03'},twin={...former,id:crypto.randomUUID(),name:'Ancienne Cliente',quiet:true};
+export const extras=[former,twin,old,...Object.values(samples),...deals,...closedDeals];
+function added(firm){
+  const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
+  return [
+    ...kindIds.flatMap(id=>[render(firm,{entries:all,panel:{type:'record',row:newRow(id)}}),render(firm,{entries:all,panel:{type:'record',row:samples[id]}}),render(firm,{entries:all,panel:{type:'card',kind:id,id:samples[id].id}})]),
+    render(firm,{entries:all,panel:{type:'card',kind:'deal',id:'absente'}}),...[...deals,...closedDeals].map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'deal',id}})),
+    ...modules.filter(m=>!m.first).map(m=>render(firm,{entries:all,page:m.id})),render(stages,{entries:all,page:'pipeline'}),render(firm,{entries:all}),render(firm,{entries:all,page:'clients'}),
+    ...['stages','dormant','twins'].flatMap(type=>[render(firm,{entries:all,panel:{type}}),render(firm,{entries:[client],panel:{type}})]),...[former,twin].map(row=>render(firm,{entries:all,panel:{type:'person',row}})),render(firm,{entries:all,panel:{type:'contact',id:former.id}}),
+    render(firm,{entries:all,panel:{type:'dormant'},view:()=>el(Sheet,{title:'Recontacter ce client'},el(Compose,{person:former,subject:'Essai',body:'Essai',note:'Essai'}))})
+  ];
+}
 // Toutes les pages et toutes les fenêtres d'une entreprise, avec des fiches dans chaque état.
 export function everything(trade){
   const firm=company(trade),service={...newService(),label:'Essai'},book={...emptyBook(),issuer:seller,drafts:[draft]};
@@ -194,7 +212,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),
