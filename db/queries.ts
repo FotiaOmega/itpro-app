@@ -76,7 +76,7 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[JSON.stringify({kind:'erased',id:r.id,at}),owner,owner,r.id,r.rev,owner,r.id,...near.params]
  };
  if(remove)return {
-  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='')"+near.sql,
+  sql:"DELETE FROM records WHERE "+stillOpen+" AND owner=? AND id=? AND kind=? AND revision=? AND NOT EXISTS (SELECT 1 FROM records child WHERE child.owner=? AND child.client=? AND child.kind NOT IN ("+faded+")) AND (kind!='visit' OR json_extract(payload,'$.signature')='') AND (kind!='quote' OR json_extract(payload,'$.accepted')='') AND (kind!='review' OR json_extract(payload,'$.restored')!='')"+near.sql,
   params:[owner,owner,r.id,r.kind,r.rev,owner,r.id,...near.params]
  };
  const value=JSON.stringify({...kept,rev:r.rev+1});
@@ -126,9 +126,13 @@ export function sweep(owner:string,r:Entry):Part[]{
  const gone=(kind:string)=>" AND kind='"+kind+"' AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",rest=[owner,r.id,r.kind];
  const children:Part={sql:'DELETE FROM records WHERE owner=? AND client=? AND kind IN ('+faded+") AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)",params:[owner,r.id,...rest]};
  return r.kind==='visit'?[children,{sql:'DELETE FROM records WHERE owner=? AND id=?'+gone('billDraft'),params:[owner,'draft:'+r.id,...rest]},
-   {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]}]
+   {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.visit')=?"+gone('photo'),params:[owner,r.id,...rest]},
+   // Le lien qui invitait à donner un avis sur ce travail.
+   {sql:'DELETE FROM passes WHERE company=? AND target=? AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)',params:[owner,r.id,...rest]}]
   // Un client effacé perd aussi son accès : ses liens et ses navigateurs reconnus.
   :r.kind==='person'?[children,...['passes','guests'].map(table=>({sql:'DELETE FROM '+table+' WHERE company=? AND '+(table==='passes'?'target':'client')+'=? AND NOT EXISTS (SELECT 1 FROM records main WHERE main.owner=? AND main.id=? AND main.kind=?)',params:[owner,r.id,...rest]})),
+   // Les photos jointes à ses demandes, une fois ces demandes parties.
+   {sql:"DELETE FROM records WHERE owner=? AND kind='photo' AND json_extract(payload,'$.when')='need' AND NOT EXISTS (SELECT 1 FROM records a WHERE a.owner=records.owner AND a.id=json_extract(records.payload,'$.visit'))",params:[owner]},
    {sql:"DELETE FROM records WHERE owner=? AND json_extract(payload,'$.clientId')=?"+gone('billDraft'),params:[owner,r.id,...rest]}]:[];
 }
 

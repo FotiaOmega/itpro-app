@@ -15,7 +15,8 @@ export type Moment=keyof typeof moments;
 const guid=z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),when=z.enum(['before','during','after']),at=z.string().datetime();
 export const photoSchema=z.object({id:guid,visit:guid,when,at});
 export type Photo=z.infer<typeof photoSchema>;
-export type PhotoRow={kind:'photo';id:string;visit:string;when:Moment;at:string;size:number;hash:string};
+// « need » : jointe à une demande par un visiteur, et « visit » est alors cette demande.
+export type PhotoRow={kind:'photo';id:string;visit:string;when:Moment|'need';at:string;size:number;hash:string};
 // Une photo qui attend le réseau sur cet appareil. « mini » : la petite image, pour la montrer. « problem » : ce qui la retient, à l'artisan de décider.
 export const shotSchema=photoSchema.extend({mini:z.string().startsWith('data:image/jpeg;base64,').max(maxMini*4/3+40),problem:z.string()});
 export type Shot=z.infer<typeof shotSchema>;
@@ -28,9 +29,9 @@ export const bytesOf=(url:string)=>Uint8Array.from(atob(url.slice(url.indexOf(',
 const prefix='photo:';
 export const photoId=(id:string)=>prefix+id;
 const early=(a:Photo,b:Photo)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id);
-export const plain=({id,visit,when,at}:PhotoRow):Photo=>({id:id.slice(prefix.length),visit,when,at});
+export const plain=({id,visit,when,at}:PhotoRow):Photo=>({id:id.slice(prefix.length),visit,when:when as Moment,at});
 // Ce que l'application en lit, dans l'ordre où elles ont été prises.
-export const photosOf=(rows:{kind:string}[])=>rows.filter((r):r is PhotoRow=>r.kind==='photo').map(plain).sort(early);
+export const photosOf=(rows:{kind:string}[])=>rows.filter((r):r is PhotoRow=>r.kind==='photo'&&(r as PhotoRow).when!=='need').map(plain).sort(early);
 // Celles d'un travail, la dernière d'abord : ce qu'on vient de prendre est en tête.
 export const photosFor=<P extends Photo>(photos:P[],visit:string)=>photos.filter(p=>p.visit===visit).sort((a,b)=>early(b,a));
 export const photoPath=(id:string,mini=false)=>'/api/photos?id='+id+(mini?'&mini=1':'');

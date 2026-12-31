@@ -29,6 +29,21 @@ export function privacyHeaders(api: boolean, policy = pagePolicy()) {
   return headers;
 }
 
+// Une page faite pour être lue par tout le monde : le site d'une entreprise. Elle n'a aucun script, et rien ne peut en partir.
+// Une minute dans les caches : une correction publiée se voit tout de suite, et une visite de plus ne relit pas la base.
+export function publicHeaders(type: string, hidden: boolean) {
+  return new Headers({
+    'Content-Type': type,
+    'Cache-Control': 'public, max-age=60',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Strict-Transport-Security': 'max-age=31536000',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    ...(hidden && { 'X-Robots-Tag': 'noindex, nofollow, noarchive' }),
+  });
+}
+
 // Fichiers du build, identiques pour tous : ils gardent leur cache public.
 const publicFile = /^(text\/(css|javascript)|application\/(javascript|manifest\+json|wasm)|image\/|font\/)/;
 

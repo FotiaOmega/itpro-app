@@ -1,17 +1,17 @@
 'use client';
 import {later} from './later';
-import {openAsks} from './portal';
+import {asksNow} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion} from 'lucide-react';
+import {AlarmClock,Archive,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
 import {CrewField} from './CrewField';
 import {mateName,toAnswer,toAssign,unread} from './crew';
-import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long,SearchBox,Sheet} from './ui';
+import {FollowIcon,useJob,useKept,useModules,useRole,useWords,useWork,Empty,Long,SearchBox,Sheet,type Page,type Plain} from './ui';
 import {jobFor} from './words';
 import {Submit} from './forms';
-import {due} from './deals';
+import {due,silent} from './deals';
 import {dueIn} from './fleet';
 import {loading,loadOf,shortages} from './stock';
 import {dueCharges,dueContracts,toTell} from './recurring';
@@ -40,7 +40,7 @@ export function Shortcuts(){
 // Tout ce qui attend l'artisan, compté à un seul endroit : l'accueil le montre, l'icône de l'application en donne le nombre.
 const AskLine=later(()=>import('./PortalView').then(m=>m.AskLine));
 function useTodo(){
- const {day,rows,marks,pocket,vault,photos}=useWork(),has=useModules(),{me,crew,on,may,can}=useRole(),kept=useKept(),reports=pocket?.reports??[];
+ const {day,rows,marks,pocket,vault,photos,company}=useWork(),has=useModules(),{me,crew,on,may,can}=useRole(),kept=useKept(),reports=pocket?.reports??[];
  // En équipe, chacun ne voit ici que ce qu'il peut faire : ses rappels, et ce que son rôle permet.
  const pending=dueTasks(rows,day).filter(t=>!crew||!t.who?.length||t.who.includes(me.id)),chase=has('estimates')&&can('quote')?toChase(rows.quotes,day):[];
  const backup=may('backup')?backupNotice(marks,filled(rows),day):'';
@@ -53,12 +53,12 @@ function useTodo(){
  const years=may('money')?archiveMissing(rows.payments,day):[];
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;
  // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
- const asks=can('ask')?openAsks(rows):[];
- const more=[{help:'focus.post',page:'team' as const,icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team' as const,icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar' as const,icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
-  {help:'focus.fleet',page:'vehicles' as const,icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts' as const,icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts' as const,icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit' as const,icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit' as const:'team' as const,icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools' as const,icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
-  {help:'focus.short',page:'stock' as const,icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0}].filter(m=>m.n);
- const count=asks.length+stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
- return {asks,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
+ const {asks,waiting}=can('ask')?asksNow(rows,company.away,day):{asks:[],waiting:[]};
+ const single:({help:string;icon:LucideIcon;text:string;n:number}&({page:Page}|{panel:Plain}))[]=[{help:'focus.post',page:'team',icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team',icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar',icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
+  {help:'focus.fleet',page:'vehicles',icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts',icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts',icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit',icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit':'team',icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools',icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
+  {help:'focus.short',page:'stock',icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0},{help:'focus.silent',panel:'silent',icon:UserX,text:'Prospects oubliés, à effacer',n:can('person',true)?silent(rows,day).length:0}],more=single.filter(m=>m.n);
+ const count=asks.length+(waiting.length?1:0)+stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
+ return {asks,waiting,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
 }
 // Le nombre sur l'icône, quand l'application est installée. Rien d'autre ne sort : ni nom, ni montant.
 export function IconCount(){
@@ -67,13 +67,14 @@ export function IconCount(){
  return null;
 }
 export function Focus(){
- const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{asks,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
+ const {day,go,show,getPerson}=useWork(),has=useModules(),words=useWords(),job=useJob(),{asks,waiting,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count}=useTodo();
  if(!count)return null;
  return <section className="card pad today-panel" data-help="focus.all">
   <div className="section-title"><h2>À traiter <span className="count">{count}</span></h2>
   {has('tasks')&&<button className="link" data-help="page.tasks" onClick={()=>go('tasks')}>Voir le suivi</button>}</div>
   {asks.slice(0,3).map(a=><AskLine key={a.id} ask={a} help="focus.ask"/>)}
   {asks.length>3&&<button className="clientline" data-help="focus.asks" onClick={()=>show({type:'list',kind:'ask'})}><span className="tile"><MailQuestion/></span><span className="grow">Autres demandes de clients</span><strong>{asks.length-3}</strong></button>}
+  {waiting.length>0&&<button className="clientline" data-help="focus.waiting" onClick={()=>show({type:'list',kind:'ask'})}><span className="tile"><Hourglass/></span><span className="grow"><b>Liste d’attente</b><small>À traiter à ton retour</small></span><strong>{waiting.length}</strong></button>}
   {stuck>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><CloudUpload/></span><span className="grow"><b>{stuck===1?'Une fiche changée des deux côtés':stuck+' fiches changées des deux côtés'}</b><small>Choisis la version à garder</small></span><ChevronRight size={18}/></button>}
   {blurred>0&&<button className="clientline" data-help="outbox.open" onClick={()=>show({type:'outbox'})}><span className="tile warm"><Camera/></span><span className="grow"><b>{blurred===1?'Une photo n’est pas partie':blurred+' photos ne sont pas parties'}</b><small>Regarde pourquoi, puis décide</small></span><ChevronRight size={17}/></button>}
   {reports.map(r=><button className="clientline" key={r.id} data-help="focus.report" onClick={()=>show({type:'detail',id:r.id})}><span className="tile warm"><PenLine/></span><span className="grow"><b>Compte rendu à {r.ready?'envoyer':'finir'}</b><small>{r.name||'Client'} · {r.label}</small></span><ChevronRight size={17}/></button>)}
@@ -87,7 +88,7 @@ export function Focus(){
   {agreed.length>0&&<button className="clientline" data-help="focus.plan" onClick={()=>go('estimates',{tab:1})}><span className="tile"><FileText/></span><span className="grow">Devis acceptés à planifier</span><strong>{agreed.length}</strong></button>}
   {unpaid.length>0&&<button className="clientline" data-help="focus.deposit" onClick={()=>go('estimates',{tab:1})}><span className="tile"><CreditCard/></span><span className="grow">Acomptes à encaisser</span><strong>{unpaid.length}</strong></button>}
   {alerts.length>0&&<button className="clientline" data-help="focus.care" onClick={()=>go(has('tasks')?'tasks':'devices')}><span className="tile"><FollowIcon/></span><span className="grow">{words.due}</span><strong>{alerts.length}</strong></button>}
-  {more.map(({help,page,icon:Icon,text,n})=><button className="clientline" key={help} data-help={help} onClick={()=>go(page)}><span className="tile"><Icon/></span><span className="grow">{text}</span><strong>{n}</strong></button>)}
+  {more.map(({help,icon:Icon,text,n,...to})=><button className="clientline" key={help} data-help={help} onClick={()=>'panel' in to?show({type:to.panel}):go(to.page)}><span className="tile"><Icon/></span><span className="grow">{text}</span><strong>{n}</strong></button>)}
   {backup&&<button className="clientline" data-help="focus.backup" onClick={()=>show({type:'backup'})}><span className="tile"><LockKeyhole/></span><span className="grow"><b>Sauvegarde à faire</b><small>{backup}</small></span><ChevronRight size={17}/></button>}
   {years.length>0&&<button className="clientline" data-help="focus.archive" onClick={()=>show({type:'journal'})}><span className="tile"><Archive/></span><span className="grow"><b>Archive à télécharger</b><small>Règlements de {yearList(years)}</small></span><ChevronRight size={17}/></button>}
  </section>

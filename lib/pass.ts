@@ -3,7 +3,8 @@ import {digest} from '../app/seal';
 // Un lien secret, pour quelqu'un qui n'a pas de compte : l'espace d'un client, un ordre de mission, le suivi d'une arrivée.
 // Le secret suit le « # » de l'adresse. La base n'en garde que l'empreinte : il ne se montre donc qu'une fois, à sa création.
 type Db=Pick<D1Database,'prepare'>;
-export type PassKind='client';
+// « client » : son espace. « drop » : joindre des photos à sa demande. « review » : donner son avis. « sponsor » : recommander l'entreprise. « relay » : un chantier transmis.
+export type PassKind='client'|'drop'|'review'|'sponsor'|'relay';
 export type Pass={id:string;company:string;target:string;payload:string;proof:string;tries:number;created:number;expires:number};
 const oneDay=86_400_000;
 

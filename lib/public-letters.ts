@@ -1,0 +1,32 @@
+import {pretty} from '../app/model';
+import {motives,parts,type Row} from '../app/kinds';
+import {hourText} from '../app/site';
+import {foot,news,signed,type Firm} from './guest-letters';
+
+// Les e-mails du site : une demande reçue, une réponse automatique, un avis, un parrainage, un chantier transmis.
+type Ask=Row<'ask'>;
+const wished=(a:Pick<Ask,'wish'|'hour'|'part'>)=>a.hour?'le '+pretty(a.wish)+' à '+hourText(a.hour):[a.wish&&'le '+pretty(a.wish),a.part&&parts[a.part].toLowerCase()].filter(Boolean).join(', ');
+export const leadLetter=(a:Ask,by:string)=>news((a.urgent?'Demande urgente':a.hour?'Créneau demandé':'Nouvelle demande')+' de '+a.contact.split('\n')[0],
+  by+'\n\n'+a.contact,...(a.text?['«\u00a0'+a.text+'\u00a0»']:[]),...(wished(a)?[(a.hour?'Créneau à confirmer\u00a0: ':'Souhaité ')+wished(a)+'.']:[]),...(a.wait?['Tu es absent\u00a0: la demande est sur ta liste d’attente, et la personne sait quand tu reviens.']:[]));
+// L'accusé ne répète rien de ce qui a été tapé dans le formulaire : personne ne peut s'en servir pour écrire à quelqu'un d'autre.
+export const thanksLetter=(firm:Firm,{back,slot}:{back:string;slot:string})=>signed(firm,{subject:firm.name+' a bien reçu votre demande',text:[
+  'Bonjour,',
+  back?'Merci pour votre demande. '+firm.name+' est absent en ce moment et reprend le '+pretty(back)+'. Vous êtes sur la liste d’attente, traitée en priorité au retour.'
+   :slot?'Merci pour votre demande. Le créneau du '+slot+' vous est réservé, et '+firm.name+' vous le confirme bientôt.':'Merci pour votre demande. '+firm.name+' vous répond dès que possible.',
+  ...(firm.phone?['Pour une urgence, appelez le '+firm.phone+'.']:[]),
+  'Vous n’avez rien demandé\u00a0? Ignorez cet e-mail, aucun compte n’a été ouvert.',foot(firm)
+].join('\n\n')});
+export const slotText=(date:string,hour:string)=>pretty(date)+' à '+hourText(hour);
+
+export const reviewNews=(who:string,stars:number,text:string,changed:boolean)=>news((changed?'Avis modifié\u00a0: ':'Nouvel avis\u00a0: ')+stars+' sur 5',who+(changed?' a modifié son avis.':' a donné son avis.')+(text?'\n\n«\u00a0'+text+'\u00a0»':''),'Tu peux y répondre\u00a0: ta réponse s’affiche sous l’avis.');
+export const hiddenLetter=(firm:Firm,motive:Exclude<keyof typeof motives,''>)=>signed(firm,{subject:'Votre avis sur '+firm.name+' a été retiré',text:[
+  'Bonjour,','Votre avis n’est plus affiché sur le site de '+firm.name+'.'+(motive==='auteur'?' Vous aviez demandé son retrait, et vos mots sont effacés.':' Motif\u00a0: '+motives[motive].toLowerCase()+'.'),motive==='auteur'?'Vous n’avez rien demandé\u00a0? Répondez à cet e-mail pour le dire.':'Vous pouvez répondre à cet e-mail pour le contester.',foot(firm)
+].join('\n\n')});
+// Le parrainage ne part qu'après l'avis, et n'en parle pas avant : un avis ne s'achète pas. Il dit comment ne plus recevoir ce genre de message.
+export const sponsorLetter=(firm:Firm,gift:string,link:string)=>signed(firm,{subject:'Recommander '+firm.name+' autour de vous',text:[
+  'Bonjour,','Merci pour votre avis. Quelqu’un près de chez vous a besoin de '+firm.name+'\u00a0? Partagez-lui ce lien, il vous est personnel\u00a0:',link,
+  ...(gift?['Pour vous remercier, une fois ses travaux terminés\u00a0: '+gift+'.']:[]),
+  'Pour ne plus recevoir ce type de message, répondez STOP à cet e-mail.',foot(firm)
+].join('\n\n')});
+
+export const relayNews=(mate:string,state:'pris'|'refuse',need:string)=>news(mate+(state==='pris'?' prend le chantier':' ne prend pas le chantier'),'«\u00a0'+need+'\u00a0»',state==='pris'?mate+' a maintenant les coordonnées de ton client.':'Rien n’a été transmis. Tu peux demander à un autre confrère.');

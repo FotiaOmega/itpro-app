@@ -4,7 +4,7 @@ import {newCompany,companySchema} from '../app/company.ts';
 import {newRow} from '../app/kinds.ts';
 import {arrange,newPerson,newVisit,recordSchema} from '../app/model.ts';
 import {openSite} from './support/site.mjs';
-import {advance,byOrigin,defaults,dormant,due,funnel,origins,pick,reopened,stagesOf,stateOf,twins,wakeText} from '../app/deals.ts';
+import {advance,byOrigin,defaults,dormant,due,funnel,origins,pick,reopened,silent,stagesOf,stateOf,twins,wakeText} from '../app/deals.ts';
 
 const day='2027-03-10',person=(name,more={})=>({...newPerson(),rev:1,name,...more}),lea=person('Léa Petit',{phone:'06 12 34 56 78',email:'lea@exemple.fr',city:'68100 Mulhouse',origin:'Bouche à oreille'}),max=person('Max Weber',{prospect:true,origin:'Site internet'});
 const deal=(label,more={})=>({...newRow('deal',{clientId:lea.id,date:'2027-03-01',label}),rev:1,...more}),job=(client,date,more={})=>({...newVisit(date,client.id),rev:1,label:'Pose',state:'fini',price:10000,work:'Fait',...more});
@@ -45,6 +45,13 @@ test('Les clients à recontacter n’ont rien eu depuis un an, rien de prévu, e
   const rows=arrange([old,quiet,busy,never,recent,open,max,job(old,'2026-01-15'),job(old,'2025-06-01'),job(quiet,'2026-01-15'),job(busy,'2026-01-15'),job(busy,'2027-04-01',{state:'plan'}),job(recent,'2026-12-01'),job(open,'2026-01-15'),{...deal('Suite'),clientId:open.id}]);
   assert.deepEqual(dormant(rows,day,12).map(({person,last})=>[person.name,last.date]),[['Ancien','2026-01-15']]);
   assert.deepEqual(dormant(rows,day,24),[]);
+});
+test('Un prospect sans nouvelle depuis trois ans est à effacer. Un client, ou une fiche sans date, non',()=>{
+  const old=person('Oublié',{prospect:true}),recent=person('Récent',{prospect:true}),known=person('Client'),blank=person('Sans date',{prospect:true}),signed=person('Signé',{prospect:true}),alive=person('Rappelé',{prospect:true});
+  const at=(p,date,more={})=>({...newRow('ask',{clientId:p.id,about:'besoin',from:'client',text:'Fuite',date,...more}),rev:1});
+  const rows=arrange([old,recent,known,blank,signed,alive,at(old,'2024-03-09'),at(recent,'2024-03-11'),at(known,'2020-01-01'),at(signed,'2020-01-01'),job(signed,'2020-02-01'),at(alive,'2020-01-01'),{...deal('Suite'),clientId:alive.id,date:'2020-01-02',next:'2027-05-01'}]);
+  assert.deepEqual(silent(rows,day).map(({person,last})=>[person.name,last]),[['Oublié','2024-03-09']]);
+  assert.deepEqual(silent(rows,'2024-03-09'),[]);
 });
 test('Le message de reprise vouvoie, nomme le dernier travail et permet de dire non',()=>{
   const text=wakeText({...newCompany(),name:'Martin Plomberie',contact:'Léa Martin',trade:'plombier'},job(lea,'2026-01-15',{label:'Pose d’un robinet'}));

@@ -1,9 +1,9 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat} from 'lucide-react';
+import {ArrowLeftRight,Check,ChevronRight,ClipboardList,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
-import {isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
+import {erasable,isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
 import {cards} from './cards';
 import {cap,normalized,parseMoney,recordSchema,shortDate} from './model';
 import type {Field,Item} from './shapes';
@@ -11,7 +11,7 @@ import {shown} from './values';
 import {Avatar,Empty,Long,SearchBox,Sheet,useRole,useWork} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -53,7 +53,7 @@ export function RecordCard({kind,id}:{kind:KindId;id:string}){
   {person&&<button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:person.id})}><Avatar name={person.name}/><div className="grow"><b>{person.name}</b><small>{person.phone||person.city}</small></div><ChevronRight size={17}/></button>}
   <Values row={row}/>{Section&&<Section row={row as never}/>}
   <div className="tools split foot">{!fixed&&!settles&&can(kind)&&!locked(row,may('everything'))&&<button className="btn outline" data-help="record.edit" disabled={busy} onClick={()=>show({type:'record',row})}><SquarePen/>Modifier</button>}
-   {can(kind,true)&&<button className="btn outline" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row})}><Trash2/>Supprimer</button>}</div>
+   {can(kind,true)&&erasable(row)&&<button className="btn outline" data-help="entry.remove" disabled={busy} onClick={()=>show({type:'remove',row})}><Trash2/>Supprimer</button>}</div>
  </Sheet>
 }
 // Une absence déjà accordée ne se rallonge pas toute seule : le bureau la corrige.

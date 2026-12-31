@@ -9,10 +9,10 @@ import {withdrawalForm,withdrawalNotice} from '../app/withdrawal';
 import type {Letter} from './mail';
 
 // Les e-mails de l'espace client. Ceux du client portent le nom de l'entreprise, et sa réponse lui revient. Ils le vouvoient.
-type Firm=Pick<Company,'name'|'email'|'phone'>;
+export type Firm=Pick<Company,'name'|'email'|'phone'>;
 // Un nom d'expéditeur tient sur une ligne : ni retour, ni signe qui casserait l'en-tête.
-const signed=(firm:Firm,letter:Letter):Letter=>({...letter,from:firm.name.replace(/[\u0000-\u001f<>"@]/g,' ').trim().slice(0,70)||'Arwetowa',...(firm.email&&{reply:firm.email})});
-const foot=(firm:Firm)=>'Ce message vous est envoyé par Arwetowa pour '+firm.name+(firm.phone?', '+firm.phone:'')+'.';
+export const signed=(firm:Firm,letter:Letter):Letter=>({...letter,from:firm.name.replace(/[\u0000-\u001f<>"@]/g,' ').trim().slice(0,70)||'Arwetowa',...(firm.email&&{reply:firm.email})});
+export const foot=(firm:Firm)=>'Ce message vous est envoyé par Arwetowa pour '+firm.name+(firm.phone?', '+firm.phone:'')+'.';
 
 export const codeLetter=(firm:Firm,code:string)=>signed(firm,{subject:'Votre code pour l’espace client de '+firm.name,text:[
   'Votre code\u00a0: '+code,
@@ -52,7 +52,7 @@ export const answerLetter=(firm:Firm,text:string)=>signed(firm,{subject:'Message
 export const feedLetter=(firm:Firm,job:string,text:string)=>signed(firm,{subject:'Des nouvelles de votre chantier',text:['Bonjour,',job+'\u00a0:\n'+text,'La suite, avec les photos s’il y en a, est dans votre espace client.',foot(firm)].join('\n\n')});
 
 // Ce que l'artisan reçoit quand son client agit. Court : tout est dans l'application.
-const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});
+export const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});
 export const newsLetters={
   accord:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' signé par '+who,who+' vient de signer le devis «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+'.','Une copie vient de partir à son adresse e-mail. Il reste à planifier le travail.'),
   refus:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' refusé par '+who,who+' a refusé le devis «\u00a0'+q.label+'\u00a0».'),

@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2} from 'lucide-react';
+import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSquareText,Phone,Printer,ReceiptText,Send,ShieldCheck,Undo2,Star} from 'lucide-react';
 import type {ClientWords} from './clientWords';
 import {inkProblem} from './ink';
 import {billFile,billName} from './invoicing';
 import {euros,quoteNumber,shortDate} from './model';
 import type {GuestBill,GuestJob,GuestQuote,GuestView} from './portal';
 import {earlyRequest} from './quotes';
+import {ReviewForm} from './ReviewForm';
 import {BillSheet,LogoImage,QuoteSheet} from './sheets';
 import {SignaturePad} from './SignaturePad';
 import {tintClass} from './tints';
@@ -52,6 +53,7 @@ export function ClientSpace({view,logos,act,w,foot,photo=guestPhoto}:Shared&{foo
   <div ref={top}>{!act&&<p className="info" role="note">{w.preview}</p>}
   {quote?<QuoteView {...shared} q={quote} back={()=>go(null)}/>:bill?<BillView {...shared} b={bill} back={()=>go(null)}/>:<>
    <h1 tabIndex={-1}>{w.hello(person.name)}</h1>
+   {view.away&&<p className="info" role="status">{w.away(view.away.back,view.away.text)}</p>}
    <section className="card pad" aria-label={w.todo}><h2>{w.todo}</h2>
     {waiting.map(q=><Line key={q.id} icon={FileText} title={q.label} sub={w.toSign(q.total)} onClick={()=>go({kind:'quote',id:q.id})}/>)}
     {deposits.map(q=><Line key={q.id} icon={ReceiptText} title={q.label} sub={w.toDeposit(q.due)} onClick={()=>go({kind:'quote',id:q.id})}/>)}
@@ -74,7 +76,8 @@ export function ClientSpace({view,logos,act,w,foot,photo=guestPhoto}:Shared&{foo
   </>}</div>
  </GuestFrame>
 }
-function Work({view,job,w,photo=guestPhoto}:Shared&{job:GuestJob}){
+function Work({view,job,act,w,photo=guestPhoto}:Shared&{job:GuestJob}){
+ const [rating,rate]=useState(false),{review}=job;
  return <article className="guest-job"><div className="section-title"><h3>{job.label}</h3><span className={'badge '+job.state}>{w.job(job.state,view.company.job.e)}</span></div>
   <p className="metainfo"><HardHat/>{w.at(job.date,job.time)}</p>
   {job.work&&<><h4>{w.report}</h4><p className="notes">{job.work}</p></>}
@@ -82,6 +85,8 @@ function Work({view,job,w,photo=guestPhoto}:Shared&{job:GuestJob}){
    {view.pictures&&f.shots.length>0&&<ul className="photo-grid">{f.shots.map(id=>
     // eslint-disable-next-line @next/next/no-img-element -- l'image demande le navigateur reconnu : elle ne passe par aucun service d'optimisation
     <li key={id}><a href={photo(id)} target="_blank" rel="noopener" aria-label={w.photo}><img src={photo(id,true)} alt="" loading="lazy"/><Camera size={16}/></a></li>)}</ul>}</li>)}</ol></>}
+  {review&&(review.hidden?<p className="hint">{w.review.hidden}</p>:rating?<ReviewForm known={review.stars?review:null} firm={view.company.name} give={async said=>{if(!act)return '';const {problem}=await act({action:'review',visit:job.id,...said});if(!problem)rate(false);return problem}}/>
+   :<div className="section-title">{review.stars>0&&<p>{w.review.mine(review.stars)}</p>}<button type="button" className="btn outline compact" onClick={()=>rate(true)}><Star/>{review.stars?w.review.fix:w.review.give}</button></div>)}
  </article>
 }
 // Le PDF se fabrique dans ce navigateur, à la demande : rien n'est envoyé ailleurs.

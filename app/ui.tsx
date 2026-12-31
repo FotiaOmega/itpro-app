@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen} from 'lucide-react';
+import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
 import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
 import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
@@ -21,6 +21,7 @@ import {balance,type Payment,type PaymentCommand} from './payments';
 import {lockOf,type FeatureId,type Rights,type Subscription} from './plans';
 import type {DepositCommand} from './deposits';
 import type {Photo} from './photos';
+import type {SitePart} from './SiteView';
 import type {Album} from './useAlbum';
 import type {Report,Said} from './pocket';
 import {initials,places} from './model';
@@ -45,6 +46,9 @@ export const menu=[
  {id:'profit',name:'Rentabilité',icon:Gauge},
  {id:'contracts',name:'Contrats',icon:FileSignature},
  {id:'portal',name:'Espace client',icon:DoorOpen},
+ {id:'card',name:'Carte de visite',icon:QrCode},
+ {id:'site',name:'Site internet',icon:Globe},
+ {id:'network',name:'Entraide',icon:Handshake},
  {id:'team',name:'Équipe',icon:Contact},
  {id:'settings',name:'Réglages',icon:Settings2}
 ] as const;
@@ -56,7 +60,7 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'look';
+export type Plain='new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -71,6 +75,8 @@ export type Panel=
  |{type:'member'|'history',id:string}
  // L'accès d'un client à son espace, avec le devis à signer s'il y en a un. Puis ses messages, ce qu'il voit, et une nouvelle de son chantier.
  |{type:'door',id:string,quote?:string}|{type:'thread'|'preview'|'feed',id:string}
+ // Le site : une de ses parties, un avis à demander pour un travail, un chantier à passer (« ask » : la demande d'où il vient), et le montage avant et après.
+ |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo',id:string}|{type:'relay',id:string,ask?:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};

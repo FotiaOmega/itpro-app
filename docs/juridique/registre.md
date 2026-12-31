@@ -90,7 +90,7 @@ Les heures, les absences, les messages et l'historique des fiches appartiennent 
 | Responsables du traitement | Une entreprise par compte. La liste à jour est dans la base, table `companies`. Elle n'est jamais recopiée ici |
 | Ce que fait Arwetowa | Enregistrer, afficher, modifier, calculer, mettre en forme, sauvegarder et effacer les fiches |
 | Personnes et données | Celles de l'annexe II du contrat, page « Contrat de sous-traitance » |
-| Prestataires | Cloudflare. Brevo aussi, pour les e-mails de l'espace client. Annexe IV du contrat |
+| Prestataires | Cloudflare. Brevo aussi, pour les e-mails de l'espace client, du site et de la carte. Annexe IV du contrat |
 | Hors de l'Union européenne | Possible pendant l'affichage, si la personne se connecte de l'étranger. Clauses types et cadre de protection des données |
 | Durée | Tant que l'espace est ouvert, puis 30 jours. La tâche de nuit efface toutes les fiches, et un e-mail le confirme à l'artisan. Cloudflare en garde une trace 30 jours de plus, les copies de secours 90 jours au plus |
 | Sécurité | Annexe III du contrat |
@@ -106,6 +106,22 @@ Un client de l'artisan ouvre un lien, tape un code, puis lit ses documents et é
 | Accès | Lien secret de 192 bits, valable 180 jours. Code à 8 chiffres : 10 minutes par e-mail, 48 heures de vive voix, 5 essais. Appareil reconnu 30 jours au plus. La base n'en garde que des empreintes, effacées la nuit après leur fin, avec le client, ou avec le compte |
 | Qui les reçoit | L'entreprise. Cloudflare (hébergement), Brevo (adresse e-mail et contenu des messages) |
 | Durée | Comme les fiches de l'entreprise. Compteurs contre les abus : 24 heures |
+
+### Le site, la carte, les avis et l'entraide
+
+Une entreprise publie une page, et des gens sans compte y laissent une demande. Elle reste responsable de ces données. Arwetowa héberge aussi du contenu public : la page « Mentions légales » dit à qui le signaler, et le README comment le retirer.
+
+| Point | Réponse |
+| --- | --- |
+| Demandes du public | Nom, téléphone ou e-mail, commune, besoin, jour ou créneau souhaité, urgence, photos si leur rangement est ouvert, et le client qui a recommandé l'entreprise. La personne devient un prospect. La réponse du serveur ne dit jamais si elle était déjà connue |
+| Durée des demandes | Comme les fiches de l'entreprise. L'application signale les prospects dont rien ne parle depuis trois ans, l'artisan les efface |
+| Limites | 3 par jour et par personne, 40 par entreprise. Les compteurs ne gardent qu'une empreinte, 24 heures |
+| Contrôle anti-robot | Turnstile, de Cloudflare : adresse IP et informations techniques du navigateur du visiteur |
+| Avis | Note, texte, nom choisi, date du travail, date de l'avis, réponse de l'entreprise, motif d'un retrait. Un lien pour donner son avis vaut 60 jours. Un avis paraît 3 ans au plus. À la demande de son auteur, son texte et son nom s'effacent aussi de la fiche |
+| Parrainage | Éteint au départ. Un seul e-mail par client, après quatre ou cinq étoiles, jamais à qui refuse les messages. Un lien de parrainage vaut un an |
+| Entraide | Un chantier transmis vaut 30 jours. Le confrère lit le besoin, la commune et les photos jointes à la demande. Le nom, le téléphone et l'adresse s'affichent s'il prend le chantier. L'artisan coche que son client est d'accord : la date de cet accord est gardée |
+| Ce qui est public | La liste exacte est dans `app/site.ts` (`faceOf`) : rien n'y entre sans être nommé |
+| Qui les reçoit | L'entreprise, le confrère qui prend un chantier. Cloudflare (hébergement, Turnstile), Brevo (accusés de réception, retraits, parrainage) |
 
 ### Ce que garde l'appareil de l'artisan
 
@@ -127,4 +143,4 @@ Pour travailler sans réseau, l'application garde quelques fiches sur l'appareil
 
 Le même jour que le code, quand un écran demande une donnée de plus, quand un prestataire arrive ou part, ou quand une durée change. La page « Confidentialité » et l'annexe du contrat changent alors aussi.
 
-Sources lues le 25 décembre 2026 : [le registre, par la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) et [l'état d'Omnibus IV](https://www.leto.legal/news/omnibus-iv-registre-traitements-article-30-dispense-1000-salaries-2026).
+Sources lues le 25 décembre 2026, et le 31 décembre pour les contenus publics ([obligations d'un hébergeur, règlement européen 2022/2065](https://concurrence.public.lu/dam-assets/fr/publications/documents-information/digital-services-act/guide-dsa-micro-et-petites-entreprises.pdf)) : [le registre, par la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) et [l'état d'Omnibus IV](https://www.leto.legal/news/omnibus-iv-registre-traitements-article-30-dispense-1000-salaries-2026).

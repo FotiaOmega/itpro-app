@@ -585,7 +585,7 @@ dialog.help-panel::backdrop{opacity:.6}
 .btn.full+.tools.split{margin-top:10px}
 .ticks{display:grid;margin-top:4px}
 .ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
-.ticks .check input{width:22px;height:22px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
+.ticks .check input{width:24px;height:24px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
 .ticks:not(.picks) .check:has(:checked){color:var(--muted);text-decoration:line-through}
 .warning ul,.plain-list{margin:6px 0 0;padding-left:20px}
 .plain-list li{padding:3px 0}
@@ -629,3 +629,36 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .tints label:has(:checked){border-color:var(--primary);background:var(--tint)}
 .tints input{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--primary)}
 .swatch{width:22px;height:22px;border-radius:50%;flex:none;background:var(--primary)}
+
+/* Le site, la carte de visite et le montage avant et après, du côté de l'artisan. */
+.site-preview{border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.week-form{display:grid;gap:10px}
+.week-form fieldset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;border:0;min-width:0}
+.week-form legend{padding:0 0 4px;font-weight:600;text-transform:capitalize}
+.week-form input{padding-inline:6px;min-width:0}
+/* Au téléphone, le matin puis l'après-midi : quatre heures sur une ligne seraient coupées. */
+@media (max-width:560px){.week-form fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.choices-list{display:grid;gap:4px;margin:0;padding:0;border:0;min-width:0}
+.choices-list legend{padding:0 0 6px;font-weight:650}
+.choices-list .check{align-items:flex-start}
+.choices-list .check small{display:block;color:var(--muted)}
+.card-code{display:grid;justify-items:center;gap:8px;padding:18px;border:1px solid var(--stroke);border-radius:16px}
+.card-code .logo{width:min(100%,260px);max-width:none;max-height:none;height:auto;margin:0;image-rendering:pixelated}
+.card-code small{overflow-wrap:anywhere;text-align:center}
+.card-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0}
+.card-paper{display:grid;grid-template-columns:minmax(0,1fr) 27mm;gap:4mm;align-items:center;min-height:55mm;padding:5mm;border:1px dashed var(--stroke);break-inside:avoid;overflow:hidden}
+.card-paper>div{display:grid;gap:1mm;align-content:center;min-width:0;overflow-wrap:anywhere}
+.card-paper .logo{max-width:30mm;max-height:11mm;margin:0 0 1mm}
+.card-paper>.logo{width:27mm;max-width:none;max-height:none;margin:0;image-rendering:pixelated}
+.card-paper b{font-size:1.05rem;line-height:1.2}
+.card-paper strong{font-family:var(--titles);font-size:1.15rem;letter-spacing:-.02em}
+.card-paper :is(span,small){font-size:.8rem;line-height:1.3}
+.lead-contact{white-space:pre-line;overflow-wrap:anywhere}
+.photo-grid.small{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+.promo-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.promo-pair>div{display:grid;gap:8px;align-content:start;min-width:0}
+.promo-shot{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:none;cursor:crosshair;touch-action:manipulation}
+.promo-shot img{display:block;width:100%;height:auto}
+.promo-shot i{position:absolute;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
+.promo-board{display:block;width:100%;height:auto;margin:12px 0;border-radius:8px}
+@media print{.card-sheet{grid-template-columns:85mm 85mm;justify-content:center}.card-paper{width:85mm;height:55mm;min-height:0}}

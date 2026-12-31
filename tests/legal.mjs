@@ -11,6 +11,8 @@ import {LegalLinks,legalPages} from '../app/legal-links.tsx';
 import {draft,legalTexts,textsWith} from '../app/legal.ts';
 import {announced} from '../app/photos.ts';
 import {linkDays,spokenHours,visitDays} from '../app/portal.ts';
+import {asksPerDay,asksPerPerson,relayLinkDays,reviewLinkDays,reviewYears,sponsorLinkDays} from '../app/site.ts';
+import {motives,newRow} from '../app/kinds.ts';
 import {clauses} from '../app/clauses.ts';
 import {host,publisher} from '../app/publisher.ts';
 import {Login} from '../app/Login.tsx';
@@ -186,4 +188,30 @@ test('Les textes parlent des photos le jour où leur rangement s’ouvre, pas av
   assert.match(with_['/conditions'],/accord à ton client avant de photographier/);assert.match(with_['/conditions'],/Les photos n’y sont pas/);
   for(const text of [/Photos des travaux, sans le lieu/,/photo effacée disparaît la nuit suivante/,/base de données et des photos/])assert.match(with_['/sous-traitance'],text);
   assert.equal(with_['/mentions-legales'],without['/mentions-legales']);
+});
+test('Le site, les avis, le parrainage et l’entraide : les textes disent les durées et les limites du code',()=>{
+  const privacy=said('/confidentialite'),contract=said('/sous-traitance'),terms=said('/conditions'),register=readFileSync('docs/juridique/registre.md','utf8').replace(/[\u00a0\u202f]/g,' ');
+  assert.equal(sponsorLinkDays,365);
+  for(const text of [privacy,contract,register])for(const life of ['avis vaut '+reviewLinkDays+' jours','chantier transmis vaut '+relayLinkDays+' jours','parrainage vaut un an'])assert.ok(text.includes(life),life);
+  for(const text of [privacy,register])for(const part of [reviewYears+' ans',asksPerPerson+' par jour et par personne',asksPerDay+' par entreprise'])assert.ok(text.includes(part),part);
+  // Ce qui est public, ce que l'artisan promet, et ce que Brevo envoie de plus.
+  assert.match(privacy,/visible de tous/);assert.match(privacy,/sites? et les cartes .{0,60}aucun cookie/i);assert.match(privacy,/formulaire de demande/);assert.match(terms,/avis inventé/);assert.match(terms,/accord .{0,60}confrère|confrère.{0,60}accord/);
+  assert.match(contract,/lien de parrainage/);assert.match(contract,/confrères/i);assert.ok(!/Sans l’espace client, Brevo ne reçoit/.test(contract));
+});
+test('Une page publique dit à qui signaler un contenu, et la réponse promise se tient',()=>{
+  const notices=said('/mentions-legales');assert.match(notices,/Signaler un contenu/);for(const part of ['l’adresse exacte','accusé de réception','raison',publisher.email])assert.ok(notices.includes(part),part);
+  assert.match(said('/conditions'),/signaler/);assert.ok(Object.keys(motives).includes('auteur'));
+});
+// Ces commandes se tapent à la main, sur la vraie base, quand quelqu'un signale une page ou un avis.
+test('Les commandes du README, « Retirer une page ou un avis signalé », ne touchent que cette entreprise',async()=>{
+  const part=readFileSync('README.md','utf8').split('\n## Retirer une page ou un avis signalé\n')[1]?.split('\n## ')[0]??'',[off,hide]=[...part.matchAll(/npx wrangler d1 execute DB --remote --command "([^"]+)"/g)].map(m=>m[1]);assert.ok(off&&hide);
+  const site=openSite('a@exemple.fr b@exemple.fr');for(const [who,slug] of [['a@exemple.fr','martin'],['b@exemple.fr','durand']]){
+    const me=await site.enter(who),firm={...newCompany(),name:slug,contact:'Léa',phone:'0611223344',modules:[...newCompany().modules,'site','card']};await me.company({...firm,site:{...firm.site,slug}});const {space}=await me.read();
+    assert.equal((await me.call('/api/site',post({action:'publish',site:false,card:true},{'X-App-Space':space}))).status,200);
+    await me.write({...newPerson(),id:'11111111-1111-4111-8111-11111111111'+(slug==='martin'?1:2),name:'Alice'},space);await me.write({...newRow('review',{clientId:'11111111-1111-4111-8111-11111111111'+(slug==='martin'?1:2),stars:1,text:'INJURE',name:'A.',date:'2026-12-01',at:'2026-12-02T10:00:00.000Z'})},space);
+  }
+  site.sqlite.exec(off.replaceAll('ADRESSE','martin'));assert.deepEqual(['martin','durand'].map(slug=>site.sqlite.prepare('SELECT card+site AS n FROM sites WHERE slug=?').get(slug).n),[0,1]);
+  site.sqlite.exec(hide.replaceAll('ADRESSE','martin').replaceAll('NOM_AFFICHE','A.'));
+  const seen=site.sqlite.prepare("SELECT s.slug,json_extract(r.payload,'$.motive') AS motive,json_extract(r.payload,'$.rev')=r.revision AS even FROM records r JOIN sites s ON s.company=r.owner WHERE r.kind='review' ORDER BY s.slug").all().map(r=>({...r}));
+  assert.deepEqual(seen,[{slug:'durand',motive:'',even:1},{slug:'martin',motive:'injure',even:1}]);
 });

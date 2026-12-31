@@ -16,6 +16,10 @@ export const traces={
  role:'Rôle ou permissions modifiés',
  portalLink:'Accès donné à un client',
  portalCut:'Accès d’un client coupé',
+ siteOn:'Site ou carte publiés',
+ siteOff:'Site et carte fermés',
+ reviewHidden:'Avis d’un client retiré',
+ relay:'Chantier transmis à un confrère',
  closed:'Compte fermé',
  reopened:'Compte rouvert'
 };

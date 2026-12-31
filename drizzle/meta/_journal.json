@@ -64,6 +64,13 @@
       "when": 1798711890049,
       "tag": "0008_acces_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798720151996,
+      "tag": "0009_sites",
+      "breakpoints": true
     }
   ]
 }

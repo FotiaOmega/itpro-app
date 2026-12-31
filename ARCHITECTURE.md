@@ -25,6 +25,7 @@ flowchart LR
   page -- "demandes, avec la session" --> worker
   worker -- "codes, copies et réponses" --> brevo["Brevo"]
   client["Page d'un client, sans compte"] -- "lien secret, puis code" --> worker
+  public["Site et carte d'une entreprise"] -- "demande, créneau, avis" --> worker
   page -- "contrôle anti-robot" --> turnstile["Turnstile"]
 ```
 
@@ -53,6 +54,8 @@ flowchart LR
 
 Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien secret (`lib/pass.ts`), et `guestView()` nomme un par un les champs qui sortent.
 
+Un site ou une carte ne passe pas par l'application : `worker/index.ts` les écrit lui-même, à partir de la copie prise à la publication (table `sites`). `faceOf()` nomme les champs publics.
+
 ## Les données
 
 | Table | Rôle |
@@ -64,6 +67,7 @@ Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien s
 | `events`, `agreements` | L'activité du compte pendant douze mois, les accords donnés |
 | `subscriptions`, `usage`, `promos` | L'abonnement d'une entreprise, ce qu'elle consomme dans le mois, les codes promotionnels. Vides tant que les formules sont fermées |
 | `passes`, `guests` | Les liens secrets donnés à quelqu'un qui n'a pas de compte, et les navigateurs reconnus. Seules des empreintes y sont écrites |
+| `sites` | Le site et la carte publiés : leur adresse, et la copie du profil prise au moment de publier |
 | `limits` | Les compteurs qui freinent les abus |
 
 L'« organization_id » de la demande de départ existe : c'est `owner` dans `records`, et `company` dans les autres tables.

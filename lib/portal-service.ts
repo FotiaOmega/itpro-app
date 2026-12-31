@@ -1,18 +1,20 @@
 import {z} from 'zod';
 import {newCompany,type Company} from '../app/company';
-import {newRow,type Row} from '../app/kinds';
+import {motives,newRow,type Row} from '../app/kinds';
 import {today,type Person,type Visit} from '../app/model';
 import {parisTime} from '../app/paris';
 import {offers as usual,lockOf,rightsOf,type Offers} from '../app/plans';
 import {linkDays,spokenHours} from '../app/portal';
 import {may,mayRead,mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
+import {reviewLinkDays} from '../app/site';
 import {stillOpen} from '../db/queries';
 import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {answerLetter,feedLetter} from './guest-letters';
 import {failed} from './journal';
 import {newCode,type Account} from './login';
 import type {Letter,Post} from './mail';
+import {hiddenLetter} from './public-letters';
 import {countUp,cutPasses,fewPasses,makePass,newToken} from './pass';
 import {closedAccount,error,notAllowed,reply,spaceFor} from './requests';
 import {trace} from './trace';
@@ -20,6 +22,7 @@ import {trace} from './trace';
 // Les accès que l'artisan donne à ses clients. Il envoie lui-même le lien : ce service le fabrique, le compte et le coupe.
 type Db=Pick<D1Database,'prepare'|'batch'>;
 const id=z.string().guid(),oneDay=86_400_000,perDay=100,mailsPerDay=60;
+type Motive=Exclude<keyof typeof motives,''>;
 const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('see')}).strict(),
   // « spoken » : le code se donne de vive voix, à un client sans adresse e-mail.
@@ -27,7 +30,10 @@ const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('cut'),client:id}).strict(),
   // Un mot de l'artisan, et une nouvelle du chantier : c'est lui qui appuie, et l'e-mail part alors à son client.
   z.object({action:z.literal('answer'),client:id,text:z.string().trim().min(1).max(2000)}).strict(),
-  z.object({action:z.literal('tell'),feed:id}).strict()
+  z.object({action:z.literal('tell'),feed:id}).strict(),
+  // Inviter à donner un avis, et en retirer un pour un motif de la liste : son auteur est prévenu.
+  z.object({action:z.literal('review'),visit:id}).strict(),
+  z.object({action:z.literal('hide'),review:id,motive:z.enum(Object.keys(motives).filter(m=>m) as [Motive,...Motive[]])}).strict()
 ]);
 export type Door={client:string;links:number;until:number;seen:number};
 
@@ -61,11 +67,21 @@ export function portalRequest(request:Request,identity:Identity<Account>,db:Db,{
       return see();
     }
     if(user.closed)return closedAccount();
-    const lock=lockOf(rightsOf(user.sub,now,offers),'portal');
+    const lock=lockOf(rightsOf(user.sub,now,offers),order.action==='review'||order.action==='hide'?'site':'portal');
     if(lock)return error(lock,402);
+    if(order.action==='hide')return hide(db,request,order,{user,company,post,now});
     if(order.action==='answer'||order.action==='tell')return write(db,order,{user,company,post,now});
     if(await countUp(db,'liens:'+await spaceFor(company),oneDay,now)>perDay)return error('Tu as déjà fait '+perDay+' liens aujourd’hui. Réessaie demain.',429);
-    const token=newToken(),code=order.spoken?newCode():'';
+    const token=newToken();
+    if(order.action==='review'){
+      // Un lien par travail terminé. Il sert deux mois, et le client peut corriger son avis pendant ce temps.
+      const [made]=await db.batch([
+        db.prepare("INSERT INTO passes (id,company,kind,target,payload,proof,tries,created,expires) SELECT ?,?,'review',?,'{}','',0,?,? WHERE EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND kind='visit' AND json_extract(payload,'$.state')='fini')").bind(await digest(token),company,order.visit,now,now+reviewLinkDays*oneDay,company,order.visit),
+        fewPasses(db,company,'review',order.visit)
+      ]);
+      return made.meta.changes?reply({token}):error('Termine d’abord ce travail, puis demande son avis à ton client.',422);
+    }
+    const code=order.spoken?newCode():'';
     const [made]=await db.batch([
       makePass(db,{id:await digest(token),company,kind:'client',target:order.client,parent:'person',days:linkDays,now,
         ...(code&&{proof:await digest(token+':'+code),tries:5,payload:{spoken:now+spokenHours*3_600_000}})}),
@@ -102,4 +118,18 @@ async function write(db:Db,order:Word,{user,company,post,now}:{user:Account;comp
   ]);
   if(!kept.meta.changes)return closedAccount();
   return reply({sent:!!person.email&&await room()&&await mail(person.email,answerLetter(firm,order.text))});
+}
+
+// Un avis retiré quitte le site tout de suite. Le motif reste écrit, et le site dit combien d'avis ont été retirés.
+async function hide(db:Db,request:Request,{review,motive}:Extract<z.infer<typeof orders>,{action:'hide'}>,{user,company,post,now}:{user:Account;company:string;post:Post|null;now:number}){
+  const found=await db.prepare("SELECT p.payload AS person,c.payload AS firm FROM records r JOIN records p ON p.owner=r.owner AND p.id=r.client AND p.kind='person' JOIN companies c ON c.id=r.owner WHERE r.owner=? AND r.id=? AND r.kind='review' AND json_extract(r.payload,'$.motive')=''").bind(company,review).first<{person:string;firm:string}>();
+  if(!found)return error('Cet avis est déjà retiré, ou n’existe plus. Actualise les données.',422);
+  // Son auteur a changé d'avis : ses mots et son nom s'effacent aussi de la fiche.
+  const [done]=await db.batch([
+    db.prepare("UPDATE records SET payload=json_set(payload,'$.motive',?,'$.removed',?,"+(motive==='auteur'?"'$.text','','$.name','',":'')+"'$.rev',revision+1),revision=revision+1 WHERE owner=? AND id=? AND kind='review' AND json_extract(payload,'$.motive')='' AND "+stillOpen).bind(motive,today(new Date(now)),company,review,company),
+    trace(db,request,user,'reviewHidden',now)
+  ]);
+  if(!done.meta.changes)return closedAccount();
+  const {email}=JSON.parse(found.person) as Person,sent=!!post&&!!email&&await post(email,hiddenLetter({...newCompany(),...JSON.parse(found.firm)},motive)).catch(()=>false);
+  return reply({sent});
 }

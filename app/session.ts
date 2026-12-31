@@ -62,6 +62,16 @@ export async function send<T extends object>(path:string,body:unknown,space='',m
     return {ok:r.ok,status:r.status,data:await r.json().catch(()=>({})) as Partial<T>&{message?:string}};
   } finally {clearTimeout(timer)}
 }
+// La page publique d'une entreprise : ni session, ni cookie. Rend le statut avec la réponse.
+export async function readPublic<T extends object>(facts:Record<string,string>):Promise<{status:number;data:T|null}>{
+ const answer=await fetch('/api/public?'+new URLSearchParams(facts),{cache:'no-store',credentials:'omit',mode:'same-origin',redirect:'error'});
+ return {status:answer.status,data:answer.ok?await answer.json() as T:null};
+}
+// Une image qui se demande avec un secret : il part dans la demande, jamais dans l'adresse. Rend une adresse à libérer, ou rien.
+export async function readImage(path:string,body:object){
+ const answer=await fetch(path,{method:'POST',cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/json','X-App-Request':'manager'},body:JSON.stringify(body)});
+ return answer.ok?URL.createObjectURL(await answer.blob()):'';
+}
 // L'image d'une photo, pour le dossier « Emporter mes fiches ». La session du navigateur suffit, comme pour l'afficher.
 export async function readPhoto(id:string){
  const answer=await fetch(photoPath(id),{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error'});

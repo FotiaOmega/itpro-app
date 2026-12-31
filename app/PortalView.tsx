@@ -1,17 +1,19 @@
 'use client';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
-import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2} from 'lucide-react';
+import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck} from 'lucide-react';
 import {ClientSpace} from './ClientSpace';
 import {french} from './clientWords';
 import {visitFor} from './company';
 import {Compose} from './Compose';
-import {abouts,newRow,parts,type Row} from './kinds';
+import {abouts,newRow,parts,vias,type Row} from './kinds';
 import {pretty,shortDate,type Person,type Quote,type Visit} from './model';
 import {photoPath,photosFor} from './photos';
 import {doorMessage,guestView,linkDays,linkOf,openAsks,spelled,spokenHours,thread} from './portal';
 import {useShown} from './PhotosView';
 import {shrinkPhoto} from './shrink';
+import {useNewQuote} from './QuotesView';
 import {ClientLine,filterPeople} from './screens';
+import {hourText} from './site';
 import {tintClass,tintIds,tints,type Tint} from './tints';
 import {emptyBook} from './invoicing';
 import {Empty,Long,Notice,SearchBox,Sheet,useLock,useModules,useRole,useWork,type Message} from './ui';
@@ -27,12 +29,14 @@ function useDoors(known:Door[]|null=null){
  useEffect(()=>{const timer=window.setTimeout(()=>void ask({action:'see'}));return ()=>window.clearTimeout(timer)},[ask]);
  return {doors,problem,ask};
 }
-const askIcon={message:MessageSquareText,rdv:CalendarPlus,retractation:TriangleAlert,accord:PenLine,refus:FileText};
-const said={message:'a écrit',rdv:'demande un rendez-vous',retractation:'renonce à un contrat',accord:'a signé son devis',refus:'a refusé un devis'};
+const askIcon={message:MessageSquareText,rdv:CalendarPlus,retractation:TriangleAlert,accord:PenLine,refus:FileText,besoin:Inbox};
+const said={message:'a écrit',rdv:'demande un rendez-vous',retractation:'renonce à un contrat',accord:'a signé son devis',refus:'a refusé un devis',besoin:'a besoin de toi'};
+// Ce qui presse se lit avant le texte : une urgence, ou un créneau à confirmer.
+const pressing=(a:Ask)=>[a.urgent&&'Urgent',a.hour&&'Créneau du '+shortDate(a.wish)+' à '+hourText(a.hour)].filter(Boolean);
 export function AskLine({ask:a,help='portal.ask'}:{ask:Ask;help?:string}){
  const {getPerson,show}=useWork(),Icon=askIcon[a.about];
- return <button className="clientline" data-help={help} onClick={()=>show({type:'thread',id:a.clientId})}><span className={'tile'+(a.about==='retractation'?' warm':'')}><Icon/></span>
-  <span className="grow"><b>{(getPerson(a.clientId)?.name??'Un client')+' '+said[a.about]}</b><small>{[shortDate(a.date),a.text].filter(Boolean).join(' · ')}</small></span><ChevronRight size={17}/></button>
+ return <button className="clientline" data-help={help} onClick={()=>show({type:'thread',id:a.clientId})}><span className={'tile'+(a.about==='retractation'||a.urgent?' warm':'')}><Icon/></span>
+  <span className="grow"><b>{(getPerson(a.clientId)?.name??'Un client')+' '+said[a.about]}</b><small>{[...pressing(a),shortDate(a.date),a.text].filter(Boolean).join(' · ')}</small></span><ChevronRight size={17}/></button>
 }
 export function Portal({known=null}:{known?:Door[]|null}){
  const {rows,show,getPerson,company}=useWork(),{may}=useRole(),{doors,problem}=useDoors(known),open=openAsks(rows),waiting=new Set(open.map(a=>a.clientId));
@@ -87,13 +91,13 @@ function PickClient(){
   {!list.length&&<Empty title="Aucun client trouvé">Vérifie le nom, ou ajoute d’abord ce client.</Empty>}</Sheet>
 }
 export function PreviewSheet({id}:{id:string}){
- const {rows,book=emptyBook(),company,logos={},day,getPerson,photos,show}=useWork();
- const view=guestView({rows,book,company,logo:logos[company.logo]??'',client:id,day,remote:!!getPerson(id)?.email,pictures:!!photos});
+ const {rows,book=emptyBook(),company,logos={},day,getPerson,photos,show}=useWork(),has=useModules(),lock=useLock('site');
+ const view=guestView({rows,book,company,logo:logos[company.logo]??'',client:id,day,remote:!!getPerson(id)?.email,pictures:!!photos,reviews:has('site')&&!lock});
  return <Sheet title="Ce que voit ton client" wide back={()=>show({type:'door',id})}>{view?<div className="guest-preview" data-help="door.preview"><ClientSpace view={view} logos={logos} act={null} w={french} photo={photoPath}/></div>:'Actualise les données.'}</Sheet>
 }
 // La conversation avec un client : ce qu'il a demandé, ce qui attend, et de quoi lui répondre.
 export function ThreadSheet({id}:{id:string}){
- const {rows,getPerson,show,save,act,reload,day,company,busy}=useWork(),{can}=useRole(),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
+ const {rows,getPerson,show,save,act,reload,day,company,busy}=useWork(),{can}=useRole(),has=useModules(),draft=useNewQuote(),lock=useLock('portal'),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>;
  async function submit(e:FormEvent){
   e.preventDefault();wait(true);tell(null);
@@ -104,14 +108,18 @@ export function ThreadSheet({id}:{id:string}){
  return <Sheet title="Messages"><button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id})}><div className="grow"><b>{p.name}</b><small>{[p.phone,p.email].filter(Boolean).join(' · ')||p.city}</small></div><ChevronRight size={17}/></button>
   {!list.length&&<Empty title="Aucun message" icon={MessageSquareText}>Écris-lui le premier mot.</Empty>}
   <ol className="talk">{list.slice(-60).map(a=>{const mine=a.from==='nous',open=!mine&&!a.done;return <li key={a.id} className={mine?'mine':open?'fresh':''}>{(a.about!=='message'||a.wish||a.part)&&<b>{abouts[a.about]}</b>}{a.text&&<p>{a.text}</p>}
-   {(a.wish||a.part)&&<p>{[a.wish&&'Souhaité le '+pretty(a.wish),a.part&&parts[a.part]].filter(Boolean).join(', ')}</p>}
+   {(a.wish||a.part)&&<p>{[a.wish&&(a.hour?'Créneau du ':'Souhaité le ')+pretty(a.wish)+(a.hour?' à '+hourText(a.hour):''),a.part&&parts[a.part]].filter(Boolean).join(', ')}</p>}
+   {a.about==='besoin'&&<Lead a={a}/>}
    {open&&a.about==='retractation'&&<p className="warning">Ne commence pas ce travail. Si ce droit s’applique, annule-le et rends sous 14&nbsp;jours ce qu’il a payé. Arwetowa n’a rien annulé à ta place.</p>}
    <small>{(mine?'Toi':p.name)+' · '+shortDate(a.date)+(a.time?' à '+a.time:'')+(a.restored?' · repris d’une sauvegarde':'')}</small>
-   {open&&<div className="tools">{a.about==='rdv'&&can('visit')&&<button className="btn primary compact" data-help="thread.plan" onClick={()=>show({type:'visit',row:{...visitFor(company,a.wish&&a.wish>=day?a.wish:day,id),...(a.part&&{time:a.part==='am'?'08:00':'14:00'})}})}><CalendarPlus/>Planifier</button>}
+   {open&&<div className="tools">{(a.about==='rdv'||a.about==='besoin')&&can('visit')&&<button className="btn primary compact" data-help="thread.plan" onClick={()=>show({type:'visit',row:{...visitFor(company,a.wish&&a.wish>=day?a.wish:day,id),...(a.about==='besoin'&&{label:a.text.split('\n')[0].slice(0,120)||'Rendez-vous'}),...(a.part&&{time:a.part==='am'?'08:00':'14:00'}),...(a.hour&&{time:a.hour,minutes:a.minutes})}})}>{a.hour?<CalendarCheck/>:<CalendarPlus/>}{a.hour?'Confirmer le créneau':'Planifier'}</button>}
+    {a.about==='besoin'&&has('estimates')&&can('quote')&&<button className="btn outline compact" data-help="thread.quote" onClick={()=>draft(id,undefined,a.text.split('\n')[0].slice(0,120))}><FileText/>Préparer un devis</button>}
+    {a.about==='besoin'&&has('network')&&can('relay')&&<button className="btn outline compact" data-help="relay.open" onClick={()=>show({type:'relay',id,ask:a.id})}><Handshake/>Passer à un confrère</button>}
     {a.quoteId&&rows.quotes.some(q=>q.id===a.quoteId)&&<button className="btn outline compact" data-help="job.quote" onClick={()=>show({type:'quote',id:a.quoteId})}><FileText/>Voir le devis</button>}
     <button className="btn outline compact" data-help="thread.done" disabled={busy} onClick={()=>void save({...a,done:day})}><Check/>C’est traité</button></div>}</li>})}</ol>
-  <form className="form" onSubmit={submit}><label data-help="thread.text">Ta réponse<textarea rows={3} required maxLength={2000} value={text} onChange={e=>{type(e.target.value);tell(null)}}/></label><Notice message={info}/>
-   <button className="btn primary full" data-help="thread.send" disabled={working||!text.trim()}><Send/>Envoyer</button><small>{p.email?'Ton mot s’affiche dans son espace, et part à '+p.email+'.':'Ton client n’a pas d’adresse e-mail\u00a0: il lira ton mot en ouvrant son espace.'}</small></form>
+  {p.phone&&<a className="btn outline full" data-help="contact.call" href={'tel:'+p.phone.replace(/[^+0-9]/g,'')}><Phone/>{'Appeler le '+p.phone}</a>}
+  {!lock&&<form className="form" onSubmit={submit}><label data-help="thread.text">Ta réponse<textarea rows={3} required maxLength={2000} value={text} onChange={e=>{type(e.target.value);tell(null)}}/></label><Notice message={info}/>
+   <button className="btn primary full" data-help="thread.send" disabled={working||!text.trim()}><Send/>Envoyer</button><small>{p.email?'Ton mot s’affiche dans son espace, et part à '+p.email+'.':'Ton client n’a pas d’adresse e-mail\u00a0: il lira ton mot en ouvrant son espace.'}</small></form>}
  </Sheet>
 }
 export function LookSheet(){
@@ -119,6 +127,19 @@ export function LookSheet(){
  async function submit(e:FormEvent){e.preventDefault();const failed=await saveCompany({...company,tint});tell(failed);if(!failed)show(null)}
  return <Sheet title="Ma couleur"><p>Tes clients la voient dans leur espace, avec ton nom et ton logo.</p><form className="form" onSubmit={submit}><fieldset className="tints" data-help="look.tint"><legend className="hint">Choisis une couleur</legend>{tintIds.map(t=><label key={t} className={tintClass(t)}><input type="radio" name="tint" value={t} checked={tint===t} onChange={()=>pick(t)}/><span className="swatch" aria-hidden="true"/>{tints[t]}</label>)}</fieldset>
   {problem&&<p className="errorblock" role="alert">{problem}</p>}<button className="btn primary full" data-help="look.save" disabled={busy}>Enregistrer</button></form></Sheet>
+}
+// D'où vient une demande sans compte, et ce que la personne a écrit d'elle. Rien ne prouve qui elle est : ses mots restent à part de la fiche.
+function Lead({a}:{a:Ask}){
+ const {getPerson}=useWork(),sponsor=a.sponsorId&&getPerson(a.sponsorId)?.name;
+ return <><p className="hint">{[a.urgent&&'Urgent',a.wait&&'Reçue pendant ton absence','Par '+vias[a.via].toLowerCase()+(sponsor?', de la part de '+sponsor:'')].filter(Boolean).join('. ')+'.'}</p>{a.contact&&<p className="lead-contact">{a.contact}</p>}
+  {a.shots.length>0&&<ul className="photo-grid small">{a.shots.map((id,i)=><li key={id}><a href={photoPath(id)} target="_blank" rel="noopener" data-help="lead.shot">{
+   // eslint-disable-next-line @next/next/no-img-element -- l'image demande la session
+   <img src={photoPath(id,true)} alt={'Photo '+(i+1)+' jointe à la demande'}/>}</a></li>)}</ul>}</>
+}
+// Sur la fiche d'un client qui a laissé une demande, quand l'espace client est éteint.
+export function ClientAsks({p}:{p:Person}){
+ const {rows,show}=useWork(),list=thread(rows,p.id),last=list.at(-1);
+ return last&&<button className="clientline" data-help="thread.open" onClick={()=>show({type:'thread',id:p.id})}><span className="tile"><MessageSquareText/></span><span className="grow"><b>{'Messages · '+list.length}</b><small>{shortDate(last.date)+' · '+(last.text||abouts[last.about])}</small></span><ChevronRight size={17}/></button>
 }
 // Sur la fiche d'un client.
 export function ClientDoor({p}:{p:Person}){

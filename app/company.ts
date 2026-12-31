@@ -5,6 +5,7 @@ import {newVisit,normalized,parseMoney,places,withPlace,type Place,type Store,ty
 import {modules,tradeIds,trades,type Module,type ModuleId,type Trade} from './trades';
 import {hashSchema} from './logo';
 import {tintIds} from './tints';
+import {awaySchema,newSite,noAway,referralSchema,siteSchema} from './site';
 
 const cents=z.number().int().min(0).max(99999999);
 // « price » vide : l'entreprise n'a pas encore fixé ce prix.
@@ -32,10 +33,12 @@ export const companySchema=z.object({
  // De quoi estimer les cotisations (« pay.ts »). Vide tant que l'artisan n'a rien choisi : aucun taux ne s'invente.
  pay:z.object({basis:z.enum(['','takings','profit']),rate:z.number().min(0).max(80)}).strict().default({basis:'',rate:0}),
  // Les agences, pour trier le planning. Vide : un seul endroit.
- branches:z.array(required(40)).max(10).refine(unique).default([])
+ branches:z.array(required(40)).max(10).refine(unique).default([]),
+ // Le site et la carte de visite, une absence annoncée, et le parrainage (« app/site.ts »).
+ site:siteSchema.default(newSite),away:awaySchema.default(noAway),referral:referralSchema.default({on:false,gift:''})
 }).strict();
 export type Company=z.infer<typeof companySchema>;
-export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[]});
+export const newCompany=():Company=>({rev:0,name:'',contact:'',phone:'',email:'',address:'',logo:'',tint:'sapin',trade:tradeIds[0],modules:modules.filter(m=>m.first).map(m=>m.id),services:[],stages:[],travel:0,pay:{basis:'',rate:0},branches:[],site:newSite(),away:noAway(),referral:{on:false,gift:''}});
 // Un garage reçoit à l'atelier, un plombier se déplace : une fiche vide démarre au lieu habituel du métier.
 export const usualPlace=({trade}:Company):Place=>trades[trade].services[0].place;
 export const newService=(place:Place='onsite'):Service=>({id:crypto.randomUUID(),label:'',price:null,minutes:60,place});

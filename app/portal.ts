@@ -7,6 +7,7 @@ import {shift,type Quote,type Store,type Visit} from './model';
 import {balance,kept} from './payments';
 import {firstPayment,jobOf,parties,placeText,quoteState,quoteTotal,type QuoteState} from './quotes';
 import {branded,type Seller} from './seller';
+import {awayOn,backOn,type Away} from './site';
 import type {Tint} from './tints';
 import {jobFor} from './words';
 
@@ -24,8 +25,14 @@ export const spelled=(code:string)=>code.slice(0,4)+' '+code.slice(4);
 
 type Ask=Row<'ask'>;
 export type About=keyof typeof abouts;
-// Ce que le client écrit et qui attend l'artisan. Un client qui renonce passe devant tout le reste : des délais courent.
-export const openAsks=(rows:Pick<Store,'more'>):Ask[]=>rows.more.ask.filter(a=>a.from==='client'&&!a.done).sort((a,b)=>Number(b.about==='retractation')-Number(a.about==='retractation'));
+// Ce que le client écrit et qui attend l'artisan. Un client qui renonce passe devant tout le reste : des délais courent. Puis les urgences, puis ceux qui ont patienté pendant une absence.
+const rank=(a:Ask)=>a.about==='retractation'?0:a.urgent?1:a.wait?2:3;
+export const openAsks=(rows:Pick<Store,'more'>):Ask[]=>rows.more.ask.filter(a=>a.from==='client'&&!a.done).sort((a,b)=>rank(a)-rank(b));
+// Pendant une absence, seules les urgences et les rétractations se montrent. Le reste attend le retour.
+export function asksNow(rows:Pick<Store,'more'>,away:Away|null|undefined,day:string){
+ const all=openAsks(rows),hot=(a:Ask)=>a.urgent||a.about==='retractation';
+ return awayOn(away,day)?{asks:all.filter(hot),waiting:all.filter(a=>!hot(a))}:{asks:all,waiting:[] as Ask[]};
+}
 // Les mots échangés avec un client, du plus ancien au plus récent.
 export const thread=(rows:Pick<Store,'more'>,client:string):Ask[]=>rows.more.ask.filter(a=>a.clientId===client).sort((a,b)=>a.at.localeCompare(b.at));
 
@@ -42,11 +49,15 @@ export function withdrawable(q:Pick<Quote,'accepted'|'refused'|'withdrawal'>,day
 // « quit » : le bouton pour renoncer, ou la demande déjà partie. « due » : l'acompte à verser, à partir du jour « from ».
 export type GuestQuote=Omit<Quote,'chased'>&{state:QuoteState;total:number;where:string;due:number;from:string;quit:'open'|'sent'|''};
 export type GuestBill={bill:Bill;state:'due'|'paid'|'cancelled'|'credit';total:number;owed:number};
-export type GuestJob=Pick<Visit,'id'|'label'|'date'|'time'|'minutes'|'work'|'signer'>&{state:'plan'|'actif'|'fini';quote:string;feed:{id:string;date:string;text:string;shots:string[]}[]};
+// « review » : l'avis du client sur ce travail. Sans étoile, il ne l'a pas encore donné. Vide, l'entreprise n'en publie pas ou le travail n'est pas fini.
+export type GuestReview={stars:number;text:string;name:string;hidden:boolean};
+export type GuestJob=Pick<Visit,'id'|'label'|'date'|'time'|'minutes'|'work'|'signer'>&{state:'plan'|'actif'|'fini';quote:string;review:GuestReview|null;feed:{id:string;date:string;text:string;shots:string[]}[]};
 export type GuestView={
  day:string;
  company:Pick<Company,'name'|'contact'|'phone'|'email'|'address'>&{logo:string;tint:Tint;job:ReturnType<typeof jobFor>};
  person:{name:string;address:string;mail:string};
+ // Une absence en cours : le jour du retour, et le mot de l'artisan.
+ away:{back:string;text:string}|null;
  issuer:Seller|null;
  // « remote » : ce client a une adresse e-mail, il peut signer à distance. « pictures » : les photos s'affichent.
  remote:boolean;pictures:boolean;
@@ -54,8 +65,8 @@ export type GuestView={
  devices:{id:string;label:string;family:string;serial:string;warranty:string}[];
  talks:{id:string;from:Ask['from'];about:About;text:string;date:string;time:string;wish:string;part:keyof typeof parts;quoteId:string}[];
 };
-type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean};
-export function guestView({rows,book,company,logo,client,day,remote,pictures=false}:Seen):GuestView|null{
+type Seen={rows:Store;book:Book;company:Company;logo:string;client:string;day:string;remote:boolean;pictures?:boolean;reviews?:boolean};
+export function guestView({rows,book,company,logo,client,day,remote,pictures=false,reviews=false}:Seen):GuestView|null{
  const person=rows.people.find(p=>p.id===client);
  if(!person)return null;
  const mine=<T extends {clientId:string}>(list:T[])=>list.filter(r=>r.clientId===client),asks=thread(rows,client);
@@ -75,15 +86,17 @@ export function guestView({rows,book,company,logo,client,day,remote,pictures=fal
   return {bill,state:owed?'due':'paid',total,owed};
  });
  const jobs=mine(rows.visits).filter((v):v is Visit&{state:GuestJob['state']}=>v.state!=='devis'&&v.state!=='annule').map(({id,label,date,time,minutes,state,work,signer,quote}):GuestJob=>{
-  const done=state==='fini';
+  const done=state==='fini',said=rows.more.review.find(r=>r.visitId===id&&!r.restored);
   // Le compte rendu se lit une fois le travail terminé : avant, c'est un brouillon.
   return {id,label,date,time,minutes,state,work:done?work:'',signer:done?signer:'',quote:quote&&quotes.some(q=>q.id===quote)?quote:'',
+   review:done&&reviews?{stars:said?.stars??0,text:said?.text??'',name:said?.name??'',hidden:!!said?.motive}:null,
    feed:rows.more.feed.filter(f=>f.visitId===id).sort((a,b)=>b.date.localeCompare(a.date)).map(({id,date,text,shots})=>({id,date,text,shots}))};
  }).reverse();
- const {name,contact,phone,email,address,tint}=company,{buyer,address:home}=parties({accepted:''} as Quote,null,person);
- return {day,company:{name,contact,phone,email,address,logo,tint,job:jobFor(company.trade)},person:{name:buyer,address:home,mail:person.email},issuer:book.issuer&&branded(book.issuer,company),remote,pictures,quotes,bills,jobs,
+ const {name,contact,phone,email,address,tint,away,site}=company,{buyer,address:home}=parties({accepted:''} as Quote,null,person);
+ return {day,company:{name,contact,phone,email,address,logo,tint,job:jobFor(company.trade)},person:{name:buyer,address:home,mail:person.email},away:awayOn(away,day)?{back:backOn(away,site.week),text:away.text}:null,issuer:book.issuer&&branded(book.issuer,company),remote,pictures,quotes,bills,jobs,
   devices:mine(rows.devices).map(({id,label,family,serial,warranty})=>({id,label,family,serial,warranty})),
-  talks:asks.map(({id,from,about,text,date,time,wish,part,quoteId})=>({id,from,about,text,date,time,wish,part,quoteId}))};
+  // Une demande venue du public ne prouve pas qui l'a écrite : elle reste chez l'artisan.
+  talks:asks.filter(a=>a.about!=='besoin').map(({id,from,about,text,date,time,wish,part,quoteId})=>({id,from,about,text,date,time,wish,part,quoteId}))};
 }
 // Ce que le client a versé pour un devis ou un travail, pour l'écran de l'artisan.
 export const paidBy=(rows:Store,id:string)=>kept(rows,id);

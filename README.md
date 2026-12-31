@@ -26,6 +26,11 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - dans les finances : relevé de banque comparé aux fiches sans être enregistré, et dossier du comptable pour un mois, un trimestre ou une année ;
 - équipe, si l'artisan allume ce module : invitations, cinq rôles et des permissions par personne, travaux confiés, absences, heures avec export, messages, agences et historique de chaque fiche. Un technicien ne reçoit que ses travaux, sans aucun prix ;
 - espace client, si l'artisan allume ce module : un lien secret et un code par e-mail, sans compte. Le client y lit ses devis, ses factures, ses garanties et les nouvelles du chantier, signe un devis à distance, demande un rendez-vous et écrit. Il peut renoncer à son contrat en ligne, dans le délai de la loi. L'artisan voit la même page que lui, et coupe l'accès quand il veut ;
+- site internet et carte de visite, si l'artisan allume ces modules : une page publique avec ses prestations, ses prix, ses horaires et ses avis, et un QR code à scanner. Un visiteur demande un devis ou réserve un créneau libre, et sa demande arrive sur l'accueil. Rien n'est en ligne avant « Publier » ;
+- avis des clients, par un lien après un travail terminé : publiés tels quels, avec la réponse de l'artisan. Parrainage au choix ;
+- absence : le site, la carte et l'espace client disent la date du retour, et les demandes vont sur une liste d'attente ;
+- entraide, si l'artisan allume ce module : passer un chantier à un confrère, avec l'accord du client ;
+- montage avant et après : l'image se fait sur l'appareil, avec les visages et les plaques cachés au doigt ;
 - échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
@@ -318,6 +323,37 @@ npx wrangler d1 execute DB --local --command "INSERT INTO promos (code,percent,m
 ```
 
 Avant d'ouvrir la vraie vente : les prix des extensions, les quotas, les conditions de vente et la page « Confidentialité », qui doit alors nommer Stripe.
+
+## Le site des entreprises
+
+Le site (`/s/adresse`) et la carte de visite (`/c/adresse`) sortent de `worker/index.ts`, sans passer par l'application : aucun script, aucun cookie. L'artisan prépare, regarde l'aperçu, puis publie. Deux réglages de `wrangler.jsonc` restent éteints :
+
+- `REFERENCEMENT` à `ouvert` laisse les moteurs de recherche lire les sites, et ouvre `/sitemap.xml`. Ne le mets que pour la vraie adresse, jamais pour l'essai : un site d'essai n'a rien à faire dans Google.
+- `DOMAINES` à `ouverts` répond aux adresses que les entreprises possèdent. La commande qui les relie à Cloudflare n'est pas encore écrite.
+
+Le formulaire de demande a besoin des clés de Turnstile, comme la connexion. Sans elles, il affiche le téléphone de l'entreprise.
+
+## Retirer une page ou un avis signalé
+
+Quelqu'un peut écrire à contact@itpro68.com pour signaler un contenu (page « Mentions légales »). Le règlement européen sur les services numériques demande de lui répondre, et de dire pourquoi à l'entreprise.
+
+1. Réponds le jour même que tu as reçu le signalement, puis lis la page en cause.
+2. Garde une copie de la page en PDF.
+3. Pour retirer le site et la carte d'une entreprise, remplace `ADRESSE` par ce qui suit « /s/ » :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "UPDATE sites SET site=0,card=0 WHERE slug='ADRESSE'"
+   ```
+
+   Pour retirer un seul avis, remplace aussi `NOM_AFFICHE` par le nom écrit au-dessus de cet avis. Le motif est « propos injurieux ou menaçants » :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "UPDATE records SET payload=json_set(payload,'$.motive','injure','$.removed',date('now'),'$.rev',revision+1),revision=revision+1 WHERE kind='review' AND json_extract(payload,'$.motive')='' AND json_extract(payload,'$.name')='NOM_AFFICHE' AND owner=(SELECT company FROM sites WHERE slug='ADRESSE')"
+   ```
+
+4. Écris le jour même à l'entreprise : ce qui est retiré, pourquoi, et qu'elle peut répondre. Écris aussi ta décision à la personne qui a signalé.
+
+L'entreprise peut publier de nouveau. Si elle remet le même contenu, retire son adresse de la liste des invités (« Fermer un compte »). Si un contenu met quelqu'un en danger, préviens la police.
 
 ## Changer les conditions ou le contrat
 

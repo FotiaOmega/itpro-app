@@ -8,7 +8,7 @@ import {makePass,newToken} from '../lib/pass.ts';
 import {accept,newQuote,signedText} from '../app/quotes.ts';
 import {digest} from '../app/seal.ts';
 import {offers} from '../app/plans.ts';
-import {guestView,openAsks,withdrawable} from '../app/portal.ts';
+import {asksNow,guestView,openAsks,withdrawable} from '../app/portal.ts';
 import {withdrawalNotice} from '../app/withdrawal.ts';
 import {recordSchema} from '../app/model.ts';
 import {bucket,openSite,post} from './support/site.mjs';
@@ -329,4 +329,30 @@ test('La limite de débit freine les essais de liens et de codes, pas la lecture
   for(const action of ['open','code'])assert.equal((await guest(token)({action})).status,429,action);
   assert.equal((await guest(token)({action:'enter',code:'12345678'})).status,429);
   assert.equal((await me({action:'open'})).status,200,'un client déjà entré relit son espace');
+});
+test('Pendant une absence, seules les urgences et les rétractations se montrent. Le reste attend le retour',()=>{
+  const ask=(more={})=>({...newRow('ask'),from:'client',about:'besoin',date:day,...more}),calm=ask({wait:true}),hurry=ask({wait:true,urgent:true}),quit=ask({about:'retractation'}),before=ask({about:'message'}),mine=ask({from:'nous'}),done=ask({wait:true,done:day}),rows=arrange([calm,hurry,quit,before,mine,done]);
+  const away={from:shift(day,-1),until:shift(day,3),text:''},ids=list=>list.map(a=>a.id);
+  const gone=asksNow(rows,away,day);assert.deepEqual(ids(gone.asks),ids([quit,hurry]));assert.deepEqual(ids(gone.waiting),ids([calm,before]));
+  // Au retour, ceux qui ont patienté passent devant les autres.
+  for(const back of [null,{...away,until:shift(day,-1)},{from:'',until:'',text:''}]){const {asks,waiting}=asksNow(rows,back,day);assert.deepEqual([ids(asks),waiting],[ids([quit,hurry,calm,before]),[]])}
+});
+test('Le client lit une absence dans son espace',async()=>{
+  const {boss,link,enter}=await shop(),{company}=await boss.read(),me=await enter((await link()).token);assert.equal(me.view.away,null);
+  const later=shift(day,4);assert.equal((await boss.company({...company,away:{from:shift(day,-1),until:later,text:'Congés'}},boss.space)).status,200);
+  const {view}=await me({action:'open'});assert.equal(view.away.text,'Congés');assert.ok(view.away.back>later);
+});
+test('Le client donne son avis depuis son espace : un seul par travail terminé, et seulement si l’entreprise a un site',async()=>{
+  const {site,boss,alice,link,enter}=await shop(),{company}=await boss.read(),done=await boss.save({...newVisit(day,alice.id),label:'Chauffe-eau',state:'fini',work:'Remplacé.'}),plan=await boss.save({...newVisit(shift(day,2),alice.id),label:'Suite'});
+  const other=await boss.save({...newPerson(),name:'Bob'}),his=await boss.save({...newVisit(day,other.id),label:'Fuite',state:'fini'}),me=await enter((await link()).token),reviews=()=>site.sqlite.prepare("SELECT payload FROM records WHERE kind='review'").all().map(r=>JSON.parse(r.payload));
+  const give=(more={})=>me({action:'review',visit:done.id,stars:5,text:'Travail soigné',name:'Alice M.',...more}),job=(view,id)=>view.jobs.find(j=>j.id===id);
+  // Sans le module, rien n'est proposé ni accepté.
+  assert.equal(job(me.view,done.id).review,null);assert.equal((await give()).status,402);
+  assert.equal((await boss.company({...company,modules:[...company.modules,'site']},boss.space)).status,200);
+  const {view}=await me({action:'open'});assert.deepEqual(job(view,done.id).review,{stars:0,text:'',name:'',hidden:false});assert.equal(job(view,plan.id).review,null,'pas avant la fin du travail');
+  assert.equal((await give({stars:0})).status,422);assert.equal((await give({visit:plan.id})).status,422);assert.equal((await give({visit:his.id})).status,404,'le travail d’un autre client');
+  const said=await give();assert.equal(said.status,200);assert.deepEqual(job(said.view,done.id).review,{stars:5,text:'Travail soigné',name:'Alice M.',hidden:false});
+  assert.equal((await give({stars:3})).status,200);assert.deepEqual(reviews().map(r=>[r.stars,r.clientId,r.visitId,r.edited]),[[3,alice.id,done.id,day]]);
+  // Un avis fabriqué par l'artisan ne passe pas pour celui du client.
+  await boss.save(newRow('review',{clientId:alice.id,visitId:done.id,stars:1,text:'FAUX',name:'Moi',date:day,at:new Date().toISOString()}));assert.ok(!JSON.stringify((await me({action:'open'})).view).includes('FAUX'));
 });

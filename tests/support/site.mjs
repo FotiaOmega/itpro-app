@@ -10,11 +10,16 @@ import {planNews,planRequest,renewPlans} from '../../lib/plan-service.ts';
 import {teamRequest} from '../../lib/team-service.ts';
 import {portalRequest} from '../../lib/portal-service.ts';
 import {guestRequest} from '../../lib/guest-service.ts';
+import {siteRequest} from '../../lib/site-service.ts';
+import {leadRequest} from '../../lib/lead-service.ts';
+import {reviewRequest} from '../../lib/review-service.ts';
+import {relayRequest} from '../../lib/relay-service.ts';
+import {publicPage} from '../../lib/public-page.ts';
 import {current} from '../../app/agreement.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
 export function openSite(allowed){
-  const sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[];
+  const sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[],waits=[];
   // Les e-mails qui ne sont pas un code. « site.post » à null : aucun service d'envoi.
   const site={sqlite,db,browser,mail,letters,enter,post:async(to,letter)=>{letters.push({to,...letter});return true},
     count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,
@@ -23,7 +28,9 @@ export function openSite(allowed){
     // La tâche de nuit, telle que Cloudflare la lance.
     night:now=>eraseClosed({db,store:site.store,post:site.post,now}),nightPhotos:now=>sweepPhotos({db,store:site.store,now}),
     // Les abonnements : fermés, comme en ligne aujourd'hui. « site.offers » les ouvre, « site.till » dit qui encaisse.
-    offers:undefined,till:null,renew:()=>renewPlans(db,site.now?.())};
+    offers:undefined,till:null,renew:()=>renewPlans(db,site.now?.()),
+    // Une page publique, telle que « worker/index.ts » la rend. « index » : cette adresse est ouverte aux moteurs de recherche.
+    page:(path,{index=false,origin='https://arwetowa.test',domains=false}={})=>publicPage(new Request(origin+path),db,{style:'',index,domains,pictures:!!site.store,offers:site.offers,now:site.now?.()})};
   const identity=request=>()=>currentAccount(request,{db,allowed,now:site.now?.()});
   const routes={
     '/api/login/code':request=>askCode(request,{db,allowed,now:site.now?.(),guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
@@ -34,6 +41,12 @@ export function openSite(allowed){
     '/api/portal':request=>portalRequest(request,identity(request),db,{post:site.post,offers:site.offers,now:site.now?.()}),
     // L'espace d'un client : aucun compte, et les e-mails partent par le même service que les autres.
     '/api/client':request=>guestRequest(request,db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
+    // Le site publié et ce qui en vient. « site.human » dit si le contrôle anti-robot passe.
+    '/api/site':request=>siteRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
+    // « site.robot » à null : aucune clé de contrôle, comme avant leur réglage en ligne.
+    '/api/public':request=>leadRequest(request,db,{guard:site.robot===null?null:{site:'',human:site.human??(async()=>true)},pace:site.pace,post:site.post,store:site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
@@ -49,6 +62,8 @@ export function openSite(allowed){
       const url=new URL(path,'https://arwetowa.test');
       const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
+      // Ce qui part après la réponse, comme un e-mail : le test lit l'état une fois tout fini.
+      await Promise.all(waits.splice(0));
       for(const line of response.headers.getSetCookie()){
         const [,name,value]=line.match(/^([^=]+)=([^;]*)/);
         if(/Max-Age=0(;|$)/.test(line))cookies.delete(name);else cookies.set(name,value);

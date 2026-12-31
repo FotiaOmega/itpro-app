@@ -24,8 +24,9 @@ const QuoteDoor=later(()=>import('./PortalView').then(m=>m.QuoteDoor));
 // Un devis porte l'identité légale de l'entreprise : elle est demandée avant le premier, une seule fois.
 export function useNewQuote(){
  const {company,day,rows,book=emptyBook(),show}=useWork();
- return (clientId='',service?:Service)=>{
-  const next:Panel={type:'estimate',row:newQuote(company,day,clientId,book.issuer,service,rows.quotes)};
+ // « label » : ce que le client a demandé, quand le devis part d'une demande.
+ return (clientId='',service?:Service,label='')=>{
+  const row=newQuote(company,day,clientId,book.issuer,service,rows.quotes),next:Panel={type:'estimate',row:label?{...row,label}:row};
   show(book.issuer?next:{type:'issuer',next});
  }
 }

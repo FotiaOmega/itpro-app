@@ -26,6 +26,7 @@ Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `ma
 | Sujet | Ce qui bloque |
 | --- | --- |
 | Devis signé à distance | Écrit au lot 19. Il manque l'avis d'un avocat sur la rétractation en ligne et sur la preuve |
+| Sites des entreprises | Écrits au lot 20. Avant de les ouvrir aux moteurs de recherche : l'avis d'un avocat sur les avis en ligne et l'entraide, puis le réglage `REFERENCEMENT` sur la vraie adresse. Un nom de domaine à l'entreprise demande une option de Cloudflare |
 | Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
 | SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
 | Estimation des cotisations | Un risque élevé de chiffre faux. Un simple rappel de date serait plus sûr |

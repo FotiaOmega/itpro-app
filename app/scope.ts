@@ -45,6 +45,8 @@ export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kin
 export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:string):T{
  if(row.kind==='post')return {...row,who:id,at};
  // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.
+ // Un avis vient du client, par le serveur. Celui qui arrive par ici n'est plus vérifié : il ne paraîtra pas sur le site.
+ if(row.kind==='review'&&!row.rev)return {...row,restored:at};
  if(row.kind==='ask'&&!row.rev)return row.from==='nous'?{...row,about:'message',who:id,at,restored:''}:{...row,restored:at};
  if(may(role,'everything'))return row.kind==='leave'&&!row.who?{...row,who:id}:row;
  if((row.kind==='visit'||row.kind==='task')&&!row.rev)return {...row,who:[id]};

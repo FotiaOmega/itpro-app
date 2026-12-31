@@ -7,7 +7,9 @@ import {VehicleSection} from './FleetView';
 import {ItemSection,OrderSection} from './StockView';
 import {AskSection} from './PortalView';
 import {LeaveSection} from './TeamView';
+import {ReviewSection} from './SiteView';
+import {RelayPart} from './NetworkView';
 import {TheftSection,ToolSection} from './ToolsView';
 
 // Ce que la fiche d'un module montre de plus que ses cases. Un genre absent n'a que ses cases.
-export const cards:{[K in KindId]?:ComponentType<{row:Row<K>}>}={deal:DealSection,item:ItemSection,order:OrderSection,tool:ToolSection,theft:TheftSection,vehicle:VehicleSection,contract:ContractSection,charge:ChargeSection,leave:LeaveSection,ask:AskSection};
+export const cards:{[K in KindId]?:ComponentType<{row:Row<K>}>}={deal:DealSection,item:ItemSection,order:OrderSection,tool:ToolSection,theft:TheftSection,vehicle:VehicleSection,contract:ContractSection,charge:ChargeSection,leave:LeaveSection,review:ReviewSection,relay:RelayPart,ask:AskSection};

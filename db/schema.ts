@@ -198,6 +198,18 @@ export const promos = sqliteTable('promos', {
   used: integer('used').notNull().default(0)
 });
 
+// La page publique d'une entreprise : son site, sa carte de visite, ou les deux. « payload » est la photo de ce qu'elle a choisi de montrer (« app/site.ts »),
+// prise au moment de publier : la page en ligne ne lit jamais ses fiches. « slug » : la fin de son adresse. « domain » : son propre nom, si elle en a un.
+export const sites = sqliteTable('sites', {
+  company: text('company').primaryKey().references(() => companies.id),
+  slug: text('slug').notNull().unique(),
+  domain: text('domain').unique(),
+  site: integer('site').notNull().default(0),
+  card: integer('card').notNull().default(0),
+  payload: text('payload').notNull(),
+  published: integer('published').notNull()
+});
+
 // Un repère tiré au hasard, changé par la base à chaque écriture d'une entreprise (« version_… », dans drizzle/0004).
 // L'appareil qui a déjà ce repère n'a rien à relire. Il ne compte rien et ne dit rien des fiches.
 export const versions = sqliteTable('versions', {

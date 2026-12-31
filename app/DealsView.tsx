@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {BellOff,ChevronRight,Copy,FileText,GitMerge,ListOrdered,MoonStar,Plus,RotateCcw,ThumbsDown,ThumbsUp,Trash2} from 'lucide-react';
 import {Compose} from './Compose';
-import {advance,byOrigin,dormant,due,funnel,linked,reopened,stageOf,stagesOf,stateOf,twins,wakeText,type Deal,type Stage} from './deals';
+import {advance,byOrigin,dormant,due,funnel,linked,reopened,silent,stageOf,stagesOf,stateOf,twins,wakeText,type Deal,type Stage} from './deals';
 import {newRow} from './kinds';
 import {euros,pretty,shortDate,type Person} from './model';
 import {newQuote} from './quotes';
@@ -77,6 +77,13 @@ export function DormantSheet(){
   {!list.length&&<Empty title="Personne à recontacter" icon={MoonStar}>Tous tes clients ont eu un travail récent, ou ont une suite prévue.</Empty>}
   {rows.people.some(p=>p.quiet)&&<p className="hint">Les clients qui ont refusé ces messages ne sont pas dans cette liste.</p>}
   <button className="btn outline full" data-help="sheet.close" onClick={()=>show(null)}>Fermer</button></Sheet>
+}
+// Les fiches à effacer, parce que rien n'en parle plus depuis trois ans. Chacune s'ouvre d'abord : c'est l'artisan qui décide.
+export function SilentSheet(){
+ const {rows,day,show}=useWork(),list=silent(rows,day);
+ return <Sheet title="Prospects oubliés"><p className="hint">Rien ne parle plus d’eux depuis trois ans. Leur nom et leur téléphone ne se gardent pas plus longtemps sans raison{'\u00a0'}: ouvre chaque fiche, puis efface-la. Si vous êtes encore en contact, note un échange.</p>
+  <Long items={list}>{({person,last})=><button key={person.id} className="clientline" data-help="silent.line" onClick={()=>show({type:'contact',id:person.id})}><Avatar name={person.name}/><span className="grow"><b>{person.name}</b><small>{'Dernière trace le '+pretty(last)}</small></span><ChevronRight size={17}/></button>}</Long>
+  {!list.length&&<Empty title="Aucun prospect oublié" icon={MoonStar}>Tous tes prospects ont donné des nouvelles depuis moins de trois ans.</Empty>}</Sheet>
 }
 export function TwinsSheet(){
  const {rows,show}=useWork(),groups=twins(rows);

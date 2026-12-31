@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {newCompany,type Company} from '../app/company';
+import type {Company} from '../app/company';
 import {bookOf,isBilling,type Book} from '../app/invoicing';
 import {newRow,type Row} from '../app/kinds';
 import {logoId} from '../app/logo';
@@ -20,11 +20,11 @@ import {failed} from './journal';
 import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast,validEmail} from './login';
 import type {Letter,Post} from './mail';
 import {countUp,passOf,type Pass} from './pass';
-import type {Album} from './photo-service';
-import {planColumns,planOf,type PlanRow} from './plan-service';
-import {privacyHeaders} from './private-response';
+import {firmOf,type Firm} from './firm';
+import {imageReply,type Album} from './photo-service';
 import {sealQuote} from './quote-proof';
 import {error,fromApp,readBody,reply,sameApp,spaceFor} from './requests';
+import {giveReview,words} from './review-service';
 
 // L'espace d'un client, sans compte : un lien secret, puis un code. Tout ce qui se lit ou s'écrit ici est borné à une entreprise et à un client,
 // qui viennent du lien ou du navigateur reconnu, jamais de la demande. Les phrases vouvoient : c'est le client qui les lit.
@@ -42,31 +42,24 @@ const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('sign'),token,quote:id,rev:z.number().int().min(1),signer:z.string().trim().min(1).max(120),signature:z.string().max(22000).regex(/^[ML0-9 ,]+$/),early:z.boolean()}).strict(),
   z.object({action:z.literal('refuse'),token,quote:id,rev:z.number().int().min(1),why:z.string().trim().max(500).default('')}).strict(),
   z.object({action:z.literal('withdraw'),token,quote:id,name:z.string().trim().min(1).max(120),mail:z.string().trim().max(254)}).strict(),
+  words.extend({action:z.literal('review'),token,visit:id}).strict(),
   z.object({action:z.literal('write'),token,about:z.enum(['message','rdv']),text:z.string().trim().max(2000),wish:z.union([z.literal(''),z.string().date()]).default(''),part:z.enum(['','am','pm']).default('')}).strict()
     .refine(o=>o.about==='rdv'||!!o.text)
 ]);
 const gone=()=>error('Ce lien n’est plus valable. Demandez-en un nouveau à votre artisan.',404);
 const lost=()=>error('Votre espace s’est fermé. Ouvrez de nouveau le lien reçu.',404);
 
-type Shop={company:Company;closed:number|null;crew:number;bosses:string[];sub:ReturnType<typeof planOf>};
-async function shopOf(db:Db,owner:string):Promise<Shop|null>{
-  const [firms,bosses]=await db.batch<{payload:string;closed:number|null;crew:number;email:string}&PlanRow>([
-    db.prepare('SELECT c.payload AS payload,c.closed AS closed,(SELECT COUNT(*) FROM members m WHERE m.company=c.id) AS crew,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM companies c LEFT JOIN subscriptions p ON p.company=c.id WHERE c.id=?').bind(owner),
-    db.prepare("SELECT a.email AS email FROM members m JOIN accounts a ON a.id=m.account WHERE m.company=? AND m.role='gerant'").bind(owner)
-  ]),[row]=firms.results;
-  return row?{company:{...newCompany(),...JSON.parse(row.payload)},closed:row.closed,crew:row.crew,bosses:bosses.results.map(b=>b.email),sub:planOf(row)}:null;
-}
 const personOf=async(db:Db,owner:string,client:string)=>{const row=await db.prepare("SELECT payload FROM records WHERE owner=? AND id=? AND kind='person'").bind(owner,client).first<{payload:string}>();return row?JSON.parse(row.payload) as Person:null};
 // Tout ce dont l'espace a besoin, et rien d'autre : le client, ses fiches, puis ce qui dépend d'elles.
 async function rowsOf(db:Db,owner:string,client:string){
   const {results}=await db.prepare("SELECT kind,payload FROM records WHERE owner=?1 AND id=?2 AND kind='person' UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND id='issuer'"+
-    " UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND client=?2 AND kind IN ('visit','quote','device','ask')"+
+    " UNION ALL SELECT kind,payload FROM records WHERE owner=?1 AND client=?2 AND kind IN ('visit','quote','device','ask','review')"+
     " UNION ALL SELECT c.kind,c.payload FROM records p JOIN records c ON c.owner=p.owner AND c.client=p.id WHERE p.owner=?1 AND p.client=?2 AND p.kind IN ('visit','quote') AND c.kind IN ('feed','invoice','credit','payment')").bind(owner,client).all<{kind:string;payload:string}>();
   const all=results.map(r=>renewed(JSON.parse(r.payload)) as {kind:string});
   return {rows:arrange(all.filter(r=>!isBilling(r)&&r.kind!=='payment') as Entry[],(all.filter(r=>r.kind==='payment') as Payment[]).sort((a,b)=>a.seq-b.seq)),book:bookOf(all.filter(isBilling) as never)};
 }
 type Found=Awaited<ReturnType<typeof rowsOf>>;
-async function logosFor(db:Db,owner:string,{company}:Shop,{rows,book}:Found):Promise<Record<string,string>>{
+async function logosFor(db:Db,owner:string,{company}:Firm,{rows,book}:Found):Promise<Record<string,string>>{
   const wanted=[...new Set([company.logo,...rows.quotes.map(q=>q.issuer?.logo),...book.docs.map(b=>b.issuer.logo)])].filter((hash):hash is string=>!!hash);
   if(!wanted.length)return {};
   const {results}=await db.prepare("SELECT id,json_extract(payload,'$.data') AS data FROM records WHERE owner=? AND kind='logo' AND id IN (SELECT value FROM json_each(?))").bind(owner,JSON.stringify(wanted.map(logoId))).all<{id:string;data:string}>();
@@ -98,12 +91,12 @@ export function guestRequest(request:Request,db:Db,{post,background,store,pace,o
     if(order.token&&!pass&&order.action!=='open')return gone();
     const at=mine?{company:mine.company,client:mine.client}:pass?{company:pass.company,client:pass.target}:null;
     if(!at)return order.token||order.action==='open'||order.action==='code'||order.action==='enter'?gone():lost();
-    const shop=await shopOf(db,at.company);
+    const shop=await firmOf(db,at.company);
     if(!shop)return gone();
     const {company}=shop,send=(to:string,letter:Letter)=>(post?post(to,letter):Promise.resolve(false)).catch(()=>false).then(sent=>{if(!sent)failed('guest_mail_failed');return sent});
     const view=async(mail:string,found?:Found)=>{
       const all=found??await rowsOf(db,at.company,at.client),person=all.rows.people[0],logos=await logosFor(db,at.company,shop,all);
-      const seen=guestView({...all,company,logo:logos[company.logo]??'',client:at.client,day:today(new Date(now)),remote:!!person?.email,pictures:!!store});
+      const seen=guestView({...all,company,logo:logos[company.logo]??'',client:at.client,day:today(new Date(now)),remote:!!person?.email,pictures:!!store,reviews:company.modules.includes('site')&&!lockOf(rightsOf(shop.sub,now,offers),'site')});
       return seen&&{view:seen,logos,mail:masked(mail)};
     };
 
@@ -122,7 +115,7 @@ export function guestRequest(request:Request,db:Db,{post,background,store,pace,o
     if(order.action==='code')return askGuestCode(db,{company,at,ready:!!post,now,background,send});
     if(order.action==='enter')return enterGuest(request,db,{at,pass,token:order.token??'',mine,code:order.code,now,view});
     if(!mine)return lost();
-    return act(request,db,{order,guest:mine,shop,offers,now,send,background,view:found=>view(mine.mail,found)});
+    return act(request,db,{order,guest:mine,shop,offers,post,now,send,background,view:found=>view(mine.mail,found)});
   });
 }
 const spokenUntil=(pass:Pass)=>pass.proof&&pass.tries>0?Number((JSON.parse(pass.payload) as {spoken?:number}).spoken??0):0;
@@ -173,8 +166,8 @@ async function enterGuest(request:Request,db:Db,{at,pass,token,mine,code,now,vie
 }
 
 // Ce que le client fait une fois entré : signer, refuser, renoncer, écrire.
-type Doing={order:Extract<Order,{action:'sign'|'refuse'|'withdraw'|'write'}>;guest:Guest;shop:Shop;offers:Offers;now:number;send:(to:string,letter:Letter)=>Promise<boolean>;background:(work:Promise<unknown>)=>void;view:(found?:Found)=>Promise<object|null>};
-async function act(request:Request,db:Db,{order,guest,shop,offers,now,send,background,view}:Doing){
+type Doing={order:Extract<Order,{action:'sign'|'refuse'|'withdraw'|'review'|'write'}>;guest:Guest;shop:Firm;offers:Offers;post:Post|null;now:number;send:(to:string,letter:Letter)=>Promise<boolean>;background:(work:Promise<unknown>)=>void;view:(found?:Found)=>Promise<object|null>};
+async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,background,view}:Doing){
   const {company:owner,client}=guest,{company}=shop,at=new Date(now).toISOString(),day=today(new Date(now));
   const run=({sql,params}:{sql:string;params:(string|number|null)[]})=>db.prepare(sql).bind(...params);
   const found=await rowsOf(db,owner,client),person=found.rows.people[0];
@@ -188,8 +181,8 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,now,send,backg
   };
   // Un message ou une demande : dix e-mails par jour au plus. Une signature et une rétractation partent toujours.
   const warn=async(letter:Letter,always=false)=>{if(always||await countUp(db,'nouvelles:'+await spaceFor(owner),oneDay,now)<=newsPerDay)background(Promise.all(shop.bosses.map(to=>send(to,letter))))};
-  const lock=order.action==='withdraw'?'':lockOf(rightsOf(shop.sub,now,offers),'portal');
-  if(lock)return error(company.name+' ne propose plus ce service en ligne. Appelez, ou répondez à son dernier message.',402);
+  const lock=order.action==='withdraw'?'':lockOf(rightsOf(shop.sub,now,offers),order.action==='review'?'site':'portal');
+  if(lock||order.action==='review'&&!company.modules.includes('site'))return error(company.name+' ne propose plus ce service en ligne. Appelez, ou répondez à son dernier message.',402);
   if(await countUp(db,'gestes-client:'+await digest(owner+client),oneDay,now)>writesPerDay)return error('Trop de demandes aujourd’hui. Réessayez demain, ou appelez '+company.name+'.',429);
 
   if(order.action==='write'){
@@ -197,6 +190,10 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,now,send,backg
     if(!meta.changes)return busy();
     await warn(newsLetters[order.about](person.name,order.text));
     return shown();
+  }
+  if(order.action==='review'){
+    const job=found.rows.visits.find(v=>v.id===order.visit);
+    return job?await giveReview(request,db,{owner,shop,job,said:order,post,background,now})??shown():error('Ce travail n’est plus dans votre espace.',404);
   }
   const q=found.rows.quotes.find(x=>x.id===order.quote&&(x.accepted||x.shared));
   if(!q)return error('Ce devis n’est plus dans votre espace.',404);
@@ -245,9 +242,5 @@ async function picture(request:Request,db:Db,store:Album|null|undefined,guest:Gu
   const {searchParams}=new URL(request.url),photo=searchParams.get('photo')??'',none=()=>error('Photo introuvable.',404);
   if(!guest||!store||!/^[0-9a-f-]{36}$/.test(photo))return none();
   const shown=await db.prepare("SELECT 1 FROM records v JOIN records f ON f.owner=v.owner AND f.client=v.id,json_each(f.payload,'$.shots') s JOIN records p ON p.owner=v.owner AND p.id=? WHERE v.owner=? AND v.client=? AND v.kind='visit' AND f.kind='feed' AND s.value=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=v.id").bind(photoId(photo),guest.company,guest.client,photo).first();
-  const key=guest.company+'/'+photo,found=shown&&(searchParams.has('mini')&&await store.get(key+'.mini')||await store.get(key));
-  if(!found)return none();
-  const headers=privacyHeaders(true);
-  headers.set('Content-Type','image/jpeg');
-  return new Response(found.body,{headers});
+  return shown&&await imageReply(store,guest.company+'/'+photo,searchParams.has('mini'))||none();
 }

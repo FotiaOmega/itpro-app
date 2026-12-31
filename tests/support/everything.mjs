@@ -21,6 +21,10 @@ import {Welcome} from '../../app/Welcome.tsx';
 import {PlanState} from '../../app/PlanView.tsx';
 import {Absences,Changes,HoursTab,InviteReady,People,Talk} from '../../app/TeamView.tsx';
 import {DoorSheet,Portal} from '../../app/PortalView.tsx';
+import {CardPanel} from '../../app/CardView.tsx';
+import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
+import {RelaySheet} from '../../app/NetworkView.tsx';
+import {newSite} from '../../app/site.ts';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
 import {warm} from '../../app/later.tsx';
 import {offers as selling,rightsOf} from '../../app/plans.ts';
@@ -227,6 +231,26 @@ function guests(firm){
     draw({panel:{type:'feed',id:done.id},photos:album([taken('avant','before')],[film('attente')])}),render(firm,{entries:[client,started],panel:{type:'thread',id:client.id}})
   ];
 }
+// Le site, la carte, les avis et l'entraide : rien en ligne, en ligne, à mettre à jour, une absence, et une demande venue du public.
+const guess=(more={})=>({...newRow('review'),rev:1,clientId:client.id,visitId:done.id,stars:4,text:'Bon travail',name:'C. C.',date:done.date,at:day+'T10:00:00.000Z',...more}),opinions=[guess(),guess({reply:'Merci',edited:day,visitId:''}),guess({motive:'injure',removed:day,visitId:''}),guess({restored:day+'T10:00:00.000Z',visitId:''})];
+const mate={...newRow('mate'),rev:1,label:'Élec Horizon',job:'Électricien',city:'Colmar',phone:'0600000000',mail:'elec@exemple.fr'},relays=['envoye','pris','refuse','repris'].map((state,i)=>({...newRow('relay'),rev:1,clientId:client.id,mateId:i?mate.id:'',need:'Tableau à refaire',date:day,agreed:day,state,answered:i?day:''}));
+const leads=[ask('besoin',{via:'site',contact:'Zoé Klein\n0622334455',urgent:true,text:'Fuite sous l’évier'}),ask('besoin',{via:'carte',contact:'Zoé Klein',wish:shift(day,3),hour:'09:00',minutes:60,wait:true}),ask('besoin',{via:'parrain',contact:'Yves',sponsorId:silent.id,shots:['photo-1']}),ask('besoin',{via:'confrere',contact:'De la part de Élec Horizon',done:day})];
+const lost=[{...client,prospect:true},ask('besoin',{contact:'Zoé',date:shift(day,-1200)})];
+function sites(plain){
+  const live={...newSite(),slug:'studio-martin',about:'Présentation.',zone:['Colmar'],shows:[...newSite().shows,'booking','address'],rates:{hour:5500,trip:'35\u00a0€',quote:'paid',price:3000,more:'Majoration le dimanche.'},gallery:[{photo:'apres',label:'Salle de bain'}]},firm={...plain,phone:'0600000000',site:live},gone={...firm,away:{from:shift(day,-1),until:shift(day,9),text:'Congés'},referral:{on:true,gift:'20\u00a0€'}};
+  const all=[...rows,silent,...opinions,mate,...relays,...leads],book={...emptyBook(),issuer:seller},shots=()=>album([taken('avant','before'),taken('apres','after')],[]),state=(more={})=>({slug:'studio-martin',site:false,card:false,published:0,mark:'',...more}),on=state({site:true,card:true,published:Date.parse(day),mark:'0'.repeat(64)});
+  const draw=(options,who=firm)=>render(who,{entries:all,book,photos:shots(),...options}),parts=['text','shows','hours','zone','rates','gallery','referral'].map(part=>({type:'sitepart',part}));
+  return [
+    ...[plain,firm,gone].flatMap(who=>[null,state(),on].flatMap(known=>[draw({page:'site',view:()=>el(SitePanel,{known})},who),draw({page:'card',view:()=>el(CardPanel,{known})},who)])),draw({page:'network'}),render(firm,{entries:[client],page:'network'}),draw({},gone),draw({}),
+    ...[...parts,{type:'sitepreview'},{type:'cardpreview'},{type:'cardprint'},{type:'away'},{type:'askreview',id:''},{type:'askreview',id:done.id},{type:'relay',id:''},{type:'relay',id:client.id},{type:'relay',id:client.id,ask:leads[2].id},{type:'promo',id:done.id},{type:'promo',id:'absent'},{type:'detail',id:done.id},{type:'contact',id:client.id},{type:'thread',id:client.id},...opinions.map(({id})=>({type:'card',kind:'review',id})),...relays.map(({id})=>({type:'card',kind:'relay',id})),{type:'card',kind:'mate',id:mate.id}].flatMap(panel=>[draw({panel}),draw({panel},gone)]),
+    render(firm,{entries:[client],panel:{type:'askreview',id:''}}),render(firm,{entries:[],panel:{type:'relay',id:''}}),render(firm,{entries:[client],photos:album([],[]),panel:{type:'sitepart',part:'gallery'}}),
+    draw({panel:{type:'askreview',id:done.id},view:()=>el(AskReviewSheet,{id:done.id,ready:'x'.repeat(32)})}),draw({panel:{type:'relay',id:client.id},view:()=>el(RelaySheet,{id:client.id,ready:{token:'x'.repeat(32),id:relays[0].id}})}),
+    // Un prospect dont plus rien ne parle, et l'espace d'un client pendant une absence, avec un avis donné, retiré ou à donner.
+    ...[lost,[client]].flatMap(entries=>[render(firm,{entries,panel:{type:'silent'}}),render(firm,{entries})]),draw({panel:{type:'preview',id:client.id}}),draw({panel:{type:'preview',id:client.id},entries:[...all,...opinions.slice(2,3).map(o=>({...o,visitId:paid.id}))]},gone),
+    // Sans l'espace client, une demande venue du site reste lisible sur la fiche.
+    render({...firm,modules:firm.modules.filter(m=>m!=='portal')},{entries:all,panel:{type:'contact',id:client.id}})
+  ];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -263,7 +287,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

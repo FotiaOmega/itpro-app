@@ -4,6 +4,7 @@ import "./tints.css";
 import "./globals.css";
 import "./manager.css";
 import "./public.css";
+import "./site.css";
 
 export const metadata: Metadata = {
   title: "Arwetowa",

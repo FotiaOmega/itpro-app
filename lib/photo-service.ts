@@ -23,7 +23,8 @@ const jpeg={httpMetadata:{contentType:'image/jpeg'}};
 // « who » : la personne qui demande, vide quand elle voit tous les travaux. Les autres n'ont que les photos des leurs.
 const theirs="(?='' OR EXISTS (SELECT 1 FROM json_each(v.payload,'$.who') w WHERE w.value=?))";
 const job="EXISTS (SELECT 1 FROM records v WHERE v.owner=? AND v.id=? AND v.kind='visit' AND "+theirs+')';
-const shown="EXISTS (SELECT 1 FROM records v WHERE v.owner=records.owner AND v.id=json_extract(records.payload,'$.visit') AND v.kind='visit' AND "+theirs+')';
+// Une photo est celle d'un travail, ou celle qu'un visiteur a jointe à sa demande.
+const shown="EXISTS (SELECT 1 FROM records v WHERE v.owner=records.owner AND v.id=json_extract(records.payload,'$.visit') AND v.kind IN ('visit','ask') AND "+theirs+')';
 const own="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo')",here="(SELECT COUNT(*) FROM records p WHERE p.owner=? AND p.kind='photo' AND json_extract(p.payload,'$.visit')=?)";
 async function look(db:Db,owner:string,{id,visit,when,hash}:PhotoRow,who:string){
   const now=await db.prepare('SELECT (SELECT payload FROM records WHERE owner=? AND id=?) AS mine,'+job+' AS job,'+here+' AS here,'+own+' AS own').bind(owner,id,owner,visit,who,who,owner,visit,owner)
@@ -36,6 +37,14 @@ async function look(db:Db,owner:string,{id,visit,when,hash}:PhotoRow,who:string)
   return {};
 }
 
+// Une image du rangement, jamais gardée dans un cache. « mini » : la petite, ou la grande quand il n'y en a pas.
+export async function imageReply(store:Pick<Album,'get'>,key:string,mini=false){
+  const found=mini&&await store.get(small(key))||await store.get(key);
+  if(!found)return null;
+  const headers=privacyHeaders(true);
+  headers.set('Content-Type','image/jpeg');
+  return new Response(found.body,{headers});
+}
 export function photosRequest(request:Request,identity:Identity<Pick<Account,'account'|'company'|'closed'|'role'>>,db:Db,store:Album|null|undefined,pace?:Pick<RateLimit,'limit'>,now=Date.now()){
   const reading=request.method==='GET';
   return guarded('photo_failed',reading?'La photo n’a pas pu être lue.':'Photo non confirmée. Vérifie ta connexion et réessaie.',async()=>{
@@ -48,11 +57,7 @@ export function photosRequest(request:Request,identity:Identity<Pick<Account,'ac
     if(reading){
       const id=searchParams.get('id')??'',key=keyOf(owner,id);
       const known=guid.test(id)&&mayRead(user.role,'visit')&&await db.prepare("SELECT 1 FROM records WHERE owner=? AND id=? AND kind='photo' AND "+shown).bind(owner,photoId(id),who,who).first();
-      const found=known&&(searchParams.has('mini')&&await store.get(small(key))||await store.get(key));
-      if(!found)return error('Photo introuvable.',404);
-      const headers=privacyHeaders(true);
-      headers.set('Content-Type','image/jpeg');
-      return new Response(found.body,{headers});
+      return known&&await imageReply(store,key,searchParams.has('mini'))||error('Photo introuvable.',404);
     }
     if(!await sameSpace(request,owner))return moved();
     if(await rushed(pace,user.account))return hasty();

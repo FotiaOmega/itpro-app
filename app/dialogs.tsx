@@ -27,7 +27,7 @@ import {SetupEditor} from './Setup';
 import {visitFor} from './company';
 import {useState} from 'react';
 import {mateName} from './crew';
-import {AlarmClock,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX} from 'lucide-react';
+import {AlarmClock,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
 import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,nameOf,newDevice,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
@@ -39,7 +39,7 @@ import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './scre
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
-const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
+const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),SilentSheet=later(()=>import('./DealsView').then(m=>m.SilentSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
 const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet));
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
@@ -47,7 +47,9 @@ const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet))
 const ClientPacts=later(()=>import('./ContractsView').then(m=>m.ClientPacts));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet)),WidgetsSheet=later(()=>import('./WidgetsSheet').then(m=>m.WidgetsSheet));
 const InviteSheet=later(()=>import('./TeamView').then(m=>m.InviteSheet)),MemberSheet=later(()=>import('./TeamView').then(m=>m.MemberSheet)),BranchesSheet=later(()=>import('./TeamView').then(m=>m.BranchesSheet)),HistorySheet=later(()=>import('./TeamView').then(m=>m.HistorySheet)),JobTalk=later(()=>import('./TeamView').then(m=>m.JobTalk));
-const DoorSheet=later(()=>import('./PortalView').then(m=>m.DoorSheet)),PreviewSheet=later(()=>import('./PortalView').then(m=>m.PreviewSheet)),ThreadSheet=later(()=>import('./PortalView').then(m=>m.ThreadSheet)),LookSheet=later(()=>import('./PortalView').then(m=>m.LookSheet)),FeedSheet=later(()=>import('./PortalView').then(m=>m.FeedSheet)),ClientDoor=later(()=>import('./PortalView').then(m=>m.ClientDoor)),JobFeed=later(()=>import('./PortalView').then(m=>m.JobFeed));
+const DoorSheet=later(()=>import('./PortalView').then(m=>m.DoorSheet)),PreviewSheet=later(()=>import('./PortalView').then(m=>m.PreviewSheet)),ThreadSheet=later(()=>import('./PortalView').then(m=>m.ThreadSheet)),LookSheet=later(()=>import('./PortalView').then(m=>m.LookSheet)),ClientAsks=later(()=>import('./PortalView').then(m=>m.ClientAsks)),FeedSheet=later(()=>import('./PortalView').then(m=>m.FeedSheet)),ClientDoor=later(()=>import('./PortalView').then(m=>m.ClientDoor)),JobFeed=later(()=>import('./PortalView').then(m=>m.JobFeed));
+const SitePartSheet=later(()=>import('./SiteView').then(m=>m.SitePartSheet)),SitePreview=later(()=>import('./SiteView').then(m=>m.SitePreview)),AwaySheet=later(()=>import('./SiteView').then(m=>m.AwaySheet)),AskReviewSheet=later(()=>import('./SiteView').then(m=>m.AskReviewSheet));
+const CardPreview=later(()=>import('./CardView').then(m=>m.CardPreview)),CardPrint=later(()=>import('./CardView').then(m=>m.CardPrint)),RelaySheet=later(()=>import('./NetworkView').then(m=>m.RelaySheet)),PromoSheet=later(()=>import('./PromoView').then(m=>m.PromoSheet));
 export function Dialogs({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
@@ -107,6 +109,14 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'preview':return <PreviewSheet id={panel.id}/>;
   case 'feed':return <FeedSheet key={panel.id} id={panel.id}/>;
   case 'look':return <LookSheet/>;
+  case 'sitepart':return <SitePartSheet key={panel.part} part={panel.part}/>;
+  case 'sitepreview':return <SitePreview/>;
+  case 'cardpreview':return <CardPreview/>;
+  case 'cardprint':return <CardPrint/>;
+  case 'away':return <AwaySheet/>;
+  case 'askreview':return <AskReviewSheet key={panel.id} id={panel.id}/>;
+  case 'relay':return <RelaySheet key={panel.id} id={panel.id} ask={panel.ask}/>;
+  case 'promo':return <PromoSheet key={panel.id} id={panel.id}/>;
   case 'record':return <RecordForm key={panel.row.id} row={panel.row}/>;
   case 'card':return <RecordCard key={panel.id} kind={panel.kind} id={panel.id}/>;
   case 'list':return <KindSheet kind={panel.kind}/>;
@@ -118,6 +128,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'transfer':return <TransferSheet key={panel.id} id={panel.id}/>;
   case 'stages':return <StagesSheet/>;
   case 'dormant':return <DormantSheet/>;
+  case 'silent':return <SilentSheet/>;
   case 'twins':return <TwinsSheet/>;
   case 'search':return <SearchAll/>;
   case 'new':return <Sheet title="Ajouter"><div className="actionrows">
@@ -181,7 +192,8 @@ function Contact({id}:{id:string}){
  {devices.map(d=><DeviceLine device={d} key={d.id}/>)}
  {has('tasks')&&<div className="section-title subsection"><h3>Rappels · {tasks.length}</h3>{can('task')&&<button className="link" data-help="new.task" onClick={()=>show({type:'task',row:newTask(day,id)})}><Plus size={16}/>Rappel</button>}</div>}
  {tasks.map(t=><TaskLine item={t} key={t.id}/>)}
- {has('portal')&&can('person')&&<ClientDoor p={p}/>}
+ {has('portal')?can('person')&&<ClientDoor p={p}/>:reads('ask')&&<ClientAsks p={p}/>}
+ {has('network')&&can('relay')&&<button className="link full" data-help="relay.open" onClick={()=>show({type:'relay',id})}><Handshake size={16}/>Passer un chantier à un confrère</button>}
  {on('pipeline')&&reads('exchange')&&<ClientFollow p={p}/>}
  {has('contracts')&&<ClientPacts p={p}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
@@ -240,6 +252,7 @@ function VisitDetail({id}:{id:string}){
  {crew&&has('team')&&v.state!=='devis'&&<JobTalk v={v}/>}
  {on('portal')&&(can('feed')||reads('feed'))&&v.state!=='devis'&&v.state!=='annule'&&<JobFeed v={v}/>}
  {v.state!=='devis'&&<JobPhotos visit={v.id}/>}
+ {finished&&has('site')&&can('person')&&<div className="tools split">{!rows.more.review.some(r=>r.visitId===id)&&<button className="btn outline" data-help="review.open" onClick={()=>show({type:'askreview',id})}><MessageSquareQuote/>Demander un avis</button>}<button className="btn outline" data-help="promo.open" onClick={()=>show({type:'promo',id})}><Images/>Montage avant et après</button></div>}
  <div className="tools split">
  {editable&&<button className="btn outline" data-help="job.edit" disabled={busy} onClick={()=>show({type:'visit',row:v})}><SquarePen/>Modifier</button>}
  {(finished||v.state==='devis')&&<button className="btn outline" data-help="job.print" onClick={()=>show({type:'print',row:v})}><Printer/>{finished?'Rapport':'Estimation'}</button>}</div>

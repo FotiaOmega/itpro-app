@@ -50,6 +50,15 @@ export function dormant(rows:Store,day:string,months:number):{person:Person;last
   return last&&last.date<since?[{person,last}]:[];
  }).sort((a,b)=>b.last.date.localeCompare(a.last.date));
 }
+// Les prospects dont plus rien ne parle depuis trois ans : leur fiche est à effacer, comme le formulaire public le promet. Un travail fait, une facture ou un devis signé en fait un client.
+// Une fiche sans aucune date ne dit pas son âge : elle n'y est pas.
+export function silent(rows:Store,day:string):{person:Person;last:string}[]{
+ const since=ago(day,36),last=new Map<string,string>(),known=new Set([...rows.visits.filter(paidWork),...rows.quotes.filter(q=>q.accepted)].map(r=>r.clientId));
+ const see=(id:string,...dates:string[])=>last.set(id,[last.get(id)??'',...dates].sort().at(-1)!);
+ for(const {clientId,date} of [...rows.visits,...rows.quotes,...rows.tasks,...rows.more.ask,...rows.more.exchange,...rows.more.relay])see(clientId,date);
+ for(const d of rows.more.deal)see(d.clientId,d.date,d.next,d.closed);
+ return rows.people.flatMap(person=>{const at=last.get(person.id)??'';return person.prospect&&!known.has(person.id)&&at&&at<since?[{person,last:at}]:[]}).sort((a,b)=>a.last.localeCompare(b.last));
+}
 // Un message à un ancien client, pour un service semblable. Il dit qui écrit et comment ne plus en recevoir : la loi le demande.
 export function wakeText(company:Company,last:Visit){
  const job=jobFor(company.trade),month=pretty(last.date,{month:'long',year:'numeric'});

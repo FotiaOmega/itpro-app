@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readdirSync,readFileSync} from 'node:fs';
+import ts from 'typescript';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {arrange,newPerson,total} from '../app/model.ts';
@@ -192,4 +194,13 @@ test('Les prestations proposées aux nouveaux métiers ont une majuscule et un s
     assert.equal(list.length,6,trade);
     assert.ok(list.every(s=>/^\p{Lu}/u.test(s.label)&&s.label.length<=60),trade);
   }
+});
+test('Aucun signe d’échappement ne s’affiche tel quel : le texte d’un écran prend « &nbsp; »',()=>{
+  const wrong=[];
+  for(const file of readdirSync('app').filter(f=>f.endsWith('.tsx'))){
+    const src=ts.createSourceFile(file,readFileSync('app/'+file,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+    // Entre deux balises et dans un attribut entre guillemets, « \u00a0 » n'est pas compris : l'écran montrerait ces six signes.
+    (function walk(node){if((ts.isJsxText(node)||ts.isStringLiteral(node)&&ts.isJsxAttribute(node.parent))&&/\\u[0-9a-f]{4}/i.test(node.getText()))wrong.push(file+' : '+node.getText().trim().slice(0,80));ts.forEachChild(node,walk)})(src);
+  }
+  assert.deepEqual(wrong,[]);
 });

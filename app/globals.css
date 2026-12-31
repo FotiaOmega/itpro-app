@@ -85,7 +85,7 @@ main{margin-left:var(--side);min-height:100dvh}
 .revenue-label{font-size:1rem;font-weight:510;gap:6px;flex-wrap:wrap}
 .revenue-label span{color:var(--on-deck-soft)}
 .period{position:relative;display:flex;align-items:center;flex-shrink:0}
-.period select{background:var(--deck-raised);color:var(--on-deck);padding:0 31px 0 13px;border:1px solid var(--deck-line);min-height:33px;font-size:1rem;font-weight:540;border-radius:10px;cursor:pointer;appearance:none}
+.period select{background:var(--deck-raised);color:var(--on-deck);padding:0 31px 0 13px;border:1px solid var(--deck-line);min-height:38px;font-size:1rem;font-weight:540;border-radius:10px;cursor:pointer;appearance:none}
 .period option{color:var(--text);background:var(--surface)}
 .period svg{pointer-events:none;position:absolute;right:9px}
 .revenue-value{gap:15px;margin:2px 0 8px}
@@ -219,11 +219,12 @@ dialog[open]{animation:rise .2s cubic-bezier(.2,.8,.3,1)}
 .actionrows .link{color:var(--primary)}
 .actionrows button:first-child{padding-top:0}
 .actionrows button:last-child{padding-bottom:0}
+.actionrows+.actionrows{margin-top:13px;padding-top:13px;border-top:1px solid var(--stroke)}
 .stack{margin-top:20px}
 .form{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
 .form label,.siglabel{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.905rem;font-weight:560;color:var(--ink)}
 .form .check{flex-direction:row;align-items:center;gap:9px}
-.form .check input{width:19px;height:19px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
+.form .check input{width:24px;height:24px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
 .pair,.prices{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .prices{grid-template-columns:repeat(auto-fit,minmax(25%,1fr))}
 .pricebox,.bill{padding:15px;background:var(--soft);border:1px solid var(--stroke);border-radius:14px}
@@ -240,6 +241,7 @@ dialog[open]{animation:rise .2s cubic-bezier(.2,.8,.3,1)}
 .pad-sign svg[viewBox="0 0 500 170"]{display:block;width:100%;aspect-ratio:500/170;touch-action:none;user-select:none;cursor:crosshair;-webkit-user-select:none}
 .customer{justify-content:flex-start;overflow-wrap:anywhere}
 .customer.clickable{width:100%;margin:12px 0;padding-top:16px;border-top:1px solid var(--stroke)}
+.customer.clickable:first-child{margin-top:0;padding-top:0;border-top:0}
 .metainfo{color:var(--ink);gap:6px;flex-wrap:wrap;font-size:.94rem}
 .metainfo svg{width:17px;margin-right:3px}
 .contacts{gap:8px;flex-wrap:wrap}
@@ -329,7 +331,7 @@ h2{font-size:1.135rem}
 .revenue{padding:15px 18px 14px}
 .revenue-value{gap:10px}
 .revenue-value button{font-size:2rem}
-.period select{padding-left:9px;padding-right:25px;min-height:30px}
+.period select{padding-left:9px;padding-right:25px}
 .period svg{right:6px}
 .graph{min-height:65px;margin-bottom:21px}
 .tick{font-size:.765rem}

@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**135 écrans**, **802 explications** (776 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
+**153 écrans**, **894 explications** (868 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **46 vérifiés**, **15 partiels**, **74 à tester**, **0 manquant**. S’y ajoutent 7 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **46 vérifiés**, **15 partiels**, **92 à tester**, **0 manquant**. S’y ajoutent 13 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1062 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 716 boutons, liens et cases dans 55 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1190 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 811 boutons, liens et cases dans 59 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 47 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 49 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -126,14 +126,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes réglages | 18 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 7 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 18 | 9 |  | `quotidien` | partiel |
+| Ton menu | 21 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
-| La fiche de ton client | 21 | 15 | `person` | `clavier` | partiel |
+| La fiche de ton client | 22 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 17 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 14 | 15 |  | `quotidien` | vérifié |
 | Planifier une intervention | 20 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 44 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 46 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 5 | 5 |  |  | partiel |
 | Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
@@ -207,7 +207,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Demande | 4 | 0 |  |  | à tester |
 | Nouvelle nouvelle | 6 | 0 |  |  | à tester |
 | Nouvelle | 3 | 0 |  |  | à tester |
+| Nouvel avis | 5 | 0 |  |  | à tester |
+| Avis | 7 | 0 |  |  | à tester |
+| Nouveau confrère | 9 | 0 |  |  | à tester |
+| Confrère | 3 | 0 |  |  | à tester |
+| Nouveau chantier transmis | 7 | 0 |  |  | à tester |
+| Chantier transmis | 4 | 0 |  |  | à tester |
 | La page « Prospects » | 9 | 0 |  |  | à tester |
+| Tes prospects oubliés | 2 | 0 |  |  | à tester |
 | Tes clients à recontacter | 11 | 0 |  |  | à tester |
 | Tes fiches en double | 2 | 0 |  |  | à tester |
 | La page « Stock » | 10 | 0 |  |  | à tester |
@@ -218,9 +225,20 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Régler l’estimation | 8 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
 | L’espace client | 5 | 0 |  |  | à tester |
+| La page « Site internet » | 13 | 0 |  |  | à tester |
+| La page « Carte de visite » | 3 | 0 |  |  | à tester |
+| La page « Entraide » | 3 | 0 |  |  | à tester |
+| Une partie de ton site | 23 | 0 |  |  | à tester |
+| L’aperçu de ton site | 3 | 0 |  |  | à tester |
+| L’aperçu de ta carte | 3 | 0 |  |  | à tester |
+| Tes cartes à imprimer | 2 | 0 |  |  | à tester |
+| Ton absence | 6 | 0 |  |  | à tester |
+| Demander un avis | 9 | 0 |  |  | à tester |
+| Passer un chantier | 12 | 0 |  |  | à tester |
+| Le montage avant et après | 3 | 0 |  |  | à tester |
 | La page « Équipe » | 5 | 0 |  |  | à tester |
 | L’accès d’un client | 14 | 0 |  |  | à tester |
-| Les messages d’un client | 7 | 0 |  |  | à tester |
+| Les messages d’un client | 10 | 0 |  |  | à tester |
 | Ce que voit ton client | 3 | 0 |  |  | à tester |
 | Donner des nouvelles du chantier | 7 | 0 |  |  | à tester |
 | Ta couleur | 3 | 0 |  |  | à tester |
@@ -249,11 +267,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 27 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 30 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/CardPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ClientDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ClientSpace.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/LegalPage.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/RelayDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/ReviewDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/ReviewForm.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/SessionGuard.tsx` | 0 | 0 |  |  | manquant, par choix |
+| `app/SitePage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/error.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/global-error.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/not-found.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -396,7 +420,14 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Demande** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, puis ferme-la. |
 | **Nouvelle nouvelle** | Que mettre dans « Chantier », pour une nouvelle ?<br>Que mettre dans « Jour », pour une nouvelle ?<br>Que mettre dans « Où en est le chantier », pour une nouvelle ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Nouvelle** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouvel avis** | Est-ce que ma fiche est enregistrée ?<br>Comment ajouter un avis ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Avis** | Puis-je enlever un avis de mon site ?<br>Comment avoir l’avis d’un client ? | Lis la fiche, puis ferme-la. |
+| **Nouveau confrère** | Que mettre dans « Nom », pour un confrère ?<br>Que mettre dans « Métier », pour un confrère ?<br>Que mettre dans « Commune », pour un confrère ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Confrère** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau chantier transmis** | Que mettre dans « Ce qu’il lui faut », pour un chantier transmis ?<br>Que mettre dans « Transmis le », pour un chantier transmis ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Chantier transmis** | Comment reprendre un chantier passé à un confrère ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, puis ferme-la. |
 | **La page « Prospects »** | Comment ajouter une affaire ?<br>Comment remplir mon planning ?<br>Combien d’affaires je gagne ? | Touche une affaire pour l’ouvrir, ou le bouton du haut pour en ajouter une. |
+| **Tes prospects oubliés** | Combien de temps garder un prospect ?<br>Que se passe-t-il si je supprime ? | Touche un nom pour ouvrir sa fiche, puis efface-la. |
 | **Tes clients à recontacter** | Un client ne veut plus de messages, que faire ?<br>Comment remplir mon planning ? | Choisis depuis combien de temps, puis touche un client s’il y en a. |
 | **Tes fiches en double** | J’ai deux fiches pour le même client<br>Que se passe-t-il si je supprime ? | Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les. |
 | **La page « Stock »** | Comment ajouter un article ?<br>Comment commander tout ce qui manque ?<br>Mon stock est faux, comment le corriger ? | Touche un article pour l’ouvrir, ou le bouton du haut pour en ajouter un. |
@@ -407,6 +438,17 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
 | **L’espace client** | Comment faire signer un devis à distance ?<br>Comment donner un accès à un client ?<br>Où sont les messages de mes clients ? | Touche une demande pour y répondre, ou ouvre un accès à un client. |
+| **La page « Site internet »** | Comment mettre mon site en ligne ?<br>Comment voir mon site avant de le publier ?<br>Comment avoir l’avis d’un client ? | Complète ce qui manque, regarde l’aperçu, puis publie. |
+| **La page « Carte de visite »** | Comment créer ma carte de visite ?<br>Comment un client scanne-t-il ma carte ?<br>Comment imprimer mes cartes de visite ? | Mets ta carte en ligne, puis scanne-la avec ton propre téléphone. |
+| **La page « Entraide »** | Comment ajouter un chantier transmis ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Comment ajouter un confrère ? | Ajoute un confrère, ou passe-lui un chantier. |
+| **Une partie de ton site** | Comment mettre mon site en ligne ?<br>Comment voir mon site avant de le publier ? | Remplis ce que tu veux montrer, puis enregistre. |
+| **L’aperçu de ton site** | Comment mettre mon site en ligne ?<br>Comment changer le texte de mon site ? | Lis tout jusqu’en bas, mentions légales comprises, puis reviens. |
+| **L’aperçu de ta carte** | Comment créer ma carte de visite ?<br>Comment un client scanne-t-il ma carte ? | Vérifie ton nom et ton numéro, puis reviens. |
+| **Tes cartes à imprimer** | Comment imprimer mes cartes de visite ?<br>Comment un client scanne-t-il ma carte ? | Imprime d’abord une feuille ordinaire, et scanne-la avant d’acheter du beau papier. |
+| **Ton absence** | Que faire de mes demandes pendant mes congés ?<br>Comment mes clients choisissent-ils un créneau ? | Choisis le dernier jour, puis annonce ton absence. |
+| **Demander un avis** | Comment avoir l’avis d’un client ?<br>Puis-je offrir quelque chose contre un avis ?<br>Puis-je enlever un avis de mon site ? | Choisis le travail dont tu veux l’avis.<br>Prépare le lien, relis le message, puis envoie-le. |
+| **Passer un chantier** | Comment ajouter un chantier transmis ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Mon confrère doit-il avoir Arwetowa ? | Choisis le client qui en a besoin.<br>Écris ce qu’il faut, coche l’accord de ton client, puis prépare le lien. |
+| **Le montage avant et après** | Comment montrer mon travail sur les réseaux ?<br>Comment flouter un visage ?<br>Ai-je le droit de publier une photo de chantier ? | Choisis les deux photos, cache ce qui doit l’être, puis partage. |
 | **La page « Équipe »** | Comment ajouter un salarié ou un associé ?<br>Comment poser un congé ?<br>Comment suivre les heures de mon équipe ? | Choisis une partie en haut, puis touche la ligne à ouvrir. |
 | **L’accès d’un client** | Mon client a perdu son lien. Que faire ?<br>Que voit mon client dans son espace ?<br>Comment retirer l’accès d’un client ? | Prépare le lien, puis envoie-le avec ton téléphone ou ta messagerie. |
 | **Les messages d’un client** | Comment répondre à un client ?<br>Comment enlever une demande de l’accueil ?<br>Comment donner un rendez-vous à ce client ? | Écris ta réponse, puis touche « Envoyer ». Ou marque la demande comme traitée.<br>Ferme cette fenêtre, puis actualise tes données. |

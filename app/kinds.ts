@@ -210,7 +210,9 @@ const post=kind('post',{
 
 // Ce qu'un client écrit depuis son espace, et ce que l'artisan lui répond. Le serveur écrit lui-même ce qui vient du client, avec l'heure : ensuite, seul « traitée » change.
 // Aucun module : une demande reçue se voit toujours, même si l'espace client est coupé depuis.
-export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé'} as const;
+export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Nouvelle demande'} as const;
+// Par où une nouvelle demande est arrivée. Vide : l'espace client, où l'on sait déjà qui écrit.
+export const vias={'':'Son espace',site:'Ton site',carte:'Ta carte de visite',parrain:'Un parrainage',confrere:'Un confrère'} as const;
 export const parts={'':'Peu importe',am:'Le matin',pm:'L’après-midi'} as const;
 const ask=kind('ask',{
  one:'demande',the:'la demande',of:'de la demande',many:'demandes',e:'e',module:null,feature:'core',access:'office',apart:true,fades:true,settles:['done'],
@@ -219,7 +221,10 @@ const ask=kind('ask',{
   text:long('Message',2000),date:date('Reçue le',{must:true,half:true}),time:time('Heure',{half:true}),
   wish:date('Jour souhaité',{half:true}),part:choice('Moment',parts,{half:true}),done:date('Traitée le'),
   // Le devis dont elle parle. « at » : l'heure du serveur. « restored » : revenue d'une sauvegarde, le serveur n'était alors pas là pour la recevoir.
-  quoteId:hidden('Devis',z.union([z.literal(''),z.string().guid()]),''),at:text('Écrite le',30,{silent:true}),who:text('Qui',60,{silent:true}),restored:text('Restaurée le',30,{silent:true})
+  quoteId:hidden('Devis',z.union([z.literal(''),z.string().guid()]),''),at:text('Écrite le',30,{silent:true}),who:text('Qui',60,{silent:true}),restored:text('Restaurée le',30,{silent:true}),
+  // Une demande venue du public. « contact » : ce que la personne a écrit d'elle, car rien ne prouve qui elle est. « hour » et « minutes » : le créneau demandé.
+  via:choice('Arrivée par',vias,{silent:true}),contact:text('Coordonnées données',300,{silent:true}),urgent:check('Urgent',{silent:true}),wait:check('Sur la liste d’attente',{silent:true}),
+  hour:time('Créneau demandé',{silent:true}),minutes:number('Durée du créneau',0,1440,{silent:true}),sponsorId:hidden('Parrain',z.union([z.literal(''),z.string().guid()]),''),shots:hidden('Photos',z.array(z.string().guid()).max(4),[])
  },
  title:r=>abouts[r.about],sub:r=>r.text,order:(a,b)=>b.at.localeCompare(a.at)
 });
@@ -234,8 +239,37 @@ const feed=kind('feed',{
  title:r=>r.text,order:(a,b)=>b.date.localeCompare(a.date)
 });
 
+// L'avis d'un client, après un travail terminé. Il l'écrit lui-même avec un lien personnel, et le serveur le date. L'artisan y répond, ou le retire pour un motif de cette liste : son auteur en est prévenu.
+export const motives={'':'En ligne',injure:'Propos injurieux ou menaçants',perso:'Données personnelles de quelqu’un',hors:'Ne parle pas du travail',faux:'Son auteur n’est pas le client',auteur:'Son auteur l’a demandé'} as const;
+// Un avis donné par un client ne s'efface pas d'une fiche : il se retire avec un motif. Celui d'une sauvegarde ne prouve rien, il peut partir.
+export const erasable=(row:{kind:string;restored?:string})=>row.kind!=='review'||!!row.restored;
+const review=kind('review',{
+ one:'avis',the:'l’avis',of:'de l’avis',many:'avis de clients',e:'',module:null,feature:'site',access:'shown',apart:true,fades:true,settles:['reply'],
+ fields:{
+  clientId:link('Client','person',{must:true}),visitId:hidden('Travail',z.union([z.literal(''),z.string().guid()]),''),stars:number('Note sur 5',1,5,{silent:true}),text:long('Avis',1500,{silent:true}),name:text('Nom affiché',60,{silent:true}),
+  date:date('Travail terminé le',{silent:true}),at:text('Publié le',30,{silent:true}),edited:date('Modifié le',{silent:true}),reply:long('Ta réponse',800,{silent:true}),motive:choice('Retiré',motives,{silent:true}),removed:date('Retiré le',{silent:true}),restored:text('Repris le',30,{silent:true})
+ },
+ title:r=>r.stars+' sur 5 · '+r.name,sub:r=>r.text,order:(a,b)=>b.at.localeCompare(a.at)
+});
+// L'entraide entre artisans : des confrères de confiance, et les chantiers qu'on leur passe avec l'accord du client.
+const mate=kind('mate',{
+ one:'confrère',the:'le confrère',of:'du confrère',many:'confrères',e:'',module:'network',feature:'network',access:'shown',apart:true,
+ fields:{label:text('Nom',120,{must:true,hint:'Ex. Élec Horizon'}),job:text('Métier',80,{half:true,hint:'Ex. Électricien'}),city:text('Commune',80,{half:true}),phone:phone('Téléphone',{half:true}),mail:mail('E-mail',{half:true}),notes:long('Notes',1000)},
+ title:r=>r.label,sub:r=>[r.job,r.city].filter(Boolean).join(' · '),order:named
+});
+export const relayStates={envoye:'Sans réponse',pris:'Pris par ton confrère',refuse:'Refusé par ton confrère',repris:'Repris par toi'} as const;
+const relay=kind('relay',{
+ one:'chantier transmis',the:'le chantier transmis',of:'du chantier transmis',many:'chantiers transmis',e:'',module:'network',feature:'network',access:'office',apart:true,fades:true,settles:[],
+ fields:{
+  clientId:link('Client','person',{must:true}),mateId:link('Confrère','mate',{silent:true}),need:long('Ce qu’il lui faut',1000,{must:true}),date:date('Transmis le',{must:true}),
+  // Le jour où le client a dit oui. Sans lui, rien ne part : ses coordonnées ne sont pas à l'entreprise.
+  agreed:date('Accord du client le',{silent:true}),state:choice('Où ça en est',relayStates,{silent:true}),answered:date('Réponse le',{silent:true}),shots:hidden('Photos',z.array(z.string().guid()).max(4),[])
+ },
+ title:r=>relayStates[r.state],sub:r=>r.need,order:byDate
+});
+
 // Dans l'ordre d'une restauration : une fiche vient après celles dont elle dépend.
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

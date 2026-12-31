@@ -377,3 +377,26 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Le client ne paie pas encore en ligne et ne dépose pas de document : le premier attend le lot 22, le second un rangement de fichiers (lot 21). Les photos du fil ne s'affichent qu'avec le rangement des photos, fermé (D-092). Un avocat doit relire la signature et la rétractation. La migration `0008_acces_clients` s'ajoute aux deux précédentes.
 
 **Prochaine action.** Lot 20, le site vitrine et les demandes.
+
+## Lot 20 : site internet, carte de visite, demandes, avis et entraide
+
+**Travail terminé.** Une entreprise a sa page internet et sa carte de visite à scanner. Un visiteur sans compte y laisse son besoin, avec des photos, ou choisit un créneau libre. Sa demande arrive sur l'accueil de l'artisan, avec le client déjà rangé dans les prospects.
+
+**Modifications réalisées.**
+
+- **Site** : adresse au choix, trois modèles, présentation, horaires, communes, prix, photos, avis et mentions légales. L'artisan voit ce qui manque, regarde l'aperçu, puis publie. Sans script ni cookie : la page sort du serveur, entière (D-117).
+- **Carte de visite** : un QR code à montrer, dix cartes par feuille à imprimer, une puce NFC à écrire quand le téléphone sait le faire. La page donne le contact à enregistrer et prend une demande.
+- **Demandes** : nom, téléphone ou e-mail, besoin, urgence, quatre photos au plus. Contrôle anti-robot, trois demandes par jour et par personne. La réponse ne dit jamais si la personne est déjà connue (D-118).
+- **Réservation** : le visiteur ne voit que les heures libres du planning. Son créneau est retenu, et l'artisan confirme (D-119).
+- **Avis** : un lien par travail terminé, ou l'espace du client. L'avis paraît tel quel, bon ou mauvais. L'artisan répond, et ne le retire que pour un motif de la liste, envoyé à son auteur (D-120). Parrainage, au choix, après quatre ou cinq étoiles.
+- **Absence** : le site, la carte et l'espace des clients disent la date du retour. Les demandes vont sur une liste d'attente, et seules les urgences se montrent.
+- **Entraide** : passer un chantier à un confrère, même sans Arwetowa. Il voit le besoin, la commune et les photos. Le nom et le téléphone s'affichent s'il prend le chantier, avec l'accord du client (D-121).
+- **Montage avant et après** : fait sur l'appareil, avec des zones floutées au doigt, le nom de l'entreprise et un texte prêt. Rien ne se publie tout seul (D-122).
+- **Prospects oubliés** : ceux dont rien ne parle depuis trois ans reviennent dans « À traiter », pour être effacés.
+- **Contenu public** : la page « Mentions légales » dit à qui signaler une page ou un avis, et le README comment le retirer (D-123).
+
+**Résultats des tests.** 38 tests nouveaux. Soixante-deux fautes introduites exprès : vingt-trois passaient, les tests sont complétés, il en reste trois, sans effet possible aujourd'hui. L'essai `site` joue l'artisan, le visiteur, le confrère et le client, sur ordinateur et sur téléphone. Il a trouvé quatre défauts d'affichage, corrigés : une photo qui couvrait un bouton, des heures coupées, un signe affiché en toutes lettres et un avis qu'on pouvait effacer.
+
+**Problèmes restants.** Les sites ne sont pas ouverts aux moteurs de recherche : c'est un réglage à poser sur la vraie adresse. Un nom de domaine à l'entreprise est prévu dans la base, mais la commande qui le relie n'est pas écrite. Les photos des visiteurs et de la galerie attendent le rangement des photos (D-092). La publication sur Google attend une clé (lot 24). La migration `0009_sites` s'ajoute aux trois précédentes.
+
+**Prochaine action.** Lot 21, les documents, la garantie et le dossier de litige.

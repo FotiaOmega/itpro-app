@@ -66,7 +66,11 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  ask:{about:'Ce qu’un client t’a écrit depuis son espace, ou ce que tu lui as répondu. Son texte ne se change pas.',says:['demande d’un client'],fields:{
   text:'Ses mots, tels qu’il les a écrits.',date:'Le jour où il a écrit.',time:'L’heure notée par le serveur.',wish:'Le jour qu’il préfère. Rien n’est encore planifié.',part:'Le moment de la journée qui l’arrange.',done:'Le jour où tu l’as marquée comme traitée.'}},
  feed:{about:'Un mot sur l’avancement d’un chantier, que ton client lit dans son espace.',says:['nouvelle du chantier'],fields:{
-  visitId:'Le travail dont tu parles. Son client est le seul à la lire.',date:'Le jour de cette nouvelle.',text:'Ce qui est fait, et ce qui vient. Ton client lit exactement ces mots.'}}
+  visitId:'Le travail dont tu parles. Son client est le seul à la lire.',date:'Le jour de cette nouvelle.',text:'Ce qui est fait, et ce qui vient. Ton client lit exactement ces mots.'}},
+ review:{about:'Ce qu’un client pense d’un travail terminé, tel qu’il l’a écrit. Tu peux y répondre, pas le changer.',says:['avis d’un client'],fields:{reply:'Ce que tu lui réponds. Elle se lit sous son avis, sur ton site.'}},
+ mate:{about:'Un artisan à qui tu fais confiance, à qui passer un chantier quand tu n’as pas le temps ou pas le métier.',page:true,says:['ajouter un confrère','partenaire'],fields:{
+  label:'Son nom, ou celui de son entreprise.',job:'Son métier, pour le retrouver vite.',city:'Là où il travaille.',phone:'Pour lui envoyer un chantier par SMS.',mail:'Pour lui envoyer un chantier par e-mail.',notes:'Ce qu’il fait bien, ses délais, ses jours. Toi seul les lis.'}},
+ relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}}
 };
 const shownIn=(id:KindId)=>Object.entries(kindOf(id).fields).filter(([name,f])=>!f.silent&&name!=='clientId');
 const fresh=(id:KindId)=>{const {one,e}=kindOf(id);return (e?'Nouvelle ':/^[aeéiouyh]/i.test(one)?'Nouvel ':'Nouveau ')+one};
@@ -78,12 +82,14 @@ export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(
   ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,target:id+'.'+name}])
  ] as [string,Topic][];
 }));
+// Les questions d'une fiche qui a ses propres gestes.
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{
  const {one,the}=kindOf(id),{about}=kindHelp[id],asks=shownIn(id).slice(0,3).map(([name])=>id+'.'+name);
  return [
-  ['form.'+id,{title:scene=>edited(scene)?'Modifier '+the:fresh(id),about,asks:asks.length>1?asks:[...asks,'record.save'],acts:['record.save'],kind:'form',next:'Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard.'}],
-  ['card.'+id,{title:cap(one),about,asks:['record.edit','entry.remove'],kind:'record',next:({panel,work})=>panel?.type==='card'&&!(work?.rows.more[panel.kind] as {id:string}[]|undefined)?.some(r=>r.id===panel.id)?'Ferme cette fenêtre, puis actualise tes données.':kindOf(id).fixed||kindOf(id).settles?'Lis la fiche, puis ferme-la.':'Lis la fiche, ou touche « Modifier » pour la corriger.'}]
+  ['form.'+id,{title:scene=>edited(scene)?'Modifier '+the:fresh(id),about,asks:asks.length>1?asks:[...asks,'record.save',id+'.new'].slice(0,2),acts:['record.save'],kind:'form',next:'Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard.'}],
+  ['card.'+id,{title:cap(one),about,asks:own[id]??['record.edit','entry.remove'],kind:'record',next:({panel,work})=>panel?.type==='card'&&!(work?.rows.more[panel.kind] as {id:string}[]|undefined)?.some(r=>r.id===panel.id)?'Ferme cette fenêtre, puis actualise tes données.':kindOf(id).fixed||kindOf(id).settles?'Lis la fiche, puis ferme-la.':'Lis la fiche, ou touche « Modifier » pour la corriger.'}]
  ] as [KindScreen,ScreenHelp][];
 })) as Record<KindScreen,ScreenHelp>;
