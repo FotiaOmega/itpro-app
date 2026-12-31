@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {siteOf} from '../app/activity.ts';
 import {estateText,missingOrders,toFile} from '../app/estates.ts';
-import {newDraft} from '../app/invoicing.ts';
+import {newDraft,operations,placeLine} from '../app/invoicing.ts';
 import {newRow} from '../app/kinds.ts';
 import {arrange,newPerson,newVisit,recordSchema} from '../app/model.ts';
 import {offers} from '../app/plans.ts';
@@ -61,6 +61,11 @@ test('Une mairie se facture avec son SIRET entier, pas seulement son SIREN',asyn
   // La facture attend son dépôt, puis disparaît de la liste une fois notée.
   const all=await me.read(),store=arrange(all.rows,all.payments),[bill]=toFile(store,all.book);assert.equal(bill.number,yes.item.number);
   const filing=newRow('filing',{clientId:p.id,bill:bill.number,date:day});assert.equal((await me.write(filing)).status,200);const next=await me.read();assert.deepEqual(toFile(arrange(next.rows,next.payments),next.book),[]);
+});
+test('La facture nomme le lieu selon ce qu’elle vend : des travaux, une livraison, ou les deux',()=>{
+  const place='Résidence Les Tilleuls\n4 rue des Lilas';
+  assert.deepEqual(operations.map(operation=>placeLine({operation,delivery:place})),['Lieu des travaux\u00a0: Résidence Les Tilleuls, 4 rue des Lilas','Livraison à\u00a0: Résidence Les Tilleuls, 4 rue des Lilas','Lieu des travaux et de la livraison\u00a0: Résidence Les Tilleuls, 4 rue des Lilas']);
+  assert.equal(placeLine({operation:operations[0],delivery:''}),'');
 });
 test('Ce qui manque encore se voit avant de facturer',()=>{
   const p={...payer(),rev:1},easy={...payer({ordered:undefined}),rev:1},v=done(p.id),rows=arrange([p,easy,v,done(p.id,{po:'BC-1'}),done(easy.id),{...newVisit(day,p.id),label:'Prévu'},{...newVisit(day,p.id),label:'Annulé',state:'annule'}]);

@@ -44,7 +44,7 @@ export function ClientEstates({p}:{p:Person}){
 // Sur la fiche d'un travail : la personne à prévenir sur place, et le numéro que la facture devra porter.
 export function JobPlace({v,p}:{v:Visit;p:Person}){
  const {rows}=useWork(),{may}=useRole(),has=useModules(),spot=onSpot(rows,v),need=!!p.ordered&&!v.po&&v.state!=='annule'&&may('money')&&has('billing');
- return <>{spot&&<p className="metainfo" data-help="job.spot"><UserRound/>{'Sur place\u00a0: '+(spot.contact||'une personne à prévenir')}{spot.phone&&<><em>·</em><a href={'tel:'+spot.phone.replace(/[^+0-9]/g,'')}>{spot.phone}</a></>}</p>}
+ return <>{spot&&<p className="metainfo" data-help="job.spot"><UserRound/>{'Sur place\u00a0: '+(spot.contact||'une personne à prévenir')+(spot.phone?', ':'')}{spot.phone&&<><a href={'tel:'+spot.phone.replace(/[^+0-9]/g,'')}>{spot.phone}</a></>}</p>}
   {v.po&&<p className="metainfo"><FileCheck2/>{'Bon de commande '+v.po}</p>}{need&&<p className="warning" role="status">Ce client demande un bon de commande. Écris son numéro avec «&nbsp;Modifier&nbsp;» avant de facturer.</p>}</>
 }
 // Déposer une facture sur Chorus Pro : les trois numéros à recopier, le fichier, puis la note que c'est fait.
@@ -54,7 +54,7 @@ export function ChorusSheet({id}:{id:string}){
  const {buyerSiret='',desk='',purchase,clientId,buyer}=b.draft,filing=rows.more.filing.find(f=>f.bill===b.number),numbers=[['SIRET du client',buyerSiret],['Code du service',desk],['Numéro d’engagement',purchase]] as const;
  async function copy(name:string,value:string){try{await navigator.clipboard.writeText(value);tell({text:name+' copié.'})}catch{tell({text:'Copie indisponible. Recopie le numéro à la main.',error:true})}}
  return <Sheet title="Déposer sur Chorus Pro" back={()=>show({type:'document',bill:b})}><h2>{billName(b)+' '+b.number}</h2><p>{buyer+', '+euros(billTotal(b))}</p>
-  <dl className="values">{numbers.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value?<button type="button" className="link" data-help="chorus.copy" aria-label={'Copier\u00a0: '+name} onClick={()=>void copy(name,value)}>{value}<Copy size={15}/></button>:'Non renseigné'}</dd></div>)}</dl>
+  <dl className="values">{numbers.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value?<button type="button" className="link" data-help="chorus.copy" aria-label={'Copier '+value+'\u00a0: '+name} onClick={()=>void copy(name,value)}>{value}<Copy size={15}/></button>:'Non renseigné'}</dd></div>)}</dl>
   {(!desk||!purchase)&&<p className="hint">Beaucoup de services refusent une facture sans leur code et sans le numéro d’engagement. Les deux sont sur leur bon de commande.</p>}
   <Notice message={info}/><BillPDF bill={b}/>
   <a className="btn outline full" data-help="chorus.site" href={chorusSite} target="_blank" rel="noopener noreferrer"><ExternalLink/>Ouvrir Chorus Pro</a>

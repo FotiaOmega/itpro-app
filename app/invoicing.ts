@@ -12,6 +12,8 @@ const date=z.string().date();
 const id=z.string().guid();
 const positive=z.number().int().min(1).max(999999999);
 export const operations=['Prestations de services','Livraisons de biens','Prestations de services et livraisons de biens'] as const;
+// L'adresse écrite sur la facture quand ce n'est pas celle du client. Pour des biens, c'est une mention obligatoire : l'adresse de livraison.
+export const placeLine=(d:Pick<Draft,'operation'|'delivery'>)=>d.delivery?({[operations[0]]:'Lieu des travaux',[operations[1]]:'Livraison à',[operations[2]]:'Lieu des travaux et de la livraison'})[d.operation]+'\u00a0: '+d.delivery.replace(/\n/g,', '):'';
 export const draftSchema=z.object({
  kind:z.literal('billDraft'),rev,visitId:id,clientId:id,buyer:required(150),address:text(320),business:z.boolean(),
  buyerSiren:text(9),buyerVat:text(13),delivery:text(320),purchase:text(100),operation:z.enum(operations),
