@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**191 écrans**, **1122 explications** (1094 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**194 écrans**, **1143 explications** (1115 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **130 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **133 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1591 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1001 boutons, liens et cases dans 80 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1635 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1011 boutons, liens et cases dans 81 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 56 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 57 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -126,14 +126,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes réglages | 21 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 24 | 9 |  | `quotidien` | partiel |
+| Ton menu | 25 | 9 |  | `quotidien` | partiel |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
-| La fiche de ton client | 31 | 15 | `person` | `clavier` | partiel |
+| La fiche de ton client | 32 | 15 | `person` | `clavier` | partiel |
 | Ajouter un client | 22 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
-| Ajouter un appareil | 24 | 15 |  | `quotidien` | partiel |
+| Ajouter un appareil | 26 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 25 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 69 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 70 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | La prise en charge | 15 | 0 |  |  | à tester |
 | Les relevés du jour | 4 | 0 |  |  | à tester |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
@@ -226,6 +226,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Travail confié | 9 | 0 |  |  | à tester |
 | Nouvelle prise en charge | 10 | 0 |  |  | à tester |
 | Prise en charge | 8 | 0 |  |  | à tester |
+| Nouveau ticket SAV | 14 | 0 |  |  | à tester |
+| Ticket SAV | 20 | 0 |  |  | à tester |
 | Nouveau paiement en ligne | 9 | 0 |  |  | à tester |
 | Paiement en ligne | 7 | 0 |  |  | à tester |
 | Nouveau lieu | 12 | 0 |  |  | à tester |
@@ -243,6 +245,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Rentabilité » | 9 | 0 |  |  | à tester |
 | Régler l’estimation | 8 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
+| La page « SAV » | 3 | 0 |  |  | à tester |
 | L’espace client | 5 | 0 |  |  | à tester |
 | La page « Site internet » | 13 | 0 |  |  | à tester |
 | La page « Carte de visite » | 3 | 0 |  |  | à tester |
@@ -276,7 +279,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Le montage avant et après | 3 | 0 |  |  | à tester |
 | La page « Équipe » | 5 | 0 |  |  | à tester |
 | L’accès d’un client | 14 | 0 |  |  | à tester |
-| Les messages d’un client | 12 | 0 |  |  | à tester |
+| Les messages d’un client | 13 | 0 |  |  | à tester |
 | Ce que voit ton client | 3 | 0 |  |  | à tester |
 | Donner des nouvelles du chantier | 7 | 0 |  |  | à tester |
 | Ta couleur | 3 | 0 |  |  | à tester |
@@ -305,7 +308,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 33 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 34 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ArrivalDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -484,6 +487,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Travail confié** | Comment terminer un travail fait par un sous-traitant ?<br>Mon confrère a perdu son lien. Que faire ?<br>Comment retirer un travail à un sous-traitant ? | Lis la fiche, puis ferme-la. |
 | **Nouvelle prise en charge** | Que mettre dans « Ce qu’il demande », pour une prise en charge ?<br>Que mettre dans « État à l’arrivée », pour une prise en charge ?<br>Que mettre dans « Ce qu’il laisse avec », pour une prise en charge ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Prise en charge** | Comment noter que je l’ai rendu ?<br>Que mettre dans « Ce qu’il laisse avec », pour une prise en charge ? | Lis la fiche, puis ferme-la. |
+| **Nouveau ticket SAV** | Que mettre dans « Appareil », pour un ticket SAV ?<br>Que mettre dans « Ce qui ne va pas », pour un ticket SAV ?<br>Que mettre dans « Détails », pour un ticket SAV ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Ticket SAV** | Comment fermer un ticket ?<br>Comment passer d’un ticket à une intervention ?<br>Comment dire à mon client où en est sa panne ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau paiement en ligne** | Que mettre dans « Pour », pour un paiement en ligne ?<br>Que mettre dans « Travail », pour un paiement en ligne ?<br>Que mettre dans « Montant demandé (€) », pour un paiement en ligne ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Paiement en ligne** | Quand encaisser une somme bloquée ?<br>Le travail est annulé. Que faire de la somme bloquée ?<br>Où voir ce que mon client a payé en ligne ? | Lis la fiche, puis ferme-la. |
 | **Nouveau lieu** | Que mettre dans « Résidence ou bâtiment », pour un lieu ?<br>Que mettre dans « Bâtiment, étage ou lot », pour un lieu ?<br>Que mettre dans « Adresse », pour un lieu ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
@@ -501,6 +506,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Rentabilité »** | Comment est calculé mon vrai salaire net ?<br>Comment régler mes cotisations ?<br>Quel client me rapporte le plus ? | Touche un travail, s’il y en a, pour voir le détail. |
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
+| **La page « SAV »** | Comment noter une panne signalée par un client ?<br>Comment fermer un ticket ?<br>Comment passer d’un ticket à une intervention ? | Touche un ticket pour t’en occuper, ou le bouton du haut pour en noter un. |
 | **L’espace client** | Comment faire signer un devis à distance ?<br>Comment donner un accès à un client ?<br>Où sont les messages de mes clients ? | Touche une demande pour y répondre, ou ouvre un accès à un client. |
 | **La page « Site internet »** | Comment mettre mon site en ligne ?<br>Comment voir mon site avant de le publier ?<br>Comment avoir l’avis d’un client ? | Complète ce qui manque, regarde l’aperçu, puis publie. |
 | **La page « Carte de visite »** | Comment créer ma carte de visite ?<br>Comment un client scanne-t-il ma carte ?<br>Comment imprimer mes cartes de visite ? | Mets ta carte en ligne, puis scanne-la avec ton propre téléphone. |

@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Landmark,Scale} from 'lucide-react';
+import {LifeBuoy,Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Landmark,Scale} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
 import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
 import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
@@ -46,6 +46,7 @@ export const menu=[
  {id:'vehicles',name:'Carnet de bord',icon:Car},
  {id:'profit',name:'Rentabilité',icon:Gauge},
  {id:'contracts',name:'Contrats',icon:FileSignature},
+ {id:'support',name:'SAV',icon:LifeBuoy},
  {id:'portal',name:'Espace client',icon:DoorOpen},
  {id:'card',name:'Carte de visite',icon:QrCode},
  {id:'site',name:'Site internet',icon:Globe},

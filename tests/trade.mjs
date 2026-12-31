@@ -141,7 +141,7 @@ test('Un module désactivé disparaît de tous les écrans, les autres restent',
   const traces={
     estimates:/Devis|devis|Estimation|Offre en attente/,rates:/Catalogue|Recherche de fuite/,
     tasks:/Rappel|rappel|Commander la pièce/,devices:/Matériel|Appareil|Maintenance|Ballon 200 litres/,
-    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,tools:/Outillage|Déclarer un vol/,vehicles:/Carnet de bord|Contrôle technique/,profit:/Rentabilité|Temps passé|salaire net/,contracts:/Contrats|Planifier le passage/,team:/Équipe/,portal:/Espace client|Nouvelles du chantier|Faire signer à distance/,card:/Carte de visite/,papers:/Documents|Papiers de l’entreprise/,site:/(?<![">])Site internet|Demander un avis|Montage avant et après/,network:/Entraide|Passer un chantier/,disputes:/Litiges|Il conteste ou ne paie pas/,estates:/Syndics et mairies|Chorus Pro/,
+    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,tools:/Outillage|Déclarer un vol/,vehicles:/Carnet de bord|Contrôle technique/,profit:/Rentabilité|Temps passé|salaire net/,contracts:/Contrats|Planifier le passage/,support:/\bSAV\b/,team:/Équipe/,portal:/Espace client|Nouvelles du chantier|Faire signer à distance/,card:/Carte de visite/,papers:/Documents|Papiers de l’entreprise/,site:/(?<![">])Site internet|Demander un avis|Montage avant et après/,network:/Entraide|Passer un chantier/,disputes:/Litiges|Il conteste ou ne paie pas/,estates:/Syndics et mairies|Chorus Pro/,
     finance:/Finances|Dépense|dépense|Bilan|Encaissements|Achat de raccords/,billing:/[Ff]actur/
   };
   // « Site internet » est aussi une origine de client, au choix dans une liste : seul le nom écrit au menu compte.

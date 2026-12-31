@@ -345,6 +345,21 @@ const intake=kind('intake',{
  title:r=>r.asked.split('\n')[0],sub:r=>r.back?'Rendu le '+r.back.split('-').reverse().join('/'):r.ready?'Prêt le '+r.ready.split('-').reverse().join('/'):'',order:(a,b)=>(b.date+b.time).localeCompare(a.date+a.time),
  check:r=>r.signature&&!r.signer?'Écris le nom de la personne qui signe.':r.receipt&&!r.back?'Écris le jour où il est rendu.':r.back&&r.back<r.date?'Il ne peut pas être rendu avant d’avoir été reçu.':''
 });
+// Un ticket : ce qu'un client signale, jusqu'à ce que ce soit réglé (« ticket.ts »). Le travail qui en vient, le jour et la solution s'écrivent depuis sa fiche.
+export const urgencies={normal:'Normal',urgent:'Urgent',bloquant:'Bloque ton client'} as const;
+export const ticketStates={ouvert:'À prendre',encours:'En cours',client:'Attend ton client',piece:'Attend une pièce',regle:'Réglé'} as const;
+export const calls={telephone:'Téléphone',message:'E-mail ou SMS',place:'Sur place',espace:'Espace client'} as const;
+const ticket=kind('ticket',{
+ one:'ticket SAV',the:'le ticket SAV',of:'du ticket SAV',many:'tickets SAV',e:'',module:'support',feature:'support',access:'all',apart:true,fades:true,
+ fields:{
+  clientId:link('Client','person',{must:true}),deviceId:link('Matériel concerné','device'),label:text('Ce qui ne va pas',120,{must:true,hint:'Ex. L’imprimante ne répond plus'}),
+  details:long('Détails',2000,{hint:'Ex. Depuis quand, message affiché, ce qui a déjà été essayé'}),urgency:choice('Urgence',urgencies,{half:true}),from:choice('Arrivé par',calls,{half:true}),
+  date:date('Signalé le',{must:true,half:true}),time:time('Heure',{half:true}),due:date('Promis pour le'),
+  state:choice('Où ça en est',ticketStates,{silent:true}),solution:long('Ce qui l’a réglé',2000,{later:true}),closed:date('Réglé le',{silent:true}),visitId:link('Travail','visit',{silent:true})
+ },
+ title:r=>r.label,sub:r=>ticketStates[r.state],order:(a,b)=>(b.date+b.time).localeCompare(a.date+a.time),
+ check:r=>(r.state==='regle')!==!!r.closed?'Un ticket réglé porte le jour où il l’a été.':r.closed&&r.closed<r.date?'Un ticket ne peut pas être réglé avant d’avoir été signalé.':''
+});
 // Un paiement en ligne. Le serveur écrit seul toute la fiche : ce que le client doit, ce que le prestataire répond, et la ligne du journal qui en vient.
 // « apart » : l'argent est arrivé, mais le journal n'a pas pu le noter tout seul (déjà réglé, montant différent).
 export const onlineAbouts={acompte:'Acompte',devis:'Devis en entier',facture:'Facture',urgence:'Dépannage urgent'} as const;
@@ -382,7 +397,7 @@ const filing=kind('filing',{
  },
  title:r=>r.bill,sub:r=>filingStates[r.state],order:byDate
 });
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,intake,online,estate,filing} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,intake,ticket,online,estate,filing} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

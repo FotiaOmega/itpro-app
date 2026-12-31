@@ -9,15 +9,15 @@ import {active,billed,dueContracts,paidCharge,planned,renewal,renewalText,renewe
 import {Empty,Long,useModules,useRole,useWork} from './ui';
 
 export function Contracts(){
- const {rows,day,getPerson}=useWork(),list=active(rows,day),over=rows.more.contract.filter(c=>!list.includes(c)),due=dueContracts(rows,day),tell=toTell(rows,day),name=(c:Contract)=>getPerson(c.clientId)?.name??'Client';
+ const {rows,day}=useWork(),list=active(rows,day),over=rows.more.contract.filter(c=>!list.includes(c)),due=dueContracts(rows,day),tell=toTell(rows,day);
  const yearly=list.reduce((n,c)=>n+c.amount*{m1:12,m3:4,m6:2,y1:1}[c.every],0);
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Contrats <span className="count">{list.length}</span></h2><NewButton kind="contract" row={()=>newRow('contract')}/></div>
   {yearly>0&&<div className="totals two" data-help="contracts.year"><div><small>Par an</small><b>{euros(yearly)}</b></div><div><small>À planifier</small><b>{due.length}</b></div></div>}
-  <Long items={list}>{c=><RecordLine key={c.id} row={c} client sub={name(c)+' · '+shortDate(c.next)} end={c.amount?euros(c.amount):undefined}/>}</Long>
+  <Long items={list}>{c=><RecordLine key={c.id} row={c} client sub={shortDate(c.next)} end={c.amount?euros(c.amount):undefined}/>}</Long>
   {!list.length&&<Empty title="Aucun contrat pour l’instant" icon={FileSignature}>Note tes entretiens réguliers&nbsp;: Arwetowa t’annonce chaque passage et prépare la fiche.</Empty>}
-  {over.length>0&&<><h3>Arrêtés</h3><Long items={over}>{c=><RecordLine key={c.id} row={c} client sub={name(c)}/>}</Long></>}</section>
- <section className="card pad"><h2>À prévoir</h2>{due.length>0&&<><h3>Passages à planifier</h3>{due.map(c=><RecordLine key={c.id} row={c} client sub={name(c)} end={<span className={c.next<day?'alert-text':''}>{shortDate(c.next)}</span>}/>)}</>}
-  {tell.length>0&&<><h3>Renouvellements à annoncer</h3>{tell.map(c=><RecordLine key={c.id} row={c} client sub={name(c)} end={shortDate(renewal(rows,c,day)!.to)}/>)}</>}
+  {over.length>0&&<><h3>Arrêtés</h3><Long items={over}>{c=><RecordLine key={c.id} row={c} client/>}</Long></>}</section>
+ <section className="card pad"><h2>À prévoir</h2>{due.length>0&&<><h3>Passages à planifier</h3>{due.map(c=><RecordLine key={c.id} row={c} client sub="" end={<span className={c.next<day?'alert-text':''}>{shortDate(c.next)}</span>}/>)}</>}
+  {tell.length>0&&<><h3>Renouvellements à annoncer</h3>{tell.map(c=><RecordLine key={c.id} row={c} client sub="" end={shortDate(renewal(rows,c,day)!.to)}/>)}</>}
   {!due.length&&!tell.length&&<Empty title="Rien à prévoir" icon={CalendarPlus}>Les passages des trente prochains jours s’affichent ici.</Empty>}</section></div>
 }
 // Sur la fiche d'un client : ses contrats, et de quoi en ajouter un.

@@ -272,6 +272,7 @@ export const modules=[
  {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false},
  {id:'profit',name:'Rentabilité',text:'Le temps passé et ce que rapporte chaque travail, et ce qu’il te reste vraiment à la fin du mois.',first:false},
  {id:'contracts',name:'Contrats',text:'Les entretiens qui reviennent, à planifier en un geste, et le renouvellement à annoncer à temps.',first:false},
+ {id:'support',name:'SAV',text:'Les problèmes signalés par tes clients, suivis comme des tickets jusqu’à ce qu’ils soient réglés.',first:false},
  {id:'portal',name:'Espace client',text:'Tes clients lisent leurs devis, les signent à distance, suivent le chantier et t’écrivent.',first:false},
  {id:'card',name:'Carte de visite',text:'Un QR code à montrer ou à imprimer : on enregistre ton contact, ou on te laisse son besoin.',first:false},
  {id:'site',name:'Site internet',text:'Ta page, avec tes prestations, tes avis et tes créneaux. Les demandes arrivent sur ton accueil.',first:false},

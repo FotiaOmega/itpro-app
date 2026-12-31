@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
-import {CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck,FileUp,FolderOpen,Siren} from 'lucide-react';
+import {LifeBuoy,CalendarPlus,Check,ChevronRight,DoorOpen,Eye,FileText,HardHat,KeyRound,MailQuestion,MessageSquareText,Palette,PenLine,Send,TriangleAlert,Undo2,Inbox,Handshake,Phone,CalendarCheck,FileUp,FolderOpen,Siren} from 'lucide-react';
 import {ClientSpace} from './ClientSpace';
 import {french} from './clientWords';
 import {visitFor} from './company';
@@ -116,6 +116,7 @@ export function ThreadSheet({id}:{id:string}){
    {open&&<div className="tools">{(a.about==='rdv'||a.about==='besoin')&&can('visit')&&<button className="btn primary compact" data-help="thread.plan" onClick={()=>show({type:'visit',row:{...visitFor(company,a.wish&&a.wish>=day?a.wish:day,id),...(a.about==='besoin'&&{label:a.text.split('\n')[0].slice(0,120)||'Rendez-vous'}),...(a.part&&{time:a.part==='am'?'08:00':'14:00'}),...(a.hour&&{time:a.hour,minutes:a.minutes})}})}>{a.hour?<CalendarCheck/>:<CalendarPlus/>}{a.hour?'Confirmer le créneau':'Planifier'}</button>}
     {a.about==='besoin'&&a.urgent&&rush&&<button className="btn outline compact" data-help="new.rush" onClick={()=>rush(id,a.text.split('\n')[0].slice(0,120))}><Siren/>Dépannage urgent</button>}
     {a.about==='besoin'&&has('estimates')&&can('quote')&&<button className="btn outline compact" data-help="thread.quote" onClick={()=>draft(id,undefined,a.text.split('\n')[0].slice(0,120))}><FileText/>Préparer un devis</button>}
+    {(a.about==='besoin'||a.about==='message')&&has('support')&&can('ticket')&&<button className="btn outline compact" data-help="thread.ticket" onClick={()=>show({type:'record',row:newRow('ticket',{clientId:id,label:a.text.split('\n')[0].slice(0,120),details:a.text,date:a.date,time:a.time,from:a.about==='message'?'espace':'message',urgency:a.urgent?'urgent':'normal'})})}><LifeBuoy/>En faire un ticket SAV</button>}
     {a.about==='besoin'&&has('network')&&can('relay')&&<button className="btn outline compact" data-help="relay.open" onClick={()=>show({type:'relay',id,ask:a.id})}><Handshake/>Passer à un confrère</button>}
     {a.about==='document'&&has('papers')&&<button className="btn outline compact" data-help="thread.papers" onClick={()=>show({type:'contact',id})}><FolderOpen/>Voir ses documents</button>}
     {a.quoteId&&rows.quotes.some(q=>q.id===a.quoteId)&&<button className="btn outline compact" data-help="job.quote" onClick={()=>show({type:'quote',id:a.quoteId})}><FileText/>Voir le devis</button>}

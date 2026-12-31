@@ -2,7 +2,7 @@
 import {later} from './later';
 import {asksNow} from './portal';
 import {useEffect,useState,type FormEvent} from 'react';
-import {AlarmClock,Archive,FolderOpen,HardDrive,Scale,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronDown,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,Landmark,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
+import {LifeBuoy,AlarmClock,Archive,FolderOpen,HardDrive,Scale,QrCode,Boxes,Handshake,Truck,CalendarPlus,Camera,Check,ChevronDown,ChevronRight,Circle,Clock3,CloudUpload,Download,FileText,Flag,Landmark,ListChecks,LockKeyhole,Mail,PenLine,Plus,RotateCcw,UserRound,Wallet,CreditCard,Car,Drill,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,UserPlus,MailQuestion,Hourglass,UserX,type LucideIcon} from 'lucide-react';
 import {visitFor} from './company';
 import {trades,type Trade} from './trades';
 import {showCount} from './device';
@@ -23,6 +23,7 @@ import {papersDue,spaceNotice} from './papers';
 import {onlineWaiting} from './checkout';
 import {stalledDisputes} from './dispute';
 import {missingOrders,toFile} from './estates';
+import {toTake} from './ticket';
 import {emptyBook} from './invoicing';
 import {loading,loadOf,shortages} from './stock';
 import {dueCharges,dueContracts,toTell} from './recurring';
@@ -35,7 +36,7 @@ import {depositNow} from './deposits';
 import {archiveMissing,yearList} from './payments';
 import {reminderFile,reminderLink,ringing} from './reminder';
 
-const CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),ThingBook=later(()=>import('./FollowedView').then(m=>m.ThingBook));
+const CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),ThingBook=later(()=>import('./FollowedView').then(m=>m.ThingBook)),ThingTickets=later(()=>import('./TicketView').then(m=>m.ThingTickets));
 
 export function Shortcuts(){
  const {go,show,rows,day}=useWork(),has=useModules(),words=useWords();
@@ -68,7 +69,7 @@ function useTodo(){
  // Un module qui n'a qu'un nombre à dire : une ligne chacun, dans l'ordre d'affichage.
  const {asks,waiting}=can('ask')?asksNow(rows,company.away,day):{asks:[],waiting:[]};
  const single:({help:string;icon:LucideIcon;text:string;n:number}&({page:Page}|{panel:Plain}))[]=[{help:'focus.post',page:'team',icon:MessageSquare,text:'Messages de l’équipe',n:crew&&has('team')?unread(rows,me):0},{help:'focus.leave',page:'team',icon:CalendarOff,text:'Absences à accorder',n:has('team')&&may('everything')&&can('leave',true)?toAnswer(rows,day).length:0},{help:'focus.assign',page:'calendar',icon:UserPlus,text:'Travaux à confier',n:crew&&may('everything')&&can('visit')?toAssign(rows,day).length:0},
-  {help:'focus.fleet',page:'vehicles',icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.contract',page:'contracts',icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts',icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit',icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit':'team',icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools',icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
+  {help:'focus.fleet',page:'vehicles',icon:Car,text:'Échéances de tes véhicules',n:has('vehicles')&&can('vehicle')?dueIn(rows,day).length:0},{help:'focus.ticket',page:'support',icon:LifeBuoy,text:'Tickets SAV à prendre ou à finir',n:has('support')&&can('ticket')?toTake(rows,day).length:0},{help:'focus.contract',page:'contracts',icon:FileSignature,text:'Contrats à planifier',n:has('contracts')&&can('contract')?dueContracts(rows,day).length:0},{help:'focus.renewal',page:'contracts',icon:Mail,text:'Renouvellements à annoncer',n:has('contracts')&&can('contract')?toTell(rows,day).length:0},{help:'focus.charge',page:'profit',icon:Repeat,text:'Charges fixes à payer',n:has('profit')&&can('charge')?dueCharges(rows,day).length:0},{help:'focus.clock',page:has('profit')?'profit':'team',icon:Timer,text:'Chronos à corriger',n:on('profit')&&can('stint')?rows.more.stint.filter(s=>!s.end&&s.date<shift(day,-1)).length:0},{help:'focus.tools',page:'tools',icon:Drill,text:'Outils à faire vérifier',n:has('tools')&&can('tool')?toCheck(rows,day).length:0},
   {help:'focus.short',page:'stock',icon:Boxes,text:'Articles à commander',n:has('stock')&&can('order')?shortages(rows).length:0},{help:'focus.online',panel:'onlines',icon:CreditCard,text:'Paiements en ligne à traiter',n:may('money')?onlineWaiting(rows,day).length:0},{help:'focus.errand',page:'network',icon:Handshake,text:'Travaux confiés à voir',n:has('network')&&can('errand')?waitingMissions(rows).length:0},{help:'focus.estates',page:'estates',icon:Landmark,text:'Factures à déposer, bons de commande à demander',n:has('estates')&&has('billing')&&may('money')?toFile(rows,book).length+missingOrders(rows,book).filter(v=>v.state==='fini').length:0},{help:'focus.dispute',page:'disputes',icon:Scale,text:'Litiges sans réponse',n:has('disputes')&&can('dispute')?stalledDisputes(rows,day).length:0},{help:'focus.space',page:'papers',icon:HardDrive,text:'Place presque pleine',n:photos&&has('papers')&&can('doc')&&spaceNotice(photos.used,rights.limits.storage)?1:0},{help:'focus.papers',page:'papers',icon:FolderOpen,text:'Papiers à renouveler',n:has('papers')&&can('doc')?papersDue(rows,day).length:0},{help:'focus.silent',panel:'silent',icon:UserX,text:'Prospects oubliés, à effacer',n:can('person',true)?silent(rows,day).length:0}],more=single.filter(m=>m.n);
  const count=asks.length+(waiting.length?1:0)+stuck+blurred+reports.length+pending.length+chase.length+follow.length+more.length+(truck?1:0)+alerts.length+missed.length+agreed.length+unpaid.length+(backup?1:0)+(years.length?1:0);
  return {asks,waiting,stuck,blurred,reports,pending,chase,follow,more,truck,backup,alerts,missed,agreed,unpaid,years,count};
@@ -271,7 +272,7 @@ export function DeviceEditor({row:d}:{row:Device}){
    {error&&<p className="errorblock" role="alert">{error}</p>}
    <Submit row={d} help="device.save" canRemove/>
   </form>}
-  {d.rev>0&&!edited&&<ThingBook d={d}/>}
+  {d.rev>0&&!edited&&<ThingBook d={d}/>}{d.rev>0&&!edited&&has('support')&&<ThingTickets d={d}/>}
  </Sheet>
 }
 

@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {Building2,CreditCard,Landmark,ArrowLeftRight,Check,ChevronRight,ClipboardList,ClipboardCheck,ClipboardPen,Handshake,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,Scale} from 'lucide-react';
+import {Building2,CreditCard,Landmark,ArrowLeftRight,Check,ChevronRight,ClipboardList,ClipboardCheck,ClipboardPen,Handshake,LifeBuoy,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,Scale} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
 import {erasable,isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
@@ -8,10 +8,10 @@ import {cards} from './cards';
 import {cap,normalized,parseMoney,recordSchema,shortDate} from './model';
 import type {Field,Item} from './shapes';
 import {shown} from './values';
-import {Avatar,Empty,Long,SearchBox,Sheet,useRole,useWork} from './ui';
+import {Avatar,Empty,Long,SearchBox,Sheet,useModules,useRole,useWork,useWords} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,estate:Building2,filing:Landmark,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale,errand:ClipboardPen,intake:ClipboardCheck,online:CreditCard};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,estate:Building2,filing:Landmark,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale,errand:ClipboardPen,intake:ClipboardCheck,ticket:LifeBuoy,online:CreditCard};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
@@ -71,13 +71,14 @@ const readLines=(list:TypedLine[],old:Item[])=>list.filter(l=>l.label.trim()).ma
 const toNumber=(text:string)=>text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0;
 const write=(field:Field,value:unknown):Value=>field.is==='lines'?writeLines(value as Item[]):field.is==='check'?value===true:field.is==='money'?value?centsText(Number(value)):'':field.is==='number'?value||field.must?String(value).replace('.',','):'':String(value??'');
 const read=(field:Field,text:Value,old:unknown)=>Array.isArray(text)?readLines(text,old as Item[]):typeof text==='boolean'?text:field.is==='money'?text.trim()?parseMoney(text):0:field.is==='number'?toNumber(text):text;
-export function FieldBox({kind,name,field,value,set}:{kind:KindId;name:string;field:Field;value:Value;set:(value:Value)=>void}){
- const {rows}=useWork(),help=kind+'.'+name,{is,label,must,max,min,hint,options,to,unit}=field;
+// « client » : une fiche suivie se choisit parmi celles de ce client, avec le mot du métier.
+export function FieldBox({kind,name,field,value,set,client}:{kind:KindId;name:string;field:Field;value:Value;set:(value:Value)=>void;client?:string}){
+ const {rows}=useWork(),words=useWords(),help=kind+'.'+name,{is,label,must,max,min,hint,options,to,unit}=field;
  if(is==='check')return <label className="check" data-help={help}><input type="checkbox" checked={value===true} onChange={e=>set(e.target.checked)}/>{label}</label>;
  if(Array.isArray(value))return <LinesBox help={help} label={label} priced={!!field.priced} list={value} set={set}/>;
  const text=String(value),change=(e:{target:{value:string}})=>set(e.target.value),common={required:must,value:text,onChange:change};
- const linked=to==='person'?rows.people.map(p=>[p.id,p.name]):to==='visit'?rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis').slice(-60).reverse().map(v=>[v.id,shortDate(v.date)+' · '+v.label]):to&&isKind(to)?(rows.more[to] as Extra[]).map(r=>[r.id,titleOf(r)]):[];
- return <label data-help={help}>{label+(unit?' ('+unit+')':'')}
+ const linked=to==='person'?rows.people.map(p=>[p.id,p.name]):to==='visit'?rows.visits.filter(v=>v.state!=='annule'&&v.state!=='devis').slice(-60).reverse().map(v=>[v.id,shortDate(v.date)+' · '+v.label]):to==='device'?rows.devices.filter(d=>d.clientId===client).map(d=>[d.id,[d.label,d.serial].filter(Boolean).join(' · ')]):to&&isKind(to)?(rows.more[to] as Extra[]).map(r=>[r.id,titleOf(r)]):[];
+ return <label data-help={help}>{to==='device'?words.name:label+(unit?' ('+unit+')':'')}
   {options||to?<select {...common}>{to&&<option value="">{must?'Choisis dans la liste':'Aucun'}</option>}{(options?Object.entries(options):linked).map(([id,shownName])=><option key={id} value={id}>{shownName}</option>)}</select>
   :is==='long'?<textarea {...common} maxLength={max} placeholder={hint} rows={3}/>
   :<input {...common} maxLength={['date','time'].includes(is)?undefined:max??12} placeholder={hint} type={({date:'date',time:'time',phone:'tel',mail:'email'} as Record<string,string>)[is]??'text'}
@@ -97,12 +98,13 @@ function LinesBox({help,label,priced,list,set}:{help:string;label:string;priced:
 }
 export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
  // Un prix d'achat ne se demande pas à qui ne le voit pas : le serveur garde celui qui y est.
- const {show,save}=useWork(),{may}=useRole(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))&&(!f.later||row.rev>0)),owned='clientId' in row&&!!def.fields.clientId.must&&!def.fields.clientId.silent;
+ const {show,save,rows}=useWork(),{may}=useRole(),has=useModules(),def=kindOf(row.kind),fields=Object.entries(def.fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&(!f.secret||may('books'))&&(!f.later||row.rev>0)),owned='clientId' in row&&!!def.fields.clientId.must&&!def.fields.clientId.silent;
  const [typed,type]=useState<Typed>(()=>Object.fromEntries(fields.map(([name,f])=>[name,write(f,loose(row)[name])]))),[error,warn]=useState('');
- const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id});
+ const [person,choose]=useState('clientId' in row?row.clientId:''),client=useClient(person,choose),card=()=>show({type:'card',kind:row.kind,id:row.id}),things=has('devices')?rows.devices.filter(d=>d.clientId===person):[];
  async function submit(e:FormEvent){
   e.preventDefault();warn('');
-  const next={...row,...('clientId' in row&&{clientId:person}),...Object.fromEntries(fields.map(([name,f])=>[name,read(f,typed[name],loose(row)[name])]))} as Extra;
+  // Le client a changé : la fiche choisie est restée chez l'autre, elle s'enlève.
+  const next={...row,...('clientId' in row&&{clientId:person}),...Object.fromEntries(fields.map(([name,f])=>[name,f.to==='device'&&!things.some(d=>d.id===typed[name])?'':read(f,typed[name],loose(row)[name])]))} as Extra;
   // Un client qui s'écrit sur place n'a pas encore d'identifiant : le reste se vérifie sans lui.
   const checked=recordSchema.safeParse(owned&&!person?{...next,clientId:client.draft.id}:next);
   if(!checked.success){
@@ -112,11 +114,11 @@ export function RecordForm({row,children}:{row:Extra;children?:ReactNode}){
   if(await (owned?client.store(next as Extra&{clientId:string}):save(next)))card();
  }
  const pairs:[string,Field][][]=[];
- for(const one of fields){const last=pairs.at(-1);if(one[1].half&&last?.length===1&&last[0][1].half)last.push(one);else pairs.push([one])}
+ for(const one of fields.filter(([,f])=>f.to!=='device'||things.length)){const last=pairs.at(-1);if(one[1].half&&last?.length===1&&last[0][1].half)last.push(one);else pairs.push([one])}
  return <Sheet title={row.rev?'Modifier '+def.the:(def.e?'Nouvelle ':/^[aeéiouyh]/i.test(def.one)?'Nouvel ':'Nouveau ')+def.one} back={row.rev?card:undefined}>
   <form className="form" onSubmit={submit} onKeyDown={nextField}>
    {owned&&<ClientField client={client}/>}
-   {pairs.map(pair=>{const boxes=pair.map(([name,field])=><FieldBox key={name} kind={row.kind} name={name} field={field} value={typed[name]} set={value=>{type(old=>({...old,[name]:value}));warn('')}}/>);return pair.length>1?<div className="pair" key={pair[0][0]}>{boxes}</div>:boxes})}
+   {pairs.map(pair=>{const boxes=pair.map(([name,field])=><FieldBox key={name} kind={row.kind} name={name} field={field} client={person} value={typed[name]} set={value=>{type(old=>({...old,[name]:value}));warn('')}}/>);return pair.length>1?<div className="pair" key={pair[0][0]}>{boxes}</div>:boxes})}
    {children}{error&&<p className="errorblock" role="alert">{error}</p>}<Save/>
   </form></Sheet>
 }

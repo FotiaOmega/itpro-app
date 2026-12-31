@@ -57,7 +57,7 @@ const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
-const ClientPacts=later(()=>import('./ContractsView').then(m=>m.ClientPacts));
+const ClientPacts=later(()=>import('./ContractsView').then(m=>m.ClientPacts)),ClientTickets=later(()=>import('./TicketView').then(m=>m.ClientTickets)),JobTicket=later(()=>import('./TicketView').then(m=>m.JobTicket));
 const PlanSheet=later(()=>import('./PlanView').then(m=>m.PlanSheet)),WidgetsSheet=later(()=>import('./WidgetsSheet').then(m=>m.WidgetsSheet));
 const InviteSheet=later(()=>import('./TeamView').then(m=>m.InviteSheet)),MemberSheet=later(()=>import('./TeamView').then(m=>m.MemberSheet)),BranchesSheet=later(()=>import('./TeamView').then(m=>m.BranchesSheet)),HistorySheet=later(()=>import('./TeamView').then(m=>m.HistorySheet)),JobTalk=later(()=>import('./TeamView').then(m=>m.JobTalk));
 const DoorSheet=later(()=>import('./PortalView').then(m=>m.DoorSheet)),PreviewSheet=later(()=>import('./PortalView').then(m=>m.PreviewSheet)),ThreadSheet=later(()=>import('./PortalView').then(m=>m.ThreadSheet)),LookSheet=later(()=>import('./PortalView').then(m=>m.LookSheet)),ClientAsks=later(()=>import('./PortalView').then(m=>m.ClientAsks)),FeedSheet=later(()=>import('./PortalView').then(m=>m.FeedSheet)),ClientDoor=later(()=>import('./PortalView').then(m=>m.ClientDoor)),JobFeed=later(()=>import('./PortalView').then(m=>m.JobFeed));
@@ -231,6 +231,7 @@ function Contact({id}:{id:string}){
  {has('portal')?can('person')&&<ClientDoor p={p}/>:reads('ask')&&<ClientAsks p={p}/>}
  {has('network')&&can('relay')&&<button className="link full" data-help="relay.open" onClick={()=>show({type:'relay',id})}><Handshake size={16}/>Passer un chantier à un confrère</button>}
  {on('pipeline')&&reads('exchange')&&<ClientFollow p={p}/>}
+ {has('support')&&<ClientTickets p={p}/>}
  {has('contracts')&&<ClientPacts p={p}/>}
  {has('papers')&&reads('doc')&&<DocsOf person={id}/>}
  <h3>Historique</h3><Long items={visits}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long>{!visits.length&&<p className="muted">{job.none} enregistré{job.e}.</p>}
@@ -275,6 +276,7 @@ function VisitDetail({id}:{id:string}){
  <Contacts p={p} to={site}/>
  {(v.estate||v.po||p.ordered)&&<JobPlace v={v} p={p}/>}
  {has('devices')&&v.device&&rows.devices.some(d=>d.id===v.device&&d.clientId===p.id)&&<><JobThing v={v} editable={editable}/><JobIntake v={v}/></>}
+ {has('support')&&<JobTicket v={v}/>}
  {crew&&!!v.who?.length&&<p className="metainfo"><UsersRound/>{'Confié à '+v.who.map(id=>mateName(id,team,former)).join(', ')}{v.branch&&<><em>·</em>{v.branch}</>}</p>}
  {finished&&<CoverNote until={coverUntil(v,company.cover)} label={v.label} client={p.id}/>}
  {may('books')&&<Bill v={v}/>}

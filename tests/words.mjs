@@ -50,6 +50,17 @@ test('La phrase s’accorde avec le mot du métier',()=>{
   assert.match(render(company('plombier'),{panel:{type:'detail',id:paid.id}}),/Réglée le 24 décembre 2026/);
 });
 
+test('Une ligne de liste ne dit pas deux fois la même chose, comme le nom d’un client',()=>{
+  // « Essai … » : une fiche d'essai porte le même texte dans toutes ses cases.
+  const twice=new Set();
+  for(const trade of ['plombier','coiffeur','graphiste'])
+    for(const screen of everything(trade))for(const [,line] of screen.matchAll(/<small class="clip">(.*?)<\/small>/g)){
+      const parts=line.replace(/<[^>]+>/g,'·').split('·').map(part=>part.trim()).filter(Boolean),again=parts.find((part,i)=>parts.indexOf(part)!==i&&!part.startsWith('Essai '));
+      if(again)twice.add(again);
+    }
+  assert.deepEqual([...twice],[]);
+});
+
 test('Aucun signe ne passe seul à la ligne : « deux-points », point d’interrogation, guillemets, pourcentage',()=>{
   // Ce que l'œil lit : les textes, et les exemples écrits dans les champs vides.
   const read=screen=>[...screen.matchAll(/ placeholder="([^"]*)"/g)].map(m=>m[1]).concat(screen.replace(/<(style|script)[\s\S]*?<\/\1>/g,'').split(/<[^>]*>/));

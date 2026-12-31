@@ -76,6 +76,9 @@ export const kindHelp:{[K in KindId]:Help<K>}={
   asked:'Ce que ton client te demande, avec ses mots. Un travail en plus demandera un nouvel accord.',state:'Ce que tu vois en le recevant, et qui ne vient pas de toi. Vide, le papier dit « non noté ».',left:'Tout ce qui reste chez toi avec lui, pour ne rien chercher au retour.',
   price:'Ce que tu penses facturer, taxes comprises. Laisse vide si tu dois d’abord faire un devis.',ready:'Le jour où ton client peut revenir le chercher.',
   used:'Pour une voiture, un deux-roues, un appareil ménager, un ordinateur ou un téléphone, la loi te demande de noter ce choix avant l’accord.',old:'Les pièces changées appartiennent à ton client, sauf sous garantie ou en échange standard.'}},
+ ticket:{about:'Un problème que ton client te signale, suivi jusqu’à ce qu’il soit réglé. Note-le pendant l’appel : le jour et l’heure sont déjà écrits.',ask:'Comment noter une panne signalée par un client ?',page:true,says:['ticket support','sav','réclamation','service après-vente','mon client m’appelle pour une panne'],fields:{
+  deviceId:'Ce sur quoi porte le problème. Tu retrouveras ce ticket sur sa fiche.',label:'En quelques mots, comme ton client te le dit.',details:'Ce qui t’aidera au moment de t’en occuper. Ton client ne lit jamais cette case.',urgency:'« Bloque ton client » passe devant les autres dans la liste.',from:'Pour savoir comment tes clients te joignent.',
+  date:'Le jour où tu l’as appris.',time:'L’heure de l’appel ou du message.',due:'Le jour que tu as annoncé à ton client. Passé cette date, le ticket remonte en tête.',solution:'De quoi le retrouver la prochaine fois. Le message à ton client la reprend, et tu peux la corriger.'}},
  online:{about:'Ce qu’un client a payé ou bloqué par carte, sur la page de paiement. Personne ne peut l’écrire à la main.',fields:{about:'Ce que ton client a réglé.',label:'Le travail ou le devis payé.',amount:'La somme affichée sur la page de paiement.',date:'Le jour où ton client a ouvert la page.'}},
  relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}},
  doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
@@ -100,11 +103,11 @@ export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(
  const {module,of}=kindOf(id),{about,ask,page,says,filed=[],fields}=kindHelp[id] as Help<KindId>&{fields:Record<string,string>},own={...(module&&{module}),...(id==='online'&&{cashier:true})};
  return [
   [id+'.new',{title:fresh(id),ask:ask??'Comment ajouter '+a(id)+' ?',short:about,...(says&&{says}),...own,...(page&&module?{at:{page:module}}:{target:''})}],
-  ...shownIn(id).map(([name,{label,must}])=>[id+'.'+name,{title:label.replace(/ \(€\)$/,'')+' '+of,ask:'Que mettre dans « '+label+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,...(filed.includes(name)&&{photos:true}),target:id+'.'+name}])
+  ...shownIn(id).map(([name,{label,must,to}])=>[id+'.'+name,{title:(to==='device'?'{Thing}':label.replace(/ \(€\)$/,''))+' '+of,ask:'Que mettre dans « '+(to==='device'?'{Thing}':label)+' », pour '+a(id)+' ?',short:fields[name]??'',...(must&&{lack:'Il manque « '+label+' ».'}),...own,...(filed.includes(name)&&{photos:true}),target:id+'.'+name}])
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],intake:['intake.give','intake.left'],online:['online.capture','online.release','online.line'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],intake:['intake.give','intake.left'],ticket:['ticket.done','ticket.plan','ticket.tell','ticket.state'],online:['online.capture','online.release','online.line'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

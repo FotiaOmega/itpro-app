@@ -18,6 +18,7 @@ export function nameIn(rows:Store,kind:string,id:string):string{
  if(!id)return '';
  if(kind==='person')return rows.people.find(p=>p.id===id)?.name??'Client effacé';
  if(kind==='visit')return rows.visits.find(v=>v.id===id)?.label??'Fiche effacée';
+ if(kind==='device')return rows.devices.find(d=>d.id===id)?.label??'Fiche effacée';
  const found=isKind(kind)&&(rows.more[kind] as Extra[]).find(r=>r.id===id);
  return found?titleOf(found):'Fiche effacée';
 }

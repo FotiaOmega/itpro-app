@@ -4,6 +4,7 @@ import {translated} from './glossary';
 import {euros,quoteNumber,shift,total,type Person,type Quote,type Visit} from './model';
 import {chasing,firstPayment,quoteState,quoteTotal} from './quotes';
 import {renewalText,type Contract} from './recurring';
+import type {Ticket} from './ticket';
 import {clock,dated,type Tongue} from './tongues';
 
 // Les messages de l'artisan dans la langue de son client. Mêmes faits, mêmes sommes et mêmes dates que le message français, écrit dans le fichier de son sujet.
@@ -70,6 +71,15 @@ export const renewalLetter=(t:Tongue,company:Company,person:Pick<Person,'name'>,
  const body=t==='de'?['Guten Tag '+person.name+',','','Ihr Vertrag '+label+' mit '+company.name+' endet am '+term+'. Danach verlängert er sich automatisch.','',rule,'Sie können entscheiden, diesen Vertrag nicht zu verlängern.','Letzter Tag, um uns das mitzuteilen: '+limit+'.',rule,'','Es genügt, uns vor diesem Datum zu schreiben, zum Beispiel als Antwort auf diese Nachricht. Ohne Antwort läuft der Vertrag weiter.','',bye.de,signature(company)]
   :['Hello '+person.name+',','','Your contract '+label+' with '+company.name+' ends on '+term+'. It then renews automatically.','',rule,'You can choose not to renew this contract.','Last day to tell us: '+limit+'.',rule,'','Simply write to us before that date, by replying to this message. Without an answer from you, the contract continues.','',bye.en,signature(company)];
  return {subject:t==='de'?'Ihr Vertrag läuft aus / Votre contrat arrive à son terme':'Your contract is ending / Votre contrat arrive à son terme',body:body.join('\n')+'\n\n\n'+renewalText(company,person,c)};
+};
+// Où en est une demande de dépannage. Ce que l'artisan a écrit reste en français : un mot technique traduit au hasard tromperait le client.
+export const ticketLetter=(t:Tongue,company:Company,k:Ticket):Said=>{
+ const label=quoted[t](translated(k.label,t)||k.label),on=dated(t,k.date),by=k.due?dated(t,k.due):'',about=(t==='de'?'Ihre Anfrage vom '+on+' (':'your request of '+on+' (')+label+')';
+ const said={de:{ouvert:'wir haben '+about+' erhalten.',encours:'wir kümmern uns um '+about+'.',client:'um bei '+about+' weiterzukommen, warten wir auf Ihre Antwort.',piece:'für '+about+' warten wir auf ein Ersatzteil. Wir melden uns, sobald es da ist.',regle:about+' ist erledigt.'},
+  en:{ouvert:'We have received '+about+'.',encours:'We are working on '+about+'.',client:'To move forward on '+about+', we are waiting for your answer.',piece:'For '+about+', we are waiting for a part. We will let you know as soon as it arrives.',regle:'Good news: '+about+' is solved.'}}[t][k.state];
+ const more=k.state==='regle'?(k.solution?(t==='de'?'\n\nWas gemacht wurde: ':'\n\nWhat was done: ')+k.solution:'')+(t==='de'?'\n\nWenn das Problem wiederkommt, antworten Sie einfach auf diese Nachricht.':'\n\nIf the problem comes back, simply reply to this message.')
+  :by&&k.state!=='client'?(t==='de'?' Wir rechnen damit, dass es bis zum '+by+' gelöst ist.':' We expect to solve it by '+by+'.'):'';
+ return letter(t,company,t==='de'?'Ihre Anfrage vom '+on:'Your request of '+on,said+more);
 };
 export const doorLetter=(t:Tongue,company:Company,link:string,quote?:Quote):Said=>t==='de'
  ?letter(t,company,quote?'Ihr Angebot zum Lesen und Unterschreiben':'Ihr Kundenbereich',(quote?'hier ist Ihr Angebot '+named(t,quote.label,quote)+'. Sie können es lesen, mir eine Frage stellen oder es hier unterschreiben:':'hier ist Ihr Kundenbereich. Dort finden Sie Ihre Angebote, Ihre Rechnungen und den Stand der Arbeiten:')+'\n'+link+'\n\nBeim ersten Öffnen werden Sie nach einem Code gefragt. Dieser Link ist persönlich, behalten Sie ihn für sich.')

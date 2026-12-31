@@ -37,7 +37,7 @@ const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(
 const DisputesPanel=later(()=>import('./DisputeView').then(m=>m.DisputesPanel)),EstatesPanel=later(()=>import('./EstatesView').then(m=>m.EstatesPanel));
 const SitePanel=later(()=>import('./SiteView').then(m=>m.SitePanel)),CardPanel=later(()=>import('./CardView').then(m=>m.CardPanel)),NetworkPanel=later(()=>import('./NetworkView').then(m=>m.NetworkPanel)),PapersPanel=later(()=>import('./PapersView').then(m=>m.PapersPanel));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
-const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Team=later(()=>import('./TeamView').then(m=>m.Team)),Portal=later(()=>import('./PortalView').then(m=>m.Portal));
+const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Support=later(()=>import('./TicketView').then(m=>m.Support)),Team=later(()=>import('./TeamView').then(m=>m.Team)),Portal=later(()=>import('./PortalView').then(m=>m.Portal));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
 const miniMonth=(month:string)=>cap(pretty(month+'-01',{month:'short'}).replace('.',''));
 // Le nom lu d'un bouton contient les mots qu'il montre : la commande vocale le trouve en les disant.
@@ -62,6 +62,7 @@ export function Screens(){
   case 'vehicles':return <Fleet/>;
   case 'profit':return <Profit/>;
   case 'contracts':return <Contracts/>;
+  case 'support':return <Support/>;
   case 'team':return <Team/>;
   case 'portal':return <Portal/>;
   case 'site':return <SitePanel/>;

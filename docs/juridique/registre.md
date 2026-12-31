@@ -181,6 +181,7 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | À quoi ça sert | Savoir sur quoi l'artisan travaille, suivre l'entretien, et prouver l'état d'un objet quand le client le laisse |
 | Données | Selon le métier : immatriculation, numéro de châssis ou de série, kilométrage, modèle, réglages, relevés. Pour un animal : race, poids, puce, habitudes. Jamais un mot de passe ni un code : aucune case ne le demande, et un test le vérifie |
 | Prise en charge | Ce que le client demande, état et dégâts à l'arrivée, ce qu'il laisse avec, coût estimé, dates, nom et signature de qui dépose, puis de qui récupère. L'heure est celle du serveur. Ni appareil, ni adresse IP |
+| Tickets SAV | Le problème signalé, les détails notés pendant l'appel, les dates, l'urgence et la solution. Le client ne lit pas ces détails. Dans une équipe, un technicien ne lit que les tickets de ses clients |
 | Signature | Facultative : l'ordre de réparation n'est pas obligatoire. Une fois enregistré, le papier ne se réécrit plus : seule la restitution s'y ajoute |
 | Base légale | Le contrat entre l'artisan et son client. Le kilométrage d'un véhicule doit figurer sur le devis, l'ordre de réparation et la facture (décret 78-993) |
 | Durée | Comme les fiches de l'entreprise. Le papier s'efface avec son travail ou son client |

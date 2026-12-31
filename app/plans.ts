@@ -29,6 +29,7 @@ export const features={
  vehicles:{name:'Véhicules, échéances et coût au kilomètre',plan:'pro',ready:true},
  profit:{name:'Rentabilité et estimation du salaire net',plan:'pro',ready:true},
  contracts:{name:'Contrats d’entretien et factures qui reviennent',plan:'pro',ready:true},
+ support:{name:'Tickets SAV, du signalement à la solution',plan:'pro',ready:true},
  team:{name:'Équipe, rôles, absences et heures',plan:'pro',ready:true},
  portal:{name:'Espace client et signature à distance',plan:'pro',ready:true},
  site:{name:'Site internet, réservation, avis et parrainage',plan:'pro',ready:true},

@@ -8,6 +8,7 @@ import {boxes,sheetOf} from '../../app/specs.ts';
 import {objectText} from '../../app/followed.ts';
 import {ThingBook} from '../../app/FollowedView.tsx';
 import {IntakeSection} from '../../app/IntakeView.tsx';
+import {TicketSection} from '../../app/TicketView.tsx';
 import {harmsOf,takesIn,zonesOf} from '../../app/intake.ts';
 import {emptySources} from '../../app/agenda.ts';
 import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/invoicing.ts';
@@ -379,6 +380,16 @@ function disputes(firm){
     draw({type:'dossier',id:list[1].id},{view:()=>el(DossierSheet,{id:list[1].id,ready:{token:'x'.repeat(32)}})}),draw({type:'spots'}),render({...firm,spots:true},{panel:{type:'spots'},photos:shots()}),render(firm,{page:'settings',photos:shots()}),draw({type:'photo',id:'p1'}),draw({type:'photo',id:'p2'}),
     ...[{links:0,seen:''},{links:1,seen:''},{links:2,seen:day+'T10:00:00.000Z'}].map(known=>draw({type:'card',kind:'doc',id:paper.id},{entries:[...all,paper],view:()=>el('div',null,el(RecordCard,{kind:'doc',id:paper.id}),el(ShareBox,{d:paper,known}))})),draw({type:'card',kind:'doc',id:paper.id},{entries:[...all,paper],view:()=>el('div',null,el(RecordCard,{kind:'doc',id:paper.id}),el(ShareBox,{d:paper,known:{links:1,seen:''},ready:'x'.repeat(32)}))})];
 }
+// Les tickets SAV : dans chaque état, en retard, liés à un travail et à un matériel, puis assez de tickets réglés pour en tirer un délai.
+function tickets(firm){
+  // Un métier qui ne suit rien n'a pas de matériel à montrer : ses tickets portent sur un client, c'est tout.
+  const follows=!!trades[firm.trade].follow,thing={...newDevice(client.id),label:'Fiche suivie',family:trades[firm.trade].devices[0]??'Autre',rev:1},job={...planned,id:crypto.randomUUID(),label:'Panne test'},over={...job,id:crypto.randomUUID(),state:'fini',work:'Pièce changée'},one=(more={})=>({...newRow('ticket',{clientId:client.id,label:'Panne test',details:'Depuis hier',date:shift(day,-3),time:'09:00',...more}),rev:1});
+  const list=[one(),one({state:'encours',urgency:'urgent',visitId:job.id}),one({state:'client',urgency:'bloquant',due:shift(day,-1)}),one({state:'piece',due:shift(day,4),...(follows&&{deviceId:thing.id})}),one({state:'encours',visitId:over.id}),one({state:'regle',closed:day,solution:'Pièce changée',...(follows&&{deviceId:thing.id})})],done=[1,2,3,4].map(n=>one({state:'regle',closed:shift(day,-n)}));
+  const all=[client,...(follows?[thing]:[]),job,over,...list,...done],pact={...samples.contract,id:crypto.randomUUID(),clientId:client.id,closed:'',term:''},ask={...newRow('ask',{clientId:client.id,about:'message',text:'Ma machine est en panne.\nElle fait du bruit.',date:day,time:'10:00'}),rev:1},draw=(panel,entries=all,more={})=>render(firm,{entries,panel,...more});
+  return [render(firm,{entries:all,page:'support'}),render(firm,{entries:[client],page:'support'}),render(firm,{entries:[client,...list],page:'support'}),render(firm,{entries:all}),...list.flatMap(row=>[draw({type:'card',kind:'ticket',id:row.id}),draw({type:'card',kind:'ticket',id:row.id},[...all,pact]),draw({type:'record',row})]),
+    ...['fix','tell'].flatMap(mode=>[list[0],list[2],list[4],list[5]].map(row=>draw({type:'card',kind:'ticket',id:row.id},all,{view:()=>el('div',null,el(RecordCard,{kind:'ticket',id:row.id}),el(TicketSection,{row,mode}))}))),
+    ...[job,over].map(({id})=>draw({type:'detail',id})),draw({type:'contact',id:client.id}),...(follows?[draw({type:'device',row:thing})]:[]),draw({type:'record',row:newRow('ticket',{clientId:client.id,date:day})}),draw({type:'record',row:newRow('ticket',{date:day})}),draw({type:'thread',id:client.id},[...all,ask])];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -415,7 +426,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

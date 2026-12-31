@@ -245,6 +245,7 @@ const annexes=(photos:boolean):readonly Section[]=>[
       ...(photos?['Documents déposés par le responsable du traitement ou par ses clients : attestations, contrats, plans, rapports, vidéos, dossiers de litige.']:[]),
       'Matériel, véhicules ou animaux suivis : numéro de série ou immatriculation, caractéristiques propres au métier, kilométrage et autres relevés, garantie, entretien, notes.',
       'Prises en charge : ce que le client demande, état et dégâts notés à l’arrivée, ce qu’il laisse avec, coût estimé, dates, nom et signature de la personne qui dépose, puis de celle qui récupère.',
+      'Tickets SAV : problème signalé par le client, détails notés pendant l’appel, dates, urgence et solution.',
       'Fournisseurs : nom, contact, téléphone, e-mail, numéro de client, commandes.',
       'Outils et véhicules de l’entreprise : numéro de série ou immatriculation, achat, contrôles, assurance, tickets, personne qui les utilise.',
       'Déclarations de vol : date, lieu, faits, numéros de plainte et de contrat. L’application demande de ne pas y nommer une personne soupçonnée.',
