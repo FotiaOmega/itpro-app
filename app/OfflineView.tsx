@@ -12,7 +12,7 @@ import {keptDays} from './vault';
 const moment=(at:number,day:string)=>relative(today(new Date(at)),day).toLowerCase()+' à '+parisTime(new Date(at).toISOString());
 const some=(n:number,one:string)=>n?n+' '+one+(n>1?'s':''):'';
 // « 3 changements et 1 photo attendent ».
-export const many=(n:number,photos=0)=>[some(n,'changement'),some(photos,'photo')].filter(Boolean).join(' et ')+(n+photos>1?' attendent':' attend');
+const many=(n:number,photos=0)=>[some(n,'changement'),some(photos,'photo')].filter(Boolean).join(' et ')+(n+photos>1?' attendent':' attend');
 
 // Ce que l'application dit du réseau, en haut de chaque page : de quand datent les fiches, et ce qui attend de partir.
 export function NetworkState(){

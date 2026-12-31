@@ -111,7 +111,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
 }
 
 // Le devis tel que le client le reçoit. À l'écran, le texte de loi est replié. Imprimé, il a sa propre feuille, et le devis la place de signer.
-export function QuotePaper({q}:{q:Quote}){
+function QuotePaper({q}:{q:Quote}){
  const {getPerson,company,training}=useWork(),name=useName(q);
  const {issuer:s,buyer,address}=parties(q,useIssuer(),getPerson(q.clientId)),image=useLogo(s?.logo);
  if(!s)return null;

@@ -25,7 +25,7 @@ Cette liste reprend le document de Guillaume, « ITPRO : ce qu'il faut faire et 
 Trois points s'ajoutent à cette liste :
 
 - une adresse de contact pour l'aide et pour les demandes sur les données personnelles ;
-- l'installation, l'impression, le PDF, le partage, l'import des contacts et l'aide essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium. La version d'essai sert à cela (README, « La version d'essai ») ;
+- l'installation, l'impression, le PDF, le partage, l'import des contacts et l'aide essayés sur un vrai iPhone, un vrai téléphone Android, un Mac et un PC. Ces essais n'ont été faits que dans Chromium et, pour l'essentiel, dans le moteur de Safari sous Linux. La version d'essai sert à cela (README, « La version d'essai ») ;
 - la prise en main essayée par trois volontaires peu à l'aise avec l'informatique. **Pour Guillaume** : les trouver. Le déroulé est prêt dans `docs/aide.md`, « Essai avec trois personnes ».
 
 ## Avant l'ouverture payante

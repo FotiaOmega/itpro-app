@@ -13,6 +13,7 @@ Arwetowa est un outil de gestion pour artisans et indépendants. Chaque entrepri
 | Un fichier, ou un seul test | `node --import tsx --test tests/trade.mjs`, avec `--test-name-pattern="module désactivé"` |
 | Autres contrôles avant un envoi | `npm run typecheck`, `npm run build` puis `npx wrangler deploy --dry-run`, `npm audit --omit=dev` |
 | Essai dans un vrai navigateur | `npm run essai`, et `npm run essai:connexion` pour la connexion |
+| Essai dans le moteur de Safari, sous Linux | `npm run essai:safari`, avec `tests/support/webkit.mjs` |
 | Essai de la copie de secours, avec le vrai Wrangler | `npm run essai:copie` |
 | Mesurer la base, puis l'ouverture dans le navigateur | `node --import tsx tests/support/mesures.mjs`, `node tests/navigateur/poids.mjs` après `npx vinext build` |
 | Refaire les tableaux de l'aide, après les deux premiers essais | `node --import tsx tests/support/tableau.mjs` |

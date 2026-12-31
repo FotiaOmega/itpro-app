@@ -15,7 +15,8 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 7 | Cinq pannes corrigées après la fusion | Fait |
 | 8 | Accueil sur tablette et ordinateur, factures dans la recherche, accessibilité | Fait |
 | 9 | Consommation du serveur et règles officielles | Fait |
-| 10 | Photos de chantier, même sans réseau | Écrit et essayé, fermé en attendant ton accord |
+| 10 | Photos de chantier, même sans réseau | Écrit et essayé, fermé en attendant l'accord de Guillaume |
+| 11 | Moteur de Safari, qualité du code et mémoire | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -177,3 +178,34 @@ Mesures avec 3 000 fiches (`node --import tsx tests/support/mesures.mjs`) :
 **Problèmes restants.** Le vrai R2 n'a pas été essayé, ni l'appareil photo d'un vrai téléphone. La sauvegarde chiffrée faite depuis l'application ne contient pas les photos : l'écran le dit.
 
 **Prochaine action.** Décider si le rangement s'ouvre d'abord sur la version d'essai. Il demande un moyen de paiement sur le compte Cloudflare, avec 10 Go gratuits.
+
+## Lot 11 : moteur de Safari, qualité du code et mémoire
+
+**Travail terminé.** L'application est essayée dans un second moteur de navigateur, celui de Safari. Le code mort est enlevé, et TypeScript en refuse le retour.
+
+**Modifications réalisées.**
+
+- **Moteur de Safari** : `npm run essai:safari` pilote WebKitGTK sous Linux, à la taille d'un téléphone (`tests/support/webkit.mjs`). Il passe par une porte en HTTPS, car Safari refuse un cookie protégé sans elle, et coupe le réseau pour de vrai.
+- **TypeScript** : une variable ou un paramètre inutile, un retour oublié et une méthode remplacée sans le dire sont maintenant des erreurs.
+- **Code mort** : dix fonctions et trois types n'étaient utilisés que dans leur fichier, une constante et un style par personne. Une recherche de copies sur tout le code en trouve deux, de sept lignes. La troisième venait du lot 10 : l'effacement d'une photo passe par la même fonction que les autres gestes confirmés (`decide()`).
+- **Mémoire** : `poids.mjs` la mesure après l'ouverture, puis après trente changements de page.
+
+Mesures dans Chromium, 2 600 fiches, téléphone ralenti quatre fois. Version de départ (`2dd9fb9`) et version de ce lot sur la même machine, trois fois chacune, valeur du milieu :
+
+| Geste | Départ | Lot 11 |
+| --- | --- | --- |
+| Ouvrir l'application | 381 ms | 403 ms |
+| Ouvrir Finances | 1 192 ms | 125 ms |
+| Ouvrir Clients | 281 ms | 97 ms |
+| Ouvrir Planning | 194 ms | 79 ms |
+| Mémoire à l'ouverture | 7,0 Mo | 7,2 Mo |
+| Mémoire après trente changements de page | 8,2 Mo | 8,3 Mo |
+| JavaScript au démarrage, compressé | 283 Ko | 299 Ko |
+
+La machine n'est pas la même qu'au lot 2 : seules les deux colonnes se comparent. L'ouverture est un peu plus lente qu'au départ, d'une vingtaine de millisecondes. La mémoire ne monte pas d'une page à l'autre.
+
+**Résultats des tests.** 675 sur 675. L'essai dans le moteur de Safari réussit, 15 vérifications sur 15, avec une photo prise debout qui reste debout.
+
+**Problèmes restants.** Firefox n'est pas essayé : son téléchargement est refusé dans cet environnement. WebKitGTK n'est pas un iPhone.
+
+**Prochaine action.** Refaire ce parcours sur un vrai iPhone, avec la version d'essai.

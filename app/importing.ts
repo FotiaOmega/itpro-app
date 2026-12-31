@@ -7,7 +7,7 @@ export const fileLimit=32_000_000,contactLimit=5000;
 // Son message dit à l'artisan quoi faire.
 export class FileError extends Error {}
 // « twin » : la raison de croire à un doublon, vide pour un nouveau client.
-export type Found={person:Person;twin:string};
+type Found={person:Person;twin:string};
 // « unsure » : les contacts dont le fichier ne dit pas s'ils sont professionnels. « ignored » : ce que le fichier contient et que la fiche client n'a pas.
 export type Reading={kind:'csv'|'vcard';found:Found[];unnamed:number;erased:number;unsure:number;ignored:string[]};
 type Place={street:string;city:string};

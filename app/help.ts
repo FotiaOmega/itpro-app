@@ -7,7 +7,7 @@ import type {Confirmed,Page,Panel,Plain,Work} from './ui';
 // Les règles de l'aide, sans aucun affichage. Les textes sont dans « helpTexts », les guides dans « guides ».
 // L'aide regarde l'application et ne fait rien à sa place : elle n'enregistre, n'envoie et ne supprime rien.
 
-export type Access='unavailable'|'email'|'code'|'company'|'ready';
+type Access='unavailable'|'email'|'code'|'company'|'ready';
 // Ce qu'un formulaire dit de lui-même pendant qu'il se remplit. L'aide ne refait aucun calcul.
 export type Facts=Record<string,string|number|boolean>;
 // L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace. « trade » : le métier de la journée gardée sur l'appareil, quand elle s'affiche faute de réseau.
@@ -48,7 +48,7 @@ export type Topic={
  see?:string[];choices?:{label:string;topic:string}[];
 };
 // Ce que l'aide dit d'un écran : sa tâche, ses questions, ses gestes importants et comment corriger une erreur.
-export type Kind='form'|'record'|'final'|'list'|'choice';
+type Kind='form'|'record'|'final'|'list'|'choice';
 export type ScreenHelp={title:Said;about:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
 // Un texte, ou celui que l'état du dossier demande.
 export type Said=string|((scene:Scene)=>string);

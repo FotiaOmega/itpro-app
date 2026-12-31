@@ -143,7 +143,7 @@ const wish='arwetowa.fiches';
 export function wished(owner:string):''|'oui'|'non'{try{const [who,said]=(localStorage.getItem(wish)??'').split(' ');return who===owner&&(said==='oui'||said==='non')?said:''}catch{return ''}}
 export function wishFor(owner:string,said:''|'oui'|'non'){try{if(said)localStorage.setItem(wish,owner+' '+said);else localStorage.removeItem(wish)}catch{}}
 // L'étagère du navigateur. Une navigation privée ou un disque plein la refuse : tout ce qui précède répond alors « non ».
-export function browserShelf():Shelf|null{
+function browserShelf():Shelf|null{
  try{if(!globalThis.indexedDB)return null}catch{return null}
  let base:Promise<IDBDatabase|null>|undefined;
  // Lire ne crée rien : l'appareil d'un artisan qui n'a pas fait ce choix reste vide. « null » : il n'y a pas de coffre.

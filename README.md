@@ -152,7 +152,9 @@ L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de ch
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
-Ces deux essais notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
+Le moteur de Safari s'essaie avec `npm run essai:safari`, sous Linux, après `npm run build` et `sudo apt install webkit2gtk-driver xvfb openssl` : connexion, ouverture, fiches, PDF, signature au doigt, photo, puis tout sans réseau. Ce n'est pas un iPhone : l'installation, le clavier et l'appareil photo s'essaient sur un vrai téléphone.
+
+`npm run essai` et `npm run essai:connexion` notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
 
 Pour mesurer la vitesse avec beaucoup de fiches : `node --import tsx tests/support/mesures.mjs` pour la base, et `node tests/navigateur/poids.mjs` après `npx vinext build` pour l'écran. Les résultats sont dans `PROGRESS.md` et `TEST_REPORT.md`.
 

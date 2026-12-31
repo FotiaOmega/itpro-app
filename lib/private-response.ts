@@ -4,7 +4,7 @@ import { failed } from './journal';
 const turnstile = 'https://challenges.cloudflare.com';
 // Ce qu'une page a le droit de charger. Un script sans le numéro de cette réponse ne s'exécute pas : un texte
 // piégé qui arriverait jusque dans la page resterait du texte. Rien ne peut partir vers un autre site.
-export const pagePolicy = (nonce?: string) => [
+const pagePolicy = (nonce?: string) => [
   "default-src 'self'",
   // Sans numéro : le serveur de développement, qui ajoute ses propres scripts et en fabrique.
   "script-src 'self' " + (nonce ? "'nonce-" + nonce + "'" : "'unsafe-inline' 'unsafe-eval'") + ' ' + turnstile,

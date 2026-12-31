@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Receipt,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
+import {ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin} from 'lucide-react';
 import type {Entry,Visit,Quote,Expense,Person,Store,Task,Device} from './model';
 import {activeModules,modulesFor,type Company,type Service} from './company';
 import type {Op} from './outbox';
@@ -225,4 +225,3 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
   <div className="sheet-body" inert={exploring} onInputCapture={()=>setLeaving(null)}>{children}</div><HelpGlass at="sheet"/><div className="sheet-foot">{issue&&<div className="errorblock" role="alert" inert={exploring}>{issue}<Doubtful/></div>}<HelpDock at="sheet"/></div>{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>
  </dialog>
 }
-export const expenseIcon=Receipt;

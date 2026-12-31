@@ -3,7 +3,7 @@ import {digest} from '../app/seal';
 // Codes à six chiffres d'une application de codes (TOTP, RFC 6238) : SHA-1, trente secondes, six chiffres.
 // Ce sont les seuls réglages que toutes les applications lisent, celles du téléphone comprises.
 const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-export const stepOf=(now:number)=>Math.floor(now/30_000);
+const stepOf=(now:number)=>Math.floor(now/30_000);
 export function base32(bytes:Uint8Array){
   let bits=0,value=0,text='';
   for(const byte of bytes){value=value<<8|byte;bits+=8;while(bits>=5){bits-=5;text+=letters[value>>bits&31]}value&=(1<<bits)-1}

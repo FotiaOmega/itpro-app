@@ -83,7 +83,7 @@ export const placeText=(q:Quote,trade:Trade)=>{
 const housing='certifie que les travaux réalisés concernent des locaux à usage d’habitation achevés depuis plus de deux ans, qu’ils n’auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d’un immeuble neuf au sens du 2° du 2 du I de l’article 257 du CGI, ni d’entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10\u00a0%';
 const energy=' et qu’ils ont la nature de travaux de rénovation énergétique';
 export const reducedRates=(lines:Pick<Line,'rate'>[])=>[1000,550].filter(rate=>lines.some(l=>l.rate===rate));
-export function certificates(q:Quote,name:string){
+function certificates(q:Quote,name:string){
  const list=q.housing?reducedRates(q.lines):[];
  return list.map(rate=>(list.length>1?'Travaux à '+rateText(rate)+'\u00a0: ':'')+'Je soussigné(e) '+name+' '+housing+(rate===550?energy:'')+'.');
 }

@@ -37,5 +37,5 @@ export function branded(s:Seller,{name,logo}:{name?:string|null;logo?:string|nul
 // Mention de la franchise en base, selon la date du document : une facture déjà émise garde la sienne.
 // La franchise passe du code général des impôts au code des impositions sur les biens et services le 1er janvier 2027. Les deux mentions sont
 // admises jusqu'au 30 juin 2028 (BOI-RES-TVA-000253 du 7 octobre 2026, D-090) : un devis de 2026 facturé en 2027 reste donc juste.
-export const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'},{from:'2027-01-01',text:'TVA non applicable, art. L. 233-3 du CIBS'}];
+const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'},{from:'2027-01-01',text:'TVA non applicable, art. L. 233-3 du CIBS'}];
 export const franchiseText=(day:string,list=franchise)=>list.reduce((kept,x)=>x.from<=day?x.text:kept,'');

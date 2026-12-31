@@ -45,7 +45,7 @@ function humanPace(page){
   };
   locator.click.paced=true;
 }
-const freePort=()=>new Promise((found,failed)=>{
+export const freePort=()=>new Promise((found,failed)=>{
   const probe=createServer().once('error',failed).listen(0,'127.0.0.1',()=>{const {port}=probe.address();probe.close(()=>found(port))});
 });
 function localBase(folder){

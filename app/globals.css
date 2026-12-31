@@ -55,7 +55,7 @@ em{display:inline-block;font-style:normal;padding:0 6px}
 .navbtn.active svg{color:var(--deck-mark)}
 .navbtn.sync{font-size:.875rem}
 .sync svg:last-child{width:15px;margin-left:auto}
-.profile,.customer,.tools,.date,.desktop-actions,.headline,.mobile-top,.section-title,.daybar,.filters,.siglabel,.revenue-head,.revenue-value,.revenue-label,.measures button,.vline,.dueline,.clientline,.rate,.draftlink,.sheet-head,.address,.metainfo,.contacts,.info,.actionrows button,.monthselect,.bill>div,.billtotal{display:flex;align-items:center;gap:12px}
+.profile,.customer,.tools,.date,.desktop-actions,.headline,.mobile-top,.section-title,.daybar,.filters,.siglabel,.revenue-head,.revenue-value,.revenue-label,.measures button,.vline,.dueline,.clientline,.rate,.sheet-head,.address,.metainfo,.contacts,.info,.actionrows button,.monthselect,.bill>div,.billtotal{display:flex;align-items:center;gap:12px}
 .profile{padding:21px 5px 0;margin-top:12px;border-top:1px solid var(--deck-line);font-size:.88rem;font-weight:650;gap:10px}
 .profile small{font-size:.8rem;margin-top:2px;color:var(--on-deck-soft)}
 .avatar{border-radius:50%;width:41px;height:41px;font-size:.87rem;font-weight:660;color:var(--primary);background:var(--tint);letter-spacing:-.03em}
@@ -148,9 +148,7 @@ main{margin-left:var(--side);min-height:100dvh}
 .dueline small{margin-top:0}
 .moneyend{text-align:right}
 .morelink{width:100%;border-top:1px solid var(--stroke);margin-top:2px;min-height:45px}
-.draftlink{padding:17px var(--pad);font-weight:610}
-.draftlink svg,.clientline>svg,.rate>svg{color:var(--muted)}
-.draftlink .tile svg{color:var(--primary)}
+.clientline>svg,.rate>svg{color:var(--muted)}
 .empty{display:grid;place-items:center;min-height:150px;padding:24px 5px;gap:9px;text-align:center;color:var(--muted);font-size:.93rem}
 .empty .tile{width:48px;height:48px;border-radius:16px}
 .empty strong{font-weight:620;color:var(--text);font-size:1rem}
@@ -254,7 +252,7 @@ dialog[open]{animation:rise .2s cubic-bezier(.2,.8,.3,1)}
 @media (hover:hover){
 .btn.outline:hover,.iconbtn:hover,.actionrows button:hover,.day:not(.picked):hover{background:var(--tint);color:var(--primary)}
 .navbtn:not(.active):hover{background:var(--deck-raised);color:var(--on-deck)}
-.vline:hover,.dueline:hover,.clientline:hover,.rate:hover,.measures button:hover,.draftlink:hover{background:var(--soft)}
+.vline:hover,.dueline:hover,.clientline:hover,.rate:hover,.measures button:hover{background:var(--soft)}
 .primary:hover{background:var(--primary-strong)}
 .link:hover{text-decoration:underline}
 }

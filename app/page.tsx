@@ -219,20 +219,6 @@ export default function App(){
  const payAction=async(command:PaymentCommand)=>(await record<{entry:Payment}>({payment:command},'Le règlement n’a pas pu être enregistré.',unsure))?.entry??null;
  // L'acompte et sa facture arrivent ensemble. Sans le module Facturation, « item » est vide.
  const depositAction=(command:DepositCommand)=>record<{entry:Payment;item:Bill|null}>({deposit:command},'L’acompte n’a pas pu être enregistré.',unsure);
- // Efface une photo que le serveur a déjà. Renvoie le problème à afficher, ou un texte vide.
- async function removePhoto(id:string):Promise<string>{
-  const expected=activeSpace;
-  if(writing.current)return 'Un enregistrement est déjà en cours. Réessaie dans un instant.';
-  if(!expected||space.current!==expected)return '';
-  setIssue('');writing.current=true;setBusy(true);++sequence.current;
-  try{
-   const {ok,status,data}=await send<{removed:string;was:string;version:string}>('/api/photos',{remove:id},expected);
-   if(space.current!==expected||refused(status))return '';
-   if(!ok||!data.removed)return data.message||'La photo n’a pas pu être effacée.';
-   album.removed(id);caughtUp(data);msg('Photo effacée');return '';
-  }catch{return 'Effacement non confirmé. Vérifie ta connexion et réessaie.'}
-  finally{writing.current=false;setBusy(false)}
- }
  // Date du téléchargement, conservée par le serveur pour tous les appareils.
  async function recordBackup():Promise<boolean>{
   const expected=activeSpace;
@@ -275,7 +261,7 @@ export default function App(){
   }catch{return 'Enregistrement non confirmé. Vérifie ta connexion et réessaie.'}
   finally{writing.current=false;setBusy(false)}
  }
- // Un geste qui change tout l'écran : fermer, rouvrir, accepter. Renvoie le problème à afficher, ou un texte vide. Recommencer après un doute ne change rien.
+ // Un geste que le serveur confirme : fermer, rouvrir, accepter, effacer une photo. Renvoie le problème à afficher, ou un texte vide. Recommencer après un doute ne change rien.
  async function decide<T extends object>(path:string,body:object,key:keyof T&string,doubt:string,apply:(data:T)=>void):Promise<string>{
   const expected=activeSpace;
   if(writing.current)return 'Un enregistrement est déjà en cours. Réessaie dans un instant.';
@@ -285,13 +271,14 @@ export default function App(){
    const {ok,status,data}=await send<T>(path,body,expected);
    if(space.current!==expected||refused(status))return '';
    if(!ok||!(key in data))return data.message||doubt;
-   go('home');setOnline(true);apply(data as T);
+   setOnline(true);apply(data as T);
    return '';
   }catch{return doubt}
   finally{writing.current=false;setBusy(false)}
  }
- const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':close&&album.shots.length?undeveloped+'Attends qu’elles soient envoyées, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
- const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{setAgreements(data.agreements);msg('Accord enregistré')});
+ const closeAccount=async(close:boolean)=>close&&mine.length?waits+'Attends qu’il soit enregistré, ou efface-le, puis recommence.':close&&ops.length?queued+'Attends qu’ils soient enregistrés, ou abandonne-les, puis recommence.':close&&album.shots.length?undeveloped+'Attends qu’elles soient envoyées, ou abandonne-les, puis recommence.':decide<{closed:number|null}>('/api/closing',{close},'closed','Demande non confirmée. Vérifie ta connexion et réessaie.',data=>{go('home');setClosed(data.closed);if(!close)msg('Ton compte est rouvert')});
+ const agree=()=>decide<{agreements:Given[]}>('/api/agreement',{version:terms.version},'agreements','Accord non confirmé. Vérifie ta connexion et réessaie.',data=>{go('home');setAgreements(data.agreements);msg('Accord enregistré')});
+ const removePhoto=(id:string)=>decide<{removed:string;was:string;version:string}>('/api/photos',{remove:id},'removed','Effacement non confirmé. Vérifie ta connexion et réessaie.',data=>{album.removed(id);caughtUp(data);msg('Photo effacée')});
  async function signOut(everywhere:boolean){
   if(writing.current)return;
   // Se déconnecter efface tout ce que l'appareil garde de cette entreprise. Un compte rendu qui n'est pas arrivé ne part pas sans prévenir.
