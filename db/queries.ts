@@ -70,10 +70,11 @@ function reached(owner:string,r:Entry,{who,own}:Reach):Part{
  return {sql:parts.map(p=>p.sql).join(''),params:parts.flatMap(p=>p.params)};
 }
 // Une demande de client ne se réécrit pas : seule la case « traitée » change. Les autres sont comparées à celles que la base garde.
-function settled(r:Entry,value:string):Part{
+// « keep » : ce que cette personne ne voit pas, et que la base remet elle-même.
+function settled(r:Entry,value:string,keep:string[]=[]):Part{
  const {settles}=isKind(r.kind)?kindOf(r.kind):{settles:undefined};
  if(!settles)return {sql:'',params:[]};
- const aside=['rev',...settles].map(name=>",'$."+name+"'").join('');
+ const aside=['rev',...settles,...keep].map(name=>",'$."+name+"'").join('');
  return {sql:' AND json_remove(payload'+aside+')=json_remove(?'+aside+')',params:[value]};
 }
 const everywhere:Reach={who:'',own:false,keep:[]};
@@ -115,7 +116,7 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
   params:[owner,r.id,r.kind,client,value,...family,...origin.params,...near.params]
  };
  // Une case que cette personne ne voit pas garde sa valeur, copiée par la base elle-même. La fiche relue dit ce qui est vraiment enregistré.
- const {keep}=reach,same=settled(r,value),safe=keep.length?'json_set(?'+keep.map(name=>",'$."+name+"',json(COALESCE(payload->'$."+name+"','"+(name==='who'?'[]':'0')+"'))").join('')+')':'?';
+ const {keep}=reach,same=settled(r,value,keep),safe=keep.length?'json_set(?'+keep.map(name=>",'$."+name+"',json(COALESCE(payload->'$."+name+"','"+(name==='who'?'[]':'0')+"'))").join('')+')':'?';
  // Le devis d'origine d'un travail ne change pas après coup.
  return {
   sql:'UPDATE records SET payload='+safe+',client=?,revision=revision+1 WHERE owner=? AND id=? AND kind=? AND revision=? AND '+parent+origin.sql+

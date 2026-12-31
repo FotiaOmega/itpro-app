@@ -47,7 +47,7 @@ const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),O
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
 const TonguesForm=later(()=>import('./TongueView').then(m=>m.TonguesForm)),TongueSheet=later(()=>import('./TongueView').then(m=>m.TongueSheet));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
-const JobThing=later(()=>import('./FollowedView').then(m=>m.JobThing)),ReadingsSheet=later(()=>import('./FollowedView').then(m=>m.ReadingsSheet));
+const JobThing=later(()=>import('./FollowedView').then(m=>m.JobThing)),ReadingsSheet=later(()=>import('./FollowedView').then(m=>m.ReadingsSheet)),IntakeForm=later(()=>import('./IntakeView').then(m=>m.IntakeForm)),JobIntake=later(()=>import('./IntakeView').then(m=>m.JobIntake));
 const ChorusSheet=later(()=>import('./EstatesView').then(m=>m.ChorusSheet)),ClientEstates=later(()=>import('./EstatesView').then(m=>m.ClientEstates)),JobPlace=later(()=>import('./EstatesView').then(m=>m.JobPlace));
 const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),JobMissions=later(()=>import('./MissionView').then(m=>m.JobMissions));
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
@@ -93,6 +93,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'visit':return <VisitForm row={panel.row} keepPrice={panel.keepPrice}/>;
   case 'device':return <DeviceEditor row={panel.row}/>;
   case 'readings':return <ReadingsSheet id={panel.id}/>;
+  case 'intake':return <IntakeForm id={panel.id}/>;
   case 'task':return <TaskEditor row={panel.row}/>;
   case 'message':return <DraftMessage id={panel.id}/>;
   case 'year':return <YearReport year={panel.year}/>;
@@ -273,7 +274,7 @@ function VisitDetail({id}:{id:string}){
  <button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} to={site}/>
  {(v.estate||v.po||p.ordered)&&<JobPlace v={v} p={p}/>}
- {has('devices')&&v.device&&rows.devices.some(d=>d.id===v.device&&d.clientId===p.id)&&<JobThing v={v} editable={editable}/>}
+ {has('devices')&&v.device&&rows.devices.some(d=>d.id===v.device&&d.clientId===p.id)&&<><JobThing v={v} editable={editable}/><JobIntake v={v}/></>}
  {crew&&!!v.who?.length&&<p className="metainfo"><UsersRound/>{'Confié à '+v.who.map(id=>mateName(id,team,former)).join(', ')}{v.branch&&<><em>·</em>{v.branch}</>}</p>}
  {finished&&<CoverNote until={coverUntil(v,company.cover)} label={v.label} client={p.id}/>}
  {may('books')&&<Bill v={v}/>}

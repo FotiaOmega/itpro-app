@@ -1,6 +1,7 @@
 import {z} from './zod';
 import {check,choice,date,hidden,lines,long,link,mail,money,number,phone,text,time,type Field} from './shapes';
 import type {FeatureId} from './plans';
+import {specsSchema} from './specs';
 import type {ModuleId} from './trades';
 
 // Les fiches simples des modules. Les fiches d'origine (client, travail, devis, dépense, matériel, rappel) sont dans « model.ts ».
@@ -325,6 +326,25 @@ const errand=kind('errand',{
  },
  title:r=>errandStates[r.state],sub:r=>r.what,order:byDate
 });
+// La prise en charge d'un véhicule, d'un appareil ou d'un animal : ce que le client demande, dans quel état il le laisse, combien et pour quand. Un garage l'appelle « ordre de réparation » (« intake.ts »).
+// Le client signe ce papier. Ensuite, seule la restitution s'y ajoute.
+export const usedParts={'':'Pas demandé',oui:'Il les accepte',non:'Il veut des pièces neuves',sans:'Aucune pièce à changer'} as const;
+export const oldParts={'':'Pas demandé',rendre:'Il veut les récupérer',laisser:'Il te les laisse'} as const;
+const inked=(label:string)=>hidden(label,z.string().max(22000).regex(/^[ML0-9 ,]*$/),'');
+const intake=kind('intake',{
+ one:'prise en charge',the:'la prise en charge',of:'de la prise en charge',many:'prises en charge',e:'e',module:'devices',feature:'core',access:'all',parent:['visitId','visit'],fades:true,settles:['back','taken','receipt'],
+ fields:{
+  visitId:link('Travail','visit',{must:true,silent:true}),object:text('Ce qui est confié',200,{must:true,silent:true}),date:date('Reçu le',{must:true,silent:true}),time:time('Heure',{must:true,silent:true}),
+  asked:long('Ce qu’il demande',2000,{must:true,hint:'Ex. Bruit au freinage, vidange'}),state:long('État à l’arrivée',2000,{hint:'Ex. Propre, voyant moteur allumé'}),
+  marks:hidden('Dégâts déjà là',z.array(z.object({zone:z.string().trim().min(1).max(40),harm:z.string().trim().min(1).max(40),note:z.string().trim().max(80)}).strict()).max(40),[]),
+  left:text('Ce qu’il laisse avec',300,{hint:'Ex. Une clé, carte grise, chargeur'}),price:money('Coût estimé TTC (€)',{half:true,secret:true}),ready:date('Prêt le',{half:true}),
+  used:choice('Pièces d’occasion ou reconditionnées',usedParts,{half:true}),old:choice('Pièces remplacées',oldParts,{half:true}),
+  specs:hidden('Relevés à l’arrivée',specsSchema,{}),taker:text('Reçu par',120,{silent:true}),signer:text('Signé par',120,{silent:true}),signature:inked('Signature'),at:text('Enregistré le',30,{silent:true}),
+  back:date('Rendu le',{silent:true}),taken:text('Rendu à',120,{silent:true}),receipt:inked('Signature au retour')
+ },
+ title:r=>r.asked.split('\n')[0],sub:r=>r.back?'Rendu le '+r.back.split('-').reverse().join('/'):r.ready?'Prêt le '+r.ready.split('-').reverse().join('/'):'',order:(a,b)=>(b.date+b.time).localeCompare(a.date+a.time),
+ check:r=>r.signature&&!r.signer?'Écris le nom de la personne qui signe.':r.receipt&&!r.back?'Écris le jour où il est rendu.':r.back&&r.back<r.date?'Il ne peut pas être rendu avant d’avoir été reçu.':''
+});
 // Un paiement en ligne. Le serveur écrit seul toute la fiche : ce que le client doit, ce que le prestataire répond, et la ligne du journal qui en vient.
 // « apart » : l'argent est arrivé, mais le journal n'a pas pu le noter tout seul (déjà réglé, montant différent).
 export const onlineAbouts={acompte:'Acompte',devis:'Devis en entier',facture:'Facture',urgence:'Dépannage urgent'} as const;
@@ -362,7 +382,7 @@ const filing=kind('filing',{
  },
  title:r=>r.bill,sub:r=>filingStates[r.state],order:byDate
 });
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,online,estate,filing} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,intake,online,estate,filing} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

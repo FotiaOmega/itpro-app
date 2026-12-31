@@ -72,6 +72,10 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  mate:{about:'Un artisan à qui tu fais confiance, à qui passer un chantier quand tu n’as pas le temps ou pas le métier.',page:true,says:['ajouter un confrère','partenaire'],fields:{
   label:'Son nom, ou celui de son entreprise.',job:'Son métier, pour le retrouver vite.',city:'Là où il travaille.',phone:'Pour lui envoyer un chantier par SMS.',mail:'Pour lui envoyer un chantier par e-mail.',notes:'Ce qu’il fait bien, ses délais, ses jours. Toi seul les lis.'}},
  errand:{about:'Un travail confié à un confrère. La fiche garde sa réponse, ses photos et son compte rendu.',says:['sous-traitant'],fields:{visitId:'Le travail qu’il fait pour toi.',what:'Ce que ton confrère a lu, avec tes mots.',date:'Le jour où tu lui as préparé le lien.'}},
+ intake:{about:'Le papier que ton client signe quand il te laisse sa voiture, son appareil ou son animal : ce qu’il demande, dans quel état il le laisse, et pour quand.',says:['ordre de réparation','bon de prise en charge','fiche d’accueil','état des lieux du véhicule','bon de dépôt'],fields:{
+  asked:'Ce que ton client te demande, avec ses mots. Un travail en plus demandera un nouvel accord.',state:'Ce que tu vois en le recevant, et qui ne vient pas de toi. Vide, le papier dit « non noté ».',left:'Tout ce qui reste chez toi avec lui, pour ne rien chercher au retour.',
+  price:'Ce que tu penses facturer, taxes comprises. Laisse vide si tu dois d’abord faire un devis.',ready:'Le jour où ton client peut revenir le chercher.',
+  used:'Pour une voiture, un deux-roues, un appareil ménager, un ordinateur ou un téléphone, la loi te demande de noter ce choix avant l’accord.',old:'Les pièces changées appartiennent à ton client, sauf sous garantie ou en échange standard.'}},
  online:{about:'Ce qu’un client a payé ou bloqué par carte, sur la page de paiement. Personne ne peut l’écrire à la main.',fields:{about:'Ce que ton client a réglé.',label:'Le travail ou le devis payé.',amount:'La somme affichée sur la page de paiement.',date:'Le jour où ton client a ouvert la page.'}},
  relay:{about:'Un chantier passé à un confrère, avec l’accord du client. La fiche dit s’il l’a pris.',says:['chantier transmis'],fields:{clientId:'Le client qui en a besoin.',need:'Ce que ton confrère a lu.',date:'Le jour où tu as préparé le lien.'}},
  doc:{about:'Un papier de ton entreprise, ou celui d’un client ou d’un travail : attestation, contrat, plan, rapport.',ask:'Comment noter l’échéance d’une attestation ?',page:true,says:['ajouter un document','attestation d’assurance'],filed:['joined','shown'],fields:{
@@ -100,7 +104,7 @@ export const kindTopics:Record<string,Topic>=Object.fromEntries(kindIds.flatMap(
  ] as [string,Topic][];
 }));
 // Les questions d'une fiche qui a ses propres gestes.
-const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],online:['online.capture','online.release','online.line'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
+const own:Partial<Record<KindId,string[]>>={review:['review.hide','review.ask'],relay:['relay.back','entry.remove'],errand:['errand.finish','errand.link','errand.cut'],intake:['intake.give','intake.left'],online:['online.capture','online.release','online.line'],doc:['doc.renew','record.edit'],dispute:['dispute.due','dispute.notice','dispute.file','dispute.facts']};
 export type KindScreen=`form.${KindId}`|`card.${KindId}`;
 const edited=({panel}:Scene)=>panel?.type==='record'&&panel.row.rev>0;
 export const kindScreens=Object.fromEntries(kindIds.flatMap(id=>{

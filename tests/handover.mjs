@@ -106,7 +106,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const tables=async({rows=[],issuer=seller,company=firm})=>[...(await pack({team,rows:arrange([client,neighbour,...rows]),book:{...emptyBook(),issuer},company:{...company,services:company.services}})).files]
     .filter(([name])=>name.endsWith('.csv')).map(([name,data])=>name+data.toString('utf8')).join('\n');
   // Une autre valeur, valable pour ce champ.
-  const others={specs:{km:1},device:'',tongues:['en'],tongue:'en',also:{label:'Anderes Angebot',timing:'',waste:'',note:''},lang:'en',sector:'agence',tags:['Autre'],rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
+  const others={specs:{km:1},marks:[{zone:'Avant',harm:'Rayure',note:''}],things:[{label:'Raccord',qty:1,unit:'m'}],receipt:'M1,1L2,2',device:'',tongues:['en'],tongue:'en',also:{label:'Anderes Angebot',timing:'',waste:'',note:''},lang:'en',sector:'agence',tags:['Autre'],rush:{from:'19:00',to:'07:00',night:50,saturday:0,sunday:0,travel:false},site:{...newCompany().site,about:'Autre'},away:{from:day,until:day,text:''},referral:{on:true,gift:''},branches:['Autre'],stages:[{id:'a',label:'Autre'}],pay:{basis:'takings',rate:22.15},visitId:neighbour.id,plan:'Professionnel',state:'fini',place:'remote',category:'Assurance',status:'Prêt à rendre',withdrawal:'goods',trade:'peintre',form:'EI',tax:'tva',clientId:neighbour.id,signature:'M1,1L2,2',lines:[{...tray,label:'Autre ligne'}],services};
   // Une fiche essayée porte tous ses champs, même facultatifs : un champ ajouté au modèle doit d'abord s'écrire ici.
   const shapes=Object.fromEntries([...recordSchema.def.out.def.options,sellerSchema].map(({shape})=>[shape.kind.def.values[0],Object.keys(shape).sort()]));
   const change=(key,value)=>key==='who'?Array.isArray(value)?['autre']:'autre':typeof others[key]===typeof value?others[key]:(typeof value==='number'||value===null?(value??0)+100:typeof value==='boolean'?!value:/^\d{4}-/.test(value)?'2025-01-02':'Autre valeur');
@@ -306,4 +306,15 @@ test('Les fichiers des documents partent aussi, chacun sous son nom, et un fichi
   assert.equal(rows['Plan / cuisine'].Fichier,'documents/Plan-cuisine-11111111.pdf');assert.deepEqual([...files.get('documents/Plan-cuisine-11111111.pdf')],[37,80,68,70]);
   assert.ok(!files.has(rows['Décennale'].Fichier));assert.equal(rows.Kbis.Fichier,'','sans fichier déposé, la case reste vide');
   assert.match(notes.join(),/Documents qui n’ont pas pu être lus.*1/);assert.match(guide(files),/documents : les fichiers de tes documents \(1\)/);
+});
+
+test('Un papier de prise en charge et un travail confié se lisent en clair, sans « [object Object] »',async()=>{
+  const job={...newVisit(day,client.id),label:'Freins',rev:1},paper={...newRow('intake',{visitId:job.id,object:'Véhicule\u00a0: Clio',date:day,time:'08:10',asked:'Freins',marks:[{zone:'Côté droit',harm:'Rayure',note:'portière'},{zone:'Avant',harm:'Éclat',note:''}],specs:{km:84000},signer:'Alice',signature:'M1,1L2,2',receipt:'M3,3L4,4',back:day,taken:'Bob'}),rev:1};
+  const errand={...newRow('errand',{visitId:job.id,what:'Poser le ballon',date:day,things:[{label:'Ballon 200 L',qty:1,unit:'u'},{label:'Raccord',qty:2.5,unit:'m'}]}),rev:1};
+  const {files}=await pack({rows:arrange([client,job,paper,errand]),book:emptyBook(),company:firm}),text=[...files].filter(([name])=>name.endsWith('.csv')).map(([,data])=>data.toString('utf8')).join('\n');
+  assert.doesNotMatch(text,/\[object|undefined/);
+  const [row]=sheet(files,'prises-en-charge');assert.equal(row['Dégâts déjà là'].replace(/\u00a0/g,' '),'Côté droit : rayure, portière\nAvant : éclat');assert.match(row['Relevés à l’arrivée'],/Kilométrage/);
+  // Les deux signatures sont des dessins, chacune dans son fichier.
+  assert.match(row.Signature,/^signatures\/.+\.svg$/);assert.notEqual(row.Signature,row['Signature au retour']);for(const name of [row.Signature,row['Signature au retour']])assert.ok(files.has(name),name);
+  assert.equal(sheet(files,'travaux-confies')[0]['Matériel'],'Ballon 200 L\u00a0: 1\nRaccord\u00a0: 2,5 m');
 });

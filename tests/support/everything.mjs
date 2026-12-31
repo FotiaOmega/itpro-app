@@ -7,6 +7,8 @@ import {modules,tradeIds,trades} from '../../app/trades.ts';
 import {boxes,sheetOf} from '../../app/specs.ts';
 import {objectText} from '../../app/followed.ts';
 import {ThingBook} from '../../app/FollowedView.tsx';
+import {IntakeSection} from '../../app/IntakeView.tsx';
+import {harmsOf,takesIn,zonesOf} from '../../app/intake.ts';
 import {emptySources} from '../../app/agenda.ts';
 import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/invoicing.ts';
 import {deducted,makeDeposit} from '../../app/deposits.ts';
@@ -348,6 +350,13 @@ function spoken(firm){
 }
 // Ce que l'on suit : un véhicule, une chaudière ou un animal, ses caractéristiques, un travail à venir puis terminé avec ses relevés, un devis et une facture qui le nomment.
 const sampleOf=id=>{const {is,min=0,max=9,options}=boxes[id];return is==='check'?true:is==='number'?Math.min(Math.max(min,60),max):is==='choice'?options[0]:is==='date'?day:'Essai'};
+// Le papier signé quand le client laisse sa voiture, son appareil ou son animal : à remplir, reçu sans signature, signé, puis rendu.
+function intakes(firm,{entries,main,next,bare,draw}){
+  const [zone,other]=zonesOf(firm.trade),[harm]=harmsOf(firm.trade),lost={...next,id:crypto.randomUUID(),device:bare.id,place:'workshop'},paper=(more={})=>({...newRow('intake',{visitId:next.id,object:main.label,date:day,time:'08:10',asked:'Voyant allumé',...more}),rev:1});
+  const plain=paper(),signed=paper({marks:[{zone,harm,note:'à droite'},{zone:other,harm,note:''}],state:'Propre',left:'Une clé',price:32000,ready:day,used:'oui',old:'rendre',specs:{km:84000},taker:'Alex',signer:'Alice',signature:'M 1 1',at:day+'T07:10:00.000Z'}),back={...signed,back:day,taken:'Bob',receipt:'M 2 2'};
+  return [draw({type:'intake',id:next.id}),draw({type:'intake',id:lost.id},{entries:[...entries,lost]}),draw({type:'intake',id:'absent'}),...[plain,signed,back].flatMap(row=>[draw({type:'detail',id:next.id},{entries:[...entries,row]}),draw({type:'card',kind:'intake',id:row.id},{entries:[...entries,row]})]),
+    draw({type:'card',kind:'intake',id:signed.id},{entries:[...entries,signed],view:()=>el('div',null,el(RecordCard,{kind:'intake',id:signed.id}),el(IntakeSection,{row:signed,hands:true}))})];
+}
 function followedOnes(firm){
   const {follow,devices:types}=trades[firm.trade];if(!follow)return [];
   const fill=ids=>Object.fromEntries(ids.map(id=>[id,sampleOf(id)])),issuer={...seller,phone:'0600000000'},one=(family,more={})=>({...newDevice(client.id),label:'Fiche '+family,family,serial:'AB-1',rev:1,...more}),of=(d,more={})=>({...done,id:crypto.randomUUID(),signature:'',signer:'',device:d.id,...more});
@@ -355,6 +364,7 @@ function followedOnes(firm){
   const q={...newQuote(firm,day,client.id,issuer),label:'Devis test',seq:31,rev:1,lines:[{label:'Pose',qty:1,unit:total(done),rate:0}],device:main.id,object:objectText(main,follow,{km:84000})},entries=[client,...all,bare,over,plain,next,signed,q],draw=(panel,more={})=>render(firm,{entries,panel,book:{...emptyBook(),issuer},...more}),drafts=[over,plain].map(v=>({...newDraft(v,client,issuer,day,v===over?q:undefined,undefined,[],v===over?q.object:objectText(bare,follow)),rev:1}));
   return [...[main,...all.filter(d=>['Autre','Chaudière gaz','Pompe à chaleur','Insert'].includes(d.family)),bare].map(row=>draw({type:'device',row})),...[over,plain,next,signed].flatMap(v=>[draw({type:'detail',id:v.id}),draw({type:'visit',row:v}),draw({type:'readings',id:v.id})]),draw({type:'readings',id:'absent'}),draw({type:'device',row:main},{view:()=>el(ThingBook,{d:main})}),
     draw({type:'quote',id:q.id}),draw({type:'estimate',row:q}),draw({type:'estimate',row:{...newQuote(firm,day,client.id,issuer),id:crypto.randomUUID()}}),draw({type:'visit',row:visitFor(firm,day)}),draw({type:'visit',row:visitFor(firm,day,client.id)},{entries:[client]}),draw({type:'estimate',row:q},{entries:[client,q]}),draw({type:'print',row:over}),
+    ...(takesIn(firm.trade)?intakes(firm,{entries,main,next,bare,draw}):[]),
     ...[over,plain].map((v,i)=>draw({type:'draft',id:v.id},{book:{...emptyBook(),issuer,drafts:[drafts[i]]}})),draw({type:'draft',id:over.id},{book:{...emptyBook(),issuer}}),draw({type:'issue',id:over.id},{book:{...emptyBook(),issuer,drafts:[drafts[0]]}})];
 }
 // Les litiges : une facture en retard sans dossier, puis un dossier dans chaque état, pour un professionnel et un particulier. Le lieu des photos et le partage d'un document vont avec.

@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**188 écrans**, **1102 explications** (1074 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**191 écrans**, **1122 explications** (1094 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **127 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **36 vérifiés**, **25 partiels**, **130 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1556 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 987 boutons, liens et cases dans 79 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1591 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1001 boutons, liens et cases dans 80 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -133,7 +133,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 24 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 25 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 67 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 69 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La prise en charge | 15 | 0 |  |  | à tester |
 | Les relevés du jour | 4 | 0 |  |  | à tester |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 6 | 5 |  |  | partiel |
@@ -223,6 +224,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Litige | 13 | 0 |  |  | à tester |
 | Nouveau travail confié | 6 | 0 |  |  | à tester |
 | Travail confié | 9 | 0 |  |  | à tester |
+| Nouvelle prise en charge | 10 | 0 |  |  | à tester |
+| Prise en charge | 8 | 0 |  |  | à tester |
 | Nouveau paiement en ligne | 9 | 0 |  |  | à tester |
 | Paiement en ligne | 7 | 0 |  |  | à tester |
 | Nouveau lieu | 12 | 0 |  |  | à tester |
@@ -389,6 +392,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Ajouter un appareil** | Comment ne pas oublier la prochaine visite ?<br>Comment faire revenir la même visite tous les ans ?<br>Que noter dans les caractéristiques ? | Choisis le client, écris le nom, puis enregistre. |
 | **Planifier une intervention** | Quel prix mettre sur la fiche ?<br>Comment dire sur quel appareil je travaille ?<br>Comment annuler une intervention ? | Choisis le client, vérifie le jour et l’heure, puis enregistre. |
 | **La fiche de l’intervention** | J’ai fini le travail. Que faire ?<br>Où noter une mesure, une pression ou un kilométrage ?<br>Mon client m’a payé. Que faire ? | Touche « Planifier l’intervention » quand ton client est d’accord.<br>Touche « Démarrer » quand tu commences, ou « Modifier » pour changer la date.<br>Quand tu as fini, touche « Terminer et faire signer ».<br>Touche « Démarrer » quand tu commences.<br>Quand ton client te paie, touche « Enregistrer le règlement ».<br>Ce travail n’a pas encore sa facture : touche « Préparer la facture ».<br>Rien ne presse ici. « Dupliquer » prépare une intervention semblable.<br>Ton compte rendu part tout seul avec du réseau. Pour ne pas attendre, touche « Envoyer maintenant ».<br>Touche « Reprendre » pour finir ton compte rendu.<br>Recopie ton texte si tu en as besoin, puis touche « Effacer ce compte rendu ». |
+| **La prise en charge** | Que mettre dans « Ce qu’il demande », pour une prise en charge ?<br>Comment noter une rayure qui était déjà là ?<br>Que mettre dans « Pièces d’occasion ou reconditionnées », pour une prise en charge ? | Remplis avec ton client à côté de toi, fais-le signer, puis enregistre. |
 | **Les relevés du jour** | Faut-il remplir tous les relevés ?<br>Où noter une mesure, une pression ou un kilométrage ? | Remplis ce que tu as mesuré, puis enregistre. |
 | **Le compte rendu** | Mon client doit-il signer à la fin ?<br>Qu’est-ce que j’écris dans « Travail réalisé » ?<br>Quel nom écrire pour la signature ? | Écris le travail fait, fais signer si tu peux, puis touche le bouton du bas. |
 | **Une photo** | Comment effacer une photo ?<br>Comment montrer les photos à mon client ?<br>Comment ajouter une photo ? | Regarde la photo, puis ferme cette fenêtre. |
@@ -478,6 +482,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Litige** | Combien puis-je réclamer en plus de la facture ?<br>Comment écrire une mise en demeure ?<br>Quelles preuves donner à un avocat ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau travail confié** | Que mettre dans « Travail », pour un travail confié ?<br>Que dire à un sous-traitant avant le chantier ?<br>Que mettre dans « Confié le », pour un travail confié ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Travail confié** | Comment terminer un travail fait par un sous-traitant ?<br>Mon confrère a perdu son lien. Que faire ?<br>Comment retirer un travail à un sous-traitant ? | Lis la fiche, puis ferme-la. |
+| **Nouvelle prise en charge** | Que mettre dans « Ce qu’il demande », pour une prise en charge ?<br>Que mettre dans « État à l’arrivée », pour une prise en charge ?<br>Que mettre dans « Ce qu’il laisse avec », pour une prise en charge ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Prise en charge** | Comment noter que je l’ai rendu ?<br>Que mettre dans « Ce qu’il laisse avec », pour une prise en charge ? | Lis la fiche, puis ferme-la. |
 | **Nouveau paiement en ligne** | Que mettre dans « Pour », pour un paiement en ligne ?<br>Que mettre dans « Travail », pour un paiement en ligne ?<br>Que mettre dans « Montant demandé (€) », pour un paiement en ligne ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Paiement en ligne** | Quand encaisser une somme bloquée ?<br>Le travail est annulé. Que faire de la somme bloquée ?<br>Où voir ce que mon client a payé en ligne ? | Lis la fiche, puis ferme-la. |
 | **Nouveau lieu** | Que mettre dans « Résidence ou bâtiment », pour un lieu ?<br>Que mettre dans « Bâtiment, étage ou lot », pour un lieu ?<br>Que mettre dans « Adresse », pour un lieu ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |

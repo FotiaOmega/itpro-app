@@ -11,12 +11,13 @@ import type {Logos} from './logo';
 import {fileName,files,stored,type Doc} from './papers';
 import {moments,type Photo} from './photos';
 import {amounts,sums,type Line} from './lines';
-import {normalized,pretty,quoteNumber,sectors,today,total,type Quote,type Store,type Visit} from './model';
+import {pretty,quoteNumber,sectors,today,total,type Quote,type Store,type Visit} from './model';
 import {actions,archiveCsv,balance,euro,moment,paymentNumber,type Payment} from './payments';
 import {makeQuotePDF} from './quotePdf';
 import {parties,placeText,quoteState,quoteStates} from './quotes';
 import {device,trades} from './trades';
-import {kindIds,kindOf,type Extra} from './kinds';
+import {marksText} from './intake';
+import {kindIds,kindOf,units,type Extra} from './kinds';
 import {shown} from './values';
 import {rushPrices} from './surcharge';
 import {dayNames,looks,rateLines,shown as siteParts,spanText} from './site';
@@ -62,6 +63,9 @@ function profile({tongues:spoken,name,contact,phone,email,address,logo,tint,trad
   return list.filter(([,value])=>value);
 }
 
+// « Bons de commande » devient « bons-de-commande » : un nom de fichier sans accent ni espace, que tout le monde sait lire.
+const tableName=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
 // Les tableaux, dans l'ordre du temps, avec les mots du métier. Un tableau vide n'est pas dans le dossier.
 // « signature » range le tracé dans son propre fichier et rend son nom.
 function tablesOf({rows,company,book,logos,photos=[],team=[],former=[]}:Everything,{at,trace}:Options,signature:(name:string,path:string)=>string):Table[]{
@@ -100,17 +104,20 @@ function tablesOf({rows,company,book,logos,photos=[],team=[],former=[]}:Everythi
     ...(trace?[{name:'reglements-archive',about:'l’archive de tes règlements, à montrer en cas de contrôle',
       data:archiveCsv(rows.payments.filter(p=>p.seq<trace.seq),{name:issuer?legalName(issuer):company.name,siren:issuer?.siren??'',period:'',at:trace.at})}]:[]),
     table('depenses','tes dépenses',['Date','Libellé','Catégorie','Montant EUR','Dont TVA EUR','Travail concerné','Notes','Identifiant'],[...rows.expenses].reverse().map(e=>[e.date,e.label,e.category,euro(e.amount),e.tax?euro(e.tax):'',e.visitId?visits.get(e.visitId)?.label??e.visitId:'',e.notes,e.id])),
-    table(normalized(words.module),'ce que tu suis pour tes clients',[...followed[0],words.history,'Identifiant','Identifiant du client'],rows.devices.map((d,i)=>[...followed[i+1],d.notes,d.id,d.clientId])),
+    table(tableName(words.module),'ce que tu suis pour tes clients',[...followed[0],words.history,'Identifiant','Identifiant du client'],rows.devices.map((d,i)=>[...followed[i+1],d.notes,d.id,d.clientId])),
     table('rappels','tes rappels',['Échéance','À faire','Client','Confié à','Prioritaire','Terminé le','Notes internes','Identifiant','Identifiant du client'],
       rows.tasks.map(t=>[t.date,t.label,client(t.clientId),whom(t.who),yes(t.important),t.completed,t.notes,t.id,t.clientId])),
     table('catalogue','tes prestations et leurs prix',['Nom','Prix TTC EUR','Durée en minutes','Lieu','Identifiant'],
       company.services.map(s=>[s.label,s.price===null?'':euro(s.price),String(s.minutes),placeName(s.place,trade),s.id])),
     // Les fiches des modules : une colonne par case, d'après leur description. Un champ ajouté y entre tout seul.
     ...kindIds.map(id=>{
+      // Ce qui n'est ni un texte, ni un nombre se dit en mots. Une signature est un dessin : elle va dans son fichier.
+      const own=(row:Extra,name:string)=>row.kind==='errand'&&name==='things'?row.things.map(t=>t.label+'\u00a0: '+t.qty.toLocaleString('fr-FR')+(t.unit==='u'?'':' '+units[t.unit])).join('\n')
+        :row.kind!=='intake'?undefined:name==='marks'?marksText(row.marks):name==='specs'?specsText(row.specs).join('\n'):name==='signature'||name==='receipt'?signature('prise-en-charge-'+row.date+'-'+row.id.slice(0,8)+(name==='receipt'?'-retour':''),row[name]):undefined;
       const {many,fields,parent}=kindOf(id),list=[...rows.more[id]] as Extra[],columns=Object.entries(fields);
-      return table(normalized(many).replace(/[^a-z0-9]+/g,'-'),'tes '+many,[...columns.map(([,f])=>f.label.replace('(€)','EUR')),'Identifiant',...(fields.clientId?['Identifiant du client']:parent?['Identifiant lié']:[]),...(id==='doc'?['Empreinte du fichier']:[])],list.reverse().map(row=>{
+      return table(tableName(many),'tes '+many,[...columns.map(([,f])=>f.label.replace('(€)','EUR')),'Identifiant',...(fields.clientId?['Identifiant du client']:parent?['Identifiant lié']:[]),...(id==='doc'?['Empreinte du fichier']:[])],list.reverse().map(row=>{
         const value=row as unknown as Record<string,unknown>;
-        return [...columns.map(([name,f])=>name==='hash'&&row.kind==='doc'?docFile(row):name==='who'?mateName(String(value[name]),team,former):f.is==='money'?euro(Number(value[name])):f.is==='date'?String(value[name]):f.is==='check'?yes(!!value[name]):f.is==='text'&&f.silent?String(value[name]??''):shown(f,value[name],rows)),row.id,...(fields.clientId||parent?[String(value[parent?.[0]??'clientId'])]:[]),...(row.kind==='doc'?[row.hash]:[])];
+        return [...columns.map(([name,f])=>own(row,name)??(name==='hash'&&row.kind==='doc'?docFile(row):name==='who'?mateName(String(value[name]),team,former):f.is==='money'?euro(Number(value[name])):f.is==='date'?String(value[name]):f.is==='check'?yes(!!value[name]):f.is==='text'&&f.silent?String(value[name]??''):shown(f,value[name],rows))),row.id,...(fields.clientId||parent?[String(value[parent?.[0]??'clientId'])]:[]),...(row.kind==='doc'?[row.hash]:[])];
       }));
     }),
     table('equipe','ton équipe',['Nom','Rôle','Agence','Coût d’une heure EUR','Encore présent','Identifiant'],team.length>1||former.length?[...team.map(m=>{const base=baseOf(m.role);return [m.name,base?roleNames[base]:'',m.branch,m.hourly?euro(m.hourly):'','oui',m.id]}),...former.map(f=>[f.name,'','','','',f.id])]:[]),

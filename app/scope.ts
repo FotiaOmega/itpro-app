@@ -48,6 +48,8 @@ export const keptFields=(kind:string,role:string)=>[...(may(role,'books')?[]:kin
 // Ce que le serveur écrit lui-même : l'auteur d'un message et son heure, la personne d'un pointage, l'état d'une demande d'absence.
 export function signed<T extends Entry>(row:T,{id,role}:Pick<Me,'id'|'role'>,at:string):T{
  if(row.kind==='post')return {...row,who:id,at};
+ // Un papier signé porte l'heure du serveur, une seule fois.
+ if(row.kind==='intake'&&!row.rev)return {...row,at};
  // Le fichier d'un document arrive après sa fiche, par une autre porte. Une fiche seule ne dit donc jamais qu'il est là.
  if(row.kind==='doc'&&!row.rev)return {...row,size:0,type:'',hash:'',from:'nous',at:''};
  // Une réponse au client porte l'heure du serveur. Une demande « du client » n'arrive par ici qu'avec une sauvegarde : elle le dit.

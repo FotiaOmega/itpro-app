@@ -70,6 +70,6 @@ test('Une formule sans le module refuse d’y écrire, mais laisse lire et effac
 test('Ce qui part avec une fiche en dépend toujours, et une ligne d’historique ne part pas toute seule',()=>{
   // Un message sur un travail parle du client : il part avec lui. Celui de toute l'équipe n'est lié à rien et reste, comme un papier de l'entreprise.
   for(const id of fading.filter(id=>!['post','doc'].includes(id))){const def=kindOf(id);assert.ok(def.fields[def.parent?.[0]??'clientId']?.must,id);assert.ok(!def.fixed,id)}
-  // Un prix d'achat caché à un salarié ne revient pas à zéro quand il enregistre la fiche.
-  for(const id of kindIds){const {fields,access,fixed}=kindOf(id);if(Object.values(fields).some(f=>f.secret))assert.ok(access!=='all'||fixed,id)}
+  // Un prix caché à un salarié ne revient pas à zéro quand il enregistre la fiche : il ne l'écrit pas, ou n'en change que des cases qu'il voit.
+  for(const id of kindIds){const {fields,access,fixed,settles}=kindOf(id),secrets=Object.keys(fields).filter(name=>fields[name].secret);if(secrets.length)assert.ok(access!=='all'||fixed||settles&&!secrets.some(name=>settles.includes(name)),id)}
 });

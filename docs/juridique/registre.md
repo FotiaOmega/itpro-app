@@ -174,6 +174,18 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Durée | Celle de la fiche du client : elles s'effacent ensemble |
 | À éviter | Un code d'entrée gardé sans raison. L'aide le dit sur la case « Accès et consignes » |
 
+### Les fiches propres à un métier et la prise en charge
+
+| Point | Réponse |
+| --- | --- |
+| À quoi ça sert | Savoir sur quoi l'artisan travaille, suivre l'entretien, et prouver l'état d'un objet quand le client le laisse |
+| Données | Selon le métier : immatriculation, numéro de châssis ou de série, kilométrage, modèle, réglages, relevés. Pour un animal : race, poids, puce, habitudes. Jamais un mot de passe ni un code : aucune case ne le demande, et un test le vérifie |
+| Prise en charge | Ce que le client demande, état et dégâts à l'arrivée, ce qu'il laisse avec, coût estimé, dates, nom et signature de qui dépose, puis de qui récupère. L'heure est celle du serveur. Ni appareil, ni adresse IP |
+| Signature | Facultative : l'ordre de réparation n'est pas obligatoire. Une fois enregistré, le papier ne se réécrit plus : seule la restitution s'y ajoute |
+| Base légale | Le contrat entre l'artisan et son client. Le kilométrage d'un véhicule doit figurer sur le devis, l'ordre de réparation et la facture (décret 78-993) |
+| Durée | Comme les fiches de l'entreprise. Le papier s'efface avec son travail ou son client |
+| Qui les reçoit | L'entreprise, et le client à qui elle donne le PDF. Cloudflare (hébergement) |
+
 ### Les documents, les liens et les photos
 
 Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.
