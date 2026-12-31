@@ -6,6 +6,7 @@ import {pretty,shift,total,type Store,type Visit} from './model';
 import {keep} from './pay';
 import {balance,depositsOf,detail,paymentsOf} from './payments';
 import {active,liveCharges,nextOf} from './recurring';
+import {quotedFor} from './quotes';
 
 // Les trois prochains mois : ce qui doit entrer et sortir, d'après ce qui est noté. Une dépense que personne n'a écrite n'y est pas, et l'écran le dit.
 export type Flow={date:string;label:string;amount:number};
@@ -13,7 +14,7 @@ const window=90,monthOf=(date:string)=>date.slice(0,7),endOf=(month:string)=>add
 export function forecast(rows:Store,company:Company,book:Book,day:string):Flow[]{
  const until=shift(day,window),list:Flow[]=[],later=(date:string)=>date<day?day:date,add=(date:string,label:string,amount:number)=>{if(amount&&date<=until)list.push({date,label,amount})},bills=currentBills(book);
  // La part de TVA d'un travail, quand son devis, sa facture ou un règlement la donne.
- const taxed=book.issuer?.tax==='tva',taxShare=(v:Visit)=>{const lines=taxed&&detail(v,book.issuer,{bill:bills.get(v.id),quote:rows.quotes.find(q=>q.id===v.quote),paid:paymentsOf(rows,v.id)}),s=lines&&sums(lines);return s&&s.gross?(s.gross-s.net)/s.gross:0};
+ const taxed=book.issuer?.tax==='tva',taxShare=(v:Visit)=>{const lines=taxed&&detail(v,book.issuer,{bill:bills.get(v.id),quote:quotedFor(rows,v),paid:paymentsOf(rows,v.id)}),s=lines&&sums(lines);return s&&s.gross?(s.gross-s.net)/s.gross:0};
  const due=new Map<string,{gross:number;tax:number}>(),expect=(date:string,label:string,amount:number,share=0)=>{if(amount<=0||date>until)return;add(date,label,amount);const m=due.get(monthOf(date))??{gross:0,tax:0};due.set(monthOf(date),{gross:m.gross+amount,tax:m.tax+amount*share})};
  for(const v of rows.visits){
   if(v.state==='fini')expect(later(bills.get(v.id)?.draft.due??shift(v.date,30)),v.label,balance(rows,v,book.docs).owed,taxShare(v));

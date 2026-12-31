@@ -1,5 +1,6 @@
 import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,type Person,type Place,type Quote,type Store,type Visit} from './model';
 import {signature,usualPlace,type Company,type Service} from './company';
+import {extraLines} from './extras';
 import {rateText,sums,type Line} from './lines';
 import {franchiseText,type Seller} from './seller';
 import {ordered} from './seal';
@@ -32,8 +33,19 @@ export const toChase=(quotes:Quote[],day:string)=>quotes.filter(q=>chaseReason(q
  .sort((a,b)=>Number(a.until<day)-Number(b.until<day)||Math.abs(daysApart(a.until,day))-Math.abs(daysApart(b.until,day)));
 // À relancer, ou déjà relancé : le message suivant est une relance, pas un premier envoi.
 export const chasing=(q:Quote,day:string)=>!q.accepted&&!q.refused&&!!(lastChase(q)||chaseReason(q,day));
-// Le travail en cours ou terminé qui vient de ce devis. Un devis n'en a qu'un à la fois.
-export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>v.quote===q.id&&v.state!=='annule');
+// Le travail en cours ou terminé qui vient de ce devis, ou celui auquel il ajoute quelque chose. Un devis n'en a qu'un à la fois.
+export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>(q.job?v.id===q.job:v.quote===q.id)&&v.state!=='annule');
+// Des travaux en plus, découverts sur place : un devis pour un travail déjà prévu. Ce qu'il ajoute au prix, une fois accepté.
+export const addsTo=(q:Quote|null|undefined)=>q?.job&&q.accepted&&!q.refused?quoteTotal(q):0;
+export const extrasOf=(rows:Pick<Store,'quotes'>,job:string)=>rows.quotes.filter(q=>q.job===job&&q.accepted&&!q.refused);
+export function moreWork(company:Company,day:string,v:Visit,issuer:Seller|null,main?:Quote):Quote{
+ return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',lines:[{label:'',qty:1,unit:0,rate:usualRate(issuer)}]};
+}
+// Le devis d'un travail, avec les lignes de ses ajouts : ce que reprennent la facture et le journal des règlements.
+export function quotedFor(rows:Pick<Store,'quotes'>,v:Pick<Visit,'id'|'quote'>):Quote|undefined{
+ const main=rows.quotes.find(q=>q.id===v.quote),extras=extrasOf(rows,v.id);
+ return main&&extras.length?{...main,lines:extraLines(main.lines,extras)}:main;
+}
 // Le trajet de l'entreprise est une ligne comme une autre. Il ne compte que chez le client.
 export const tripLabel='Déplacement';
 export const trip=(company:Company,rate:number):Line=>({label:tripLabel,qty:1,unit:company.travel,rate});
@@ -130,7 +142,8 @@ export function agreementText(q:Quote){
  return [
   'Bon pour accord, le '+pretty(q.accepted)+' · '+q.signer,
   q.early&&'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
-  !q.signature&&'Accord donné par écrit, gardé par l’entreprise.',
+  !q.signature&&!proof?.link&&'Accord donné par écrit, gardé par l’entreprise.',
+  proof?.link&&'Accepté en ligne, avec le lien envoyé par l’entreprise.',
   proof?.remote&&'Signé à distance, après un code envoyé à '+proof.remote.to+' et tapé le '+markDay(proof.remote.at)+' à '+parisTime(proof.remote.at)+'.',
   proof&&'Accord enregistré par Arwetowa le '+markDay(proof.at)+' à '+parisTime(proof.at)+(proof.restored&&', restauré depuis une sauvegarde le '+markDay(proof.restored))+'.',
   proof&&'Empreinte\u00a0: '+proof.hash
@@ -150,3 +163,6 @@ export function quoteMessage(q:Quote,company:Company,day:string,due=0){
   :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau\u00a0?';
  return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
 }
+// Ce que l'artisan envoie avec le lien d'un ajout. Il relit et envoie lui-même.
+export const extraMessage=(q:Quote,job:string,company:Company,link:string)=>({subject:company.name+' · Travaux en plus à valider',
+ body:'Bonjour,\n\nSur votre chantier «\u00a0'+job+'\u00a0», il faut des travaux en plus\u00a0: '+q.label+', '+euros(quoteTotal(q))+'.\n\nLe détail et votre réponse, ici\u00a0:\n'+link+'\n\nJ’attends votre accord avant de commencer.\n\n'+signature(company)});

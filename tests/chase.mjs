@@ -135,4 +135,6 @@ test('La date de relance se garde avec le devis, sans toucher à ce que le clien
   const {row:agreed}=await me.write(accept(chased,{accepted:now,signer:buyer.name,signature:'M10,10L30,30L50,20'},legal,buyer));
   assert.equal(agreed.proof.hash.length,64);
   assert.equal((await me.write({...agreed,chased:shift(now,-1)})).status,409,'un devis signé ne change plus, même pour une relance');
+  // La preuve s'écrit après « chased » : l'ordre des cases ne doit pas empêcher de noter l'abandon.
+  const given=await me.write({...agreed,refused:now});assert.deepEqual([given.status,given.row?.refused],[200,now],'un devis relancé puis signé s’abandonne comme un autre');
 });

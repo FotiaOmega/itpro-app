@@ -71,10 +71,9 @@ test('« Fais-le avec moi » part du bon geste, depuis chaque écran qui le prop
   // Une liste encore vide. Une fenêtre sans case dit elle-même quoi faire.
   const empty=['quote.line','bill.line','prices.line'],wrong=new Set();
   for(const [name,list] of shown){
-    const [trade,,screen]=name.split(' ');
-    if(trade!=='plombier')continue;
+    if(!name.startsWith('plombier '))continue;
     for(const one of list){
-      const {marks,launch}=from(one);
+      const {marks,launch}=from(one),screen=screenOf(one.scene);
       // Un guide que ce rôle ne peut pas suivre ne se propose pas.
       for(const id of new Set([screens[screen]?.guide,...[...marks].map(m=>topics[m].guide)].filter(id=>id&&!shut(id,one.scene.work?.me?.role)))){
         const run=launch(id);

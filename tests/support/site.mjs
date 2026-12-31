@@ -17,6 +17,7 @@ import {leadRequest} from '../../lib/lead-service.ts';
 import {reviewRequest} from '../../lib/review-service.ts';
 import {relayRequest} from '../../lib/relay-service.ts';
 import {tagRequest} from '../../lib/tag-service.ts';
+import {addonRequest} from '../../lib/addon-service.ts';
 import {publicPage} from '../../lib/public-page.ts';
 import {current} from '../../app/agreement.ts';
 
@@ -51,6 +52,7 @@ export function openSite(allowed){
     '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
+    '/api/addon':request=>addonRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),

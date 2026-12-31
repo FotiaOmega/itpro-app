@@ -340,12 +340,12 @@ export default function App(){
   if(access!=='ready'||!expected||space.current!==expected)return null;
   setIssue('');writing.current=true;setBusy(true);++sequence.current;
   try{
-    const {ok,status,data}=await send<{row:Entry,erasedAt:string,was:string,version:string}>('/api/records',{row,remove},expected,most);
+    const {ok,status,data}=await send<{row:Entry,also?:Entry[],erasedAt:string,was:string,version:string}>('/api/records',{row,remove},expected,most);
     if(space.current!==expected||refused(status))return null;
     if(!ok)return {status,issue:data.message||'La modification a échoué.'};
     const {row:saved,erasedAt}=data;
     if(saved?.id!==row.id||saved.kind!==row.kind||saved.rev!==row.rev+1)throw Error();
-    heard.current=Date.now();setLive(prev=>update(prev,saved));setOnline(true);caughtUp(data);if(!remove)confirm(saved);
+    heard.current=Date.now();setLive(prev=>[...update(prev,saved).filter(r=>!data.also?.some(a=>a.id===r.id)),...data.also??[]]);setOnline(true);caughtUp(data);if(!remove)confirm(saved);
     // Le serveur efface aussi les photos du travail, et le brouillon de facture, qui porte le nom du client.
     if(remove){setBook(old=>({...old,drafts:old.drafts.filter(d=>d.visitId!==row.id&&d.clientId!==row.id)}));if(row.kind==='visit')void album.forget(row.id)}
     if(erasedAt)setMarks(old=>old&&{...old,erased:[...old.erased,row.id],erasedAt});

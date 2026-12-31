@@ -5,6 +5,7 @@ import {sums} from './lines';
 import {normalized,shift,total,type Store,type Visit} from './model';
 import {balance,detail,paymentsOf} from './payments';
 import {average} from './stock';
+import {quotedFor} from './quotes';
 
 // Le temps passé, et ce qu'un travail rapporte vraiment. Rien ne se devine : ce qui manque pour calculer se dit.
 export type Stint=Row<'stint'>;
@@ -32,7 +33,7 @@ function minuteAfter(time:string){
 export type Share={billed:number|null;parts:number;bought:number;trips:number;labour:number;minutes:number;planned:number;left:number|null;perHour:number|null};
 export function jobProfit(rows:Store,v:Visit,book:Book,day:string,hourly:(who:string)=>number=()=>0):Share{
  const taxed=book.issuer?.tax==='tva',due=v.state==='fini'?balance(rows,v,book.docs).due:total(v);
- const lines=taxed?detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:rows.quotes.find(q=>q.id===v.quote),paid:paymentsOf(rows,v.id)}):null,whole=lines&&sums(lines);
+ const lines=taxed?detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:quotedFor(rows,v),paid:paymentsOf(rows,v.id)}):null,whole=lines&&sums(lines);
  const billed=!taxed?due:whole?.gross?Math.round(due*whole.net/whole.gross):due?null:0;
  const items=new Map(rows.more.item.map(i=>[i.id,i]));
  const parts=Math.max(0,Math.round(rows.more.move.filter(m=>m.visitId===v.id&&(m.why==='pose'||m.why==='retour')).reduce((n,m)=>{const item=items.get(m.itemId);return n+(item?average(rows,item)*m.qty*(m.why==='pose'?1:-1):0)},0)));

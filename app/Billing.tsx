@@ -16,6 +16,7 @@ import {held,kept,paymentsOf,quoteJournal} from './payments';
 import {deducted} from './deposits';
 import {lowered,rest} from './rebate';
 import {download} from './activity';
+import {extrasOf} from './quotes';
 
 const active=(book:Book,v:Visit)=>currentBills(book).get(v.id);
 // « left » : ce que le client doit encore sur cette facture. « given » : l'argent reçu et non rendu.
@@ -146,7 +147,7 @@ export function DraftForm({id}:{id:string}){
  const prev=book.drafts.find(d=>d.visitId===id);
  // Le client de la dernière facture d'acompte n'est pas à retaper.
  const deposit=book.docs.find(b=>b.deposit&&b.draft.visitId===v.quote),paid=prepaid({deposits:deducted(quoteJournal(rows,v))}).gross;
- const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit);
+ const d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,rows.quotes.find(q=>q.id===v.quote),deposit,extrasOf(rows,v.id));
  const [error,warn]=useState('');
  const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
  const t=sums(lines.filter(complete).map(readLine));

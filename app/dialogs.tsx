@@ -39,6 +39,7 @@ import {useClock} from './useClock';
 import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './screens';
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
+const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
 const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),SilentSheet=later(()=>import('./DealsView').then(m=>m.SilentSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
 const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet));
@@ -61,6 +62,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'issuer':return <IssuerForm next={panel.next}/>;
   case 'quote':return <QuoteDetail id={panel.id}/>;
   case 'agreement':return <Agreement id={panel.id}/>;
+  case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
   case 'photo':return <PhotoSheet id={panel.id}/>;
   case 'deposit':return <DepositForm id={panel.id}/>;
   case 'estimate':return <QuoteForm key={panel.row.id} row={panel.row} copy={panel.copy}/>;
@@ -250,6 +252,7 @@ function VisitDetail({id}:{id:string}){
  {begun&&(editable?<KeptReport r={{...begun,problem:snag(begun,v)}} resume={()=>begun.ready?pocket?.send(begun):show({type:'report',row:v})}/>:<KeptReport r={{...begun,problem:locked}}/>)}
  {may('books')&&<MoneyState v={v} e={job.e}/>}
  {[...depositsOf(rows,v),...entries].map(p=><EntryLine key={p.seq} p={p}/>)}
+ <JobExtras v={v}/>
  <div className="stack">
  {v.state==='devis'&&can('visit')&&<button className="btn primary" data-help="job.plan" onClick={()=>show({type:'visit',row:{...v,state:'plan'}})}><CalendarPlus/>Planifier {job.the}</button>}
  {v.state==='plan'&&!begun&&can('visit')&&<button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button>}

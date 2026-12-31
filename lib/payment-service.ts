@@ -1,13 +1,14 @@
 import {euros,recordSchema,today,total,type Quote} from '../app/model';
 import {bookOf,currentBills} from '../app/invoicing';
 import {balance,detail,follows,kept,lastTake,live,paymentCommand,paymentSchema,seal,type Payment} from '../app/payments';
+import {quotedFor} from '../app/quotes';
 import {gather,lastOf,stillOpen} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 import {stepped,type Step} from './version';
 
 const unclear=reject('Vérifie le montant, la date et le motif.');
 
-// Le devis dont vient le travail : ses lignes, et ses acomptes qui comptent dans l'argent reçu.
+// Le devis dont vient le travail : ses lignes, et ses acomptes qui comptent dans l'argent reçu. Puis les devis des travaux ajoutés.
 const quoteOf="SELECT json_extract(payload,'$.quote') FROM records WHERE owner=?1 AND id=?2 AND kind='visit'";
 // Ajoute une ligne au journal des règlements. Aucune fonction d'Arwetowa ne modifie ni n'efface une ligne, et la base le refuse aussi.
 // Comme pour une facture, tout ce qui a été lu est revérifié dans la même écriture SQL.
@@ -15,7 +16,7 @@ export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:s
  const parsed=paymentCommand.safeParse(command);
  if(!parsed.success)return unclear;
  const cmd=parsed.data,target='target' in cmd?cmd.target:'';
- const {results}=await db.prepare(gather("id IN ('issuer',?2,("+quoteOf+"))","client=?2 AND kind IN ('invoice','credit','payment')","client=("+quoteOf+") AND kind='payment'",lastOf('payment')))
+ const {results}=await db.prepare(gather("id IN ('issuer',?2,("+quoteOf+"))","client=?2 AND kind IN ('invoice','credit','payment')","client=("+quoteOf+") AND kind='payment'","kind='quote' AND json_extract(payload,'$.job')=?2",lastOf('payment')))
    .bind(owner,target).all<{payload:string}>();
  const records=results.map(r=>JSON.parse(r.payload));
  const journal:Payment[]=records.filter(r=>r.kind==='payment').sort((a,b)=>a.seq-b.seq);
@@ -59,7 +60,8 @@ export async function writePayment(db:Pick<D1Database,'prepare'|'batch'>,owner:s
     const back=cmd.action==='refund',left=due-paid;
     if(!back&&cmd.amount>left)return reject(left>0?'Il reste '+euros(left)+' à régler. Vérifie le montant.':'Ce travail est déjà réglé.');
     if(back&&cmd.amount>mine)return reject(mine>0?'Tu as reçu '+euros(mine)+(paid>mine?' en plus de l’acompte':' pour ce travail')+'. Tu ne peux pas en rendre plus.':paid?'Le seul argent reçu est l’acompte. Il se corrige depuis sa propre ligne.':'Aucun argent reçu pour ce travail.');
-    const quote=records.find((r):r is Quote=>r.kind==='quote');
+    // Le devis du travail, avec les lignes de ses ajouts.
+    const quote=quotedFor({quotes:records.filter((r):r is Quote=>r.kind==='quote')},visit);
     // L'argent rendu garde le détail et les taux du dernier règlement reçu.
     const given=back?lastTake(own):undefined;
     const lines=given?.lines??detail(visit,book.issuer,{bill,quote,paid:own,rate:cmd.action==='take'?cmd.rate:undefined});

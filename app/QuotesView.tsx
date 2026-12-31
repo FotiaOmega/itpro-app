@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
+import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
 import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {ClientField,useClient} from './ClientField';
 import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
@@ -10,10 +10,10 @@ import {EnclosedPDF} from './Enclosed';
 import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
 import {accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
-import {emptyBook} from './invoicing';
+import {currentBills,emptyBook} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
-import {kept} from './payments';
+import {canGrow,kept} from './payments';
 import {worksite} from './trades';
 import {placeName,stateNames} from './words';
 import {euros,parseMoney,pretty,quoteNumber,shift,shortDate,type Place,type Quote} from './model';
@@ -52,8 +52,10 @@ export function QuoteLine({q}:{q:Quote}){
 }
 const typed=(cents:number)=>cents?centsText(cents):'';
 export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
- const {show,company,day,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
+ const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules(),job=useJob();
  const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer);
+ // Des travaux en plus : le client et le lieu sont ceux du travail, et il n'y a pas d'acompte.
+ const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job;
  const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed)));
  // « null » : l'artisan n'a rien choisi, le formulaire de rétractation suit le client et le lieu.
  const [chosen,setChosen]=useState<Quote['withdrawal']|null>(row.rev||copy?row.withdrawal:row.withdrawal||null);
@@ -87,11 +89,11 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  // Où en est la saisie, pour l'aide. Aucun nom n'y passe.
  useNote({client:client.known?'known':client.creating?'new':'',reach:!!(client.who.phone||client.who.street||client.who.city),named:lines.some(l=>!!l.label.trim()&&l.label!==tripLabel),priced:written(lines).every(complete),
   qty:readLine(lines[0]).qty||0,unit:readLine(lines[0]).unit||0,timing:!!q.timing.trim(),waste:q.waste?q.waste===row.waste&&!row.rev?'old':'own':'',deposit:q.deposit});
- const facts=[placeName(q.place,company.trade),q.until&&'valable jusqu’au '+pretty(q.until),q.deposit>0&&'acompte '+q.deposit+'\u00a0%',q.address&&'autre adresse',fee.trim()&&'devis payant',q.note&&'note'].filter(Boolean).join(' · ');
- return <Sheet title={row.rev?'Modifier le devis':'Nouveau devis'} back={row.rev?()=>show({type:'quote',id:row.id}):undefined} wide>
+ const facts=[!extra&&placeName(q.place,company.trade),q.until&&'valable jusqu’au '+pretty(q.until),q.deposit>0&&'acompte '+q.deposit+'\u00a0%',q.address&&'autre adresse',fee.trim()&&'devis payant',q.note&&'note'].filter(Boolean).join(' · ');
+ return <Sheet title={extra?'Travaux en plus':row.rev?'Modifier le devis':'Nouveau devis'} back={row.rev?()=>show({type:'quote',id:row.id}):on?()=>show({type:'detail',id:on.id}):undefined} wide>
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {copy&&<div className="info"><Info/><span>Nouveau devis aux mêmes prix. Vérifie les lignes et la date de validité. L’ancien devis ne change pas.</span></div>}
-  <ClientField client={client}/>
+  {extra?<p className="info"><Info/><span>{'S’ajoute à «\u00a0'+(on?.label??'')+'\u00a0», chez '+(getPerson(row.clientId)?.name??'ton client')+'. Le prix du travail suit dès son accord.'}</span></p>:<ClientField client={client}/>}
   <LineEditor lines={lines} edit={edit} taxed={taxed} catalogue={{services:has('rates')?company.services:[],pick}} rated={rate=>{if(site)update({housing:reducedRates([{rate}]).length>0})}}/>
   {site&&reduced&&<label className="check" data-help="quote.housing"><input type="checkbox" checked={q.housing} onChange={e=>update({housing:e.target.checked})}/>Logement achevé depuis plus de deux ans. Le devis porte alors l’attestation que ton client signe pour la TVA réduite.</label>}
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>
@@ -100,13 +102,13 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   {!pro&&<div className="asked"><label data-help="quote.withdrawal">Droit de rétractation<select value={withdrawal} onChange={e=>{setChosen(e.target.value as Quote['withdrawal']);setErr('')}}>
    <option value="services">Formulaire joint, main-d’œuvre seule</option><option value="goods">Formulaire joint, avec du matériel fourni</option><option value="">Pas de formulaire</option></select>
    {withdrawal!=='services'&&<small>{withdrawal?'Ton client a 14 jours après la livraison pour changer d’avis. Tu reprends alors le matériel à tes frais.':'À choisir seulement s’il signe dans tes locaux, ou pour une réparation urgente qu’il t’a demandée.'}</small>}</label><What topic="quote.withdrawal">C’est quoi la rétractation&nbsp;?</What></div>}
-  <details className="fold" open={!!(row.deposit||row.address||row.fee||row.note)} onInvalidCapture={e=>{e.currentTarget.open=true}}><summary data-help="quote.fold"><span className="grow">Lieu, dates, acompte, note<small>{facts}</small></span><ChevronDown size={18}/></summary><div className="form">
-   <label data-help="quote.place">Lieu<select value={q.place} onChange={e=>move(e.target.value as Place)}><PlaceOptions/></select></label>
-   {q.place==='onsite'&&<label data-help="quote.address">Adresse {job.of}, si elle est différente<textarea rows={2} maxLength={320} value={q.address} onChange={e=>update({address:e.target.value})}/></label>}
+  <details className="fold" open={!!(row.deposit||!extra&&row.address||row.fee||row.note)} onInvalidCapture={e=>{e.currentTarget.open=true}}><summary data-help="quote.fold"><span className="grow">{extra?'Dates et note':'Lieu, dates, acompte, note'}<small>{facts}</small></span><ChevronDown size={18}/></summary><div className="form">
+   {!extra&&<><label data-help="quote.place">Lieu<select value={q.place} onChange={e=>move(e.target.value as Place)}><PlaceOptions/></select></label>
+   {q.place==='onsite'&&<label data-help="quote.address">Adresse {job.of}, si elle est différente<textarea rows={2} maxLength={320} value={q.address} onChange={e=>update({address:e.target.value})}/></label>}</>}
    <div className="pair dates"><label data-help="quote.date">Date du devis<input type="date" lang="fr" required min="2000-01-01" max={day} value={q.date} onChange={e=>{const date=e.target.value;update(date&&q.date&&q.until?{date,until:shift(date,daysApart(q.until,q.date))}:{date})}}/></label>
    <label data-help="quote.until">Valable jusqu’au<input type="date" lang="fr" required min={q.date||undefined} max="2099-12-31" value={q.until} onChange={e=>update({until:e.target.value})}/></label></div>
-   <div className="asked"><label data-help="quote.deposit">Acompte demandé (%)<input type="number" inputMode="numeric" min={0} max={100} value={q.deposit||''} placeholder="0" onChange={e=>update({deposit:Math.trunc(Number(e.target.value))})}/>{q.deposit>0&&<small>Soit {euros(depositOf({lines:ready,deposit:q.deposit}))}</small>}</label><What topic="quote.deposit">C’est quoi un acompte&nbsp;?</What></div>
-   <label data-help="quote.fee">Prix de ce devis (€)<input inputMode="decimal" maxLength={9} value={fee} placeholder="Vide&nbsp;: devis gratuit" onChange={e=>{setFee(e.target.value);setErr('')}}/></label>
+   {!extra&&<><div className="asked"><label data-help="quote.deposit">Acompte demandé (%)<input type="number" inputMode="numeric" min={0} max={100} value={q.deposit||''} placeholder="0" onChange={e=>update({deposit:Math.trunc(Number(e.target.value))})}/>{q.deposit>0&&<small>Soit {euros(depositOf({lines:ready,deposit:q.deposit}))}</small>}</label><What topic="quote.deposit">C’est quoi un acompte&nbsp;?</What></div>
+   <label data-help="quote.fee">Prix de ce devis (€)<input inputMode="decimal" maxLength={9} value={fee} placeholder="Vide&nbsp;: devis gratuit" onChange={e=>{setFee(e.target.value);setErr('')}}/></label></>}
    <label data-help="quote.note">Note pour ton client<textarea rows={3} maxLength={600} value={q.note} onChange={e=>update({note:e.target.value})}/></label>
   </div></details>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="quote.save" label="Enregistrer le devis"/>
@@ -140,11 +142,15 @@ export function QuoteDetail({id}:{id:string}){
  const own=has('estimates')&&can('quote'),numbered=!!q.seq||!vault?.ops.some(o=>o.id===id),answer=(refused:string)=>save({...q,refused}),agree:Panel={type:'agreement',id},advice=withdrawalAdvice(q,day,work);
  // L'acompte passe devant le reste dès que la loi permet de l'encaisser. Sans acompte demandé, il se note en bas de la fiche.
  const due=own&&may('money')?depositDue(rows,q):0,first=due>0&&depositNow(rows,q,day)>0,got=kept(rows,id),more=own&&may('money')&&!due&&depositOpen(rows,q)&&got<quoteTotal(q);
- const deposit=()=>show(depositPanel(company,q,book)),main='btn '+(first?'outline':'primary');
+ const deposit=()=>show(depositPanel(company,q,book)),main='btn '+(first||q.job&&pending?'outline':'primary');
+ // Des travaux en plus : tant que leur travail peut changer de prix, le client les accepte ou y renonce.
+ const extra=!!q.job,grows=!extra||canGrow(rows,currentBills(book),work),on=rows.visits.find(v=>v.id===q.job);
  return <Sheet title={name} wide>
   <div className="not-paper">
    <div className="section-title" data-help="quote.state"><h2>{q.label}</h2><QuoteBadge state={state}/></div>
    <button className="customer clickable" data-help="quote.client" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{euros(quoteTotal(q))}</small></div><ChevronRight size={17}/></button>
+   {extra&&on&&<p className="hint">{(state==='agreed'?'Compté dans le prix de':'S’ajoute à')+' «\u00a0'+on.label+'\u00a0».'}</p>}
+   {extra&&!grows&&state!=='agreed'&&<p className="warning">Ce travail est déjà signé, facturé, réglé ou annulé&nbsp;: son prix ne bouge plus. Pour ces travaux, fais un devis à part.</p>}
    {state==='expired'&&<p className="warning">{'Ce devis n’est plus valable depuis le '+pretty(q.until)+'. Tu peux encore le faire signer en tenant ces prix, ou le dupliquer avec tes prix du jour.'}</p>}
    {past&&<p className="hint">{past}</p>}
    {state==='refused'&&<p className="hint">{'Refusé par le client le '+pretty(q.refused)+'.'}</p>}
@@ -154,13 +160,14 @@ export function QuoteDetail({id}:{id:string}){
    <div className="stack">
     {due>0&&<button className={'btn '+(first?'primary':'outline')} data-help="quote.collect" onClick={deposit}><CreditCard/>Encaisser l’acompte</button>}
     {work?<button className={main} data-help="quote.job" onClick={()=>show({type:'detail',id:work.id})}><ChevronRight/>{'Voir '+job.the}</button>
-     :own&&state==='agreed'&&<button className={main} data-help="quote.plan" onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
-    {own&&pending&&numbered&&<button className="btn primary" data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
-    {own&&pending&&numbered&&issuer&&!training&&has('portal')&&can('person')&&<QuoteDoor q={q}/>}
+     :own&&!extra&&state==='agreed'&&<button className={main} data-help="quote.plan" onClick={()=>show({type:'visit',row:jobFrom(q,day)})}><CalendarPlus/>{'Planifier '+job.the}</button>}
+    {own&&extra&&state==='waiting'&&grows&&numbered&&issuer&&!training&&<button className="btn primary" data-help="extra.link" onClick={()=>show({type:'addon',id})}><MessageSquareText/>Faire accepter par SMS</button>}
+    {own&&pending&&grows&&numbered&&<button className={'btn '+(extra?'outline':'primary')} data-help="quote.agree" onClick={()=>show(issuer?agree:{type:'issuer',next:agree})}><PenLine/>Accord du client</button>}
+    {own&&pending&&!extra&&numbered&&issuer&&!training&&has('portal')&&can('person')&&<QuoteDoor q={q}/>}
     {own&&<div className="tools split">
      {numbered&&(pending||state==='agreed')&&<button className="btn outline" data-help="quote.send" onClick={()=>show({type:'message',id})}><Mail/>{chasing(q,day)?'Relancer':'Envoyer'}</button>}
      {pending&&<button className="btn outline" data-help="quote.edit" disabled={busy} onClick={()=>show({type:'estimate',row:q})}><SquarePen/>Modifier</button>}
-     {(state==='refused'||state==='dropped')&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
+     {(state==='refused'||state==='dropped'&&grows)&&<button className="btn outline" data-help="quote.reopen" disabled={busy} onClick={()=>answer('')}><RotateCcw/>Rouvrir</button>}
      {!pending&&<button className="btn outline" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy/>Dupliquer</button>}
     </div>}
    </div>
@@ -171,7 +178,7 @@ export function QuoteDetail({id}:{id:string}){
    {pending&&<><button className="link minor" data-help="quote.copy" onClick={()=>show({type:'estimate',row:repeatQuote(q,day),copy:true})}><Copy size={16}/>Dupliquer</button>
    <button className="link minor" data-help="quote.refused" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Refusé par le client</button></>}
    {more&&<button className="link minor" data-help="quote.collect" onClick={deposit}><CreditCard size={16}/>{got?'Noter un autre acompte':'Noter un acompte'}</button>}
-   {state==='agreed'&&!work&&<button className="link minor" data-help="quote.dropped" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Le client renonce</button>}
+   {state==='agreed'&&(extra?grows:!work)&&<button className="link minor" data-help="quote.dropped" disabled={busy} onClick={()=>answer(day)}><Ban size={16}/>Le client renonce</button>}
    {(pending||state==='refused')&&<button className="link minor" data-help="quote.remove" disabled={busy} onClick={()=>show({type:'remove',row:q})}><Trash2 size={16}/>Supprimer</button>}
   </div>}
  </Sheet>

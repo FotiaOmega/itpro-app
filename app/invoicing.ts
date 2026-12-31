@@ -1,6 +1,7 @@
 import {z} from './zod';
 import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit,type Person,type Quote} from './model';
-import {lineSchema,rates,rateText,required,sums,text,type Line} from './lines';
+import {extraLines} from './extras';
+import {lineSchema,maxLines,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,sellerSchema,validSiren,vat,type Seller} from './seller';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
@@ -14,7 +15,7 @@ export const operations=['Prestations de services','Livraisons de biens','Presta
 export const draftSchema=z.object({
  kind:z.literal('billDraft'),rev,visitId:id,clientId:id,buyer:required(150),address:text(320),business:z.boolean(),
  buyerSiren:text(9),buyerVat:text(13),delivery:text(320),purchase:text(100),operation:z.enum(operations),
- due:date,note:text(600),lines:z.array(lineSchema).min(1).max(30)
+ due:date,note:text(600),lines:z.array(lineSchema).min(1).max(maxLines)
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
@@ -85,10 +86,12 @@ export function visitLines(v:Visit,rate:number):Line[]{
 // « Avec du matériel fourni » sur le devis : ses factures portent sur des biens et des services.
 export const quoteOperation=(q:Quote)=>operations[q.withdrawal==='goods'?2:0];
 // Un travail issu d'un devis reprend ses lignes telles que le client les a acceptées. Le reste vient de sa facture d'acompte, déjà vérifiée.
-export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:Bill):Draft{
+// « extras » : les ajouts acceptés en cours de route. Leur prix est déjà dans celui du travail : sans devis, il s'en retire pour retrouver le prix d'origine.
+export function newDraft(v:Visit,p:Person,s:Seller,day:string,q?:Quote,deposit?:Bill,extras:Quote[]=[]):Draft{
+ const added=extras.reduce((n,x)=>n+sums(x.lines).gross,0),base=q?q.lines:visitLines({...v,price:Math.max(0,v.price-added)},s.tax==='tva'?2000:0),said=(x:Quote)=>'devis '+quoteNumber(x)+' accepté le '+pretty(x.accepted);
  const draft:Draft={kind:'billDraft',rev:0,visitId:v.id,clientId:p.id,buyer:p.name,address:[p.street,p.city].filter(Boolean).join('\n'),
  business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',delivery:q?.address??'',purchase:'',operation:q?quoteOperation(q):v.parts&&v.price?operations[2]:v.parts?operations[1]:operations[0],
- due:shift(day,s.delay),note:q?'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.':'',lines:q?q.lines:visitLines(v,s.tax==='tva'?2000:0)};
+ due:shift(day,s.delay),note:[q&&'Devis '+quoteNumber(q)+' accepté le '+pretty(q.accepted)+'.',extras.length&&'Travaux ajoutés\u00a0: '+extras.map(said).join(', ')+'.'].filter(Boolean).join(' ').slice(0,600),lines:extraLines(base,extras)};
  if(!deposit)return draft;
  const {buyer,address,business,buyerSiren,buyerVat,purchase,operation}=deposit.draft;
  return {...draft,buyer,address,business,buyerSiren,buyerVat,purchase,operation};

@@ -4,7 +4,7 @@ import {Camera,ChevronLeft,ChevronRight,Download,FileText,HardHat,Mail,MessageSq
 import type {ClientWords} from './clientWords';
 import {inkProblem} from './ink';
 import {billFile,billName} from './invoicing';
-import {euros,quoteNumber,shortDate} from './model';
+import {euros,quoteNumber,shortDate,type Quote} from './model';
 import {enclose} from './pieces';
 import {files,sizeText} from './papers';
 import {readFile} from './session';
@@ -105,7 +105,7 @@ function Work({view,job,act,w,photo=guestPhoto}:Shared&{job:GuestJob}){
  </article>
 }
 // Le PDF se fabrique dans ce navigateur, à la demande : rien n'est envoyé ailleurs.
-function PdfButton({name,build,w}:{name:string;build:()=>Promise<Uint8Array>;w:ClientWords}){
+export function PdfButton({name,build,w}:{name:string;build:()=>Promise<Uint8Array>;w:ClientWords}){
  const [state,set]=useState<'idle'|'busy'|'lost'|{url:string}>('idle'),link=useRef<HTMLAnchorElement>(null),url=typeof state==='object'?state.url:'';
  useEffect(()=>{if(!url)return;link.current?.click();return ()=>URL.revokeObjectURL(url)},[url]);
  async function make(){set('busy');try{set({url:URL.createObjectURL(new Blob([new Uint8Array(await build())],{type:'application/pdf'}))})}catch{set('lost')}}
@@ -127,7 +127,7 @@ function QuoteView({view,logos,act,q,back,w,file=guestFile}:Shared&{q:GuestQuote
  return <><Back back={back} w={w}/><h1 className="not-paper" tabIndex={-1}>{q.label}</h1>
   <div className="not-paper">{q.accepted&&<p className="info ok" role="status">{w.signedOn(q.accepted,q.signer,!!q.proof?.remote)}</p>}{q.due>0&&<p className="info">{w.deposit(q.due,q.from>view.day?q.from:'')}</p>}
    {q.state==='expired'&&<p className="warning">{w.expired(q.until)}</p>}{q.quit==='sent'&&<p className="info ok" role="status">{w.quitSent}</p>}
-   {q.quit==='open'&&(mode==='quit'?<Quit view={view} act={act} q={q} w={w} close={()=>set('')}/>:<button type="button" className="btn outline" onClick={()=>set('quit')}><Undo2/>{w.quit}</button>)}</div>
+   {q.quit==='open'&&(mode==='quit'?<Quit person={view.person} act={act} q={q} w={w} close={()=>set('')}/>:<button type="button" className="btn outline" onClick={()=>set('quit')}><Undo2/>{w.quit}</button>)}</div>
   {issuer&&<QuoteSheet q={q} title={'Devis '+number} issuer={issuer} buyer={buyer} address={address} image={image} where={q.where}/>}
   {issuer&&<PdfButton key={q.id+q.rev} name={'Devis-'+number} w={w} build={async()=>(await enclose(await (await import('./quotePdf')).makeQuotePDF(q,{issuer,buyer,address,place:q.where,logo:image}),view.papers.filter(p=>!p.own),id=>readFile(id,file(id)))).bytes}/>}
   {q.state==='waiting'&&<div className="not-paper">{mode==='refuse'?<Refuse act={act} q={q} w={w} close={()=>set('')}/>:<><Sign view={view} act={act} q={q} w={w}/><button type="button" className="link minor full" onClick={()=>set('refuse')}>{w.refuse}</button></>}</div>}</>
@@ -164,15 +164,15 @@ function Sign({view,act,q,w}:{view:GuestView;act:Act|null;q:GuestQuote;w:ClientW
    <button className="btn primary full guest-order" disabled={!act||busy}>{w.order}</button><small>{w.proof}</small>
   </form>}</section>
 }
-function Refuse({act,q,w,close}:{act:Act|null;q:GuestQuote;w:ClientWords;close:()=>void}){
+export function Refuse({act,q,w,close}:{act:Act|null;q:Pick<Quote,'id'|'rev'>;w:ClientWords;close:()=>void}){
  const [why,say]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(!act)return;wait(true);const {problem}=await act({action:'refuse',quote:q.id,rev:q.rev,why:why.trim()});wait(false);warn(problem);if(!problem)close()}
  return <form className="card pad form" onSubmit={submit}><label>{w.why}<textarea rows={3} maxLength={500} value={why} onChange={e=>say(e.target.value)}/></label>{error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="tools split"><button type="button" className="btn outline" onClick={close}>{w.keep}</button><button className="btn delete" disabled={!act||busy}>{w.refuseSure}</button></div></form>
 }
 // Les trois informations que demande la loi : qui, quel contrat, où envoyer l'accusé de réception. Puis un second bouton confirme.
-function Quit({view,act,q,w,close}:{view:GuestView;act:Act|null;q:GuestQuote;w:ClientWords;close:()=>void}){
- const [name,setName]=useState(q.signer||view.person.name),[mail,setMail]=useState(view.person.mail),[error,warn]=useState(''),[busy,wait]=useState(false);
+export function Quit({person,act,q,w,close}:{person:{name:string;mail:string};act:Act|null;q:Quote;w:ClientWords;close:()=>void}){
+ const [name,setName]=useState(q.signer||person.name),[mail,setMail]=useState(person.mail),[error,warn]=useState(''),[busy,wait]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(!act)return;wait(true);const {problem}=await act({action:'withdraw',quote:q.id,name:name.trim(),mail:mail.trim()});wait(false);warn(problem);if(!problem)close()}
  return <form className="card pad form" onSubmit={submit}><h2>{w.quitTitle}</h2><p>{w.quitText(quoteNumber(q),q.label)}</p>
   <label>{w.signer}<input required maxLength={120} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label>

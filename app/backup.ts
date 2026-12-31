@@ -109,7 +109,8 @@ export async function openBackup(file:Uint8Array<ArrayBuffer>,password:string):P
 export const lostText=(numbers:string[])=>numbers.length>1
   ?'Les avoirs partiels '+numbers.join(', ')+' ne reviennent pas avec les fiches. Ces travaux redemanderont leur prix entier\u00a0: vérifie avant de relancer un client.'
   :'L’avoir partiel '+numbers+' ne revient pas avec les fiches. Ce travail redemandera son prix entier\u00a0: vérifie avant de relancer le client.';
-const entries=(s:Store):Entry[]=>[...s.people,...s.quotes,...s.visits,...s.expenses,...s.devices,...s.tasks,...kindIds.flatMap(id=>s.more[id] as Entry[])];
+// Un ajout vient après le travail auquel il se rapporte, et un travail après son devis.
+const entries=(s:Store):Entry[]=>[...s.people,...s.quotes.filter(q=>!q.job),...s.visits,...s.quotes.filter(q=>q.job),...s.expenses,...s.devices,...s.tasks,...kindIds.flatMap(id=>s.more[id] as Entry[])];
 export function restorePlan(backup:Snapshot,current:Snapshot) {
   const incoming=entries(backup.rows);
   const existing=new Map(entries(current.rows).map(row=>[row.id,row]));
@@ -127,7 +128,7 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   const planned=new Set([...existing.values()].map(running).filter(Boolean));
   const numbers=new Set(current.rows.quotes.map(q=>q.seq));
   const refused=(row:Entry)=>isKind(row.kind)?blocked.has(parentOf(row)?.id??''):'clientId' in row&&(blocked.has(row.clientId)||
-    (row.kind==='quote'&&!!row.accepted&&numbers.has(row.seq))||
+    (row.kind==='quote'&&(!!row.accepted&&numbers.has(row.seq)||!!row.job&&blocked.has(row.job)))||
     (row.kind==='visit'&&!!row.quote&&(blocked.has(row.quote)||planned.has(running(row)))));
   const erased=new Set(current.erased);
   const pending:(Entry|Payment)[]=[],conflicts:(Entry|Payment)[]=[];
@@ -142,7 +143,7 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
     // La fiche actuelle est gardée, et ce qui dépend de l'ancienne version est laissé de côté.
     else if(previous||refused(row)){
       conflicts.push(row);
-      if(row.kind==='person'||row.kind==='quote'||isKind(row.kind))blocked.add(row.id);
+      if(row.kind==='person'||row.kind==='quote'||row.kind==='visit'||isKind(row.kind))blocked.add(row.id);
     }else pending.push({...row,rev:0});
   }
   // Le journal des règlements se reprend après les fiches, dans l'ordre, à la suite exacte de celui qui existe déjà.

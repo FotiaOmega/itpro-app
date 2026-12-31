@@ -117,6 +117,8 @@ export const paymentsOf=({payments}:Pick<Store,'payments'>,id:string)=>linesOf(p
 const sumOf=(list:Payment[])=>list.reduce((n,p)=>n+p.amount,0);
 // L'argent gardé pour une seule fiche, travail ou devis : ce qui est reçu, moins ce qui est annulé ou rendu.
 export const kept=(rows:Pick<Store,'payments'>,id:string)=>sumOf(paymentsOf(rows,id));
+// Un travail qui n'est ni signé, ni facturé, ni réglé, ni annulé : son prix peut encore changer.
+export const canGrow=(rows:Pick<Store,'payments'>,billed:Pick<Map<string,unknown>,'has'>,v:Visit|undefined)=>!!v&&v.state!=='annule'&&!v.signature&&!billed.has(v.id)&&!kept(rows,v.id);
 // Les acomptes d'un devis comptent pour le travail qui en vient. Un travail annulé les rend au devis.
 export const quoteJournal=(rows:Pick<Store,'payments'>,v:Visit)=>v.quote&&v.state!=='annule'?paymentsOf(rows,v.quote):[];
 export const depositsOf=(rows:Pick<Store,'payments'>,v:Visit)=>held(quoteJournal(rows,v));

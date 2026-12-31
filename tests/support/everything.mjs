@@ -8,7 +8,7 @@ import {emptySources} from '../../app/agenda.ts';
 import {emptyBook,makeCredit,makeInvoice,newDraft,operations} from '../../app/invoicing.ts';
 import {deducted,makeDeposit} from '../../app/deposits.ts';
 import {lowered,makeRebate} from '../../app/rebate.ts';
-import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
+import {accept,jobFrom,moreWork,newQuote} from '../../app/quotes.ts';
 import {Sheet,Workspace,menuFor} from '../../app/ui.tsx';
 import {Compose} from '../../app/Compose.tsx';
 import {kindIds,kindOf,newRow} from '../../app/kinds.ts';
@@ -24,6 +24,7 @@ import {DoorSheet,Portal} from '../../app/PortalView.tsx';
 import {CardPanel} from '../../app/CardView.tsx';
 import {AskReviewSheet,SitePanel} from '../../app/SiteView.tsx';
 import {TagSheet} from '../../app/WarrantyView.tsx';
+import {AddonSheet} from '../../app/AddonView.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
@@ -266,6 +267,14 @@ function warranties(plain){
   return [draw({type:'contact',id:client.id}),draw({type:'contact',id:client.id},firm,[client,long]),draw({type:'contact',id:client.id},plain,[client,done]),draw({type:'detail',id:done.id}),draw({type:'detail',id:long.id}),draw({type:'device',row:followed}),draw({type:'device',row:gone}),draw({type:'cover'}),draw({type:'cover'},{...firm,cover:18}),draw({type:'tag',id:followed.id}),draw({type:'tag',id:'absent'}),
     render(firm,{entries:all,panel:{type:'tag',id:followed.id},view:()=>el(TagSheet,{id:followed.id,ready:'x'.repeat(32)})}),render(firm,{page:'rates'})];
 }
+// Les travaux en plus : aucun, en attente, périmés, acceptés, refusés, abandonnés, puis un travail qui ne peut plus changer de prix.
+function addons(firm){
+  const agreed=offers(firm)[3],job={...jobFrom(agreed,day),rev:1,id:crypto.randomUUID()},signed={...job,id:crypto.randomUUID(),state:'fini',work:'Fait.',signature:'M10,10L60,40',signer:'Camille'},book={...emptyBook(),issuer:seller};
+  const one=(v,more={})=>({...moreWork(firm,day,v,seller,agreed),rev:1,seq:30,label:'Tuyau percé',lines:[{label:'Tuyau percé',qty:1,unit:20000,rate:0}],...more}),proof={at:day+'T10:00:00.000Z',hash:'a'.repeat(64),device:'Essai',ip:'',restored:'',link:true},yes=q=>({...accept(q,{accepted:day,signer:'Camille'},seller,client),proof});
+  const list=[one(job),one(job,{seq:31,until:shift(day,-1),date:shift(day,-9)}),one(job,{seq:32,shared:day}),yes(one(job,{seq:33})),{...one(job,{seq:34}),refused:day},{...yes(one(job,{seq:35})),refused:day},one(signed,{seq:36}),yes(one(signed,{seq:37}))],all=[client,agreed,job,signed,...list],draw=(panel,entries=all,more={})=>render(firm,{entries,book,panel,...more});
+  return [...[job,signed].flatMap(({id})=>[draw({type:'detail',id}),draw({type:'detail',id},[client,agreed,job,signed]),draw({type:'detail',id},all,{book:emptyBook()})]),...list.map(({id})=>draw({type:'quote',id})),...[list[0],moreWork(firm,day,job,seller,agreed)].map(row=>draw({type:'estimate',row})),
+    ...[list[0],list[2],list[3],{id:'absent'}].map(({id})=>draw({type:'addon',id})),draw({type:'addon',id:list[0].id},all,{view:()=>el(AddonSheet,{id:list[0].id,ready:'x'.repeat(32)})}),draw({type:'addon',id:list[0].id},[{...client,email:''},agreed,job,...list])];
+}
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
@@ -302,7 +311,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

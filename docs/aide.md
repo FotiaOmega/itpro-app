@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**158 écrans**, **929 explications** (903 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
+**160 écrans**, **933 explications** (907 attachées à une commande ou à une zone, 26 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **43 vérifiés**, **18 partiels**, **97 à tester**, **0 manquant**. S’y ajoutent 14 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **43 vérifiés**, **18 partiels**, **99 à tester**, **0 manquant**. S’y ajoutent 15 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1248 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 843 boutons, liens et cases dans 63 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1279 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 846 boutons, liens et cases dans 64 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -133,7 +133,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 18 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 20 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 51 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 54 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | Le compte rendu | 7 | 7 | `finish` |  | vérifié |
 | Une photo | 5 | 5 |  |  | partiel |
 | Le document à imprimer | 4 | 4 |  | `quotidien` | vérifié |
@@ -142,7 +142,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
 | Faire un devis | 28 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | vérifié |
-| Ton devis | 22 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
+| Des travaux en plus | 18 | 0 |  |  | à tester |
+| Ton devis | 23 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
 | L’accord de ton client | 10 | 12 | `agree` |  | vérifié |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
@@ -232,6 +233,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Entraide » | 3 | 0 |  |  | à tester |
 | La page « Documents » | 7 | 0 |  |  | à tester |
 | Ta garantie | 3 | 0 |  |  | à tester |
+| Faire accepter des travaux en plus | 9 | 0 |  |  | à tester |
 | Une étiquette à coller | 4 | 0 |  |  | à tester |
 | Une partie de ton site | 23 | 0 |  |  | à tester |
 | L’aperçu de ton site | 3 | 0 |  |  | à tester |
@@ -273,6 +275,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
 | Les menus, sur toutes les pages | 31 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/CardPage.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ClientDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -361,6 +364,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Noter un rappel** | Quand le rappel va-t-il apparaître ?<br>Comment être prévenu le jour d’un rappel ?<br>À quoi sert « Prioritaire » ? | Écris ce qu’il y a à faire, choisis le jour, puis enregistre. |
 | **Confirmer une suppression** | Qu’est-ce qui sera effacé ?<br>Comment ne rien supprimer ? | Touche « Annuler » pour garder la fiche, ou « Supprimer » pour l’effacer. |
 | **Faire un devis** | C’est quoi un acompte ?<br>C’est quoi le droit de rétractation ?<br>Quel prix je dois écrire ? | Choisis le client, écris le travail et son prix, puis enregistre. |
+| **Des travaux en plus** | Comment faire payer un imprévu ?<br>Quel prix je dois écrire ?<br>C’est quoi le droit de rétractation ? | Écris le travail et son prix, puis enregistre. Tu le feras accepter juste après. |
 | **Ton devis** | Comment envoyer un devis ?<br>Comment faire signer un devis ?<br>Comment corriger un devis ? | Relis le devis, puis envoie-le ou fais-le signer.<br>Planifie l’intervention, ou note l’acompte quand tu l’as reçu.<br>Touche « Voir l’intervention » pour ouvrir le travail.<br>Rien ne presse ici. « Rouvrir » reprend ce devis, « Dupliquer » en prépare un autre.<br>Attends le retour du réseau : ce devis recevra son numéro, puis tu pourras l’envoyer. |
 | **L’accord de ton client** | Comment signer sur l’écran ?<br>Mon client a déjà signé un papier. Que faire ?<br>Puis-je commencer tout de suite ? | Fais signer ton client dans le cadre, puis enregistre l’accord. |
 | **Encaisser un acompte** | Quelle somme écrire pour l’acompte ?<br>C’est quoi un acompte ?<br>Je dois rendre un acompte. Que faire ? | Vérifie la somme et le jour, choisis le moyen de paiement, puis enregistre. |
@@ -451,6 +455,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Entraide »** | Comment ajouter un chantier transmis ?<br>Puis-je donner le numéro de mon client à un confrère ?<br>Comment ajouter un confrère ? | Ajoute un confrère, ou passe-lui un chantier. |
 | **La page « Documents »** | Comment noter l’échéance d’une attestation ?<br>Quels papiers un client peut me demander ?<br>Comment remplacer une attestation périmée ? | Ajoute tes attestations avec leur date de fin, ou touche un document pour l’ouvrir. |
 | **Ta garantie** | Quand commence ma garantie ?<br>Comment savoir si un client est encore sous garantie ? | Choisis la durée écrite sur tes devis, puis enregistre. |
+| **Faire accepter des travaux en plus** | Que garde-t-on comme preuve de l’accord ?<br>Comment faire accepter un supplément à distance ? | Prépare le lien, relis le message, puis envoie-le. |
 | **Une étiquette à coller** | Que voit celui qui scanne l’étiquette ?<br>Comment coller un QR code sur un matériel ? | Prépare l’étiquette, puis imprime-la tout de suite. |
 | **Une partie de ton site** | Comment mettre mon site en ligne ?<br>Comment voir mon site avant de le publier ? | Remplis ce que tu veux montrer, puis enregistre. |
 | **L’aperçu de ton site** | Comment mettre mon site en ligne ?<br>Comment changer le texte de mon site ? | Lis tout jusqu’en bas, mentions légales comprises, puis reviens. |

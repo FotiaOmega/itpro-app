@@ -9,6 +9,8 @@ export const measures=['heure','jour','forfait','m','m²','m³','kg','litre','km
 export type Measure=typeof measures[number];
 // Le calcul se fait sur des centièmes entiers : 1,15 × 100 ne vaut pas 114,99.
 const worth=(qty:number,unit:number)=>Math.round(Math.round(qty*100)*unit/100);
+// Un devis et une facture n'ont pas plus de lignes.
+export const maxLines=30;
 export const lineSchema=z.object({label:required(160),qty:z.number().min(.01).max(9999).refine(n=>Math.round(n*100)/100===n),
  unit:z.number().int().min(1).max(999999999),rate:z.number().int().refine(n=>rates.some(r=>r===n)),
  measure:z.enum(measures).optional()}).strict().refine(l=>{const gross=worth(l.qty,l.unit);return gross>=1&&gross<=299999997});

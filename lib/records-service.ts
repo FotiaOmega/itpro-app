@@ -3,7 +3,7 @@ import {newCompany} from '../app/company';
 import {recordSchema, renewed, today, withPlace, type Entry} from '../app/model';
 import {isMark,marksOf} from '../app/retention';
 import {isKind,kindOf} from '../app/kinds';
-import {change,markBackup,noted,sweep,type Reach} from '../db/queries';
+import {change,markBackup,noted,raise,sweep,type Reach} from '../db/queries';
 import {isBilling,bookOf} from '../app/invoicing';
 import {logosIn} from '../app/logo';
 import {photosOf} from '../app/photos';
@@ -12,6 +12,7 @@ import {given} from './agreement-service';
 import {writeBill} from './bill-service';
 import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
+import {addedBy} from './extra';
 import {guarded,moved,type Identity} from './gate';
 import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
@@ -157,10 +158,12 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     if(!kept) return error('Ce devis signé ne correspond plus à l’accord du client.',422);
     // Le brouillon part après la trace, qui regarde si l'effacement a changé quelque chose.
     const history=past(row,remove,kept);
-    const {change:result,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind))),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...(remove?sweep(owner,row).map(run):[]));
+    // Un ajout accepté, abandonné ou rouvert change le prix de son travail dans la même suite d'écritures.
+    const adds=!remove&&kept.kind==='quote'?await addedBy(db,owner,kept):0,job=adds&&kept.kind==='quote'?kept.job!:'';
+    const {change:result,next,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind),adds)),...(job?[run(raise(owner,job,adds))]:[]),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];
-    return reply({row:saved?veil(JSON.parse(saved.payload),me):{...kept,rev:row.rev+1},...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});
+    return reply({row:saved?veil(JSON.parse(saved.payload),me):{...kept,rev:row.rev+1},...(job&&next?.results[0]&&{also:[veil(JSON.parse(next.results[0].payload),me)]}),...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});
   });
 }

@@ -25,9 +25,9 @@ export const codeLetter=(firm:Firm,code:string)=>signed(firm,{subject:'Votre cod
 export function copyLetter(firm:Firm&Pick<Company,'trade'>,q:Quote,s:Seller):Letter{
   const taxed=s.tax==='tva',ttc=taxed?' TTC':'',t=sums(q.lines),name='Devis '+quoteNumber(q);
   const lines=q.lines.map(l=>'- '+l.label+'\u00a0: '+quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?', TVA '+rateText(l.rate):'')+' = '+euros(amounts(l).gross)+ttc);
-  return signed(firm,{subject:name+' signé, votre exemplaire',text:[
+  return signed(firm,{subject:name+(q.job?' accepté':' signé')+', votre exemplaire',text:[
     'Bonjour,',
-    'Vous venez de signer ce devis. Gardez cet e-mail\u00a0: il en contient une copie complète.'+(q.withdrawal?' Pour renoncer en ligne, ouvrez votre espace client et choisissez «\u00a0Renoncer au contrat ici\u00a0».':''),
+    (q.job?'Vous venez d’accepter ces travaux en plus.':'Vous venez de signer ce devis.')+' Gardez cet e-mail\u00a0: il en contient une copie complète.'+(q.withdrawal?' Pour renoncer en ligne, '+(q.proof?.link?'rouvrez le lien reçu':'ouvrez votre espace client')+' et choisissez «\u00a0Renoncer au contrat ici\u00a0».':''),
     name.toUpperCase()+'\n'+q.label+'\nÉtabli le '+pretty(q.date)+'\nLieu\u00a0: '+placeText(q,firm.trade),
     'Entreprise\n'+[legalName(s),s.address,'SIREN '+s.siren,s.vatId&&'TVA '+s.vatId,s.phone,s.email].filter(Boolean).join('\n'),
     'Client\n'+[q.buyer,q.buyerAddress].filter(Boolean).join('\n'),
@@ -54,7 +54,7 @@ export const feedLetter=(firm:Firm,job:string,text:string)=>signed(firm,{subject
 // Ce que l'artisan reçoit quand son client agit. Court : tout est dans l'application.
 export const news=(subject:string,...lines:string[]):Letter=>({subject,text:[...lines,'Ouvre Arwetowa pour lire la suite.'].join('\n\n')});
 export const newsLetters={
-  accord:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' signé par '+who,who+' vient de signer le devis «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+'.','Une copie vient de partir à son adresse e-mail. Il reste à planifier le travail.'),
+  accord:(who:string,q:Quote)=>q.job?news('Travaux en plus acceptés par '+who,who+' vient d’accepter «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+' (devis '+quoteNumber(q)+').','Le prix du travail a augmenté d’autant. Tu peux continuer.'):news('Devis '+quoteNumber(q)+' signé par '+who,who+' vient de signer le devis «\u00a0'+q.label+'\u00a0», d’un montant de '+euros(sums(q.lines).gross)+'.','Une copie vient de partir à son adresse e-mail. Il reste à planifier le travail.'),
   refus:(who:string,q:Quote)=>news('Devis '+quoteNumber(q)+' refusé par '+who,who+' a refusé le devis «\u00a0'+q.label+'\u00a0».'),
   retractation:(who:string,q:Quote,name:string,at:string)=>news('Rétractation sur le devis '+quoteNumber(q),name+' (fiche client\u00a0: '+who+') a déclaré renoncer au devis «\u00a0'+q.label+'\u00a0» le '+markDay(at)+' à '+parisTime(at)+'.','Si ce droit s’applique, tu as quatorze jours pour rendre ce qui a été payé. Arwetowa n’a rien annulé à ta place\u00a0: ouvre le devis et le travail prévu.'),
   rdv:(who:string,text:string)=>news('Demande de rendez-vous de '+who,who+' demande un rendez-vous.'+(text?'\n\n«\u00a0'+text+'\u00a0»':'')),

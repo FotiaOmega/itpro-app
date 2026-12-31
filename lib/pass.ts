@@ -3,8 +3,8 @@ import {digest} from '../app/seal';
 // Un lien secret, pour quelqu'un qui n'a pas de compte : l'espace d'un client, un ordre de mission, le suivi d'une arrivée.
 // Le secret suit le « # » de l'adresse. La base n'en garde que l'empreinte : il ne se montre donc qu'une fois, à sa création.
 type Db=Pick<D1Database,'prepare'>;
-// « tag » : l'étiquette d'un matériel. « client » : son espace. « drop » : joindre des photos à sa demande. « review » : donner son avis. « sponsor » : recommander l'entreprise. « relay » : un chantier transmis.
-export type PassKind='client'|'drop'|'review'|'sponsor'|'relay'|'tag';
+// « addon » : accepter des travaux en plus. « tag » : l'étiquette d'un matériel. « client » : son espace. « drop » : joindre des photos à sa demande. « review » : donner son avis. « sponsor » : recommander l'entreprise. « relay » : un chantier transmis.
+export type PassKind='client'|'drop'|'review'|'sponsor'|'relay'|'tag'|'addon';
 export type Pass={id:string;company:string;target:string;payload:string;proof:string;tries:number;created:number;expires:number};
 const oneDay=86_400_000;
 
@@ -20,6 +20,8 @@ export function makePass(db:Db,{id,company,kind,target,parent,payload={},proof='
 }
 // Les plus anciens laissent la place : cinq liens par fiche suffisent, un par téléphone perdu.
 export const fewPasses=(db:Db,company:string,kind:PassKind,target:string,most=5)=>db.prepare('DELETE FROM passes WHERE company=?1 AND kind=?2 AND target=?3 AND id NOT IN (SELECT id FROM passes WHERE company=?1 AND kind=?2 AND target=?3 ORDER BY created DESC,rowid DESC LIMIT ?4)').bind(company,kind,target,most);
+// Un lien qui a servi reste ouvert plus longtemps, pour relire ce qui a été décidé.
+export const keepPass=(db:Db,id:string,days:number,now:number)=>db.prepare('UPDATE passes SET expires=MAX(expires,?) WHERE id=?').bind(now+days*oneDay,id);
 export const cutPasses=(db:Db,company:string,kind:PassKind,target:string)=>db.prepare('DELETE FROM passes WHERE company=? AND kind=? AND target=?').bind(company,kind,target);
 
 // Un compteur qui avance d'un, puis dit où il en est. Il se remet à zéro au bout de « life ».

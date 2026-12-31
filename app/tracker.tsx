@@ -53,7 +53,7 @@ function useTodo(){
  const truck=has('loading')?loading(rows,day).flatMap(l=>l.things).filter(t=>!loadOf(rows,day).done.includes(t.key)).length:0;
  const alerts=rows.devices.filter(d=>needsService(d,day)&&d.maintenance<=day);
  const missed=can('visit')?rows.visits.filter(v=>openVisit(v)&&v.date<day&&!kept(v.id)):[];
- const agreed=has('estimates')&&can('visit')?rows.quotes.filter(q=>quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
+ const agreed=has('estimates')&&can('visit')?rows.quotes.filter(q=>!q.job&&quoteState(q,day)==='agreed'&&!jobOf(rows,q)):[];
  const unpaid=has('estimates')&&may('money')?rows.quotes.filter(q=>depositNow(rows,q,day)):[];
  const years=may('money')?archiveMissing(rows.payments,day):[];
  const stuck=vault?.ops.filter(o=>o.problem).length??0,blurred=photos?.shots.filter(s=>s.problem).length??0;

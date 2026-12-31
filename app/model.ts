@@ -1,6 +1,6 @@
 import {z} from './zod';
 import {isKind,kindOf,kinds,noMore,titleOf,type Extra,type More} from './kinds';
-import {lineSchema,sums,text} from './lines';
+import {lineSchema,maxLines,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
 import {sellerSchema} from './seller';
@@ -56,12 +56,14 @@ const visitSchema=base.extend({
 const instant=z.string().datetime();
 // « remote » : signé dans l'espace client. L'adresse qui a reçu le code, et l'heure où ce code a été tapé.
 const proofSchema=z.object({at:instant,hash:z.string().regex(/^[0-9a-f]{64}$/),device:text(300),ip:text(45),restored:z.union([z.literal(''),instant]),
-  remote:z.object({to:text(254),at:instant}).strict().optional()}).strict();
+  remote:z.object({to:text(254),at:instant}).strict().optional(),
+  // « link » : accepté par le client avec un lien envoyé par l'entreprise, sans code.
+  link:z.literal(true).optional()}).strict();
 // Un devis. « seq » à 0 : le serveur lui donne son numéro. « issuer » et les champs « buyer » sont figés le jour de l'accord :
 // le devis signé garde l'identité de l'entreprise et du client, même si elles changent ensuite.
 const quoteSchema=base.extend({
   kind:z.literal('quote'),clientId:z.string().guid(),seq:z.number().int().min(0).max(999999999),label:title,
-  date:day,until:day,place:z.enum(places),address:text(320),lines:z.array(lineSchema).min(1).max(30),
+  date:day,until:day,place:z.enum(places),address:text(320),lines:z.array(lineSchema).min(1).max(maxLines),
   timing:text(160),waste:text(500),note:text(600),fee:cents,housing:z.boolean(),deposit:z.number().int().min(0).max(100),
   // Ce qu'un particulier peut annuler : une prestation seule, ou une prestation avec du matériel fourni. Vide : aucun formulaire joint.
   withdrawal:z.enum(['','services','goods']),
@@ -72,7 +74,9 @@ const quoteSchema=base.extend({
   // Le jour de la dernière relance, absent tant que l'artisan n'en a pas fait.
   chased:day.optional(),
   // Le jour où l'artisan l'a ouvert dans l'espace de son client, pour qu'il le signe à distance.
-  shared:day.optional()
+  shared:day.optional(),
+  // Le travail déjà prévu auquel ce devis ajoute quelque chose. Absent pour un devis ordinaire. Son prix s'ajoute à celui du travail à l'accord.
+  job:z.string().guid().optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -96,6 +100,7 @@ function quoteProblems(q:Quote){
     q.until<q.date&&'La validité s’arrête avant la date du devis.',
     [q.refused,q.accepted].some(d=>d&&d<q.date)&&'La réponse du client précède le devis.',
     sums(q.lines).gross>99999999&&'Le total dépasse le montant possible pour une fiche.',
+    q.job&&q.deposit>0&&'Un ajout à un travail en cours n’a pas d’acompte.',
     !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
     agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
     agreed&&(!issuer||!q.buyer||!q.signer)&&'L’accord demande le nom du signataire et l’identité légale de l’entreprise.',

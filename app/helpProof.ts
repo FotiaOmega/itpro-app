@@ -1,0 +1,10 @@
+import type {Topic} from './help';
+
+// L'aide de ce qui protège l'artisan : les travaux en plus acceptés avant de commencer, puis le dossier d'un litige.
+const more={module:'estimates',target:''} satisfies Partial<Topic>,onJob={module:'estimates',target:'job.line',at:{page:'calendar'}} satisfies Partial<Topic>;
+export const proofTopics={
+ 'extra.box':{title:'Les travaux en plus',ask:'Que faire si je trouve un problème sur place ?',says:['imprévu','travaux supplémentaires','avenant','supplément'],short:'Ce que tu as découvert sur place, chiffré à part et accepté par ton client avant de commencer.',how:'Chaque ajout est un petit devis, avec son numéro. Son prix s’ajoute au travail dès l’accord.',when:'Sur un travail planifié, en cours, ou terminé sans signature.',...onJob},
+ 'extra.new':{title:'Ajouter des travaux',ask:'Comment faire payer un imprévu ?',says:['ajouter une ligne au devis signé','modifier un devis accepté'],short:'Prépare un devis pour ce travail, avec le même client. Un devis accepté, lui, ne change plus.',then:'Tu l’enregistres, puis tu le fais accepter par SMS ou signer sur ton téléphone.',when:'Tant que le travail n’est ni signé, ni facturé, ni réglé.',...onJob},
+ 'extra.link':{title:'Faire accepter par SMS',ask:'Comment faire accepter un supplément à distance ?',says:['accord par sms','valider un supplément','preuve d’accord'],short:'Prépare un lien à envoyer à ton client. Il lit le détail et accepte d’un geste, sans compte ni code.',then:'Le prix du travail augmente tout seul, et l’accord s’affiche sur ton accueil.',fix:'Tu changes le devis après l’envoi ? Le même lien montre la nouvelle version.',when:'Sur des travaux en plus, en attente de réponse.',...more},
+ 'extra.make':{title:'Préparer le lien des travaux',ask:'Que garde-t-on comme preuve de l’accord ?',short:'Fabrique un lien secret, valable trente jours. Rien ne part : tu envoies toi-même le SMS.',then:'À l’accord, l’heure, l’appareil, l’adresse internet et une empreinte du devis sont gardés avec lui.',fix:'Lien perdu ? Prépares-en un autre, le premier marche encore.',...more}
+} satisfies Record<string,Topic>;

@@ -8,22 +8,23 @@ import type {Payment} from '../app/payments';
 import {photoId} from '../app/photos';
 import {giga,lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {catOf} from '../app/papers';
-import {guestView,masked,papersFor,spelled,visitDays,withdrawable,type About} from '../app/portal';
+import {guestView,masked,papersFor,spelled,visitDays,type About} from '../app/portal';
 import {accept,jobOf} from '../app/quotes';
 import {branded} from '../app/seller';
 import {inkProblem} from '../app/ink';
-import {parisTime} from '../app/paris';
 import {digest} from '../app/seal';
-import {change,noted,stillOpen} from '../db/queries';
+import {change,noted,raise,stillOpen} from '../db/queries';
+import {addedBy} from './extra';
 import {guarded} from './gate';
-import {codeLetter,copyLetter,newsLetters,receiptLetter} from './guest-letters';
+import {codeLetter,copyLetter,newsLetters} from './guest-letters';
 import {failed} from './journal';
-import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast,validEmail} from './login';
+import {cookie,newCode,placeOf,readCookie,same,secretToken,tooFast} from './login';
 import type {Letter,Post} from './mail';
 import {countUp,passOf,type Pass} from './pass';
 import {firmOf,type Firm} from './firm';
 import {fileReply,sentFile,storeFile,troubled} from './file-service';
 import {imageReply,type Album} from './photo-service';
+import {onceKept,quit,tellBoss} from './quit';
 import {sealQuote} from './quote-proof';
 import {error,fromApp,readBody,reply,sameApp,spaceFor} from './requests';
 import {giveReview,words} from './review-service';
@@ -184,11 +185,6 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,
   if(!person)return lost();
   const shown=async(status=200)=>{const seen=await view();return seen?reply(seen,status):lost()};
   const busy=()=>error('Rien n’a été enregistré. Actualisez la page, puis recommencez.',409);
-  // Une ligne pour l'artisan, écrite seulement si « when » est vrai dans la base au même instant.
-  const tell=(about:About,text:string,quoteId:string,when:{sql:string;params:(string|number)[]},more:Partial<Row<'ask'>>={})=>{
-    const row:Row<'ask'>={...newRow('ask',{clientId:client,about,from:'client',text,date:day,time:parisTime(at),quoteId,at,...more}),rev:1};
-    return db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'ask',?,1,? WHERE "+stillOpen+" AND EXISTS (SELECT 1 FROM records p WHERE p.owner=? AND p.id=? AND p.kind='person') AND "+when.sql).bind(owner,row.id,client,JSON.stringify(row),owner,owner,client,...when.params);
-  };
   // Un message ou une demande : dix e-mails par jour au plus. Une signature et une rétractation partent toujours.
   const warn=async(letter:Letter,always=false)=>{if(always||await countUp(db,'nouvelles:'+await spaceFor(owner),oneDay,now)<=newsPerDay)background(Promise.all(shop.bosses.map(to=>send(to,letter))))};
   const lock=order.action==='withdraw'?'':lockOf(rightsOf(shop.sub,now,offers),order.action==='review'?'site':'portal');
@@ -196,7 +192,7 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,
   if(await countUp(db,'gestes-client:'+await digest(owner+client),oneDay,now)>writesPerDay)return error('Trop de demandes aujourd’hui. Réessayez demain, ou appelez '+company.name+'.',429);
 
   if(order.action==='write'){
-    const {meta}=await tell(order.about,order.text,'',{sql:'1',params:[]},{wish:order.about==='rdv'?order.wish:'',part:order.about==='rdv'?order.part:''}).run();
+    const {meta}=await tellBoss(db,owner,client,at,day,{about:order.about,text:order.text,wish:order.about==='rdv'?order.wish:'',part:order.about==='rdv'?order.part:''}).run();
     if(!meta.changes)return busy();
     await warn(newsLetters[order.about](person.name,order.text));
     return shown();
@@ -208,15 +204,7 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,
   const q=found.rows.quotes.find(x=>x.id===order.quote&&(x.accepted||x.shared));
   if(!q)return error('Ce devis n’est plus dans votre espace.',404);
   if(order.action==='withdraw'){
-    if(!validEmail(order.mail.toLowerCase()))return error('Vérifiez l’adresse e-mail où envoyer l’accusé de réception.',422);
-    const past=found.rows.more.ask.some(a=>a.about==='retractation'&&a.quoteId===q.id);
-    if(past)return shown();
-    if(!withdrawable(q,day,jobOf(found.rows,q)))return error(q.accepted?'Le délai pour renoncer en ligne est passé. Écrivez à '+company.name+'.':'Ce devis n’est pas signé.',422);
-    // Rien n'est annulé à la place de l'artisan. La déclaration, elle, part toujours : même si la fiche ne peut plus s'écrire, les deux e-mails la portent.
-    await tell('retractation',order.name+' renonce au contrat. Accusé de réception envoyé à '+order.mail+'.',q.id,{sql:"NOT EXISTS (SELECT 1 FROM records a WHERE a.owner=? AND a.client=? AND a.kind='ask' AND json_extract(a.payload,'$.about')='retractation' AND json_extract(a.payload,'$.quoteId')=?)",params:[owner,client,q.id]}).run();
-    background(send(order.mail,receiptLetter(company,q,order.name,at)));
-    await warn(newsLetters.retractation(person.name,q,order.name,at),true);
-    return shown();
+    return await quit(db,{shop:{...shop,owner},q,job:jobOf(found.rows,q),person,name:order.name,mail:order.mail,at,day,send:(to,letter)=>background(send(to,letter)),warn:letter=>warn(letter,true)})??shown();
   }
   if(q.accepted)return error('Ce devis est déjà signé.',409);
   if(q.refused)return error('Ce devis a été refusé. Demandez à '+company.name+' de le rouvrir.',409);
@@ -237,8 +225,9 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,
   }
   if(!next)return busy();
   // Le devis, puis la ligne pour l'artisan : elle n'entre que si le devis écrit est bien celui-ci.
-  const saved=JSON.stringify({...next,rev:q.rev+1}),{before,undone}=noted(owner,q,false,next,'client',now);
-  const results=await db.batch([...(shop.crew>1?[run(before)]:[]),run(change(owner,q,false,at,next)),...(shop.crew>1?[run(undone)]:[]),tell(said as About,text,q.id,{sql:'EXISTS (SELECT 1 FROM records d WHERE d.owner=? AND d.id=? AND d.payload=?)',params:[owner,q.id,saved]})]);
+  // Un ajout signé ici augmente aussi le prix de son travail.
+  const adds=await addedBy(db,owner,next),{before,undone}=noted(owner,q,false,next,'client',now);
+  const results=await db.batch([...(shop.crew>1?[run(before)]:[]),run(change(owner,{...next,proof:undefined},false,at,next,undefined,adds)),...(adds?[run(raise(owner,next.job!,adds))]:[]),...(shop.crew>1?[run(undone)]:[]),tellBoss(db,owner,client,at,day,{about:said as About,text,quoteId:q.id},onceKept(owner,{...next,rev:q.rev+1}))]);
   if(!results[shop.crew>1?1:0].meta.changes)return busy();
   if(order.action==='sign'){
     background(send(guest.mail,copyLetter(company,{...next,rev:q.rev+1},next.issuer!)));
@@ -287,8 +276,7 @@ async function deposit(request:Request,db:Db,store:Album|null|undefined,guest:Gu
   const bare=()=>db.prepare("DELETE FROM records WHERE owner=? AND id=? AND kind='doc' AND json_extract(payload,'$.hash')=''").bind(owner,id).run();
   const done=await storeFile(request,db,store,{owner,id,hash,most:rightsOf(shop.sub,now,offers).limits.storage*giga,now,from:'client',types:['pdf','jpg']}).catch(async cause=>{await bare();throw cause});
   if('trouble' in done){await bare();return troubled(done.trouble,true)}
-  const note:Row<'ask'>={...newRow('ask',{clientId:client,about:'document',from:'client',text:label,date:day,time:parisTime(at),at}),rev:1};
-  await db.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'ask',?,1,? WHERE "+stillOpen).bind(owner,note.id,client,JSON.stringify(note),owner).run();
+  await tellBoss(db,owner,client,at,day,{about:'document',text:label}).run();
   if(post&&await countUp(db,'nouvelles:'+await spaceFor(owner),oneDay,now)<=newsPerDay)background(Promise.all(shop.bosses.map(to=>post(to,newsLetters.document(person.name,label)).catch(()=>false))));
   return again();
 }

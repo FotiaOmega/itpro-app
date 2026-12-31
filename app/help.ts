@@ -15,12 +15,14 @@ type Access='unavailable'|'email'|'code'|'company'|'ready';
 export type Facts=Record<string,string|number|boolean>;
 // L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace. « trade » : le métier de la journée gardée sur l'appareil, quand elle s'affiche faute de réseau.
 export type Scene={access:Access;panel:Panel|null;work:Work|null;asked:boolean;facts:Facts;trade?:Trade};
-export type ScreenId=Page|Exclude<Panel['type'],'record'|'card'>|KindScreen|'login'|'code'|'welcome'|'offline'|'pocket'|'closed'|'asked';
+export type ScreenId=Page|Exclude<Panel['type'],'record'|'card'>|KindScreen|'login'|'code'|'welcome'|'offline'|'pocket'|'closed'|'asked'|'extra';
 export function screenOf({access,panel,work,asked,trade}:Pick<Scene,'access'|'panel'|'work'|'asked'|'trade'>):ScreenId{
  if(access==='unavailable'&&trade)return 'pocket';
  if(access!=='ready'||!work)return ({unavailable:'offline',email:'login',code:'code',company:'welcome',ready:'offline'} as const)[access];
  if(panel?.type==='record')return `form.${panel.row.kind}`;
  if(panel?.type==='card')return `card.${panel.kind}`;
+ // Un devis qui ajoute à un travail en cours : ni client à choisir, ni acompte.
+ if(panel?.type==='estimate'&&panel.row.job)return 'extra';
  return panel?.type??(work.closed?'closed':asked?'asked':work.page);
 }
 // Où aller : une page du menu, avec son onglet, ou une fenêtre qui s'ouvre sans fiche.

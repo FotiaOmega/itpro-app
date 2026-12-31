@@ -10,6 +10,7 @@ import {lowered,rebatesOf} from './rebate';
 import {depositBill} from './deposits';
 import {cap,euros,modes,parseMoney,pretty,quoteNumber,shortDate,today,total,type Quote,type Visit} from './model';
 import {download} from './activity';
+import {quotedFor} from './quotes';
 
 const looks={take:{tile:'',icon:Check},refund:{tile:'warm',icon:Undo2},cancel:{tile:'warm',icon:Ban},archive:{tile:'',icon:Archive}} as const;
 export const signed=(cents:number)=>cents<0?'−\u00a0'+euros(-cents):euros(cents);
@@ -48,7 +49,7 @@ export function PaymentForm({row:v}:{row:Visit}){
  const {rows,day,book=emptyBook(),show,payAction,busy,getPerson}=useWork();
  const [error,warn]=useState('');
  const {due,owed:left,payable:most,paid:given,back}=useMoney()(v);
- const known=detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:rows.quotes.find(q=>q.id===v.quote),paid:paymentsOf(rows,v.id)});
+ const known=detail(v,book.issuer,{bill:currentBills(book).get(v.id),quote:quotedFor(rows,v),paid:paymentsOf(rows,v.id)});
  const close=()=>show({type:'detail',id:v.id});
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
