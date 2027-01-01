@@ -1,27 +1,29 @@
 import {z} from 'zod';
 import {newCompany,type Company} from '../app/company';
-import {addsPerDay,feedFile,feedSpan,isListing,mostRows,outline,type Listing,type Scope} from '../app/keys';
+import {addsPerDay,featureOf,feedFile,feedSpan,isListing,mostRows,outline,type Listing,type Scope} from '../app/keys';
 import {required,text} from '../app/lines';
 import type {Bill} from '../app/invoicing';
 import {today,type Person,type Quote,type Visit} from '../app/model';
-import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
+import {lockOf,offers as usual,rightsOf,type Offers,type Rights} from '../app/plans';
 import {digest} from '../app/seal';
 import {awayOn} from '../app/site';
+import {answerCall} from './call-service';
 import {guarded} from './gate';
-import {digits,tellBosses,writeLead} from './lead-writer';
+import {digits,once,sameId,tellBosses,writeLead} from './lead-writer';
 import {placeOf,tooFast} from './login';
 import type {Post} from './mail';
 import {countUp} from './pass';
 import {planColumns,planOf,type PlanRow} from './plan-service';
 import {privacyHeaders} from './private-response';
 import {error,readBody,reply,rushed,spaceFor} from './requests';
+import type {Services} from './services';
 import {mark} from './version';
 
 // Ce qu'un autre logiciel lit ou dépose, avec un accès donné par l'artisan (« app/keys.ts »). Ni cookie, ni session : la page d'un autre site n'en a donc jamais l'usage.
 // L'accès désigne l'entreprise et la seule chose permise. Rien dans la demande ne peut en désigner une autre.
 type Db=Pick<D1Database,'prepare'|'batch'>;
-type Options={offers?:Offers;now?:number;pace?:Pick<RateLimit,'limit'>;post?:Post|null;background?:(work:Promise<unknown>)=>void};
-type Opened={id:string;company:string;scope:Scope;who:string;whole:number;firm:Company};
+type Options={services?:Services;offers?:Offers;now?:number;pace?:Pick<RateLimit,'limit'>;post?:Post|null;background?:(work:Promise<unknown>)=>void};
+export type Opened={id:string;company:string;scope:Scope;who:string;whole:number;firm:Company;rights:Rights};
 const shape=/^arw_[A-Za-z0-9_-]{32}$/,oneDay=86_400_000;
 
 async function openWith(request:Request,db:Db,key:string,scope:Scope,{offers=usual,now=Date.now(),pace}:Options):Promise<Opened|Response>{
@@ -30,22 +32,17 @@ async function openWith(request:Request,db:Db,key:string,scope:Scope,{offers=usu
     const refused=error('Accès inconnu. Vérifie-le, ou demande-en un nouveau à l’entreprise.',401);refused.headers.set('WWW-Authenticate','Bearer realm="Arwetowa"');return refused;
   };
   if(!shape.test(key))return unknown();
-  const id=await digest(key),row=await db.prepare('SELECT k.id AS id,k.company AS company,k.scope AS scope,k.who AS who,k.whole AS whole,k.used AS used,c.closed AS closed,c.payload AS payload,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM keys k JOIN companies c ON c.id=k.company LEFT JOIN subscriptions p ON p.company=c.id WHERE k.id=?').bind(id).first<Omit<Opened,'firm'>&PlanRow&{used:number;closed:number|null;payload:string}>();
+  const id=await digest(key),row=await db.prepare('SELECT k.id AS id,k.company AS company,k.scope AS scope,k.who AS who,k.whole AS whole,k.used AS used,c.closed AS closed,c.payload AS payload,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM keys k JOIN companies c ON c.id=k.company LEFT JOIN subscriptions p ON p.company=c.id WHERE k.id=?').bind(id).first<Omit<Opened,'firm'|'rights'>&PlanRow&{used:number;closed:number|null;payload:string}>();
   if(!row)return unknown();
   if(await rushed(pace,'key:'+id))return error('Trop de demandes. Soixante par minute au plus\u00a0: attends une minute, puis réessaie.',429);
   if(row.closed)return error('Le compte de cette entreprise est fermé.',403);
-  const lock=lockOf(rightsOf(planOf(row),now,offers),'api');
+  const rights=rightsOf(planOf(row),now,offers),lock=lockOf(rights,featureOf(scope));
   if(lock)return error(lock,402);
   if(row.scope!==scope)return error('Cet accès ne permet pas ce geste. Chaque accès ne fait qu’une chose.',403);
   if(now-row.used>=oneDay)await db.prepare('UPDATE keys SET used=? WHERE id=?').bind(now,id).run();
-  return {id,company:row.company,scope,who:row.who,whole:row.whole,firm:{...newCompany(),...JSON.parse(row.payload)}};
+  return {id,company:row.company,scope,who:row.who,whole:row.whole,firm:{...newCompany(),...JSON.parse(row.payload)},rights};
 }
 
-// Un tiret au milieu, trente-deux signes : le numéro que le programme a choisi devient toujours le même numéro de fiche.
-export async function sameId(text:string){
-  const hex=await digest(text);
-  return [hex.slice(0,8),hex.slice(8,12),'4'+hex.slice(13,16),'8'+hex.slice(17,20),hex.slice(20,32)].join('-');
-}
 const from=z.object({after:z.string().max(200).optional(),limit:z.coerce.number().int().min(1).max(mostRows).default(mostRows),since:z.string().date().optional()}).strict();
 const where:Record<Listing,{kinds:string;day:string}>={clients:{kinds:"('person')",day:''},visits:{kinds:"('visit')",day:'$.date'},quotes:{kinds:"('quote')",day:'$.date'},invoices:{kinds:"('invoice','credit')",day:'$.day'}};
 async function list(request:Request,db:Db,{company}:Opened,name:Listing,now:number){
@@ -74,7 +71,7 @@ async function add(request:Request,db:Db,{company,firm}:Opened,{post=null,backgr
   const {ref,...o}=parsed.data,id=ref?await sameId('lead|'+company+'|'+ref):undefined,there=()=>id?db.prepare("SELECT 1 FROM records WHERE owner=? AND id=?").bind(company,id).first():null;
   if(await there())return reply({id});
   if(await countUp(db,'logiciel:'+await spaceFor(company),oneDay,now)>addsPerDay)return error('Trop de demandes aujourd’hui\u00a0: '+addsPerDay+' par jour au plus.',429);
-  const row=await writeLead(db,company,firm,{...o,part:'',hour:'',minutes:0,wait:awayOn(firm.away,today(new Date(now))),sponsorId:'',via:'logiciel'},{now,id,...(id&&{room:{sql:' AND NOT EXISTS (SELECT 1 FROM records x WHERE x.owner=? AND x.id=?)',params:[company,id]}})});
+  const row=await writeLead(db,company,firm,{...o,part:'',hour:'',minutes:0,wait:awayOn(firm.away,today(new Date(now))),sponsorId:'',via:'logiciel'},{now,id,...(id&&{room:once(company,id)})});
   if(!row)return await there()?reply({id}):error('Le compte de cette entreprise est fermé.',403);
   await tellBosses(db,company,row,{post,background,now});
   return reply({id:row.id},201);
@@ -82,10 +79,13 @@ async function add(request:Request,db:Db,{company,firm}:Opened,{post=null,backgr
 
 export function openRequest(request:Request,db:Db,options:Options={}){
   return guarded('open_failed','Arwetowa ne répond pas. Réessaie dans un instant.',async()=>{
-    const {now=Date.now()}=options,name=new URL(request.url).pathname.split('/').at(-1)??'',adds=request.method==='POST',known=adds?name==='leads':isListing(name);
-    const opened=await openWith(request,db,/^Bearer (\S+)$/.exec(request.headers.get('authorization')??'')?.[1]??'',adds?'add':'read',options);
+    const {now=Date.now()}=options,name=new URL(request.url).pathname.split('/').at(-1)??'',adds=request.method==='POST',calls=adds&&name==='calls',known=adds?calls||name==='leads':isListing(name);
+    // Sans service branché, l'adresse des appels n'existe pas.
+    if(calls&&!options.services?.appel)return error('Cette fonction n’est pas ouverte.',404);
+    const opened=await openWith(request,db,/^Bearer (\S+)$/.exec(request.headers.get('authorization')??'')?.[1]??'',calls?'calls':adds?'add':'read',options);
     if(opened instanceof Response)return opened;
     if(!known)return error('Cette adresse n’existe pas. Relis le mode d’emploi.',404);
+    if(calls)return answerCall(request,db,opened,{...options,now});
     return adds?add(request,db,opened,options):list(request,db,opened,name as Listing,now);
   });
 }

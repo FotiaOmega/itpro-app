@@ -72,7 +72,7 @@ export const reserved=(slug:string)=>taken.includes(slug);
 const lookFor:Partial<Record<string,Look>>={[appointments]:'devanture',[desk]:'carnet','Automobile, Moto & Mobilité':'devanture'};
 export const lookOf=({trade,site}:Pick<Company,'trade'|'site'>):Look=>site.look||(lookFor[trades[trade].family]??'enseigne');
 // « Charpentier / Zingueur » : le premier mot suffit à une phrase.
-const jobName=(trade:Trade)=>trades[trade].name.split(' / ')[0];
+export const jobName=(trade:Trade)=>trades[trade].name.split(' / ')[0];
 export const cityOf=(address:string)=>address.match(/\b\d{5}\s+([^\n,]+)/)?.[1].trim()??'';
 const low=(word:string)=>/^[^ ]?[A-Z]{2}/.test(word)?word:word[0].toLowerCase()+word.slice(1);
 

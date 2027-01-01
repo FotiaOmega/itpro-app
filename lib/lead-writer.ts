@@ -3,6 +3,7 @@ import {stagesOf} from '../app/deals';
 import {newRow,type Row} from '../app/kinds';
 import {newPerson,today,type Person} from '../app/model';
 import {parisTime} from '../app/paris';
+import {digest} from '../app/seal';
 import type {Tongue} from '../app/tongues';
 import {stillOpen} from '../db/queries';
 import {firmOf} from './firm';
@@ -20,6 +21,13 @@ export type Incoming={name:string;phone:string;email:string;city:string}&Pick<As
 const origins:Record<Incoming['via'],string>={site:'Site internet',carte:'Carte de visite',parrain:'Parrainage',logiciel:'Autre logiciel',appel:'Téléphone'};
 const oneDay=86_400_000,newsPerDay=10;
 export const digits=(phone:string)=>phone.replace(/\D/g,'').replace(/^(0033|33)(?=\d{9}$)/,'0');
+
+// Le numéro que le programme a choisi devient toujours le même numéro de fiche : une demande renvoyée se reconnaît.
+export async function sameId(text:string){
+  const hex=await digest(text);
+  return [hex.slice(0,8),hex.slice(8,12),'4'+hex.slice(13,16),'8'+hex.slice(17,20),hex.slice(20,32)].join('-');
+}
+export const once=(owner:string,id:string)=>({sql:' AND NOT EXISTS (SELECT 1 FROM records x WHERE x.owner=? AND x.id=?)',params:[owner,id]});
 
 // « id » : le numéro de la demande, quand celui qui l'envoie peut la renvoyer. « room » : ce que la base vérifie en plus, pendant l'écriture.
 export async function writeLead(db:Db,owner:string,firm:Company,{name,phone,email,city,lang,...o}:Incoming,{now,id:asked,room={sql:'',params:[]}}:{now:number;id?:string;room?:{sql:string;params:(string|number)[]}}):Promise<Ask|null>{

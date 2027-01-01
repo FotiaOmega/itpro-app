@@ -13,8 +13,8 @@ export type Mailing={account:string;to:{first:string;last:string;company:string;
 export type Registrar={by:string;send:(letter:Mailing)=>Promise<string>;state:(account:string,key:string)=>Promise<{state:LetterState;at:string}>};
 export type Writer={by:string;write:(ask:{role:string;facts:string;most:number})=>Promise<string>};
 export type Wall={by:string;publish:(post:{account:string;text:string;photo?:string})=>Promise<string>};
-export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string}};
-export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string}&PlatformEnv;
+export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string}};
+export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string}&PlatformEnv;
 type Call=typeof fetch;
 
 const patience=()=>AbortSignal.timeout(20_000);
@@ -97,12 +97,12 @@ const pretend:Required<Services>={
  sms:{by:'simulation',send:async({to})=>'essai-'+to.slice(-4)},
  lettre:{by:'simulation',send:async({to})=>'essai-'+(/refus/i.test(to.email)?'refuse':/absent/i.test(to.email)?'ignore':'accepte'),state:async(_,key)=>({state:key.replace('essai-','') as LetterState,at:''})},
  texte:{by:'simulation',write:async({facts,most})=>('Texte d’essai, écrit par un assistant simulé.\n'+facts.replace(/<\/?faits>/g,'').trim()).slice(0,most)},
- google:{by:'simulation',publish:async()=>'essai'},facture:paperPlatform,carte:paperMap,prix:{by:'simulation'}
+ google:{by:'simulation',publish:async()=>'essai'},facture:paperPlatform,carte:paperMap,prix:{by:'simulation'},appel:{by:'simulation'}
 };
 const home=['localhost','127.0.0.1','[::1]'];
 export function servicesFor(env:ServiceEnv,url:string,call:Call=fetch,allowed:readonly ServiceId[]=declared):Services{
  const played=home.includes(new URL(url).hostname)?(env.SIMULATIONS??'').split(',').map(id=>id.trim()):[];
- const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null};
+ const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null};
  return Object.fromEntries(serviceIds.flatMap(id=>{const one=played.includes(id)?pretend[id]:allowed.includes(id)?real[id]:null;return one?[[id,one]]:[]}));
 }
 // La tâche de nuit n'a pas d'adresse à regarder. Sans personne pour dire oui, elle ne calcule rien.

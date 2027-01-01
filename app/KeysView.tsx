@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {CalendarPlus,ClipboardCopy,Copy,KeyRound,Plus,RefreshCw,Unplug} from 'lucide-react';
-import {guideOf,mostKeys,scopeIds,scopes,type KeyLine,type Scope} from './keys';
+import {guideOf,mostKeys,scopeIds,scopes,serviceOf,type KeyLine,type Scope} from './keys';
 import {mateName} from './crew';
 import {pretty,today} from './model';
 import {Notice,Sheet,Waiting,useLock,useRole,useWork,type Message} from './ui';
@@ -30,15 +30,15 @@ export function KeysSheet({first,made=null,making:start=null}:{first?:KeyLine[];
   {list&&(lock?<><p className="info">{lock}</p><button type="button" className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></>:list.length>=mostKeys?<p className="hint">Dix accès suffisent. Coupe ceux qui ne servent plus.</p>:<button type="button" className="btn primary full" data-help="keys.new" onClick={()=>{tell(null);make('read')}}><Plus/>Donner un accès</button>)}</Sheet>
 }
 function NewKey({start,back,done}:{start:Scope;back:()=>void;done:(list:KeyLine[],fresh:Fresh)=>void}){
- const {act,team=[]}=useWork(),{crew}=useRole(),[scope,pick]=useState(start),[label,call]=useState(''),[who,choose]=useState(''),[full,open]=useState(false),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
+ const {act,team=[],services={}}=useWork(),{crew}=useRole(),[scope,pick]=useState(start),[label,call]=useState(''),[who,choose]=useState(''),[full,open]=useState(false),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  async function submit(e:FormEvent){
   e.preventDefault();wait(true);tell(null);
   const {data,problem}=await act<Answer>('/api/keys',{action:'make',label:label.trim(),scope,who:scope==='agenda'?who:'',full:scope==='agenda'&&full},'key');wait(false);
   if(data?.key)done(data.list,{key:data.key,scope});else tell({text:problem,error:true});
  }
  return <Sheet title="Donner un accès" back={back}><form className="form" data-passing="" onSubmit={submit}>
-  <fieldset className="choices-list" data-help="keys.scope"><legend>Ce qu’il permet</legend>{scopeIds.map(id=><label key={id} className="check"><input type="radio" name="scope" checked={scope===id} onChange={()=>pick(id)}/><span><b>{scopes[id].name}</b><small>{scopes[id].text}</small></span></label>)}</fieldset>
-  <label data-help="keys.label">À quoi il sert<input required maxLength={60} autoComplete="off" value={label} onChange={e=>call(e.target.value)} placeholder={{read:'Mon tableau de bord',add:'Le formulaire de mon ancien site',agenda:'Google Agenda'}[scope]}/></label>
+  <fieldset className="choices-list" data-help="keys.scope"><legend>Ce qu’il permet</legend>{scopeIds.filter(id=>!serviceOf[id]||serviceOf[id] in services).map(id=><label key={id} className="check"><input type="radio" name="scope" checked={scope===id} onChange={()=>pick(id)}/><span><b>{scopes[id].name}</b><small>{scopes[id].text}</small></span></label>)}</fieldset>
+  <label data-help="keys.label">À quoi il sert<input required maxLength={60} autoComplete="off" value={label} onChange={e=>call(e.target.value)} placeholder={{read:'Mon tableau de bord',add:'Le formulaire de mon ancien site',calls:'Ma secrétaire téléphonique',agenda:'Google Agenda'}[scope]}/></label>
   {scope==='agenda'&&<>{crew&&<label data-help="keys.who">Le planning de<select value={who} onChange={e=>choose(e.target.value)}><option value="">Toute l’équipe</option>{team.map(m=><option key={m.id} value={m.id}>{m.name||'Sans nom'}</option>)}</select></label>}
    <label className="check" data-help="keys.full"><input type="checkbox" checked={full} onChange={e=>open(e.target.checked)}/>Montrer le nom, le téléphone et l’adresse des clients</label><p className="hint">{full?'Google, Apple ou Microsoft les reçoivent alors avec ton planning.':'L’agenda ne montre que les heures prises.'}</p></>}
   <Notice message={info}/><button className="btn primary full" data-help="keys.make" disabled={working||!label.trim()}><KeyRound/>Créer l’accès</button></form></Sheet>

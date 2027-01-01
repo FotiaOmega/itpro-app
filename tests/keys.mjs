@@ -6,7 +6,7 @@ import {newVisit,shift} from '../app/model.ts';
 import {newQuote} from '../app/quotes.ts';
 import {offers} from '../app/plans.ts';
 import {digest} from '../app/seal.ts';
-import {writeLead} from '../lib/lead-writer.ts';
+import {once,writeLead} from '../lib/lead-writer.ts';
 import {client,day,firm,invoice,seller,shop,work} from './support/shop.mjs';
 import {post} from './support/site.mjs';
 
@@ -89,7 +89,7 @@ test('Une demande refaite avec le même repère ne s’ajoute pas deux fois, et 
 });
 
 test('Deux envois au même instant n’écrivent ni deux demandes, ni deux affaires',async()=>{
-  const me=await shop(),{company}=await me.read(),owner=me.site.sqlite.prepare('SELECT id FROM companies').get().id,firm={...company,modules:[...company.modules,'pipeline']},id=crypto.randomUUID(),one={name:client.name,phone:'0611223344',email:client.email,city:'',text:'Fuite',wish:'',part:'',hour:'',minutes:0,urgent:false,wait:false,sponsorId:'',via:'logiciel'},room={sql:' AND NOT EXISTS (SELECT 1 FROM records x WHERE x.owner=? AND x.id=?)',params:[owner,id]},write=()=>writeLead(me.site.db,owner,firm,one,{now:Date.now(),id,room});
+  const me=await shop(),{company}=await me.read(),owner=me.site.sqlite.prepare('SELECT id FROM companies').get().id,firm={...company,modules:[...company.modules,'pipeline']},id=crypto.randomUUID(),one={name:client.name,phone:'0611223344',email:client.email,city:'',text:'Fuite',wish:'',part:'',hour:'',minutes:0,urgent:false,wait:false,sponsorId:'',via:'logiciel'},room=once(owner,id),write=()=>writeLead(me.site.db,owner,firm,one,{now:Date.now(),id,room});
   // Le client est déjà connu : sans contrôle dans l'écriture même, la deuxième affaire passerait.
   assert.equal((await write()).id,id);assert.equal(await write(),null);const {rows}=await me.read();assert.deepEqual(['ask','deal','person'].map(kind=>rows.filter(r=>r.kind===kind).length),[1,1,1]);
 });

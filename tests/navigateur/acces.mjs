@@ -1,8 +1,8 @@
-// Les accès donnés à un autre logiciel : l'artisan en crée un, un programme sans session s'en sert, puis l'artisan le coupe.
+// Les accès donnés à un autre logiciel : l'artisan en crée un, un programme sans session s'en sert, puis l'artisan le coupe. Une secrétaire téléphonique simulée prend aussi un appel.
 import {newPerson,newVisit} from '../../app/model.ts';
 import {audit,dayOf,journey,put,spill,startCompany,until} from './outils.mjs';
 
-await journey({vars:{},accounts:['patron-a@exemple.fr','patron-b@exemple.fr']},async site=>{
+await journey({vars:{SIMULATIONS:'appel',QUOTAS:'phone=3'},accounts:['patron-a@exemple.fr','patron-b@exemple.fr']},async site=>{
   const {check,sqlite}=site;
   // Ce que fait un logiciel extérieur : aucune page, aucun cookie, seulement l'accès.
   const outside=async(path,key,{headers,...more}={})=>{const r=await fetch(site.base+path,{...more,headers:{...(key&&{Authorization:'Bearer '+key}),...headers}});return {status:r.status,type:r.headers.get('content-type'),cache:r.headers.get('cache-control'),etag:r.headers.get('etag'),text:await r.text()}};
@@ -26,12 +26,16 @@ await journey({vars:{},accounts:['patron-a@exemple.fr','patron-b@exemple.fr']},a
     const sent=await send(),again=await send();check(sent.status===201&&again.status===200&&JSON.parse(sent.text).id===JSON.parse(again.text).id,about+'une demande envoyée deux fois n’arrive qu’une fois : '+sent.status+' '+again.status);check((await outside('/api/v1/clients',adding)).status===403,about+'le formulaire ne peut rien lire');
     await back();
 
+    // La secrétaire téléphonique : elle demande quoi dire, puis dépose l'appel. Ses minutes se comptent.
+    await create(/Répondre au téléphone/,'Ma secrétaire');await boss.capture('secretaire',{fullPage:true});await dialog.getByRole('button',{name:'Créer l’accès'}).click();await dialog.getByRole('button',{name:'Copier l’accès'}).click();await dialog.getByText('Accès copié.').waitFor();const line=await clip(),tell=body=>outside('/api/v1/calls',line,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}),ring=JSON.parse((await tell({event:'ring',from:'0611111111'})).text);
+    check(ring.answer&&ring.left===3&&/assistant automatique/.test(ring.say),about+'quand ça sonne, le service sait quoi dire et se présente comme une machine');const called=await tell({event:'end',ref:'appel-1',from:'+33611111111',seconds:130,name:'Madame Appel',text:'Chaudière en panne',urgent:true});check(called.status===201&&JSON.parse(called.text).left===0,about+'l’appel arrive, et trois minutes sont comptées');check(JSON.parse((await tell({event:'ring',from:''})).text).answer===false,about+'au bout du quota, le service ne décroche plus');await back();
+
     // Le planning, suivi par l'agenda du téléphone.
     await create(/Suivre mon planning/,'Google Agenda');await fits('l’accès pour un agenda');await boss.capture('agenda',{fullPage:true});await dialog.getByRole('button',{name:'Créer l’accès'}).click();await dialog.getByRole('button',{name:'Copier le lien'}).click();await dialog.getByText('Lien copié.').waitFor();const link=await clip(),feed=await outside(new URL(link).pathname);check(feed.status===200&&/text\/calendar/.test(feed.type)&&/SUMMARY:Intervention/.test(feed.text)&&!/Cliente|Lilas/.test(feed.text),about+'l’agenda reçoit les heures prises, sans nom ni adresse');check((await dialog.getByRole('link',{name:'Ajouter à l’agenda de cet appareil'}).getAttribute('href')).startsWith('webcal://'),about+'le téléphone propose de suivre le planning');await back();
 
     // Couper : le programme ne lit plus rien, aussitôt.
-    await boss.capture('liste',{fullPage:true});await fits('la liste des accès');const line=dialog.locator('[data-help="keys.line"]',{hasText:'Mon tableau de bord'});await line.getByRole('button',{name:'Couper cet accès'}).click();await line.getByRole('button',{name:'Couper',exact:true}).click();await dialog.getByText(/Accès coupé/).waitFor();check((await outside('/api/v1/clients',key)).status===401,about+'un accès coupé ne lit plus rien, aussitôt');
-    await page.keyboard.press('Escape');await until(()=>dialog.count().then(n=>!n),'la fenêtre fermée');await boss.open('Accueil');await page.reload();await main.getByText(/Paul Neuf/).first().waitFor();check(true,about+'la demande du formulaire est sur l’accueil');
+    await boss.capture('liste',{fullPage:true});await fits('la liste des accès');const first=dialog.locator('[data-help="keys.line"]',{hasText:'Mon tableau de bord'});await first.getByRole('button',{name:'Couper cet accès'}).click();await first.getByRole('button',{name:'Couper',exact:true}).click();await dialog.getByText(/Accès coupé/).waitFor();check((await outside('/api/v1/clients',key)).status===401,about+'un accès coupé ne lit plus rien, aussitôt');
+    await page.keyboard.press('Escape');await until(()=>dialog.count().then(n=>!n),'la fenêtre fermée');await main.getByRole('button',{name:'Services reliés'}).click();await dialog.getByText(/Ce mois-ci\s: 3 sur 3/).waitFor();check(true,about+'« Services reliés » montre les minutes du mois');await page.keyboard.press('Escape');await until(()=>dialog.count().then(n=>!n),'la fenêtre fermée');await boss.open('Accueil');await page.reload();await main.getByText(/Paul Neuf/).first().waitFor();await main.getByText(/Madame Appel/).first().waitFor();check(true,about+'la demande du formulaire et l’appel sont sur l’accueil');await boss.capture('accueil',{fullPage:true});
   }
   check(sqlite.prepare('SELECT * FROM keys').all().every(k=>!/arw_/.test(JSON.stringify(k))),'la base ne garde aucun accès en clair');
 });

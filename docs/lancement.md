@@ -48,6 +48,7 @@ Trois points s'ajoutent à cette liste :
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | **Fait** au lot 18 : invitations, cinq rôles, permissions, absences, heures et agences |
 | SMS, texte proposé, lettre recommandée électronique, publication Google, trajet raccourci, prix d'achat comparés | Aucune | **Écrits et essayés avec des prestataires simulés, fermés** (D-142, D-145). **Pour Guillaume** : choisir lesquels ouvrir, puis suivre le README, « Les services extérieurs » |
 | Accès pour un autre logiciel, et planning dans un agenda | Aucune | **Fait** (D-146). Reste à l'essayer avec un vrai Google Agenda, un iPhone et un outil comme n8n |
+| Secrétaire téléphonique | Aucune | **Écrite et essayée avec un faux service, fermée** (D-147). **Pour Guillaume** : choisir un service de réponse automatique, fixer les minutes de chaque formule, et poser la question 34 à l'avocat |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
 | Estimation des cotisations | Faite, avec les taux de 2026 | Relire les taux de 2027 sur une page officielle, puis changer `official` dans `app/pay.ts` |
 | Photos de chantier | Aucune | **Écrites, fermées** (D-092) : il manque leur rangement chez Cloudflare. **Pour Guillaume** : dire oui, puis suivre le README, « Ouvrir les photos » |

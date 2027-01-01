@@ -131,7 +131,7 @@ L'administrateur d'une entreprise relie un tableau de bord, un formulaire ou l'a
 | Point | Réponse |
 | --- | --- |
 | Données gardées | Le nom de l'accès, ce qu'il permet, son empreinte, ses quatre derniers signes, le jour de sa création et le dernier jour où il a servi. Jamais l'accès lui-même |
-| Données qui sortent | « Lire » : clients, travaux, devis et factures, avec la liste exacte des champs dans `app/keys.ts` (`outline`). Ni note, ni compte rendu, ni signature, ni prix d'achat. « Planning » : les heures seulement, sauf si l'administrateur coche le nom, le téléphone et l'adresse. « Ajouter » : rien |
+| Données qui sortent | « Lire » : clients, travaux, devis et factures, avec la liste exacte des champs dans `app/keys.ts` (`outline`). Ni note, ni compte rendu, ni signature, ni prix d'achat. « Planning » : les heures seulement, sauf si l'administrateur coche le nom, le téléphone et l'adresse. « Ajouter » et « Répondre au téléphone » : rien |
 | Limites | Un accès de 192 bits par usage, dix par entreprise, 60 demandes par minute, 100 dépôts par jour. Coupé à tout moment, et avec le compte |
 | Qui les reçoit | Le logiciel choisi par l'entreprise. Cloudflare (hébergement) |
 | Durée | Jusqu'à ce qu'il soit coupé. Il ne part pas dans les copies de secours |

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {required} from '../app/lines';
-import {mostKeys,scopeIds,type KeyLine} from '../app/keys';
+import {featureOf,mostKeys,scopeIds,serviceOf,type KeyLine} from '../app/keys';
 import {lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {may} from '../app/roles';
 import {digest} from '../app/seal';
@@ -8,6 +8,7 @@ import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import type {Account} from './login';
 import {newToken} from './pass';
 import {closedAccount,error,notAllowed,reply} from './requests';
+import type {Services} from './services';
 import {trace} from './trace';
 
 // Les accès donnés à d'autres logiciels : les voir, en créer un, le couper. Un accès ouvre les fiches de toute l'entreprise :
@@ -18,7 +19,7 @@ const orders=z.discriminatedUnion('action',[
   z.object({action:z.literal('make'),label:required(60),scope:z.enum(scopeIds),who:z.union([z.literal(''),z.string().guid()]),full:z.boolean()}).strict(),
   z.object({action:z.literal('cut'),id:z.string().regex(/^[0-9a-f]{64}$/)}).strict()
 ]);
-export function keysRequest(request:Request,identity:Identity<Account>,db:Db,{offers=usual,now=Date.now()}:{offers?:Offers;now?:number}={}){
+export function keysRequest(request:Request,identity:Identity<Account>,db:Db,{offers=usual,now=Date.now(),services={}}:{offers?:Offers;now?:number;services?:Services}={}){
   return guarded('keys_failed','Rien n’a changé. Réessaie dans un instant.',async()=>{
     const asked=await admit(request,identity);
     if(asked instanceof Response)return asked;
@@ -36,8 +37,10 @@ export function keysRequest(request:Request,identity:Identity<Account>,db:Db,{of
       return see();
     }
     if(user.closed)return closedAccount();
-    const lock=lockOf(rightsOf(user.sub,now,offers),'api');
+    const need=serviceOf[order.scope],rights=rightsOf(user.sub,now,offers),lock=lockOf(rights,featureOf(order.scope));
+    if(need&&!services[need])return error('Cette fonction n’est pas ouverte.',404);
     if(lock)return error(lock,402);
+    if(order.scope==='calls'&&!rights.limits.phone)return error('Cette fonction n’a pas encore de quota\u00a0: elle reste fermée.',402);
     const agenda=order.scope==='agenda',who=agenda?order.who:'';
     if(who&&!await db.prepare('SELECT 1 FROM members WHERE company=? AND account=?').bind(company,who).first())return error('Cette personne n’est plus dans ton équipe.',422);
     const key='arw_'+newToken();

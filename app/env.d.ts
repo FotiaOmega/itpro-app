@@ -40,6 +40,8 @@ declare namespace Cloudflare {
     CARTE?: string
     // « ouvert » : l'indice des prix d'achat se calcule la nuit, avec les entreprises qui ont dit oui.
     INDICE_PRIX?: string
+    // « ouvert » : un service de réponse téléphonique peut déposer des appels, avec l'accès que l'artisan lui donne.
+    APPELS?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

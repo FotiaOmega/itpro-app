@@ -361,13 +361,13 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Sept services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Huit services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google,facture,carte,prix
-QUOTAS=sms=50,ai=100
+SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel
+QUOTAS=sms=50,ai=100,phone=60
 ```
 
 « Réglages », « Services reliés » montre alors ce qui est branché. Les prestataires simulés ne répondent que sur ton ordinateur : ailleurs, ce réglage ne fait rien. `QUOTAS` dit ce qu'une formule contient par mois. Un quota qui n'est pas écrit vaut zéro, et la fonction reste fermée.
@@ -381,6 +381,7 @@ QUOTAS=sms=50,ai=100
 | Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |
 | Trajet de la journée | IGN, par la Géoplateforme, service public | `CARTE=oui`, sans clé | Dire dans les textes juridiques que les adresses des clients y passent, sans leur nom |
 | Prix d'achat comparés | Aucun : Arwetowa calcule, avec les entreprises qui ont dit oui | `INDICE_PRIX=ouvert` | La réponse de l'avocat (question 33), puis assez d'entreprises : rien ne se montre sous cinq pour un même article |
+| Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
 
 Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
 

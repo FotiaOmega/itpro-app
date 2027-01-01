@@ -104,7 +104,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**200 écrans**, **1209 explications** (1181 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**200 écrans**, **1210 explications** (1181 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
 Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **139 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 

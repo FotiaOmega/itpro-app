@@ -70,8 +70,8 @@ export function openSite(allowed){
     // Les services extérieurs : aucun, comme en ligne aujourd'hui. « site.services » en donne de faux.
     '/api/outside':request=>outsideRequest(request,identity(request),db,{services:site.services,offers:site.offers,now:site.now?.(),pace:site.pace}),
     // Les accès donnés à un autre logiciel, puis ce qu'il lit ou dépose avec eux, sans session.
-    '/api/keys':request=>keysRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
-    '/api/v1/':request=>openRequest(request,db,{pace:site.pace,post:site.post,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/keys':request=>keysRequest(request,identity(request),db,{services:site.services,offers:site.offers,now:site.now?.()}),
+    '/api/v1/':request=>openRequest(request,db,{services:site.services,pace:site.pace,post:site.post,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/agenda/':request=>feedRequest(request,db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),

@@ -56,6 +56,32 @@ Content-Type: application/json
 
 La demande attend l'artisan sur son accueil, comme celles de son site. La personne devient un prospect si elle n'est pas connue.
 
+## Répondre au téléphone
+
+Cette partie reste fermée tant qu'aucun service n'est choisi (D-147). L'accès « Répondre au téléphone » n'ouvre qu'une adresse, et ne lit aucune fiche.
+
+Quand ça sonne :
+
+```
+POST /api/v1/calls
+{"event":"ring","from":"+33612345678"}
+```
+
+La réponse dit s'il faut décrocher (`answer`), ce qu'il faut dire (`say`), les minutes qui restent ce mois-ci (`left`), et ce que l'entreprise a publié : `firm` (`name`, `job`, `city`, `zone`, `hours`, `away`). `hours` va du lundi au dimanche, vide si rien n'est publié.
+
+Quand l'appel est fini :
+
+```
+POST /api/v1/calls
+{"event":"end","ref":"appel-1042","from":"+33612345678","seconds":95,"name":"Paul Exemple","city":"Colmar","text":"Fuite sous l'évier, rappeler demain matin","urgent":false}
+```
+
+- `ref` et `seconds` sont obligatoires. Envoyé deux fois avec la même `ref`, un appel n'arrive qu'une fois et ne compte qu'une fois.
+- Chaque minute commencée compte. Sans `name` ni `text`, seules les minutes se comptent.
+- Au bout du quota, `answer` est faux. Un appel déjà commencé arrive quand même.
+- Une machine qui répond se présente comme un assistant automatique.
+- Aucun enregistrement n'est accepté : un champ de plus est refusé.
+
 ## Suivre le planning
 
 L'accès « Suivre mon planning » est un lien, `/api/agenda/arw_….ics`, à ajouter comme un calendrier à suivre. Il montre du mois passé à l'année qui vient. Sans la case « Montrer le nom… », il ne dit que les heures prises. Google, Apple et Microsoft relisent ce lien quand ils veulent : un changement peut mettre des heures à arriver.
