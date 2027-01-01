@@ -3,13 +3,13 @@ import {useEffect,useRef,useState} from 'react';
 import {Download,FileCheck2,FolderDown} from 'lucide-react';
 import {Notice,Sheet,useJob,useWork} from './ui';
 import {archivedAll,nextEntry} from './payments';
-import {readFile,readPhoto} from './session';
+import {readFile,readPhoto,send} from './session';
 
 type Ready={url:string;name:string;notes:string[]};
 // Un seul dossier, préparé sur l'appareil : aucune fiche ne passe par un autre service.
 // « closing » : ouvert depuis « Fermer mon compte », il y ramène.
 export function HandoverSheet({closing}:{closing?:boolean}){
-  const {snapshot,payAction,rows,show,closed,photos:album}=useWork(),job=useJob(),back=()=>show({type:'closing'});
+  const {space,snapshot,payAction,rows,show,closed,photos:album}=useWork(),job=useJob(),back=()=>show({type:'closing'});
   const [progress,advance]=useState<{done:number;total:number}|null>(null),[error,warn]=useState('');
   const [file,setFile]=useState<Ready|null>(null),open=useRef(false);
   useEffect(()=>{
@@ -32,6 +32,8 @@ export function HandoverSheet({closing}:{closing?:boolean}){
         return open.current;
       }});
       if(!made||!open.current)return;
+      // Une trace dans l'activité du compte. Elle ne retient personne : ses fiches sont à lui, même si ce mot se perd.
+      void send('/api/records',{taken:true},space).catch(()=>{});
       setFile({url:URL.createObjectURL(new Blob(zip(made.files,at),{type:'application/zip'})),name:'Arwetowa-fiches-'+day+'.zip',notes:made.notes});
     }catch{warn('Impossible de préparer le dossier. Vérifie ta connexion et réessaie.')}
     finally{advance(null)}

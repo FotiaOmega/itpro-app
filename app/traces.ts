@@ -10,6 +10,7 @@ export const traces={
  issuer:'Informations légales modifiées',
  erased:'Client effacé',
  backup:'Sauvegarde téléchargée',
+ taken:'Fiches emportées dans un dossier',
  invited:'Personne invitée',
  joined:'Personne arrivée dans l’équipe',
  removed:'Personne partie de l’équipe',

@@ -15,6 +15,8 @@ export const closedAccount = () => error('Ton compte est fermé. Rouvre-le pour 
 
 // Une page folle ou un script ne vide pas la réserve d'écritures de tout le monde. Une panne du compteur ne bloque personne.
 export const rushed=async(pace:Pick<RateLimit,'limit'>|undefined,key:string)=>(await pace?.limit({key}).catch(()=>null))?.success===false;
+// Un autre programme lit le délai dans « Retry-After », et attend sans comprendre la phrase.
+export function slowly(message:string,seconds=60){const answer=error(message,429);answer.headers.set('Retry-After',String(seconds));return answer}
 export const hasty = () => error('Trop d’enregistrements d’un coup. Attends une minute, puis réessaie.',429);
 export const heavyDay = () => error('Tu as enregistré trop de données en une journée. Réessaie demain.',429);
 

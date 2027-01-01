@@ -161,6 +161,13 @@ test('L’activité garde l’action, l’heure et l’appareil, et rien d’aut
   for(const word of ['Camille',lea,'203.0.113','Mozilla'])assert.ok(!dump.includes(word),word);
 });
 
+test('Emporter toutes ses fiches laisse une trace, même compte fermé, et seulement à qui en a le droit',async()=>{
+  const me=await shop(),last=()=>me.site.sqlite.prepare('SELECT action FROM events ORDER BY at DESC,rowid DESC').get().action,seen=()=>me.site.sqlite.prepare("SELECT COUNT(*) AS n FROM events WHERE action='taken'").get().n;
+  const done=await me.send({taken:true});assert.equal(done.status,200);assert.equal(last(),'taken');assert.equal((await me.read()).rows.filter(r=>r.kind==='backup').length,0,'ce dossier ne remplace pas la sauvegarde');
+  me.site.sqlite.prepare("UPDATE members SET role='bureau'").run();assert.equal((await me.send({taken:true})).status,422);assert.equal(seen(),1);
+  me.site.sqlite.prepare("UPDATE members SET role='gerant'").run();for(const body of [{taken:false},{taken:true,backup:true}])assert.notEqual((await me.send(body)).status,200);
+  const {space}=await me.read();await me.user.closing(true,space);assert.equal((await me.send({taken:true})).status,200);assert.equal(seen(),2);
+});
 test('Une action refusée ne laisse pas de trace, une action faite en laisse une',async()=>{
   const me=await shop(),{row}=await me.write({...newPerson(),name:'Camille'}),count=()=>me.site.count('events'),before=count();
   assert.equal((await me.write({...row,rev:9},true)).status,409);
