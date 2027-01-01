@@ -6,11 +6,11 @@ Phases 1, 2 et début de la phase 3, sur `main` depuis le 1er janvier 2027. Chaq
 
 | Contrôle | Commande | Résultat |
 | --- | --- | --- |
-| Tests | `npm test` | 1 296 : 1 292 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : ils passent chez GitHub |
+| Tests | `npm test` | 1 297 : 1 293 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : ils passent chez GitHub |
 | Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler, avec les types de Cloudflare en version 5 |
 | Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies, pour la vraie version et pour l'essai. Le programme pèse 1 788 Ko compressés |
 | Essais dans Chromium, téléphone, tablette et ordinateur | ceux de `npm run essai`, deux à la fois, puis un par un pour ceux que les derniers changements touchent | 56 sur 56, 3 270 vérifications |
-| Petits écrans et texte agrandi jusqu'au double | `etroit.mjs` | 29 400 écrans dessinés : aucun mot coupé, rien ne dépasse |
+| Petits écrans et texte agrandi jusqu'au double | `etroit.mjs` | 29 421 écrans dessinés : aucun mot coupé, rien ne dépasse |
 | Chaque écran et chaque explication | `tour.mjs` | 215 écrans sur 215. « Montre-moi » essayé pour 1 117 explications |
 | Accessibilité, par axe-core | `accessibilite.mjs` | 291 écrans ou états, en clair et en sombre : aucun défaut |
 | Moteur de Safari, sous Linux | `npm run essai:safari` | Réussi, 19 vérifications. Les modèles n'y sont pas essayés |
@@ -25,6 +25,7 @@ Phases 1, 2 et début de la phase 3, sur `main` depuis le 1er janvier 2027. Chaq
 - **« Démarrer » à moitié caché par « Aide »** sur un téléphone de 320 px, quand une consigne s'affichait au-dessus. Les consignes sont passées sous les boutons.
 - **Une page fermée donnée à un client** : avec une formule terminée, le message d'un appel raté aurait donné une adresse que le public ne voit plus.
 - **Un texte perdu sans prévenir** : un travail préparé depuis un modèle se fermait sans demander, alors que l'artisan venait de remplir la fiche.
+- **Une mauvaise raison** : si l'artisan effaçait la différence acceptée, l'écran disait qu'aucune pièce n'était assez proche. Il demande maintenant d'écrire un nombre. Vu par Graphify, la relecture automatique installée sur le dépôt.
 - **Un test qui ne vérifiait pas ce qu'il disait** : il parlait du technicien sans jamais prendre son rôle.
 - **Deux essais qui comptaient sur un délai fixe** : ils attendent maintenant que l'application soit vraiment rangée sur l'appareil.
 

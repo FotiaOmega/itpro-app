@@ -626,7 +626,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Messages prêts** : l'objet de l'e-mail ne s'affiche plus quand le client n'a pas d'adresse.
 - **Types de Cloudflare** : version 5.
 
-**Résultats des tests.** 22 tests nouveaux, 1 296 en tout, et un essai de plus, `modeles`, sur téléphone et ordinateur. Les 56 essais du navigateur passent, et l'essai dans le moteur de Safari. Quarante-sept fautes introduites exprès : onze passaient, elles sont maintenant attrapées, dont une dans le navigateur. La campagne ne trouve que trois défauts sans gravité, notés dans son mode d'emploi. L'essai « tour » a vu « Démarrer » caché par « Aide » sur un petit téléphone : les consignes de l'accueil sont passées sous les boutons.
+**Résultats des tests.** 23 tests nouveaux, 1 297 en tout, et un essai de plus, `modeles`, sur téléphone et ordinateur. Les 56 essais du navigateur passent, et l'essai dans le moteur de Safari. Quarante-sept fautes introduites exprès : onze passaient, elles sont maintenant attrapées, dont une dans le navigateur. La campagne ne trouve que trois défauts sans gravité, notés dans son mode d'emploi. L'essai « tour » a vu « Démarrer » caché par « Aide » sur un petit téléphone : les consignes de l'accueil sont passées sous les boutons.
 
 **Problèmes restants.** Aucun vrai téléphone n'a pris la photo d'une pièce : l'écart mesuré est juste sur un dessin, et dépend en vrai de la façon de tenir l'appareil. Aucun artisan n'a essayé les modèles.
 

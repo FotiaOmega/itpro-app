@@ -506,7 +506,7 @@ function templated(firm){
   const parts=[one('fixing',{label:'Poignée test',gap:96,notes:'Casier 12'}),one('fixing',{label:'Charnière test',gap:128.5})],often=[1,2,3].map(n=>({...done,id:crypto.randomUUID(),label:'Visite habituelle',date:shift(day,-n*30),work:'Pression : 2 bars'})),here={...planned,place:'onsite'},all=[client,here,...often,sheet,...checks,...parts];
   const draw=(panel,more={})=>render(firm,{entries:all,panel,...more}),measured=first=>draw({type:'fixings'},{view:()=>el(FixingsSheet,{first})}),points=[{x:0,y:0},{x:300,y:0},{x:0,y:90},{x:288,y:90}];
   return [render(firm,{entries:all,page:'templates'}),render(firm,{entries:[client,sheet],page:'templates'}),render(firm,{entries:all}),draw({type:'detail',id:here.id}),draw({type:'visit',row:here}),...[sheet,...checks,...parts].map(({kind,id})=>draw({type:'card',kind,id})),draw({type:'card',kind:'precheck',id:checks[0].id},{entries:[client,...checks]}),
-    draw({type:'fixings'}),render(firm,{entries:[client],panel:{type:'fixings'}}),measured({typed:'96,5'}),measured({typed:'abc'}),measured({typed:'300'}),...[points.slice(0,1),points].map(list=>measured({url:'blob:essai',known:'100',points:list})),measured({url:'blob:essai',points})];
+    draw({type:'fixings'}),render(firm,{entries:[client],panel:{type:'fixings'}}),measured({typed:'96,5'}),measured({typed:'abc'}),measured({typed:'96',range:''}),measured({typed:'300'}),...[points.slice(0,1),points].map(list=>measured({url:'blob:essai',known:'100',points:list})),measured({url:'blob:essai',points})];
 }
 // Un appel raté : sans numéro, d'un client connu, d'un inconnu, et avec une page en ligne.
 function calls(firm){

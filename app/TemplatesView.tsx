@@ -45,6 +45,6 @@ export function TemplateSection({row}:{row:Template}){
 export function PrecheckSection({row}:{row:Precheck}){
  const {rows}=useWork(),job=useJob(),{total,hits}=useMemo(()=>pastOf(row,rows.visits),[row,rows.visits]),n=hits.length;
  if(!total)return <p className="hint">{'Elle s’affichera sur tes '+job.many+' qui lui ressemblent, jusqu’à la fin du travail.'}</p>;
- return <><p className="info" role="status">{'Elle se serait montrée pour '+(n>1?n+' '+job.many+' terminé'+job.e+'s':n+' '+job.name+' terminé'+job.e)+' sur '+total+'.'}</p>
+ return <><p className="info" role="status">{n?'Elle se serait montrée pour '+(n>1?n+' '+job.many+' terminé'+job.e+'s':n+' '+job.name+' terminé'+job.e)+' sur '+total+'.':job.none+' terminé'+job.e+' ne lui ressemble.'}</p>
   {!n&&<p className="hint">Essaie un mot plus court, ou un autre lieu.</p>}<Long items={[...hits].reverse()} step={5}>{v=><VisitLine key={v.id} v={v} withDate/>}</Long></>
 }

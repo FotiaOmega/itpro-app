@@ -1,6 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createElement as el} from 'react';
+import {renderToStaticMarkup as html} from 'react-dom/server';
 import {mm,nearest,patternFor,readMm,spanOf} from '../app/fixings.ts';
+import {FixingsSheet} from '../app/FixingsView.tsx';
 import {handover} from '../app/handover.ts';
 import {warm} from '../app/later.tsx';
 import {emptyBook} from '../app/invoicing.ts';
@@ -8,6 +11,7 @@ import {newRow} from '../app/kinds.ts';
 import {arrange,newVisit,recordSchema} from '../app/model.ts';
 import {within} from '../app/scope.ts';
 import {answersText,applies,askMost,asksOf,habits,pastOf} from '../app/templates.ts';
+import {Workspace} from '../app/ui.tsx';
 import {render} from './support/screen.mjs';
 import {client as someone,day,firm,shop} from './support/shop.mjs';
 
@@ -129,5 +133,13 @@ test('Un modèle s’ouvre prêt à remplir, et dit que rien n’est gardé',()=
 });
 test('La fiche d’une vérification dit sur combien de travaux passés elle se serait montrée',()=>{
   const row={...precheck({topic:'PC'}),rev:1},card=render({entries:[someone,...history,visit(6,{label:'Coupe'}),row],company:on,panel:{type:'card',kind:'precheck',id:row.id}});
-  assert.match(card,/3 travaux terminés sur 4|3 interventions terminées sur 4/);
+  assert.match(card,/3 interventions terminées sur 4/);
+  // Rien ne lui ressemble : une phrase, pas un zéro.
+  const lost={...precheck({topic:'chaudière'}),rev:1},none=render({entries:[someone,...history,lost],company:on,panel:{type:'card',kind:'precheck',id:lost.id}});
+  assert.match(none,/Aucune intervention terminée ne lui ressemble/);assert.doesNotMatch(none,/0 intervention/);assert.match(none,/Essaie un mot plus court/);
+});
+test('Une différence illisible le dit, au lieu de prétendre qu’aucune pièce n’est proche',()=>{
+  const rows=arrange([{...fixing('Poignée',96),rev:1}]),look=range=>html(el(Workspace.Provider,{value:{rows,company:on,day}},el(FixingsSheet,{first:{typed:'96',range}})));
+  assert.match(look('1'),/Poignée/);assert.match(look('0'),/Poignée/);
+  for(const bad of ['','abc']){const page=look(bad);assert.match(page,/role="alert"[^>]*>[^<]*Écris une différence en millimètres/,bad);assert.doesNotMatch(page,/assez proche|Poignée/,bad)}
 });
