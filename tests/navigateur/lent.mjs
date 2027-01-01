@@ -41,4 +41,8 @@ await journey({accounts:['lent@exemple.fr']},async site=>{
     if(name==='tous les fichiers perdus'){await capture('ouverture');const faults=[];await audit(page,faults,'ouverture',['color-contrast','button-name','landmark-one-main','region']);check(!faults.length,'ce message est accessible'+(faults.length?' : '+faults.join(' ; '):''));await bar.getByRole('button',{name:'Réessayer'}).click();await bar.getByText('Toujours pas').waitFor();check(true,'sans réseau, « Réessayer » le redit, sans page blanche')}
     await page.unroute('**/_next/static/**',refuse);await bar.getByRole('button',{name:'Réessayer'}).click();await home();check(!await bar.count(),'puis « Réessayer » ouvre l’application');
   }
+  // Sans sa feuille de style, l'application marche, mais ne ressemble plus à rien : la page la redemande toute seule.
+  const dressed=()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)'),bare=route=>route.abort('failed');
+  await page.route('**/*.css',bare);await page.reload();await home();const before=await dressed();await page.waitForTimeout(3500);await page.unroute('**/*.css',bare);
+  await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)',undefined,{timeout:8000});check(!before,'la feuille de style perdue revient avec le réseau, sans rien toucher');
 });

@@ -6,6 +6,7 @@ import {screenOf} from '../../app/help.ts';
 import {topics} from '../../app/helpTexts.ts';
 import {everything,noon,shown as scenery} from '../support/everything.mjs';
 import {jpeg} from '../support/image.mjs';
+import {arrived} from './outils.mjs';
 
 // Les scènes qui montrent ensemble chaque écran et chaque explication, sans en rejouer une pour rien. Celles d'un réseau coupé, d'un compte fermé ou d'un entraînement ont leurs gestes dans « tour.mjs ».
 export function casting(trade){
@@ -42,7 +43,7 @@ export async function stage(page){
     if(scene.work.page!=='home'||scene.work.view)await command(page,'go',scene.work.page,scene.work.view);
     // Le fichier d'un écran arrive à sa première ouverture : la scène commence quand il est là.
     if(scene.panel){await command(page,'show',scene.panel);await page.locator('dialog[open]').first().waitFor()}
-    await page.waitForFunction(()=>![...document.querySelectorAll('.waiting')].some(one=>one.checkVisibility()&&one.textContent.includes('Ouverture…')));
+    await arrived(page);
   };
 }
 // Le nom d'une scène, pour un message d'erreur.

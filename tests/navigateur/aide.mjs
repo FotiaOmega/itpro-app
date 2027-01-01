@@ -3,7 +3,7 @@
 // Un Chromium aux dimensions d'un téléphone n'est pas un vrai téléphone : le clavier qui s'ouvre et la voix y sont imités.
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {followGuide,journey,legal,nextGesture,observe,post,startCompany,until} from './outils.mjs';
+import {arrived,followGuide,journey,legal,nextGesture,observe,post,startCompany,until} from './outils.mjs';
 
 const person=(name='Mme Test',more={})=>({id:randomUUID(),rev:0,kind:'person',name,phone:'06 00 00 00 01',email:'test@exemple.fr',plan:'Particulier',street:'2 rue du Test',city:'68000 Colmar',notes:'',...more});
 const visit=(clientId,date,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId,service:'custom',label:'Pose d’essai',date,time:'09:00',minutes:60,state:'fini',place:'onsite',price:50000,travel:0,parts:0,work:'',signature:'',signer:'',...more});
@@ -484,7 +484,7 @@ await journey({accounts:names.flatMap(name=>[name+'@exemple.fr',name+'2@exemple.
       const press=(label,place=page)=>place.getByRole('button',{name:label,exact:true}).click();
       const home=()=>page.getByRole('heading',{name:/^Bonjour/}).waitFor();
       const seed=async rows=>{for(const row of rows){const {status,message}=await post(page,'/api/records',row.kind==='issuer'?{billing:{action:'seller',value:row}}:{row,remove:false});if(status!==200)throw Error('Fiche d’essai refusée : '+status+' '+message)}await page.reload();await home()};
-      const help=async()=>{await measure();await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();const screen=await panel.getAttribute('data-screen');if(!used.includes(screen))used.push(screen);await measure()};
+      const help=async()=>{await arrived(page);await measure();await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();const screen=await panel.getAttribute('data-screen');if(!used.includes(screen))used.push(screen);await measure()};
       const ask=async words=>{await help();await press('Chercher autre chose',panel);await panel.getByRole('searchbox').fill(words)};
       const says=async(place=panel)=>(await place.innerText()).replace(/\s+/g,' ');
       // Un guide joué par le robot, qui note aussi les écrans traversés.

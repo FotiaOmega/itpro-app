@@ -289,6 +289,11 @@ export function inSight(){
 // Suit un guide « Fais-le avec moi » sans rien savoir de l'application : il lit la consigne, répond à la commande entourée, touche « Suite ».
 // « answers » : une réponse par marque, un texte, « true » pour une case à cocher, ou un geste. Une case sans réponse se passe, un bouton se touche.
 // Rend les consignes lues, les écrans traversés, les commandes que la consigne cachait, et la phrase de fin. Sans fin, « why » dit où il s'est arrêté.
+// Le fichier d'un écran peut arriver juste après l'appui qui l'ouvre, et l'écran ne le dit qu'au bout de 150 millisecondes. Ce qui suit attend qu'il soit là.
+export async function arrived(page){
+  await page.waitForTimeout(200);
+  await page.waitForFunction(()=>![...document.querySelectorAll('.waiting')].some(one=>one.checkVisibility()&&one.textContent.includes('Ouverture…')));
+}
 export async function followGuide(page,answers){
   const bar=page.locator('.help-bar'),read=[],hidden=[],screens=[];let last='',since=Date.now();
   const look=()=>page.evaluate(inSight);
@@ -302,6 +307,8 @@ export async function followGuide(page,answers){
   while(Date.now()-since<6000){
     await page.waitForTimeout(130);
     const now=await look();
+    // La première consigne arrive avec son écran.
+    if(!now&&!read.length&&Date.now()-since<3000)continue;
     if(!now)return {read,screens,hidden,end:'',why:'la consigne a disparu'};
     if(!screens.includes(now.screen))screens.push(now.screen);
     if(now.done.length&&now.words)return {read,screens,hidden,end:now.words,offers:now.done};
@@ -321,7 +328,7 @@ export async function followGuide(page,answers){
 // « Je suis perdu » : l'écran dont parle l'aide, le prochain geste qu'elle donne, et les boutons qu'elle nomme sans qu'ils soient là.
 export async function nextGesture(page){
   const dialog=page.locator('dialog[open]:not(.help-panel)'),panel=page.locator('.help-panel'),press=name=>panel.getByRole('button',{name,exact:true}).first().click();
-  await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();
+  await arrived(page);await (await dialog.count()?dialog.last():page).getByRole('button',{name:'Aide',exact:true}).last().click();await panel.waitFor();
   const screen=await panel.getAttribute('data-screen');
   await press('Je suis bloqué ou perdu');await press('Je suis perdu');
   const words=(await panel.locator('p.info').innerText()).replace(/\s+/g,' ').replace(/^Le prochain geste : /,'');

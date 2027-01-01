@@ -64,6 +64,7 @@ await journey({photos:true},async site=>{
     const last=await page.run(()=>new URL([...document.querySelectorAll('link[rel=modulepreload]')].at(-1).href).pathname);
     door.lose(new RegExp(last.replace(/[.]/g,'\\.')));await page.go(door.base+'/');await page.until(()=>/pas arrivée en entier|Affichage interrompu/.test(document.body.innerText),'message');door.restore();
     await press('Réessayer');await text('Bonjour Léa');check(true,'un seul fichier perdu aussi');
+    door.lose(/\.css/);await page.go(door.base+'/');await text('Bonjour Léa');door.restore();await page.until(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)','feuille de style revenue');check(true,'et la feuille de style revient toute seule');
 
     // Une cliente, son travail du jour et un devis.
     const client=customer(),visit=job(client,'Contrôle de la chaudière',{time:'23:00',state:'actif'});
