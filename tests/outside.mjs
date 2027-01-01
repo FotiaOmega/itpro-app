@@ -12,7 +12,7 @@ const firm={...newCompany(),name:'Martin Plomberie',contact:'Paul Martin',trade:
 const open=(more={})=>({...offers,quotas:{pro:{sms:5,ai:2},entreprise:{sms:5,ai:2}},...more});
 // Des services de papier : ils gardent ce qui part.
 function services(){const sent=[];return {sent,sms:{by:'essai',send:async sms=>{sent.push(sms);if(/panne/.test(sms.text))throw Error('sms_402');if(/silence/.test(sms.text))throw Error('sms_500');return 'k1'}},texte:{by:'essai',write:async ask=>{sent.push(ask);return 'Proposition'}},
-  google:{by:'essai',publish:async p=>{sent.push(p);return 'p1'}},lettre:{by:'essai',send:async l=>{sent.push(l);return '42'},state:async()=>({state:'accepte',at:day})}}}
+  google:{by:'essai',publish:async p=>{sent.push(p);return 'p1'}},lettre:{by:'essai',owns:async(account,email)=>account==='77'&&email==='patron@exemple.fr',send:async l=>{sent.push(l);return '42'},state:async()=>({state:'accepte',at:day})}}}
 async function shop(more={}){
   const site=openSite('patron@exemple.fr'),boss=await site.enter('patron@exemple.fr');assert.equal((await boss.company(firm)).status,200);const {space}=await boss.read();
   const write=async row=>{const r=await boss.write(row,space),data=await r.json();assert.equal(r.status,200,data.message);return data.row},ask=(user,body)=>user.call('/api/outside',post(body,{'X-App-Space':space})).then(async r=>({status:r.status,...await r.json()}));
@@ -71,6 +71,10 @@ test('L’assistant ne reçoit ni adresse e-mail, ni téléphone, et chaque cons
   assert.equal((await ask({do:'texte',task:'avis',facts:'encore'})).status,402);
 });
 
+test('Le compte de quelqu’un d’autre ne se relie pas : ses lettres partiraient à son nom et à ses frais',async()=>{
+  const {ask,site}=await shop(),refused=await ask({do:'relier',service:'lettre',account:'78'});assert.equal(refused.status,422);assert.match(refused.message,/patron@exemple\.fr/);assert.equal(site.count('links'),0);
+  assert.equal((await ask({do:'relier',service:'lettre',account:'77'})).status,200);assert.equal(site.count('links'),1);assert.equal((await ask({do:'relier',service:'lettre',account:''})).status,200);assert.equal(site.count('links'),0);
+});
 test('Une lettre recommandée électronique part pour un litige, avec l’accord d’un particulier, et sa date de réception revient',async()=>{
   const {ask,out,client,write,boss,site}=await shop(),job=await write({...newVisit(day,client.id),label:'Fuite',state:'fini',price:10000}),d=await write(newRow('dispute',{clientId:client.id,visitId:job.id,date:day})),order={do:'lettre',dispute:d.id,rev:d.rev,first:'Alice',last:'Muller',company:'',agreed:true,file:pdf};
   assert.equal((await ask(order)).status,422,'le compte de l’artisan chez AR24 manque');assert.equal((await ask({do:'relier',service:'lettre',account:'77'})).status,200);

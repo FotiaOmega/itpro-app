@@ -25,7 +25,7 @@ import {countVolume} from './volume';
 // Ce qui part chez un prestataire extérieur : un SMS, une proposition de texte, une publication, une lettre recommandée électronique.
 // L'ordre des contrôles ne change pas : le service existe, la personne en a le droit, la formule le contient, la fiche est la sienne, le quota suffit. Alors seulement, quelque chose part.
 type Db=Pick<D1Database,'prepare'|'batch'>;
-type User=Pick<Account,'account'|'company'|'closed'|'role'|'sub'>;
+type User=Pick<Account,'account'|'email'|'company'|'closed'|'role'|'sub'>;
 const id=z.string().guid(),biggest=3_000_000;
 const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('voir')}).strict(),
@@ -52,7 +52,7 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
  return guarded('outside_failed','Ce service ne répond pas. Rien n’est parti\u00a0: réessaie dans un instant.',async()=>{
   const asked=await admit(request,identity,{most:4*Math.ceil(biggest/3)+2_000});
   if(asked instanceof Response)return asked;
-  const {user:{account,company:owner,role,sub,closed:shut},value}=asked,parsed=orders.safeParse(value),day=today(new Date(now));
+  const {user:{account,email,company:owner,role,sub,closed:shut},value}=asked,parsed=orders.safeParse(value),day=today(new Date(now));
   if(!owner||!await sameSpace(request,owner))return moved();
   if(!parsed.success)return error('Vérifie les champs du formulaire.',422);
   const order=parsed.data,office=may(role,'everything');
@@ -66,6 +66,8 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
    if(!may(role,'plan'))return notAllowed();
    if(!services[order.service])return closed();
    if(order.account&&!shapes[order.service]?.test(order.account))return error('Ce numéro de compte ne se lit pas. Recopie-le depuis le site du prestataire.',422);
+   // L'adresse de connexion est vérifiée à chaque entrée : elle prouve que ce compte est le sien. Sans cela, ses lettres partiraient au nom et aux frais d'un autre.
+   if(order.account&&order.service==='lettre'&&!await services.lettre!.owns(order.account,email))return error('Ce compte n’a pas ton adresse de connexion, '+email+'. Relie celui de ton entreprise, avec la même adresse.',422);
    await (order.account?db.prepare('INSERT INTO links (company,service,account,at) VALUES (?,?,?,?) ON CONFLICT(company,service) DO UPDATE SET account=excluded.account,at=excluded.at').bind(owner,order.service,order.account,now):db.prepare('DELETE FROM links WHERE company=? AND service=?').bind(owner,order.service)).run();
    return reply({});
   }

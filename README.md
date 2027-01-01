@@ -376,12 +376,14 @@ QUOTAS=sms=50,ai=100,phone=60
 | --- | --- | --- | --- |
 | SMS | Brevo, le même que pour les e-mails | `SMS_OUVERT=oui`, avec la clé Brevo déjà posée | Acheter des SMS, et déclarer le nom d'expéditeur si Brevo le demande |
 | Texte proposé | Anthropic | `ANTHROPIC_CLE`, `ANTHROPIC_MODELE` si besoin | Un compte et un plafond de dépense par mois |
-| Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan |
+| Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan, avec son adresse de connexion à Arwetowa |
 | Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
 | Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |
 | Trajet de la journée | IGN, par la Géoplateforme, service public | `CARTE=oui`, sans clé | Dire dans les textes juridiques que les adresses des clients y passent, sans leur nom |
 | Prix d'achat comparés | Aucun : Arwetowa calcule, avec les entreprises qui ont dit oui | `INDICE_PRIX=ouvert` | La réponse de l'avocat (question 33), puis assez d'entreprises : rien ne se montre sous cinq pour un même article |
 | Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
+
+**Le compte d'un autre.** Un numéro tapé à la main ne prouve rien. Pour AR24, Arwetowa vérifie que le compte a l'adresse de connexion de l'administrateur. Pour Google et la plateforme agréée, cette preuve reste à écrire avant d'ouvrir : sans elle, une entreprise publierait ou facturerait avec le compte d'une autre.
 
 Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
 

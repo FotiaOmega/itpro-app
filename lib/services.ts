@@ -10,7 +10,8 @@ import {paperPlatform,platformOf,type Platform,type PlatformEnv} from './platfor
 export type Texter={by:string;send:(sms:{to:string;from:string;text:string})=>Promise<string>};
 export type LetterState='attente'|'depose'|'accepte'|'refuse'|'ignore'|'echec';
 export type Mailing={account:string;to:{first:string;last:string;company:string;email:string};text:string;ref:string;file:{name:string;bytes:Uint8Array}};
-export type Registrar={by:string;send:(letter:Mailing)=>Promise<string>;state:(account:string,key:string)=>Promise<{state:LetterState;at:string}>};
+// « owns » : ce compte a bien cette adresse e-mail, vérifiée chez le prestataire.
+export type Registrar={by:string;owns:(account:string,email:string)=>Promise<boolean>;send:(letter:Mailing)=>Promise<string>;state:(account:string,key:string)=>Promise<{state:LetterState;at:string}>};
 export type Writer={by:string;write:(ask:{role:string;facts:string;most:number})=>Promise<string>};
 export type Wall={by:string;publish:(post:{account:string;text:string;photo?:string})=>Promise<string>};
 export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string}};
@@ -58,6 +59,10 @@ export function registrarOf({AR24_JETON:token,AR24_CLE:secret}:ServiceEnv,call:C
   return data.result;
  }
  return {by:'AR24',
+  async owns(account,email){
+   try{const found=await ask('user',{id_user:account},false);return found.confirmed==='1'&&found.email?.toLowerCase()===email.toLowerCase()}
+   catch(cause){if(/^lre_\d/.test((cause as Error).message))throw cause;return false}
+  },
   async send({account,to,text,ref,file}){
    const form=new FormData();form.set('id_user',account);form.set('file_name',file.name);form.set('file',new Blob([new Uint8Array(file.bytes)],{type:'application/pdf'}),file.name);
    const {file_id}=await ask('attachment',form);
@@ -95,7 +100,7 @@ export function wallOf({GOOGLE_JETON:token}:ServiceEnv,call:Call=fetch):Wall|nul
 // Pour les tests et un ordinateur de développement : tout répond, rien ne part, et rien ne se paie. Une lettre finit selon son destinataire, pour essayer chaque suite.
 const pretend:Required<Services>={
  sms:{by:'simulation',send:async({to})=>'essai-'+to.slice(-4)},
- lettre:{by:'simulation',send:async({to})=>'essai-'+(/refus/i.test(to.email)?'refuse':/absent/i.test(to.email)?'ignore':'accepte'),state:async(_,key)=>({state:key.replace('essai-','') as LetterState,at:''})},
+ lettre:{by:'simulation',owns:async()=>true,send:async({to})=>'essai-'+(/refus/i.test(to.email)?'refuse':/absent/i.test(to.email)?'ignore':'accepte'),state:async(_,key)=>({state:key.replace('essai-','') as LetterState,at:''})},
  texte:{by:'simulation',write:async({facts,most})=>('Texte d’essai, écrit par un assistant simulé.\n'+facts.replace(/<\/?faits>/g,'').trim()).slice(0,most)},
  google:{by:'simulation',publish:async()=>'essai'},facture:paperPlatform,carte:paperMap,prix:{by:'simulation'},appel:{by:'simulation'}
 };

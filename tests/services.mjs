@@ -66,6 +66,11 @@ test('AR24 : la signature est celle de sa documentation, et une lettre part avec
   assert.deepEqual(await registrar.state('77','42'),{state:'accepte',at:'2027-01-05'});await assert.rejects(registrar.state('77','43'),error=>error.message==='lre_user_not_exist');
 });
 
+test('AR24 : un compte est à l’artisan s’il a son adresse de connexion, vérifiée',async()=>{
+  const user=email=>[200,{status:'SUCCESS',result:{id:'77',email,confirmed:'1'}}],{sent,call}=network(user('Patron@Exemple.fr'),user('autre@exemple.fr'),[200,{status:'SUCCESS',result:{id:'77',email:'patron@exemple.fr',confirmed:'0'}}],[200,{status:'ERROR',slug:'user_not_exist'}],[500,{}]),registrar=registrarOf({AR24_JETON:'jeton',AR24_CLE:'secret'},call),mine=()=>registrar.owns('77','patron@exemple.fr');
+  assert.equal(await mine(),true);assert.match(sent[0].url,/\/api\/user\?.*id_user=77/);assert.equal(await mine(),false,'une autre adresse');assert.equal(await mine(),false,'une adresse pas encore vérifiée');assert.equal(await mine(),false,'un compte inconnu');await assert.rejects(mine(),error=>error.message==='lre_500','une panne n’est pas un refus');
+});
+
 test('Une réponse chiffrée d’AR24 se relit avec la date envoyée',async()=>{
   // Le même calcul que leur exemple, dans l'autre sens.
   const {createCipheriv,createHash}=await import('node:crypto'),sha=t=>createHash('sha256').update(t).digest('hex'),date='2027-01-04 10:30:00',secret='secret',cipher=createCipheriv('aes-256-cbc',sha(date+secret).slice(0,32),sha(sha(secret)).slice(0,16)),sealed=cipher.update(JSON.stringify({status:'SUCCESS',result:{id:'9',status:'refused',refused_date:'2027-01-06 08:00:00'}}),'utf8','base64')+cipher.final('base64');
