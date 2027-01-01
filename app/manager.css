@@ -32,7 +32,7 @@
 .tracker-tabs button{font-size:.875rem}
 .choices{gap:8px;flex-wrap:wrap}
 .choices button{text-align:center;padding:9px 13px;border-radius:12px;background:var(--quiet-tint);font-size:.875rem;font-weight:560;min-height:42px;color:var(--ink)}
-.choices button.selected{background:var(--primary);color:var(--on-primary)}
+.choices button.selected,.choices button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
 .filter-chips{margin:16px 0 6px}
 .form .choices{margin-top:-6px}
 .form .choices button{flex:1;padding-inline:5px}
@@ -683,7 +683,8 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .promo-pair>div{display:grid;gap:8px;align-content:start;min-width:0}
 .promo-shot{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:none;cursor:crosshair;touch-action:manipulation}
 .promo-shot img{display:block;width:100%;height:auto}
-.promo-shot i{position:absolute;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
+.promo-shot i{position:absolute;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
+.promo-shot i.wide{border-radius:6px}
 .promo-board{display:block;width:100%;height:auto;margin:12px 0;border-radius:8px}
 @media print{.card-sheet{grid-template-columns:85mm 85mm;justify-content:center}.card-paper{width:85mm;height:55mm;min-height:0}}
 

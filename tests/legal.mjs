@@ -181,6 +181,8 @@ test('Les licences des logiciels livrés au navigateur sont fournies avec l’ap
   assert.ok(file.split('Permission is hereby granted').length>5);
   // La licence de ical.js demande de dire où trouver son code source.
   assert.match(file,/ical\.js[\s\S]*https:\/\/github\.com\/kewisch\/ical\.js/);
+  // Les modèles qui repèrent un visage ou une plaque ne viennent pas d'un paquet : leurs deux licences sont là aussi.
+  assert.match(file,/OpenCV[\s\S]*Apache License[\s\S]*Intel License Agreement/);
 });
 
 test('Les textes parlent des photos le jour où leur rangement s’ouvre, pas avant',()=>{

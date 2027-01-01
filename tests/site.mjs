@@ -113,6 +113,8 @@ test('Le montage : la photo remplit sa case sans se déformer, et chaque zone ca
   const one=touch([],.5,.5,.09,16/9);assert.deepEqual(one,[{x:.5,y:.5,r:.09}]);
   // Le même endroit l'enlève. Dans une photo large, la hauteur compte plus : la zone reste un rond.
   assert.deepEqual(touch(one,.52,.55,.09,16/9),[]);assert.deepEqual(touch(one,.5,.62,.09,16/9),[]);assert.equal(touch(one,.5,.72,.09,16/9).length,2);assert.equal(touch(one,.62,.5,.05,16/9).length,2);
+  // Une plaque a une zone large : elle s'enlève d'un bout à l'autre, mais pas en touchant au-dessus.
+  const plate=[{x:.5,y:.5,r:.2,h:.04,found:true}];assert.deepEqual(touch(plate,.68,.55,.05,16/9),[]);assert.equal(touch(plate,.5,.62,.05,16/9).length,2);assert.equal(touch(plate,.72,.5,.05,16/9).length,2);
 });
 test('Le texte du montage ne dit ni le nom du client, ni sa rue',()=>{
   const alice={...newPerson(),name:'Alice Muller',street:'2 rue du Port',city:'68300 Saint-Louis'},job={...newVisit(day,alice.id),label:'Salle de bains',place:'onsite'},company=firm();

@@ -5,6 +5,7 @@ import {GooglePost,Suggest} from './OutsideView';
 import {albumOf,photoPath} from './photos';
 import {cover,frame,promoText,sizes,touch,type Blur} from './promo';
 import {shrinkPhoto} from './shrink';
+import {loadImage,toHide} from './spotting';
 import {sitePath} from './site';
 import {addressOf} from './SiteView';
 import {trades} from './trades';
@@ -13,24 +14,15 @@ import {Notice,Sheet,useLock,useWork,type Message} from './ui';
 // Avant et après, côte à côte, avec le nom de l'entreprise. Tout se dessine sur l'appareil : rien ne part, et rien ne se publie tout seul.
 type Side='before'|'after';
 type Shot={image:HTMLImageElement;blurs:Blur[]};
-type Found={boundingBox:{x:number;y:number;width:number;height:number}};
-type Detector={detect:(image:HTMLImageElement)=>Promise<Found[]>};
 const names={before:'Avant',after:'Après'} as const;
-const load=(url:string)=>new Promise<HTMLImageElement>((done,fail)=>{const image=new Image();image.onload=()=>done(image);image.onerror=()=>fail(Error('image'));image.src=url});
-// Certains téléphones savent repérer un visage. Les autres laissent l'artisan toucher ce qu'il faut cacher.
-async function faces(image:HTMLImageElement):Promise<Blur[]>{
- const Reader=(window as unknown as {FaceDetector?:new()=>Detector}).FaceDetector;
- if(!Reader)return [];
- try{return (await new Reader().detect(image)).map(({boundingBox:b})=>({x:(b.x+b.width/2)/image.naturalWidth,y:(b.y+b.height/2)/image.naturalHeight,r:Math.max(b.width,b.height)*.7/image.naturalWidth,found:true}))}catch{return []}
-}
 // Un flou qui ne se défait pas : la zone est réduite à quelques carrés, puis agrandie. Le détail n'existe plus dans l'image.
 function hide(pen:CanvasRenderingContext2D,{image,blurs}:Shot,from:ReturnType<typeof cover>,box:{x:number;y:number;w:number;h:number}){
  const scale=box.w/from.w,small=document.createElement('canvas'),brush=small.getContext('2d')!;small.width=small.height=6;
  for(const b of blurs){
-  const r=b.r*image.naturalWidth,cx=b.x*image.naturalWidth,cy=b.y*image.naturalHeight;
-  brush.clearRect(0,0,6,6);brush.drawImage(image,cx-r,cy-r,r*2,r*2,0,0,6,6);
-  pen.save();pen.beginPath();pen.rect(box.x,box.y,box.w,box.h);pen.clip();pen.beginPath();pen.arc(box.x+(cx-from.x)*scale,box.y+(cy-from.y)*scale,r*scale,0,Math.PI*2);pen.clip();pen.imageSmoothingEnabled=false;
-  pen.drawImage(small,box.x+(cx-r-from.x)*scale,box.y+(cy-r-from.y)*scale,r*2*scale,r*2*scale);pen.restore();
+  const r=b.r*image.naturalWidth,tall=(b.h??b.r)*image.naturalWidth,cx=b.x*image.naturalWidth,cy=b.y*image.naturalHeight;
+  brush.clearRect(0,0,6,6);brush.drawImage(image,cx-r,cy-tall,r*2,tall*2,0,0,6,6);
+  pen.save();pen.beginPath();pen.rect(box.x,box.y,box.w,box.h);pen.clip();pen.beginPath();if(b.h)pen.rect(box.x+(cx-r-from.x)*scale,box.y+(cy-tall-from.y)*scale,r*2*scale,tall*2*scale);else pen.arc(box.x+(cx-from.x)*scale,box.y+(cy-from.y)*scale,r*scale,0,Math.PI*2);pen.clip();pen.imageSmoothingEnabled=false;
+  pen.drawImage(small,box.x+(cx-r-from.x)*scale,box.y+(cy-tall-from.y)*scale,r*2*scale,tall*2*scale);pen.restore();
  }
 }
 function picture(pen:CanvasRenderingContext2D,shot:Shot,box:{x:number;y:number;w:number;h:number}){
@@ -45,7 +37,7 @@ export function PromoSheet({id}:{id:string}){
   const board=canvas.current,colors=mark.current;if(!board||!colors||!before||!after)return;
   let here=true;
   void (async()=>{
-   const pen=board.getContext('2d')!,{width,height,band,gap}=frame,half=(width-gap)/2,tall=height-band,look=getComputedStyle(colors),image=logo?await load(logo).catch(()=>null):null;
+   const pen=board.getContext('2d')!,{width,height,band,gap}=frame,half=(width-gap)/2,tall=height-band,look=getComputedStyle(colors),image=logo?await loadImage(logo).catch(()=>null):null;
    if(!here)return;
    const tone=(name:string)=>look.getPropertyValue(name).trim(),titles=look.getPropertyValue('--titles').trim()||'sans-serif';
    board.width=width;board.height=height;pen.fillStyle=tone('--on-deck');pen.fillRect(0,0,width,height);
@@ -63,7 +55,13 @@ export function PromoSheet({id}:{id:string}){
  if(lock)return <Sheet title="Montage avant et après"><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></Sheet>;
  async function take(side:Side,url:string){
   wait(true);tell(null);agree(false);
-  try{const image=await load(url),blurs=await faces(image);set(old=>({...old,[side]:{image,blurs}}));if(blurs.length)tell({text:blurs.length+(blurs.length>1?' visages repérés et cachés':' visage repéré et caché')+'. Vérifie le reste.'})}
+  try{
+   const image=await loadImage(url);set(old=>({...old,[side]:{image,blurs:[]}}));tell({text:'Recherche des visages et des plaques…'});
+   const found=await toHide(image),n=found?.length??0;
+   // Ce que l'artisan a déjà caché pendant la recherche reste.
+   if(found)set(old=>old[side]?.image===image?{...old,[side]:{image,blurs:[...found,...old[side].blurs]}}:old);
+   tell(found?{text:n?(n>1?n+' endroits repérés et cachés':'1 endroit repéré et caché')+'. Vérifie, et touche ce qui est de trop ou ce qui manque.':'Ni visage de face, ni plaque repérés. Vérifie quand même.'}:null);
+  }
   catch{tell({text:'Cette image ne peut pas être lue. Choisis une photo JPEG, PNG ou WebP.',error:true})}finally{wait(false)}
  }
  function press(side:Side,e:Press<HTMLButtonElement>){
@@ -87,18 +85,18 @@ export function PromoSheet({id}:{id:string}){
   <div className="promo-pair">{(['before','after'] as const).map(side=>{const shot=shots[side];return <div key={side}><b>{names[side]}</b>
     {shot&&<button type="button" className="promo-shot" data-help="promo.blur" aria-label={names[side]+'\u00a0: toucher ce qu’il faut cacher'} onPointerUp={e=>press(side,e)}>{
      // eslint-disable-next-line @next/next/no-img-element -- une image de l'appareil
-     <img src={shot.image.src} alt=""/>}{shot.blurs.map((b,i)=><i key={i} style={{left:b.x*100+'%',top:b.y*100+'%',width:b.r*200+'%'}}/>)}</button>}
+     <img src={shot.image.src} alt=""/>}{shot.blurs.map((b,i)=><i key={i} className={b.h?'wide':''} style={{left:b.x*100+'%',top:b.y*100+'%',width:b.r*200+'%',aspectRatio:b.h?b.r/b.h:1}}/>)}</button>}
     <label className={'btn outline photo-pick'+(busy?' off':'')} data-help="promo.pick"><ImagePlus/>{shot?'Changer':'Choisir la photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value='';if(f)void take(side,URL.createObjectURL(f))}}/></label>
     {album.length>0&&<ul className="photo-grid small">{album.filter(p=>side==='after'?p.when==='after':p.when!=='after').slice(0,6).map(p=><li key={p.id}><button type="button" data-help="promo.album" onClick={()=>void take(side,photoPath(p.id))}>{
      // eslint-disable-next-line @next/next/no-img-element -- l'image demande la session
      <img src={photoPath(p.id,true)} alt={'Photo '+names[side].toLowerCase()+' de la fiche'}/>}</button></li>)}</ul>}</div>})}</div>
-  {(before||after)&&<div data-help="promo.size"><p className="hint">Touche chaque visage, chaque plaque et chaque numéro de rue pour le cacher. Touche encore pour annuler.</p><div className="choices">{(Object.keys(sizes) as (keyof typeof sizes)[]).map(s=><button key={s} type="button" aria-pressed={size===s} onClick={()=>pick(s)}>{'Flou '+s}</button>)}</div></div>}
+  {(before||after)&&<div data-help="promo.size"><p className="hint">Les visages de face et les plaques se cachent tout seuls. Touche un profil, un numéro de rue ou une photo au mur pour le cacher, et touche encore pour annuler.</p><div className="choices">{(Object.keys(sizes) as (keyof typeof sizes)[]).map(s=><button key={s} type="button" aria-pressed={size===s} onClick={()=>pick(s)}>{'Flou '+s}</button>)}</div></div>}
   <Notice message={info}/>
   {before&&after&&<><canvas ref={canvas} className="promo-board" width={frame.width} height={frame.height} role="img" aria-label="Le montage, avant à gauche et après à droite"/>
    <form className="form" onSubmit={e=>e.preventDefault()}><label data-help="promo.text">Le texte qui l’accompagne<textarea rows={6} maxLength={1500} value={text} onChange={e=>write(e.target.value)}/></label><Suggest task="montage" facts={()=>text} use={write}/>
     <label className="check" data-help="promo.sure"><input type="checkbox" checked={sure} onChange={e=>agree(e.target.checked)}/>Mon client est d’accord pour montrer son chantier. Aucun visage ni aucune plaque ne se lit.</label>
-    <div className="tools split"><button type="button" className="btn primary" data-help="promo.share" disabled={!sure} onClick={()=>void share()}><Share2/>Partager</button><button type="button" className="btn outline" data-help="promo.save" disabled={!sure} onClick={()=>void keep()}><Download/>Enregistrer l’image</button></div>
-    <GooglePost text={text} ready={sure}/>
+    <div className="tools split"><button type="button" className="btn primary" data-help="promo.share" disabled={!sure||busy} onClick={()=>void share()}><Share2/>Partager</button><button type="button" className="btn outline" data-help="promo.save" disabled={!sure||busy} onClick={()=>void keep()}><Download/>Enregistrer l’image</button></div>
+    <GooglePost text={text} ready={sure&&!busy}/>
     <button type="button" className="btn outline" data-help="promo.copy" onClick={()=>void copy()}><Copy/>Copier le texte</button>
     {photos&&<button type="button" className="btn outline" data-help="promo.file" disabled={!sure||busy} onClick={()=>void file2job()}><ImagePlus/>Ranger sur la fiche, pour mon site</button>}</form></>}
  </Sheet>

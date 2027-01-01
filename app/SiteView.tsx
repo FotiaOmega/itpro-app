@@ -10,6 +10,7 @@ import {motives,type Row} from './kinds';
 import {pretty,shift,shortDate,today,parseMoney,type Visit} from './model';
 import {Suggest} from './OutsideView';
 import {photoPath} from './photos';
+import {loadImage,toHide} from './spotting';
 import {RecordLine} from './Records';
 import {SitePage,type Live} from './SitePage';
 import {awayOn,backOn,dayNames,faceOf,lookIds,lookOf,looks,markOf,missing,priced,reserved,shown,sitePath,slugFrom,type Face,type Look,type Missing,type Part,type Published,type Site} from './site';
@@ -171,12 +172,16 @@ function RatesForm(){
 }
 function GalleryForm(){
  const {site,busy,problem,keep}=useSite(),{photos,rows}=useWork(),[list,set]=useState(site.gallery),done=new Map(rows.visits.map(v=>[v.id,v])),all=[...photos?.list??[]].filter(p=>p.when==='after').reverse();
- const toggle=(id:string,visit?:Visit)=>set(list.some(g=>g.photo===id)?list.filter(g=>g.photo!==id):list.length<12?[...list,{photo:id,label:visit?.label.slice(0,90)??''}]:list);
+ const [risky,warn]=useState<string[]>([]),risk=list.find(g=>risky.includes(g.photo));
+ // Une photo publique ne montre ni visage, ni plaque. Repéré sur l'appareil, et seulement dit : l'artisan décide.
+ async function check(id:string){const image=await loadImage(photoPath(id)).catch(()=>null);if(image&&(await toHide(image))?.length)warn(old=>[...old,id])}
+ function toggle(id:string,visit?:Visit){if(!list.some(g=>g.photo===id))void check(id);set(list.some(g=>g.photo===id)?list.filter(g=>g.photo!==id):list.length<12?[...list,{photo:id,label:visit?.label.slice(0,90)??''}]:list)}
  return <Sheet title="Photos avant et après" wide><p className="hint">Touche les photos à montrer, douze au plus. Prépare-les d’abord avec «&nbsp;Montage avant et après&nbsp;», sur la fiche d’un travail terminé.</p>
   {all.length?<ul className="photo-grid">{all.map(p=><li key={p.id}><button type="button" data-help="gallery.pick" aria-pressed={list.some(g=>g.photo===p.id)} onClick={()=>toggle(p.id,done.get(p.visit))}>{
    // eslint-disable-next-line @next/next/no-img-element -- l'image demande la session
    <img src={photoPath(p.id,true)} alt={done.get(p.visit)?.label??'Photo'}/>}{list.some(g=>g.photo===p.id)&&<span className="photo-mark">Montrée</span>}</button></li>)}</ul>:<Empty title="Aucune photo «&nbsp;après&nbsp;»" icon={Images}>Ajoute des photos sur la fiche d’un travail terminé.</Empty>}
   {list.length>0&&<div className="form">{list.map((g,i)=><label key={g.photo} data-help="gallery.label">{'Légende '+(i+1)}<input value={g.label} maxLength={90} onChange={e=>set(list.map(x=>x.photo===g.photo?{...x,label:e.target.value}:x))}/></label>)}</div>}
+  {risk&&<p className="warning" role="status">{'Un visage ou une plaque semble visible sur la photo '+(list.indexOf(risk)+1)+'. Montre plutôt un montage avant et après\u00a0: il les cache.'}</p>}
   <Problem text={problem}/><button className="btn primary full" data-help="site.save" disabled={busy} onClick={()=>void keep({gallery:list})}>Enregistrer</button></Sheet>
 }
 function ReferralForm(){

@@ -396,7 +396,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Avis** : un lien par travail terminé, ou l'espace du client. L'avis paraît tel quel, bon ou mauvais. L'artisan répond, et ne le retire que pour un motif de la liste, envoyé à son auteur (D-120). Parrainage, au choix, après quatre ou cinq étoiles.
 - **Absence** : le site, la carte et l'espace des clients disent la date du retour. Les demandes vont sur une liste d'attente, et seules les urgences se montrent.
 - **Entraide** : passer un chantier à un confrère, même sans Arwetowa. Il voit le besoin, la commune et les photos. Le nom et le téléphone s'affichent s'il prend le chantier, avec l'accord du client (D-121).
-- **Montage avant et après** : fait sur l'appareil, avec des zones floutées au doigt, le nom de l'entreprise et un texte prêt. Rien ne se publie tout seul (D-122).
+- **Montage avant et après** : fait sur l'appareil, avec des zones cachées au doigt, le nom de l'entreprise et un texte prêt. Rien ne se publie tout seul (D-122). Le lot 24 y ajoute le repérage des visages et des plaques.
 - **Prospects oubliés** : ceux dont rien ne parle depuis trois ans reviennent dans « À traiter », pour être effacés.
 - **Contenu public** : la page « Mentions légales » dit à qui signaler une page ou un avis, et le README comment le retirer (D-123).
 
@@ -486,4 +486,5 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Voir en vidéo** (D-148) : un lien, la caméra du client, des photos prises à distance et rangées sur sa fiche. En trois langues. Essayé entre deux navigateurs avec une caméra de synthèse, y compris le refus de la caméra et la page rechargée. Écrit, fermé.
 - **Nom de domaine à l'entreprise** (D-149) : une ligne à poser chez son vendeur, une vérification, et le site répond à ce nom. L'application ne s'y ouvre jamais. Essayé dans un navigateur avec de vraies autres adresses. Écrit, fermé.
 - **Extensions et fin d'abonnement** (D-150) : une personne ou 10 Go de plus se choisissent dans « Mon abonnement », avec le nouveau prix avant de confirmer. Ce qui s'enlève reste jusqu'au dernier jour payé. L'accueil prévient avant la fin d'un essai, d'un paiement refusé ou d'un arrêt. Tout le parcours d'un abonnement est essayé dans un navigateur, avec un paiement simulé. Aucun prix n'est décidé.
+- **Visages et plaques cachés tout seuls** (D-122) : le montage avant et après les repère sur l'appareil, avec deux modèles libres d'OpenCV. 107 plaques européennes sur 108 et 99 visages de face sur 100 dans des photos publiques. L'artisan vérifie toujours. La galerie du site prévient avant de publier une photo qui en montre.
 - **Une facture reçue entre en stock** : les articles reconnus par leur code-barres ou leur référence s'ajoutent d'un geste, avec la quantité et le prix payé, une seule fois par facture.

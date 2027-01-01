@@ -6,12 +6,13 @@ import {trades} from './trades';
 
 // Le montage avant et après d'un travail terminé : ses mesures, ses zones floutées et le texte qui l'accompagne. Tout se fait sur l'appareil.
 export const frame={width:1200,height:900,band:128,gap:6} as const;
-// Une zone à cacher, en part de la largeur et de la hauteur de sa photo. « found » : trouvée par l'appareil, pas posée au doigt.
-export type Blur={x:number;y:number;r:number;found?:boolean};
+// Une zone à cacher : son milieu, en part de la largeur et de la hauteur de sa photo, et son demi-côté, en part de la largeur.
+// « h » : sa demi-hauteur, pour une plaque. Sans elle, c'est un rond. « found » : trouvée par l'appareil, pas posée au doigt.
+export type Blur={x:number;y:number;r:number;h?:number;found?:boolean};
 export const sizes={petit:.05,moyen:.09,grand:.16} as const;
 // Toucher une zone l'enlève, toucher ailleurs en pose une.
 export function touch(list:Blur[],x:number,y:number,r:number,ratio:number):Blur[]{
- const hit=list.findIndex(b=>Math.hypot(b.x-x,(b.y-y)/ratio)<=b.r);
+ const hit=list.findIndex(b=>b.h?Math.abs(b.x-x)<=b.r&&Math.abs(b.y-y)/ratio<=b.h:Math.hypot(b.x-x,(b.y-y)/ratio)<=b.r);
  return hit>=0?list.filter((_,i)=>i!==hit):[...list,{x,y,r}];
 }
 // La part d'une photo qui remplit une case sans la déformer : le milieu, comme « object-fit: cover ».
