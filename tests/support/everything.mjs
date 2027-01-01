@@ -187,6 +187,12 @@ function subcontracts(firm){
   return [...[fresh,open].map(row=>draw({type:'estimate',row})),...[open,agreed].map(({id})=>draw({type:'quote',id})),draw({type:'visit',row:jobs[0]}),...jobs.flatMap(({id})=>[draw({type:'draft',id}),draw({type:'issue',id})]),...jobs.map(row=>draw({type:'payment',row})),
     ...[bills[0],makeCredit(bills[0],day,2,'Erreur')].map(bill=>draw({type:'document',bill},{book:{...book,docs:bills}}))];
 }
+// Les droits du client : une petite entreprise qui peut changer d'avis, et un logement ancien certifié sur la facture, faute de devis signé.
+function rights(firm){
+  const issuer={...seller,tax:'tva',vatId:'FR00123456782'},shop={...client,id:crypto.randomUUID(),name:'Salon Zoé',plan:'Professionnel'},fresh={...newQuote(firm,day,shop.id,issuer),id:crypto.randomUUID(),place:'onsite'};
+  const job=visit('Robinet changé','fini'),draft={...newDraft(job,client,issuer,day),rev:1,housing:true,lines:[{label:'Robinet changé',qty:1,unit:9000,rate:1000}]},bill=makeInvoice(issuer,draft,day,day,1),draw=(panel,docs=[])=>render(firm,{entries:[client,shop,job],payments:[],book:{issuer,drafts:[draft],docs},panel});
+  return [draw({type:'estimate',row:fresh}),draw({type:'estimate',row:{...fresh,withdrawal:'services'}}),draw({type:'draft',id:job.id}),draw({type:'issue',id:job.id}),draw({type:'document',bill},[bill])];
+}
 // Un tableau d'articles : le fichier à choisir, puis l'aperçu avec des articles nouveaux, déjà là, et une case illisible.
 function articles(firm){
   const known=newRow('item',{label:'Robinet',ref:'ROB-12'}),entries=[client,known,newRow('spot',{label:'Camion'})],table=text=>({name:'articles.csv',reading:readArticles(new TextEncoder().encode(text),arrange(entries,[]))});
@@ -535,7 +541,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...subcontracts(firm),...articles(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...subcontracts(firm),...articles(firm),...rights(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

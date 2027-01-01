@@ -1,5 +1,5 @@
 import {ChevronDown} from 'lucide-react';
-import {billName,billTotal,creditText,deductedName,placeLine,terms,totalName,type Bill} from './invoicing';
+import {billName,billTotal,certified,creditText,deductedName,placeLine,terms,totalName,type Bill} from './invoicing';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,pretty,type Quote} from './model';
 import {agreementText,earlyRequest,quoteTerms} from './quotes';
@@ -76,6 +76,7 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   {deposits.map((x,i)=><div className="bill-line" key={i}><span>{deductedName(x)}</span><b>{money(-sums(x.lines).gross)}</b></div>)}
   <div className="billtotal">{totalName(b)}<b>{money(billTotal(b))}</b></div>
   <div className="bill-terms">{terms(b).map((line,i)=><p key={i}>{line}</p>)}</div>
+  {certified(b).length>0&&<div className="only-paper sign-here"><div><b>Pour la TVA réduite</b><small>Date et signature du client&nbsp;:</small></div></div>}
   {d.tongue&&<div className="bill-terms told-bill" lang={d.tongue}>{billWords(b).map((line,i)=><p key={i}>{i?line:<b>{line}</b>}</p>)}</div>}
  </article>
 }

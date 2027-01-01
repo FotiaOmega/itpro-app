@@ -1,13 +1,12 @@
 import {duesFor} from './checkout';
 import type {Company} from './company';
-import {isHoliday,isWeekend} from './dates';
 import {depositDue} from './deposits';
 import {billTotal,currentBills,reversedBills,type Bill,type Book} from './invoicing';
 import type {abouts,parts,Row} from './kinds';
-import {shift,type Quote,type Store,type Visit} from './model';
+import type {Quote,Store,Visit} from './model';
 import {attached,stored,type Doc} from './papers';
 import {balance,kept} from './payments';
-import {firstPayment,jobOf,parties,placeText,quoteState,quoteTotal,type QuoteState} from './quotes';
+import {firstPayment,jobOf,parties,placeText,quoteState,quoteTotal,rightsEnd,type QuoteState,type Rights} from './quotes';
 import {branded,type Seller} from './seller';
 import {awayOn,backOn,type Away} from './site';
 import type {Tint} from './tints';
@@ -41,12 +40,10 @@ export const thread=(rows:Pick<Store,'more'>,client:string):Ask[]=>rows.more.ask
 
 // Jusqu'à quand le client peut renoncer (code de la consommation, L221-18 et L221-19) : quatorze jours, puis le premier jour ouvré.
 // Avec du matériel, le délai part de sa livraison : tant que le travail n'est pas terminé, il n'a pas commencé.
-export function withdrawable(q:Pick<Quote,'accepted'|'refused'|'withdrawal'>,day:string,job?:Pick<Visit,'state'|'date'>){
+export function withdrawable(q:Rights,day:string,job?:Pick<Visit,'state'|'date'>){
  if(!q.accepted||q.refused||!q.withdrawal)return false;
  if(q.withdrawal==='goods'&&job?.state!=='fini')return true;
- let last=shift(q.withdrawal==='goods'?job!.date:q.accepted,14);
- while(isWeekend(last)||isHoliday(last))last=shift(last,1);
- return day<=last;
+ return day<=rightsEnd(q.withdrawal==='goods'?job!.date:q.accepted,q);
 }
 
 // « quit » : le bouton pour renoncer, ou la demande déjà partie. « due » : l'acompte à verser, à partir du jour « from ».

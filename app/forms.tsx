@@ -113,7 +113,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
   {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+priceText(signed)+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
-  {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
+  {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+'. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <ClientField client={client} locked={!!v.quote}/>
   <ThingField thing={thing} help="job.device"/>
   {services.length>0&&!v.quote&&<label data-help="job.service">Prestation<select value={services.some(s=>s.id===v.service)?v.service:'custom'} onChange={e=>choose(e.target.value)}><option value="custom">Prestation libre</option>

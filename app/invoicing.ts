@@ -3,6 +3,7 @@ import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit
 import {extraLines} from './extras';
 import {lineSchema,maxLines,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,misrated,reverseText,sellerSchema,validSiren,validSiret,vat,type Seller} from './seller';
+import {certificates} from './housing';
 import {tongueIds} from './tongues';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
@@ -26,7 +27,9 @@ export const draftSchema=z.object({
  // De quoi parle la facture : le véhicule, sa plaque et son kilométrage, ou l'appareil et son numéro (« followed.ts »).
  object:text(200).optional(),
  // Une sous-traitance du bâtiment : la facture est hors taxes, et le client déclare la TVA (« seller.ts »).
- reverse:z.literal(true).optional()
+ reverse:z.literal(true).optional(),
+ // Le client certifie l'âge de son logement sur la facture, faute de devis signé : c'est ce qui permet un taux réduit (« housing.ts »).
+ housing:z.literal(true).optional()
 }).strict();
 export type Draft=z.infer<typeof draftSchema>;
 // Un acompte déduit de la facture finale : sa facture si elle existe, sa date, et sa part à chaque taux.
@@ -154,6 +157,8 @@ export const commandSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('rebate'),...undoing,amounts:z.array(z.object({rate:z.number().refine(n=>rates.some(r=>r===n)),amount:positive}).strict()).min(1).max(rates.length)}).strict()
 ]);
 export type BillingCommand=z.infer<typeof commandSchema>;
+// Un avoir n'a rien à certifier, et l'attestation n'a d'objet qu'avec un taux réduit.
+export const certified=(b:Bill)=>b.kind==='invoice'&&!b.draft.reverse?certificates(b.draft,b.draft.buyer):[];
 export function terms(b:Bill){
  const s=b.issuer,d=b.draft;
  return [
@@ -167,7 +172,7 @@ export function terms(b:Bill){
  b.kind==='invoice'&&!b.deposit&&!d.business&&d.operation!==operations[0]?'Les biens concernés bénéficient de la garantie légale de conformité de deux ans à compter de leur délivrance.':'',
  b.kind==='invoice'&&s.insurance?'Assurance professionnelle\u00a0: '+s.insurance:'',
  b.kind==='invoice'&&!d.business&&s.mediator?'Médiateur de la consommation\u00a0: '+s.mediator:'',
- s.mentions,d.note].filter(Boolean);
+ s.mentions,d.note,...certified(b)].filter(Boolean);
 }
 // « paidOn » donne le jour où un travail a été entièrement réglé.
 export function bookCsv(docs:Bill[],paidOn:(visitId:string)=>string){

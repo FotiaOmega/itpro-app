@@ -1,4 +1,4 @@
-import {billName,billTotal,creditText,deductedName,headName,legalName,placeLine,sums,terms,totalName,type Bill} from './invoicing';
+import {billName,billTotal,certified,creditText,deductedName,headName,legalName,placeLine,sums,terms,totalName,type Bill} from './invoicing';
 import {amounts,quantity,rateText,unitPrice} from './lines';
 import {openPaper,written,type Letters} from './pdfKit';
 import {billWords} from './quoteWords';
@@ -29,6 +29,8 @@ export async function drawBill(b:Bill,letters:Letters,logo?:string){
   {label:totalName(b),value:money(billTotal(b)),strong:true}];
  page.totals(d.reverse?49+rows.length*18:103+(t.byRate.size+(deposits.length&&deposits.length+1))*18,rows);
  for(const line of terms(b))page.paragraph(line);
+ // Le client certifie lui-même : sa place est juste sous la phrase, à droite comme sur un devis.
+ if(certified(b).length)page.signHere([],['Pour la TVA réduite','Date et signature du client\u00a0:'],'');
  // Le même contenu, en bref, pour un client qui lit une autre langue.
  billWords(b).forEach((line,i)=>page.paragraph(line,!i));
  return page.save();

@@ -8,7 +8,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À décider.**
 
-- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-157.
+- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-158.
 - Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
 - Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
 
@@ -27,7 +27,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 | Vidéo | Une clé de relais chez Cloudflare |
 | Téléphone, fiche Google, nom de domaine | Un service de réponse, l'accès de Google, puis la vraie adresse de l'application |
 
-**À faire relire.** Un avocat (`docs/juridique/questions.md`, 35 questions), un expert-comptable, un traducteur pour l'allemand et l'anglais, et trois artisans de métiers différents.
+**À faire relire.** Un avocat (`docs/juridique/questions.md`, 36 questions), un expert-comptable, un traducteur pour l'allemand et l'anglais, et trois artisans de métiers différents.
 
 **À essayer sur de vrais appareils.** Un iPhone, un Android, un Mac et un PC : installation, mode avion, appareil photo, scanner, notifications, vidéo en Wi-Fi puis en 4G, position en route. La copie de nuit sous Windows.
 

@@ -71,11 +71,11 @@ Trois points s'ajoutent à cette liste :
 | Assureur, coordonnées et zone couverte | Fait, si l'artisan remplit la case | Fait, si l'artisan remplit la case |
 | Attestation décennale jointe | À joindre à la main | À joindre à la main |
 | Médiateur de la consommation | Fait, si l'artisan remplit la case | Fait, pour un particulier |
-| Droit de rétractation et formulaire | Fait | Sans objet |
+| Droit de rétractation et formulaire, petite entreprise cliente comprise | Fait (D-158) | Sans objet |
 | Échéance, retard de paiement et indemnité de 40 € | Sans objet | Fait. L'indemnité ne concerne que les professionnels |
 | Franchise de TVA, ou taux et montant de chaque TVA | Fait | Fait |
 | Acompte : montant demandé, puis numéro et date de chaque facture d'acompte, TVA déjà comptée et reste à payer | Fait | Fait |
-| Attestation du client pour un taux réduit | Fait | Pas encore |
+| Attestation du client pour un taux réduit | Fait | Fait, faute de devis signé (D-158) |
 | Avoir : facture d'origine, motif, somme enlevée hors taxes, sa TVA et nouveau total | Sans objet | Fait |
 | Autoliquidation (sous-traitance du bâtiment) | Fait (D-157) | Fait, avec le numéro de TVA du client |
 | SIREN du client professionnel, catégorie de l'opération, adresse de livraison, option pour les débits | Sans objet | Fait |

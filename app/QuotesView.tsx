@@ -16,7 +16,7 @@ import {maxLines} from './lines';
 import {EnclosedPDF} from './Enclosed';
 import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
-import {priceText,accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
+import {priceText,accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,maybeSmall,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,withdrawalAdvice,withdrawalFor,type QuoteState} from './quotes';
 import {currentBills,emptyBook} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
@@ -85,10 +85,12 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   const next=on?lines.map(toNet):before?.made===lines?before.was:lines.map(l=>toGross(l,usual));
   keep(on?{made:next,was:lines}:null);edit(next);update({reverse:on||undefined});
  }
- const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null)}),pro=client.who.plan==='Professionnel';
+ // « little » : l'artisan dit que son client professionnel est une petite entreprise, qui peut changer d'avis.
+ const [little,setLittle]=useState(()=>!!row.withdrawal&&getPerson(row.clientId)?.plan==='Professionnel');
+ const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null);setLittle(false)}),pro=client.who.plan==='Professionnel',small=maybeSmall(q,client.who);
  // Le véhicule ou l'appareil dont parle le devis. Son kilométrage s'écrit avec lui, et reste celui de ce jour-là.
  const thing=useThing(q.clientId,q.device??'',id=>update({device:id||undefined})),[km,setKm]=useState(()=>String(kmIn(row.object)??'')),seen=thing.known?.specs?.km,meter=cleaned({km});
- const withdrawal=pro||q.urgent?'':chosen??usualWithdrawal(client.who,q.place);
+ const withdrawal=withdrawalFor(q,client.who,chosen,little);
  const ready=lines.filter(complete).map(readLine),site=worksite(company.trade),reduced=taxed&&!net&&reducedRates(ready).length>0,first=firstLabel(lines);
  // Le trajet ne compte que chez le client : sa ligne suit le lieu choisi. Un devis signé dans tes locaux n'a pas de formulaire de rétractation.
  function move(place:Place,from=lines){
@@ -138,7 +140,8 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>
   <label data-help="quote.timing">Délai ou date de réalisation<input maxLength={160} enterKeyHint="next" value={q.timing} placeholder="Ex. 3 jours, à partir du 12 janvier" onChange={e=>update({timing:e.target.value})}/></label>
   {site&&<label data-help="quote.waste">Déchets du chantier<textarea rows={2} maxLength={500} value={q.waste} onChange={e=>update({waste:e.target.value})} placeholder="Quantité estimée, qui les enlève, point de collecte et coût"/><small>{!row.rev&&!copy&&q.waste&&q.waste===row.waste?'Repris de ton dernier devis. Vérifie la quantité et le coût\u00a0: la loi les demande.':'À remplir pour des travaux du bâtiment ou de jardinage\u00a0: la loi le demande sur le devis.'}</small></label>}
-  {!pro&&!q.urgent&&<div className="asked"><label data-help="quote.withdrawal">Droit de rétractation<select value={withdrawal} onChange={e=>{setChosen(e.target.value as Quote['withdrawal']);setErr('')}}>
+  {small&&<label className="check" data-help="quote.small"><input type="checkbox" checked={little} onChange={e=>{setLittle(e.target.checked);setErr('')}}/>Petite entreprise, cinq salariés au plus, et ces travaux ne sont pas son métier&nbsp;: elle a 14 jours pour changer d’avis</label>}
+  {(small?little:!pro&&!q.urgent)&&<div className="asked"><label data-help="quote.withdrawal">Droit de rétractation<select value={withdrawal} onChange={e=>{const value=e.target.value as Quote['withdrawal'];setChosen(value);if(pro&&!value)setLittle(false);setErr('')}}>
    <option value="services">Formulaire joint, main-d’œuvre seule</option><option value="goods">Formulaire joint, avec du matériel fourni</option><option value="">Pas de formulaire</option></select>
    {withdrawal!=='services'&&<small>{withdrawal?'Ton client a 14 jours après la livraison pour changer d’avis. Tu reprends alors le matériel à tes frais.':'À choisir seulement s’il signe dans tes locaux, ou pour une réparation urgente qu’il t’a demandée.'}</small>}</label><What topic="quote.withdrawal">C’est quoi la rétractation&nbsp;?</What></div>}
   <details className="fold" open={!!(row.deposit||!extra&&row.address||row.fee||row.note)} onInvalidCapture={e=>{e.currentTarget.open=true}}><summary data-help="quote.fold"><span className="grow">{extra?'Dates et note':'Lieu, dates, acompte, note'}<small>{facts}</small></span><ChevronDown size={18}/></summary><div className="form">

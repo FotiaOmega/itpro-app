@@ -148,7 +148,8 @@ export async function openPaper({title,author,head=author,logo,dated,letters='si
   ensure(h+asked.length*14+24);
   y+=8;
   if(asked.length){page.drawRectangle({x:39,y:height-y-14,width:9,height:9,borderColor:ink,borderWidth:.9});asked.forEach((line,i)=>text(line,58,y+13+14*i,10,regular,dim));y+=asked.length*14+10}
-  [left,right].forEach((lines,i)=>{const x=i?303:38;box(x,y,254,h);lines.forEach((line,j)=>text(line,x+10,y+18+14*j,10,j?regular:bold,j?dim:ink))});
+  // Une facture n'a qu'une place à signer : celle du client.
+  [left,right].forEach((lines,i)=>{if(!lines.length)return;const x=i?303:38;box(x,y,254,h);lines.forEach((line,j)=>text(line,x+10,y+18+14*j,10,j?regular:bold,j?dim:ink))});
   y+=h+6;
  }
  // Un formulaire à découper : un trait pointillé, puis une ligne à remplir sous chaque question.

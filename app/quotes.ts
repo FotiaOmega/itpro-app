@@ -1,7 +1,9 @@
 import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,today,type Person,type Place,type Quote,type Store,type Visit} from './model';
+import {alsatian,isHoliday,isWeekend} from './dates';
+import {certificate,certificateFor,certificates,reducedRates} from './housing';
 import {signature,usualPlace,type Company,type Service} from './company';
 import {extraLines} from './extras';
-import {rateText,sums,type Line} from './lines';
+import {sums,type Line} from './lines';
 import {franchiseText,reverseText,type Seller} from './seller';
 import {ordered} from './seal';
 import {daysApart} from './activity';
@@ -56,6 +58,12 @@ export const usualRate=(issuer:Seller|null)=>issuer?.tax==='tva'?2000:0;
 const unanswered={refused:'',accepted:'',signer:'',signature:'',early:false,issuer:null,buyer:'',buyerAddress:'',buyerContact:''};
 // Un particulier qui signe chez lui ou à distance reçoit le formulaire de rétractation. Un devis signé à l'atelier n'en a pas besoin.
 export const usualWithdrawal=(person:Person|undefined,place:Place):Quote['withdrawal']=>!person||person.plan==='Professionnel'||place==='workshop'?'':'services';
+// Une entreprise de cinq salariés au plus change d'avis comme un particulier, si elle signe hors des locaux de l'artisan et que ces travaux ne sont pas son métier
+// (code de la consommation, L221-3). Une sous-traitance est dans son métier. L'artisan seul le sait : rien n'est joint tant qu'il ne le dit pas (« little »).
+type Signing=Pick<Quote,'urgent'|'reverse'|'place'>;
+export const maybeSmall=(q:Signing,person:Person|undefined)=>person?.plan==='Professionnel'&&!q.reverse&&!q.urgent&&q.place==='onsite';
+export const withdrawalFor=(q:Signing,person:Person|undefined,chosen:Quote['withdrawal']|null,little:boolean):Quote['withdrawal']=>
+ q.urgent||q.reverse?'':person?.plan==='Professionnel'?little&&maybeSmall(q,person)?chosen||'services':'':chosen??usualWithdrawal(person,q.place);
 // Ce que l'artisan écrit pour les déchets change peu d'un chantier à l'autre : un nouveau devis reprend le texte du dernier qui en a un.
 const usualWaste=(company:Company,quotes:Quote[])=>worksite(company.trade)?quotes.filter(q=>q.waste).sort((a,b)=>b.seq-a.seq)[0]?.waste??'':'';
 export function newQuote(company:Company,day:string,clientId:string,issuer:Seller|null,service?:Service,quotes:Quote[]=[]):Quote{
@@ -91,21 +99,13 @@ export function parties(q:Quote,issuer:Seller|null,person?:Person):Parties{
 // Le devis accepté devient un travail à planifier, au prix accepté. Le trajet est déjà dans ses lignes.
 export const jobFrom=(q:Quote,date:string):Visit=>({...newVisit(date,q.clientId),label:q.label,place:q.place,price:quoteTotal(q),quote:q.id,
  ...(q.estate&&{estate:q.estate,site:q.address}),...(q.po&&{po:q.po}),...(q.device&&{device:q.device})});
+export {reducedRates};
 // Où se passe le travail, avec les mots que le client comprend.
 export const placeText=(q:Quote,trade:Trade)=>{
  if(q.place==='onsite')return q.address.replace(/\s*\n\s*/g,', ')||'à l’adresse du client';
  const name=q.place==='workshop'?jobFor(trade).onPaper:'À distance';
  return name[0].toLocaleLowerCase('fr-FR')+name.slice(1);
 };
-// Attestation du client pour un taux réduit, d'après les modèles de l'administration : BOI-LETTRE-000280, 9 septembre 2026.
-// Si le texte change un jour, garder l'ancien pour les devis déjà signés.
-const housing='certifie que les travaux réalisés concernent des locaux à usage d’habitation achevés depuis plus de deux ans, qu’ils n’auront pas pour effet, sur une période de deux ans au plus, de concourir à la production d’un immeuble neuf au sens du 2° du 2 du I de l’article 257 du CGI, ni d’entraîner une augmentation de la surface de plancher des locaux existants supérieure à 10\u00a0%';
-const energy=' et qu’ils ont la nature de travaux de rénovation énergétique';
-export const reducedRates=(lines:Pick<Line,'rate'>[])=>[1000,550].filter(rate=>lines.some(l=>l.rate===rate));
-function certificates(q:Quote,name:string,w:Terms){
- const list=q.housing?reducedRates(q.lines):[];
- return list.map(rate=>(list.length>1?w.only(rateText(rate)):'')+w.certificate(name,rate===550));
-}
 // Une réparation urgente, demandée par le client chez lui (code de la consommation, L221-28, 8°). Tout le reste demande un autre devis.
 export const urgentText='Dépannage urgent demandé par le client. Un particulier n’a pas de délai de rétractation pour les travaux et les pièces strictement nécessaires à l’urgence (code de la consommation, article L221-28, 8°).';
 // Les phrases d'un devis. Sa traduction suit les mêmes règles avec d'autres mots (« quoteWords.ts ») : rien ne s'y ajoute et rien ne s'y perd.
@@ -114,7 +114,7 @@ export const frenchTerms={
  timing:'Délai\u00a0: ',deposit:(rate:number,sum:string,later:boolean)=>'Acompte'+(later?'':' à la commande')+'\u00a0: '+rate+'\u00a0%, soit '+sum+(later?', à payer à partir du huitième jour après la signature':'')+'.',
  urgent:urgentText,hold:(sum:string)=>'Avant le départ, '+sum+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
  franchise:(day:string)=>franchiseText(day),reverse:reverseText,pay:'Règlement\u00a0: ',card:'par carte, une fois le travail terminé',waste:'Déchets du chantier\u00a0: ',
- only:(rate:string)=>'Travaux à '+rate+'\u00a0: ',certificate:(name:string,saving:boolean)=>'Je soussigné(e) '+name+' '+housing+(saving?energy:'')+'.',
+ only:certificateFor,certificate,
  insurance:'Assurance professionnelle\u00a0: ',mediator:'Médiateur de la consommation\u00a0: ',
  agreed:(day:string,signer:string)=>'Bon pour accord, le '+day+' · '+signer,order:'Bon de commande du client\u00a0: ',early:'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
  written:'Accord donné par écrit, gardé par l’entreprise.',link:'Accepté en ligne, avec le lien envoyé par l’entreprise.',remote:(to:string,day:string,time:string)=>'Signé à distance, après un code envoyé à '+to+' et tapé le '+day+' à '+time+'.',
@@ -138,21 +138,29 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string,w:Terms=frenchTerm
   issuer.mentions,q.note
  ].filter((t):t is string=>!!t);
 }
-// Un particulier peut se rétracter pendant quatorze jours, et l'artisan ne peut rien encaisser pendant sept jours
-// (code de la consommation, L221-18 et L221-10). Le délai s'allonge quand il finit un jour non ouvré : d'où « au moins ».
-export const lastWithdrawal=(q:Quote)=>shift(q.accepted,14);
+// Un particulier peut se rétracter pendant quatorze jours, et l'artisan ne peut rien encaisser pendant sept jours (code de la consommation, L221-18 et L221-10).
+// Un délai qui finit un samedi, un dimanche ou un jour férié va jusqu'au premier jour ouvrable (L221-19). Les deux jours fériés d'Alsace et de Moselle comptent
+// dès que l'entreprise, le client ou le chantier y est : dans le doute, le client garde son droit. L'artisan et l'espace du client lisent cette même date.
+export type Rights=Pick<Quote,'accepted'|'refused'|'withdrawal'>&Partial<Pick<Quote,'issuer'|'buyerAddress'|'address'>>;
+export function rightsEnd(from:string,q:Rights){
+ const local=[q.issuer?.address,q.buyerAddress,q.address].some(a=>!!a&&alsatian(a));
+ let last=shift(from,14);
+ while(isWeekend(last)||isHoliday(last,local))last=shift(last,1);
+ return last;
+}
+export const lastWithdrawal=(q:Rights)=>rightsEnd(q.accepted,q);
 export const firstPayment=(q:Quote)=>q.withdrawal?shift(q.accepted,8):q.accepted;
 const urgent=', sauf pour une réparation urgente qu’il t’a demandée.';
 export function withdrawalAdvice(q:Quote,day:string,job?:Visit){
  if(!q.accepted||q.refused||!q.withdrawal)return '';
  const goods=q.withdrawal==='goods',last=lastWithdrawal(q),free=firstPayment(q),unpaid=day<free;
  // Avec du matériel, le délai part de sa livraison. Arwetowa ne connaît pas ce jour : il attend la fin du travail.
- if(goods?job?.state==='fini'&&day>shift(job.date,14):day>last)return '';
+ if(goods?job?.state==='fini'&&day>rightsEnd(job.date,q):day>last)return '';
  const wait=!goods&&!q.early;
  return [
   goods?'Ton client peut changer d’avis pendant les 14 jours après la livraison du matériel.'
-   :q.early?'Ton client a demandé que la prestation commence tout de suite. Il peut changer d’avis jusqu’au '+pretty(last)+' au moins\u00a0: il te doit alors seulement ce qui est déjà fait.'
-   :'Ton client peut changer d’avis jusqu’au '+pretty(last)+' au moins.',
+   :q.early?'Ton client a demandé que la prestation commence tout de suite. Il peut changer d’avis jusqu’au '+pretty(last)+'\u00a0: il te doit alors seulement ce qui est déjà fait.'
+   :'Ton client peut changer d’avis jusqu’au '+pretty(last)+'.',
   'Envoie-lui ce devis signé\u00a0: le formulaire de rétractation est joint.',
   unpaid&&'N’encaisse rien avant le '+pretty(free)+(wait?', et ne commence pas avant la fin du délai':'')+urgent,
   !unpaid&&wait&&'Ne commence pas avant la fin du délai'+urgent

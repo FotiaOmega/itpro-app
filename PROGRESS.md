@@ -34,6 +34,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 26 | Texte agrandi jusqu'au double sur un téléphone | Fait |
 | 27 | Sous-traitance du bâtiment sans TVA (autoliquidation) | Fait. Attend l'avis d'un expert-comptable |
 | 28 | Import des articles du stock | Fait |
+| 29 | Droits du client : date exacte pour renoncer, petite entreprise, attestation de TVA sur la facture | Fait. Attend l'avis d'un avocat |
 
 ## État de départ, le 30 décembre 2026
 
@@ -576,3 +577,19 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Résultats des tests.** 9 tests nouveaux. Treize fautes introduites exprès : six passaient, les tests sont complétés, toutes sont attrapées. L'essai `stock` importe 90 articles sur téléphone et sur ordinateur, avec une coupure de réseau au milieu.
 
 **Problèmes restants.** Essayé avec des tableaux écrits pour l'essai, pas avec l'export d'un vrai fournisseur. Un classeur Excel (`.xlsx`) doit d'abord être enregistré au format CSV.
+
+## Lot 29 : les droits du client
+
+**Travail terminé.** Trois limites notées dans `docs/decisions.md` sont levées (D-158), sans changer la base.
+
+**Modifications réalisées.**
+
+- **Dernier jour pour renoncer** : une date exacte, au lieu de « au moins ». Un délai qui finit un samedi, un dimanche ou un jour férié va jusqu'au premier jour ouvrable. L'artisan et l'espace de son client lisent la même règle, `rightsEnd()`. Avant, l'espace du client oubliait les deux jours fériés d'Alsace et de Moselle.
+- **Petite entreprise cliente** : une case sur le devis d'un client professionnel, quand l'artisan travaille chez lui. Cochée, elle joint le formulaire de rétractation. Arwetowa ne la coche jamais d'office.
+- **TVA réduite sans devis signé** : une case sur la facture y écrit l'attestation du client et la place de signer, à l'écran, à l'impression et dans le PDF. Elle ne se montre qu'avec un taux à 10 % ou 5,5 %, et pas si le devis porte déjà l'attestation.
+
+**Résultats des tests.** 6 tests nouveaux. Vingt-quatre fautes introduites exprès : deux passaient, la règle du formulaire est sortie de l'écran dans une fonction et les tests sont complétés.
+
+**Problèmes restants.** Les articles de loi et BOFiP ont été relus le 1er janvier 2027 dans des extraits de recherche : les pages entières n'étaient pas joignables d'ici. Le cas d'un jour férié local est une question pour l'avocat (n° 36).
+
+**Ce qui n'est pas dans ce lot.** Une personne dans plusieurs entreprises, et la preuve des comptes Google, demandent une migration 0016. Elles attendent que 0006 à 0015 soient passées et que la branche soit dans `main` : une migration de plus compliquerait la première mise en ligne.
