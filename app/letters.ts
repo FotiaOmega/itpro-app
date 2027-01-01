@@ -1,4 +1,5 @@
 import {signature,type Company} from './company';
+import {visioHours} from './visio';
 import type {About} from './checkout';
 import {translated} from './glossary';
 import {euros,quoteNumber,shift,total,type Person,type Quote,type Visit} from './model';
@@ -52,6 +53,8 @@ export const arrivalLetter=(t:Tongue,company:Company,by:string,eta:string,link:s
  return t==='de'?{subject:company.name+' ist unterwegs',body:'Guten Tag,\n\n'+who+' ist unterwegs. Ankunft voraussichtlich gegen '+at+'.\n\nHier können Sie die Ankunft verfolgen:\n'+link+'\n\nBis gleich\n'+company.name}
   :{subject:company.name+' is on the way',body:'Hello,\n\n'+who+' is on the way. Expected arrival at about '+at+'.\n\nTo follow the arrival:\n'+link+'\n\nSee you soon,\n'+company.name};
 };
+export const visioLetter=(t:Tongue,company:Company,link:string):Said=>t==='de'?{subject:'Das Problem per Video zeigen: '+company.name,body:'Guten Tag,\n\num das Problem vor dem Besuch zu sehen, schlägt Ihnen '+company.name+' ein Video vor. Öffnen Sie diesen Link auf Ihrem Telefon und zeigen Sie es mit der Kamera:\n'+link+'\n\nSie müssen nichts installieren. Der Link gilt '+visioHours+' Stunden, und das Video wird nicht aufgezeichnet.\n\n'+company.name}
+ :{subject:'Showing the problem by video: '+company.name,body:'Hello,\n\nTo see the problem before coming, '+company.name+' suggests a video. Open this link on your phone, then show it with your camera:\n'+link+'\n\nThere is nothing to install. The link is valid for '+visioHours+' hours, and the video is not recorded.\n\n'+company.name};
 export const payLetter=(t:Tongue,{about,amount,doc,label}:{about:About;amount:number;doc:string;label:string},company:Company,link:string):Said=>{
  const what=named(t,label),sum=euros(amount);
  return t==='de'?letter(t,company,about==='facture'?'Rechnung '+doc:'Angebot '+doc,(about==='facture'?'hier können Sie die Rechnung '+doc+' ('+what+') bezahlen: '+sum+'.'

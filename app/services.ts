@@ -9,6 +9,7 @@ export const services={
  google:{name:'Publication sur ta fiche Google',by:'Google',feature:'google',linked:'Le chemin de ta fiche Google, «\u00a0accounts/…/locations/…\u00a0»'},
  facture:{name:'Envoi des factures électroniques',by:'ta plateforme agréée',feature:'einvoice',linked:'Ton numéro de compte chez elle'},
  carte:{name:'Distances et ordre de la tournée',by:'l’IGN, le service public des cartes',feature:'routes'},
+ visio:{name:'Diagnostic en vidéo',by:'Cloudflare, qui relaie l’image',feature:'video'},
  appel:{name:'Secrétaire téléphonique',by:'ton service de réponse téléphonique',feature:'phone',counter:'phone'},
  prix:{name:'Comparaison de tes prix d’achat',by:'les entreprises qui participent',feature:'prices'}
 } as const satisfies Record<string,{name:string;by:string;feature:FeatureId;counter?:Counter;linked?:string}>;

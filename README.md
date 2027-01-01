@@ -361,16 +361,16 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Huit services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Neuf services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel
+SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel,visio
 QUOTAS=sms=50,ai=100,phone=60
 ```
 
-« Réglages », « Services reliés » montre alors ce qui est branché. Les prestataires simulés ne répondent que sur ton ordinateur : ailleurs, ce réglage ne fait rien. `QUOTAS` dit ce qu'une formule contient par mois. Un quota qui n'est pas écrit vaut zéro, et la fonction reste fermée.
+« Réglages », « Services reliés » montre alors ce qui est branché. Les prestataires simulés ne répondent que sur ton ordinateur : ailleurs, ce réglage ne fait rien. Sans relais, la vidéo ne passe qu'entre deux pages du même ordinateur ou du même réseau. `QUOTAS` dit ce qu'une formule contient par mois. Un quota qui n'est pas écrit vaut zéro, et la fonction reste fermée.
 
 | Service | Prestataire prévu | Réglages | Ce qu'il faut avant |
 | --- | --- | --- | --- |
@@ -382,6 +382,7 @@ QUOTAS=sms=50,ai=100,phone=60
 | Trajet de la journée | IGN, par la Géoplateforme, service public | `CARTE=oui`, sans clé | Dire dans les textes juridiques que les adresses des clients y passent, sans leur nom |
 | Prix d'achat comparés | Aucun : Arwetowa calcule, avec les entreprises qui ont dit oui | `INDICE_PRIX=ouvert` | La réponse de l'avocat (question 33), puis assez d'entreprises : rien ne se montre sous cinq pour un même article |
 | Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
+| Diagnostic en vidéo | Cloudflare Realtime, pour relayer l'image | `VISIO_CLE`, `VISIO_JETON` | Créer une clé TURN dans Cloudflare, « Realtime », « TURN Server ». Le relais coûte 0,05 $ par gigaoctet. La réponse de l'avocat (question 35). Sans le rangement des photos, l'artisan télécharge celles qu'il veut garder |
 
 **Le compte d'un autre.** Un numéro tapé à la main ne prouve rien. Pour AR24, Arwetowa vérifie que le compte a l'adresse de connexion de l'administrateur. Pour Google et la plateforme agréée, cette preuve reste à écrire avant d'ouvrir : sans elle, une entreprise publierait ou facturerait avec le compte d'une autre.
 

@@ -42,6 +42,9 @@ declare namespace Cloudflare {
     INDICE_PRIX?: string
     // « ouvert » : un service de réponse téléphonique peut déposer des appels, avec l'accès que l'artisan lui donne.
     APPELS?: string
+    // Diagnostic en vidéo : la clé du relais de Cloudflare et son jeton (README, « Les services extérieurs »).
+    VISIO_CLE?: string
+    VISIO_JETON?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

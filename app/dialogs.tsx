@@ -28,8 +28,8 @@ import {deviceFor,visitFor} from './company';
 import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
-import {AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
-import {Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {Video,AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
+import {useService,Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,nameOf,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
@@ -46,6 +46,7 @@ const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),Doss
 const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),OnlinesSheet=later(()=>import('./CheckoutView').then(m=>m.OnlinesSheet)),OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));
 const TonguesForm=later(()=>import('./TongueView').then(m=>m.TonguesForm)),TongueSheet=later(()=>import('./TongueView').then(m=>m.TongueSheet));
+const VisioSheet=later(()=>import('./VisioView').then(m=>m.VisioSheet));
 const ArrivalSheet=later(()=>import('./ArrivalView').then(m=>m.ArrivalSheet)),LiveForm=later(()=>import('./ArrivalView').then(m=>m.LiveForm));
 const JobThing=later(()=>import('./FollowedView').then(m=>m.JobThing)),ReadingsSheet=later(()=>import('./FollowedView').then(m=>m.ReadingsSheet)),IntakeForm=later(()=>import('./IntakeView').then(m=>m.IntakeForm)),JobIntake=later(()=>import('./IntakeView').then(m=>m.JobIntake));
 const ChorusSheet=later(()=>import('./EstatesView').then(m=>m.ChorusSheet)),ClientEstates=later(()=>import('./EstatesView').then(m=>m.ClientEstates)),JobPlace=later(()=>import('./EstatesView').then(m=>m.JobPlace));
@@ -80,6 +81,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'agreement':return <Agreement id={panel.id}/>;
   case 'addon':return <AddonSheet key={panel.id} id={panel.id}/>;
   case 'arrival':return <ArrivalSheet key={panel.id} id={panel.id}/>;
+  case 'visio':return <VisioSheet key={panel.id} id={panel.id}/>;
   case 'chorus':return <ChorusSheet key={panel.id} id={panel.id}/>;
   case 'errand':return <MissionSheet key={panel.id} id={panel.id}/>;
   case 'notice':return <NoticeSheet id={panel.id}/>;
@@ -219,7 +221,7 @@ function SearchAll(){
  {!people.length&&!quotes.length&&!visits.length&&!bills.length&&!costs.length&&!devices.length&&!tasks.length&&<Empty title="Aucun résultat" icon={SearchX}>Essaie un nom, une ville, un numéro de téléphone ou un seul mot.</Empty>}</Sheet>
 }
 function Contact({id}:{id:string}){
- const {getPerson,rows,day,show,company}=useWork(),has=useModules(),{may,can,crew,on,reads}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney();const p=getPerson(id);
+ const {getPerson,rows,day,show,company}=useWork(),has=useModules(),{may,can,crew,on,reads}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),money=useMoney(),films=useService('visio');const p=getPerson(id);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>
  const home=[p.street,p.city].filter(Boolean).join(', '),visits=rows.visits.filter(v=>v.clientId===p.id).reverse();
  const quotes=has('estimates')?rows.quotes.filter(q=>q.clientId===id):[];
@@ -232,6 +234,7 @@ function Contact({id}:{id:string}){
  {p.notes&&<p className="notes" data-help="client.notes">{p.notes}</p>}
  {may('books')&&<div className="totals" data-help="contact.money"><div><small>Encaissé</small><b>{euros(paid)}</b></div><div><small>À encaisser</small><b>{euros(waiting)}</b></div></div>}
  <div className="tools split">{can('visit')&&<button className="btn primary" data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,day,id)})}><Plus/>{cap(job.name)}</button>}{has('estimates')&&can('quote')&&<button className="btn outline" data-help="new.quote" onClick={()=>draft(id)}><Plus/>Devis</button>}</div>
+ {films&&can('visit')&&<button className="btn outline full" data-help="visio.open" onClick={()=>show({type:'visio',id})}><Video/>Voir en vidéo</button>}
  {reads('device')&&<ClientCovers p={p}/>}
  {has('estates')&&reads('estate')&&<ClientEstates p={p}/>}
  {quotes.length>0&&<h3>{'Devis · '+quotes.length}</h3>}{quotes.map(q=><QuoteLine key={q.id} q={q}/>)}

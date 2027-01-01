@@ -74,3 +74,9 @@ main.guest-main{max-width:44rem;min-height:0;margin:0 auto;padding:22px max(16px
 .pay-safe{display:flex;gap:8px;align-items:flex-start}
 .pay-safe svg{flex:none;width:18px;height:18px;margin-top:2px}
 .pay-now{margin:10px 0}
+
+/* La vidéo du diagnostic : des deux côtés, l'image entière, jamais coupée. */
+.visio video{display:block;width:100%;max-height:62vh;border-radius:14px;background:var(--deck);object-fit:contain}
+dialog .visio{margin-top:12px}
+.visio-shot{display:flex;align-items:center;gap:12px;padding:8px 0}
+.visio-shot .logo{width:64px;height:64px;border-radius:10px;object-fit:cover}

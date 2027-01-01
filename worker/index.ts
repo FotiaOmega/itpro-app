@@ -8,7 +8,7 @@ import {letterSender} from '../lib/mail';
 import {eraseSpots,sweepPhotos} from '../lib/photo-service';
 import {renewPlans} from '../lib/plan-service';
 import {refreshPrices} from '../lib/price-service';
-import {indexed} from '../lib/services';
+import {indexed,servicesFor} from '../lib/services';
 import {publicPage} from '../lib/public-page';
 import {respond} from '../lib/private-response';
 
@@ -23,7 +23,7 @@ export default {
     // Le site et la carte d'une entreprise sortent d'ici, sans passer par l'application.
     const open=await publicPage(request,env.DB,{style,index:env.REFERENCEMENT==='ouvert',pictures:!!env.PHOTOS,domains:env.DOMAINES==='ouverts',offers:offersFor(env)});
     if(open)return open;
-    return respond(request,async asked=>handler.fetch(asked,env,ctx),mark);
+    return respond(request,async asked=>handler.fetch(asked,env,ctx),mark,!!servicesFor(env,request.url).visio);
   },
   // Chaque nuit, à l'heure écrite dans wrangler.jsonc.
   async scheduled(_controller,env){

@@ -123,7 +123,7 @@ export function movements(db:Store,period:string) {
  ];
  return csv([['Date','Mouvement','Client','Libellé','Mode ou catégorie','Montant EUR'],...data.sort((a,b)=>a[0].localeCompare(b[0]))]);
 }
-export function download(name:string,data:string,type:string) {
+export function download(name:string,data:string|Blob,type:string) {
  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
 }

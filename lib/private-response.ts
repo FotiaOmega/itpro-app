@@ -12,14 +12,15 @@ const pagePolicy = (nonce?: string) => [
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
 
-export function privacyHeaders(api: boolean, policy = pagePolicy()) {
+// « devices » : le diagnostic en vidéo est ouvert, et ces pages peuvent demander la caméra et le micro. Le navigateur demande encore l'accord de la personne.
+export function privacyHeaders(api: boolean, policy = pagePolicy(), devices = false) {
   const headers = new Headers({
     'Cache-Control': 'private, no-store, max-age=0',
     'X-Content-Type-Options': 'nosniff',
     // Jamais « no-referrer » : Safari enverrait « Origin: null » et l'application refuserait ses propres demandes.
     'Referrer-Policy': 'same-origin',
     // Le lieu d'une photo, si l'entreprise l'a choisi : cette page seule peut le demander, et le navigateur demande encore l'accord.
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+    'Permissions-Policy': devices ? 'camera=(self), microphone=(self), geolocation=(self)' : 'camera=(), microphone=(), geolocation=(self)',
     'X-Robots-Tag': 'noindex, nofollow, noarchive',
     // Après une première visite, le navigateur refuse toute connexion non chiffrée à cette adresse, pendant un an.
     'Strict-Transport-Security': 'max-age=31536000',
@@ -49,12 +50,12 @@ export function publicHeaders(type: string, hidden: boolean) {
 const publicFile = /^(text\/(css|javascript)|application\/(javascript|manifest\+json|wasm)|image\/|font\/)/;
 
 // Pages, données de navigation, redirections et refus : rien ne reste dans un cache.
-export function protectPage(response: Response, policy?: string) {
+export function protectPage(response: Response, policy?: string, devices = false) {
   const type = response.headers.get('content-type')?.toLowerCase() ?? '';
   const page = type.startsWith('text/html');
   if (response.status === 304 || (response.ok && publicFile.test(type))) return response;
   const headers = new Headers(response.headers);
-  privacyHeaders(!page, policy).forEach((value, key) => {
+  privacyHeaders(!page, policy, devices).forEach((value, key) => {
     if (key !== 'content-security-policy' || !headers.has(key)) headers.set(key, value);
     else if (page) headers.append(key, value);
   });
@@ -63,18 +64,18 @@ export function protectPage(response: Response, policy?: string) {
 
 // « mark » pose le numéro sur les scripts d'une page déjà prête, la même pour tous : aucune fiche n'y est, elles arrivent par l'API.
 // Dernier recours si le rendu lui-même échoue. Le détail ne sort ni en réponse ni au journal.
-export async function respond(request: Request, run: (request: Request) => Promise<Response>, mark = (page: Response, nonce: string): Response => { void nonce; return page; }) {
+export async function respond(request: Request, run: (request: Request) => Promise<Response>, mark = (page: Response, nonce: string): Response => { void nonce; return page; }, devices = false) {
   const api = new URL(request.url).pathname.startsWith('/api/');
   const nonce = api || process.env.NODE_ENV === 'development' ? undefined : btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
   const policy = pagePolicy(nonce);
   try {
-    if (!nonce) return protectPage(await run(request), policy);
+    if (!nonce) return protectPage(await run(request), policy, devices);
     // Avec cette règle dans la demande, le rendu refabriquerait la page à chaque visite : l'ouverture prendrait un tiers de temps en plus.
     const headers = new Headers(request.headers);
     headers.delete('Content-Security-Policy');
     headers.delete('Content-Security-Policy-Report-Only');
     const page = await run(new Request(request, { headers }));
-    return protectPage(page.headers.get('content-type')?.toLowerCase().startsWith('text/html') ? mark(page, nonce) : page, policy);
+    return protectPage(page.headers.get('content-type')?.toLowerCase().startsWith('text/html') ? mark(page, nonce) : page, policy, devices);
   }
   catch (error) {
     failed('render_failed', error);

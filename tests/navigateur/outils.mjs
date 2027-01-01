@@ -83,7 +83,8 @@ async function devApp(folder,accounts,vars){
 // Lance l'application. « dev » : serveur de développement, le seul qui affiche les codes de connexion.
 // « vars » : réglages de plus pour ce serveur, comme les clés de Turnstile. « photos » : avec leur rangement.
 // « tries » : un port libre à l'instant peut être pris avant que le serveur ne s'en serve. L'essai en choisit alors d'autres.
-export async function launch({dev=false,vars={},photos=false,accounts=['paul@exemple.fr','lea@exemple.fr'],tries=3}={}){
+// « cameras » : une caméra et un micro de synthèse, et deux pages qui se voient sans passer par internet.
+export async function launch({dev=false,vars={},photos=false,cameras=false,accounts=['paul@exemple.fr','lea@exemple.fr'],tries=3}={}){
   const {chromium}=createRequire(import.meta.url)('playwright');
   const folder=mkdtempSync(join(tmpdir(),'burodepoche-essai-')),problems=[];
   const app=dev?await devApp(folder,accounts,vars):await builtApp(folder,accounts,photos,vars);
@@ -100,10 +101,11 @@ export async function launch({dev=false,vars={},photos=false,accounts=['paul@exe
       return fetch(base+'/').then(answer=>answer.ok,()=>false);
     },'démarrage du serveur',60_000);
     // En français, les champs de date s'affichent comme chez l'artisan.
-    browser=await chromium.launch({args:['--lang=fr-FR'],env:{...process.env,LANGUAGE:'fr_FR'}});
+    // Le navigateur léger ne sait pas demander l'accord d'une personne pour sa caméra : la vidéo s'essaie dans Chromium complet.
+    browser=await chromium.launch({...(cameras&&{channel:'chromium'}),args:['--lang=fr-FR',...(cameras?['--use-fake-device-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns']:[])],env:{...process.env,LANGUAGE:'fr_FR'}});
   }catch(error){
     stop();
-    if(tries>1&&journal.includes('Address already in use'))return launch({dev,vars,photos,accounts,tries:tries-1});
+    if(tries>1&&journal.includes('Address already in use'))return launch({dev,vars,photos,cameras,accounts,tries:tries-1});
     throw error;
   }
   mkdirSync(captures,{recursive:true});

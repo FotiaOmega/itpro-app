@@ -17,6 +17,7 @@ import {leadRequest} from '../../lib/lead-service.ts';
 import {reviewRequest} from '../../lib/review-service.ts';
 import {checkoutNews,checkoutRequest} from '../../lib/checkout-service.ts';
 import {arrivalRequest} from '../../lib/arrival-service.ts';
+import {visioRequest} from '../../lib/visio-service.ts';
 import {missionRequest} from '../../lib/mission-service.ts';
 import {relayRequest} from '../../lib/relay-service.ts';
 import {tagRequest} from '../../lib/tag-service.ts';
@@ -63,6 +64,7 @@ export function openSite(allowed){
     '/api/mission':request=>missionRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/checkout':request=>checkoutRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/checkout/hook':request=>checkoutNews(request,db,{cashier:site.cashier,post:site.post,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/visio':request=>visioRequest(request,identity(request),db,{services:site.services,pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/arrival':request=>arrivalRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/share':request=>shareRequest(request,identity(request),db,{store:site.store,pace:site.pace,offers:site.offers,now:site.now?.()}),
