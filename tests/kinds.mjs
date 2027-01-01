@@ -3,21 +3,17 @@ import assert from 'node:assert/strict';
 import {openBackup,restorePlan,sealBackup} from '../app/backup.ts';
 import {newCompany} from '../app/company.ts';
 import {kindHelp} from '../app/helpKinds.ts';
-import {fading,isKind,kindIds,kindOf,newRow,parentOf} from '../app/kinds.ts';
+import {fading,isKind,kindIds,kindOf,parentOf} from '../app/kinds.ts';
 import {arrange,filled,newPerson,newVisit,recordSchema} from '../app/model.ts';
 import {alike,differences,ordered} from '../app/outbox.ts';
 import {offers} from '../app/plans.ts';
 import {mayRead,mayWrite} from '../app/roles.ts';
+import {everyKind} from './support/sample.mjs';
 import {openSite} from './support/site.mjs';
 
 // Les fiches simples des modules, décrites dans « kinds.ts ». Ces contrôles valent pour toutes, y compris celles des lots suivants.
 const day='2027-03-10',space='a'.repeat(64),client={...newPerson(),rev:1,name:'Léa'},job={...newVisit(day,client.id),rev:1,label:'Pose'};
-// Une fiche remplie, avec les fiches dont elle dépend.
-export function sample(id,made={}){
-  const links={person:client.id,visit:job.id,...Object.fromEntries(Object.entries(made).map(([kind,row])=>[kind,row.id]))};
-  return {...newRow(id),rev:1,...Object.fromEntries(Object.entries(kindOf(id).fields).filter(([,f])=>!f.silent||f.must).map(([name,f])=>[name,f.max===3?'68':f.is==='link'?links[f.to]??'':f.is==='date'?day:f.is==='time'?name==='end'?'10:30':'09:00':f.is==='money'?100:f.is==='number'?Math.max(f.min??1,1):f.is==='choice'?Object.keys(f.options)[0]:f.is==='check'?false:f.is==='lines'?[{item:links.item??'',label:'Essai',qty:2,price:0}]:f.is==='phone'?'06 00 00 00 01':f.is==='mail'?'a@exemple.fr':'Essai']))};
-}
-const all=()=>{const made={};for(const id of kindIds)made[id]=sample(id,made);return made};
+const all=()=>everyKind({person:client.id,visit:job.id},day);
 
 test('Chaque genre a une fiche de départ, un formulaire complet et une aide pour chaque case',()=>{
   const made=all();
@@ -60,7 +56,7 @@ test('Sans réseau, une fiche part après celle dont elle dépend, et un écart 
 });
 test('Une formule sans le module refuse d’y écrire, mais laisse lire et effacer',async()=>{
   const site=openSite('a@exemple.fr'),me=await site.enter('a@exemple.fr');site.offers={...offers,open:true,trialPlan:'pro'};
-  await me.company({...newCompany(),name:'Martin',contact:'Léa'});const {space}=await me.read(),person={...client,rev:0},row={...sample('deal'),rev:0};
+  await me.company({...newCompany(),name:'Martin',contact:'Léa'});const {space}=await me.read(),person={...client,rev:0},row={...all().deal,rev:0};
   assert.equal((await me.write(person,space)).status,200);assert.equal((await me.write(row,space)).status,200);
   site.sqlite.exec("UPDATE subscriptions SET plan='essentiel'");
   const refused=await me.write({...row,id:crypto.randomUUID()},space);assert.equal(refused.status,402);assert.match((await refused.json()).message,/formule Pro/);
