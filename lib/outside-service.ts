@@ -14,6 +14,7 @@ import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
 import type {Account} from './login';
 import {spend,unspend} from './plan-service';
+import {readPrices} from './price-service';
 import {arrival,arrivals,billState,sendBill} from './flows';
 import {flowId} from './platform';
 import {closedAccount,error,hasty,notAllowed,reply,rushed} from './requests';
@@ -39,10 +40,11 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('recues')}).strict(),
  z.object({do:z.literal('recue'),flow:z.string().regex(flowId)}).strict(),
  z.object({do:z.literal('lieux'),visits:z.array(id).min(1).max(mostStops)}).strict(),
- z.object({do:z.literal('trajet'),points:z.array(z.tuple([z.number().min(-90).max(90),z.number().min(-180).max(180)])).min(2).max(mostStops+2)}).strict()
+ z.object({do:z.literal('trajet'),points:z.array(z.tuple([z.number().min(-90).max(90),z.number().min(-180).max(180)])).min(2).max(mostStops+2)}).strict(),
+ z.object({do:z.literal('prix')}).strict()
 ]);
 const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/,facture:/^[\w.:-]{1,64}$/};
-const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte'} as const;
+const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte',prix:'prix'} as const;
 const closed=()=>error('Cette fonction n’est pas ouverte.',404);
 type Dispute=Row<'dispute'>;
 
@@ -69,7 +71,7 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   }
   const service=needs[order.do],rights=rightsOf(sub,now,offers),lock=lockOf(rights,known[service].feature);
   if(!services[service])return closed();
-  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'?!may(role,'money'):!office)return notAllowed();
+  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'||service==='prix'?!may(role,'money'):!office)return notAllowed();
   if(lock)return error(lock,402);
   const hurried=()=>rushed(pace,'outside:'+owner);
   if(order.do!=='etat'&&await hurried())return hasty();
@@ -97,6 +99,7 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
    const {role:said,most}=tasks[order.task];
    return counted('ai',1,rights.limits.ai,'textes',async()=>({text:(await services.texte!.write({role:said+' '+most+' signes au plus.',facts:factsOf(order.facts),most})).slice(0,most*2)}));
   }
+  if(order.do==='prix')return readPrices(db,owner);
   if(order.do==='trajet')return reply({legs:await services.carte!.legs(order.points)});
   if(order.do==='lieux')return findPlaces(db,owner,order.visits,office?'':account,services.carte!);
   const own=await linked();

@@ -1,13 +1,13 @@
 'use client';
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
-import {Check,ChevronDown,ChevronRight,Download,ExternalLink,FileDown} from 'lucide-react';
+import {Check,ChevronDown,ChevronRight,Download,ExternalLink,FileDown,PackagePlus} from 'lucide-react';
 import {download} from './activity';
 import {dailyMoney,dailySales,gaps,officialList,paces,periods,receiving,reportCsv,sending,type Pace,type Period} from './einvoice';
 import {emptyBook} from './invoicing';
 import {rateText} from './lines';
 import {euros,pretty,shortDate,today} from './model';
-import {expenseFrom,received,type Received} from './received';
-import {Avatar,Sheet,useRole,useService,useWork} from './ui';
+import {expenseFrom,received,toStock,type Received} from './received';
+import {Avatar,Sheet,useModules,useRole,useService,useWork} from './ui';
 
 // La facture électronique : ce qui est déjà obligatoire, ce qui arrive, et les totaux que l'artisan donnera à sa plateforme. Arwetowa ne transmet rien ici.
 const spanText=({from,until}:Period)=>'Du '+pretty(from,{day:'numeric',month:'long'})+' au '+pretty(until,{day:'numeric',month:'long',year:'numeric'});
@@ -59,7 +59,8 @@ function Arrivals({take,first}:{take:(file:string)=>void;first?:Arrived[]}){
   {list?.length===0&&<p className="muted">Aucune facture depuis deux mois.</p>}{list?.map(f=><button type="button" className="customer clickable" data-help="received.load" key={f.id} disabled={!!working} onClick={()=>void load(f.id)}><div className="grow"><b>{f.name||'Facture sans nom'}</b><small>{working===f.id?'Lecture en cours…':f.at?pretty(today(new Date(f.at))):''}</small></div><ChevronRight/></button>)}</section>
 }
 export function ReceivedSheet({first=null,arrived}:{first?:Received|null;arrived?:Arrived[]}){
- const {rows,book=emptyBook(),day,show}=useWork(),[found,set]=useState(first),[problem,warn]=useState(''),[reading,wait]=useState(false),box=useRef<HTMLInputElement>(null),{issuer}=book;
+ const {rows,book=emptyBook(),day,show,saveAll,busy,msg}=useWork(),has=useModules(),{can}=useRole(),[found,set]=useState(first),[problem,warn]=useState(''),[reading,wait]=useState(false),box=useRef<HTMLInputElement>(null),{issuer}=book;
+ const moves=found&&has('stock')&&can('move')?toStock(rows,found,day):[],enter=async()=>{if(await saveAll(moves))msg(moves.length>1?moves.length+' articles entrés en stock':'Article entré en stock')};
  const made=found&&expenseFrom(found,{day,taxed:issuer?.tax==='tva',siren:issuer?.siren??'',known:rows.expenses});
  const open=async(bytes:Uint8Array)=>{set(null);warn('');wait(true);const {invoice,problem}=await received(bytes);wait(false);set(invoice);warn(problem)};
  async function read(file?:File){
@@ -74,5 +75,6 @@ export function ReceivedSheet({first=null,arrived}:{first?:Received|null;arrived
   {found&&made&&<section className="subsection" data-help="received.read"><h3>{found.seller.name}</h3><dl className="values"><div><dt>{found.credit?'Avoir':'Facture'}</dt><dd>{found.number}</dd></div><div><dt>Date</dt><dd>{pretty(found.day)}</dd></div>{found.due&&<div><dt>À payer le</dt><dd>{pretty(found.due)}</dd></div>}
     {found.tax>0&&<><div><dt>Total HT</dt><dd>{euros(found.net)}</dd></div><div><dt>TVA</dt><dd>{euros(found.tax)}</dd></div></>}<div><dt>Total TTC</dt><dd><b>{euros(found.gross)}</b></dd></div></dl>
    {found.lines.length>0&&<details className="fold"><summary data-help="received.lines"><span className="grow">{found.lines.length>1?'Ses '+found.lines.length+' lignes':'Sa ligne'}</span><ChevronDown size={18}/></summary><div className="form"><dl className="values">{found.lines.slice(0,200).map((l,i)=><div key={i}><dt>{l.qty.toLocaleString('fr-FR')+' × '+l.label+(l.ref?' ('+l.ref+')':'')}</dt><dd>{euros(l.price)}</dd></div>)}</dl></div></details>}
-   {made.problem?<p className="warning" role="status">{made.problem}</p>:<>{made.warning&&<p className="warning" role="status">{made.warning}</p>}<button type="button" className="btn primary full" data-help="received.make" onClick={()=>show({type:'expense',row:made.row})}><Check/>Préparer la dépense</button></>}</section>}</Sheet>
+   {made.problem?<p className="warning" role="status">{made.problem}</p>:<>{made.warning&&<p className="warning" role="status">{made.warning}</p>}<button type="button" className="btn primary full" data-help="received.make" onClick={()=>show({type:'expense',row:made.row})}><Check/>Préparer la dépense</button></>}
+   {moves.length>0&&<><p className="hint">{moves.length>1?moves.length+' articles de ton stock sont sur cette facture. Ne les entre pas si tu as déjà noté la réception de la commande.':'Un article de ton stock est sur cette facture. Ne l’entre pas si tu as déjà noté la réception de la commande.'}</p><button type="button" className="btn outline full" data-help="received.stock" disabled={busy} onClick={()=>void enter()}><PackagePlus/>Entrer en stock</button></>}</section>}</Sheet>
 }

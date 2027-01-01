@@ -38,6 +38,8 @@ declare namespace Cloudflare {
     PLATEFORME_SECRET?: string
     // « oui » : les adresses et les itinéraires de l'IGN, pour l'ordre de la tournée. Aucune clé.
     CARTE?: string
+    // « ouvert » : l'indice des prix d'achat se calcule la nuit, avec les entreprises qui ont dit oui.
+    INDICE_PRIX?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

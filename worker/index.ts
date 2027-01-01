@@ -7,6 +7,8 @@ import {eraseClosed} from '../lib/closing-service';
 import {letterSender} from '../lib/mail';
 import {eraseSpots,sweepPhotos} from '../lib/photo-service';
 import {renewPlans} from '../lib/plan-service';
+import {refreshPrices} from '../lib/price-service';
+import {indexed} from '../lib/services';
 import {publicPage} from '../lib/public-page';
 import {respond} from '../lib/private-response';
 
@@ -30,5 +32,7 @@ export default {
     await sweepPhotos({db:env.DB,store:env.PHOTOS});
     await eraseSpots(env.DB);
     await renewPlans(env.DB);
+    // L'indice des prix d'achat, fermé aujourd'hui. Il passe en dernier : s'il échoue, le reste est fait.
+    if(indexed(env))await refreshPrices(env.DB);
   }
 } satisfies ExportedHandler<Cloudflare.Env>;

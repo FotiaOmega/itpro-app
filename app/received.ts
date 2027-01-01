@@ -1,5 +1,6 @@
 import type {PDFDict as Dict,PDFString as Words} from 'pdf-lib';
-import {newExpense,pretty,type Expense} from './model';
+import {newRow,type Row} from './kinds';
+import {newExpense,pretty,type Expense,type Store} from './model';
 
 // Une facture reçue d'un fournisseur, lue sur l'appareil : les deux écritures de la norme européenne (CII et UBL), seules ou rangées dans un PDF Factur-X.
 // Le fichier vient d'ailleurs : rien n'y est cru sur parole, et rien ne part. L'artisan relit, choisit la catégorie, puis enregistre lui-même.
@@ -117,4 +118,13 @@ export function expenseFrom(r:Received,{day,taxed,siren,known}:{day:string;taxed
  const problem=r.credit?'C’est un avoir, pas une facture\u00a0: il baisse une dépense déjà notée. Corrige cette dépense à la main.':r.currency!=='EUR'?'Cette facture est en '+(r.currency||'monnaie inconnue')+'. Note la dépense à la main, avec le montant débité en euros.':r.gross<=0?'Le total de cette facture est à zéro.':'';
  const warning=known.some(e=>e.notes.split('\n')[0]===title)?'Cette facture est déjà dans tes dépenses.':r.buyer.siren&&siren&&r.buyer.siren!==siren?'Cette facture est au nom d’une autre entreprise\u00a0: '+r.buyer.name+'.':'';
  return {row,problem,warning};
+}
+// Les articles du stock que la facture nomme, par leur code-barres ou leur référence, prêts à entrer au prix payé. Une facture déjà entrée n'ajoute rien.
+const bare=(s:string)=>s.normalize('NFD').replace(/[^0-9a-z]/gi,'').toLowerCase();
+export function toStock(rows:Pick<Store,'more'>,r:Received,day:string):Row<'move'>[]{
+ const notes=('Facture '+r.number).slice(0,500),find=(key:'code'|'ref',value:string)=>bare(value)?rows.more.item.find(i=>bare(i[key])===bare(value)):undefined;
+ return r.credit?[]:r.lines.flatMap(l=>{
+  const item=find('code',l.code)??find('ref',l.ref),qty=Math.round(l.qty*100)/100;
+  return item&&qty>0&&qty<=99999&&!rows.more.move.some(m=>m.itemId===item.id&&m.notes===notes)?[newRow('move',{itemId:item.id,why:'achat',qty,cost:Math.max(0,l.price),date:r.day>day?day:r.day,notes})]:[];
+ });
 }

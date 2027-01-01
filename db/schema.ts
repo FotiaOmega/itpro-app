@@ -217,6 +217,15 @@ export const flows = sqliteTable('flows', {
   note: text('note').notNull().default('')
 }, table => [primaryKey({columns: [table.company, table.bill]})]);
 
+// L'indice des prix d'achat du mois (« app/prices.ts ») : un prix habituel par zone et par article. Aucune entreprise n'y est nommée, et aucune ligne ne dit combien elles étaient.
+export const prices = sqliteTable('prices', {
+  zone: text('zone').notNull(),
+  key: text('key').notNull(),
+  unit: text('unit').notNull(),
+  price: integer('price').notNull(),
+  month: text('month').notNull()
+}, table => [primaryKey({columns: [table.zone, table.key, table.unit]})]);
+
 // La page publique d'une entreprise : son site, sa carte de visite, ou les deux. « payload » est la photo de ce qu'elle a choisi de montrer (« app/site.ts »),
 // prise au moment de publier : la page en ligne ne lit jamais ses fiches. « slug » : la fin de son adresse. « domain » : son propre nom, si elle en a un.
 export const sites = sqliteTable('sites', {

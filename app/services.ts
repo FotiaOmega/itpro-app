@@ -8,7 +8,8 @@ export const services={
  texte:{name:'Propositions de texte',by:'Anthropic',feature:'ai',counter:'ai'},
  google:{name:'Publication sur ta fiche Google',by:'Google',feature:'google',linked:'Le chemin de ta fiche Google, «\u00a0accounts/…/locations/…\u00a0»'},
  facture:{name:'Envoi des factures électroniques',by:'ta plateforme agréée',feature:'einvoice',linked:'Ton numéro de compte chez elle'},
- carte:{name:'Distances et ordre de la tournée',by:'l’IGN, le service public des cartes',feature:'routes'}
+ carte:{name:'Distances et ordre de la tournée',by:'l’IGN, le service public des cartes',feature:'routes'},
+ prix:{name:'Comparaison de tes prix d’achat',by:'les entreprises qui participent',feature:'prices'}
 } as const satisfies Record<string,{name:string;by:string;feature:FeatureId;counter?:Counter;linked?:string}>;
 export type ServiceId=keyof typeof services;
 // Ce que le serveur dit ouvert, avec le quota du mois de chacun. Absent aujourd'hui.

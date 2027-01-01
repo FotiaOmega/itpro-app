@@ -5,7 +5,9 @@ import test from 'node:test';
 import {PDFDocument} from 'pdf-lib';
 import {facturxXml} from '../app/facturx.ts';
 import {billTotal,sums} from '../app/invoicing.ts';
-import {expenseFrom,invoiceIn,parseXml,readInvoice,received} from '../app/received.ts';
+import {newRow} from '../app/kinds.ts';
+import {arrange} from '../app/model.ts';
+import {expenseFrom,invoiceIn,parseXml,readInvoice,received,toStock} from '../app/received.ts';
 import {examples} from './facture/exemples.mjs';
 
 const day='2027-10-15',ubl=(more='',root='Invoice')=>`<?xml version="1.0" encoding="UTF-8"?><${root} xmlns="urn:oasis:names:specification:ubl:schema:xsd:${root}-2" xmlns:cac="c" xmlns:cbc="b"><cbc:ID>FA-77</cbc:ID><cbc:IssueDate>2027-10-02</cbc:IssueDate><cbc:DueDate>2027-11-01</cbc:DueDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
@@ -50,4 +52,11 @@ test('La dépense préparée porte le fournisseur, le numéro et la TVA. Un avoi
   assert.equal('tax' in expenseFrom(r,{day,taxed:false,siren:'',known:[]}).row,false);assert.equal(expenseFrom({...r,day:'2027-12-01'},{day,taxed:true,siren:'',known:[]}).row.date,day);
   assert.match(expenseFrom({...r,credit:true},{day,taxed:true,siren:'',known:[]}).problem,/avoir/);assert.match(expenseFrom({...r,currency:'CHF'},{day,taxed:true,siren:'',known:[]}).problem,/CHF/);assert.match(expenseFrom({...r,gross:0,net:0,tax:0},{day,taxed:true,siren:'',known:[]}).problem,/zéro/);
   assert.match(expenseFrom(r,{day,taxed:true,siren:'999999999',known:[]}).warning,/autre entreprise/);assert.match(expenseFrom(r,{day,taxed:true,siren:'123456782',known:[{...row,rev:1}]}).warning,/déjà/);
+});
+test('Les articles du stock reconnus sur la facture sont prêts à entrer, une seule fois',()=>{
+  const item=more=>({...newRow('item',more),rev:1}),byCode=item({label:'Robinet',code:'3245060000011'}),byRef=item({label:'Joint',ref:'jnt 400/2'}),other=item({label:'Autre',ref:'X'}),line=more=>({ref:'',code:'',label:'x',qty:2,unit:'C62',price:500,rate:2000,...more});
+  const r={...readInvoice(ubl()),lines:[line({code:'3245060000011',price:2500,qty:4}),line({ref:'JNT-400/2'}),line({ref:'inconnu'}),line({ref:'x',qty:0}),line({})]},rows=arrange([byCode,byRef,other],[]),moves=toStock(rows,r,day);
+  assert.deepEqual(moves.map(m=>[m.itemId,m.why,m.qty,m.cost,m.date,m.notes]),[[byCode.id,'achat',4,2500,'2027-10-02','Facture FA-77'],[byRef.id,'achat',2,500,'2027-10-02','Facture FA-77']]);
+  // La même facture, lue une deuxième fois, n'ajoute rien.
+  assert.deepEqual(toStock(arrange([byCode,byRef,{...moves[0],rev:1},{...moves[1],rev:1}],[]),r,day),[]);assert.deepEqual(toStock(rows,{...r,credit:true},day),[]);
 });

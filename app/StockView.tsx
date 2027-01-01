@@ -1,13 +1,13 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,MapPinned,PackageCheck,Plus,Printer,QrCode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
+import {Scale,ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,MapPinned,PackageCheck,Plus,Printer,QrCode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
 import {Compose} from './Compose';
 import {newRow,orderStates} from './kinds';
 import {cap,euros,pretty,shift,shortDate,type Visit} from './model';
 import {NewButton,RecordLine,RecordList} from './Records';
 import {ScanButton} from './ScanButton';
 import {amount,askSupplier,average,counted,effect,findCode,levels,loading,loadOf,margin,matches,placed,received,shortages,toOrder,transferred,worth,type Article,type Kit,type Order} from './stock';
-import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useRole,useWork,type Message} from './ui';
+import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useRole,useService,useWork,type Message} from './ui';
 
 const number=(text:string)=>text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0,good=(n:number)=>Number.isFinite(n)&&n>=0&&n<=99999&&Math.round(n*100)/100===n;
 const text=(n:number)=>String(n).replace('.',','),blank='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
@@ -17,7 +17,7 @@ function SpotSelect({help,label,value,set}:{help:string;label:string;value:strin
  return <label data-help={help}>{label}<select value={value} onChange={e=>set(e.target.value)}><option value="">Dépôt</option>{rows.more.spot.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
 }
 export function Stock(){
- const {rows,show}=useWork(),{may,can,reads}=useRole(),[q,setQ]=useState(''),[low,only]=useState(false),[info,tell]=useState<Message|null>(null),all=levels(rows),missing=new Set(shortages(rows).map(s=>s.item.id)),coming=rows.more.order.filter(o=>o.state==='brouillon'||o.state==='envoyee').length;
+ const {rows,show}=useWork(),indexed=useService('prix'),{may,can,reads}=useRole(),[q,setQ]=useState(''),[low,only]=useState(false),[info,tell]=useState<Message|null>(null),all=levels(rows),missing=new Set(shortages(rows).map(s=>s.item.id)),coming=rows.more.order.filter(o=>o.state==='brouillon'||o.state==='envoyee').length;
  const list=rows.more.item.filter(i=>(!low||missing.has(i.id))&&matches(i,q)),supplier=(id:string)=>rows.more.supplier.find(s=>s.id===id)?.label;
  function scanned(code:string){const one=findCode(rows,code);if(one)show({type:'card',kind:'item',id:one.id});else tell({text:code?'Aucun article ne porte le code '+code+'.':'Aucun code lisible sur cette photo.',error:true})}
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Articles <span className="count">{rows.more.item.length}</span></h2><NewButton kind="item" row={()=>newRow('item')}/></div>
@@ -31,7 +31,8 @@ export function Stock(){
    {can('move')&&<button data-help="count.open" onClick={()=>show({type:'count'})}><span className="tile"><ClipboardCheck/></span>Faire l’inventaire</button>}
    <button data-help="stock.suppliers" onClick={()=>show({type:'list',kind:'supplier'})}><span className="tile"><Store/></span>Fournisseurs</button>
    <button data-help="stock.spots" onClick={()=>show({type:'list',kind:'spot'})}><span className="tile"><MapPinned/></span>Lieux de stock</button>
-   <button data-help="stock.labels" onClick={()=>show({type:'labels'})}><span className="tile"><QrCode/></span>Étiquettes</button></div></section></div>
+   <button data-help="stock.labels" onClick={()=>show({type:'labels'})}><span className="tile"><QrCode/></span>Étiquettes</button>
+   {indexed&&may('money')&&<button data-help="prices.open" onClick={()=>show({type:'compare'})}><span className="tile"><Scale/></span>Comparer mes prix d’achat</button>}</div></section></div>
 }
 export function ItemSection({row}:{row:Article}){
  const {rows,day,show}=useWork(),{can}=useRole(),level=levels(rows).get(row.id)!,rate=margin(row),name=(id:string)=>id?rows.more.spot.find(s=>s.id===id)?.label??'Lieu effacé':'Dépôt',moves=rows.more.move.filter(m=>m.itemId===row.id);
