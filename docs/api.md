@@ -28,7 +28,7 @@ L'accès « Lire mes fiches » ouvre quatre listes.
 - `state` d'un travail : `devis`, `plan` (prévu), `actif` (en cours), `fini`, `annule`. D'un devis : `waiting`, `expired`, `agreed`, `refused`, `dropped`.
 - `place` : `onsite` (chez le client), `workshop` (à l'atelier), `remote` (à distance).
 - `kind` d'un document : `invoice`, `deposit` (facture d'acompte), `credit` (avoir, avec dans `cancels` le numéro de la facture).
-- `rate` : le taux de TVA en centièmes de point, 2000 pour 20 %.
+- `rate` : le taux de TVA en centièmes de point, 2000 pour 20 %. 0 : franchise en base, ou sous-traitance du bâtiment dont le client doit la TVA.
 
 Ni note, ni compte rendu, ni signature, ni prix d'achat ne sortent.
 

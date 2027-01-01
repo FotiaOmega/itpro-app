@@ -7,7 +7,7 @@ import {parisTime} from './paris';
 import {deviceName} from './traces';
 import {actions,balance,paymentNumber,paymentsOf} from './payments';
 import {fixedFee,lateFees,owedSteps,type Late} from './penalties';
-import {agreementText,quoteTotal} from './quotes';
+import {priceText,agreementText} from './quotes';
 import type {Photo} from './photos';
 import type {Seller} from './seller';
 import {jobFor} from './words';
@@ -53,12 +53,12 @@ export function timeline({rows,book,photos,company,dispute}:{rows:Store;book:Boo
 type Add=(day:string,kind:Fact['kind'],title:string,text?:string,more?:Partial<Fact>)=>void;
 function tellQuote(q:Quote,add:Add){
  const number=quoteNumber(q),name=q.job?'Travaux en plus, devis '+number:'Devis '+number,{proof}=q;
- if(!q.job)add(q.date,'quote',name+' établi',lines(q.label+', '+euros(quoteTotal(q))+'.','Valable jusqu’au '+pretty(q.until)+'.'));
+ if(!q.job)add(q.date,'quote',name+' établi',lines(q.label+', '+priceText(q)+'.','Valable jusqu’au '+pretty(q.until)+'.'));
  if(q.chased)add(q.chased,'quote',name+' relancé');
  if(q.accepted){
   const [,...all]=agreementText(q),said=all.filter(line=>!line.startsWith('Empreinte')),{device='',hash=''}=proof??{};
   add(q.accepted,'quote',q.job?'Travaux en plus acceptés par '+q.signer+', devis '+number:'Devis '+number+' accepté par '+q.signer,
-   lines(q.label+', '+euros(quoteTotal(q))+'.',...said,device&&'Appareil\u00a0: '+deviceName(device),proof?.ip&&'Adresse internet\u00a0: '+proof.ip),
+   lines(q.label+', '+priceText(q)+'.',...said,device&&'Appareil\u00a0: '+deviceName(device),proof?.ip&&'Adresse internet\u00a0: '+proof.ip),
    // Un accord écrit se note parfois le lendemain : son heure n'est alors pas celle de l'enregistrement.
    {time:proof&&!proof.restored&&parisDay(proof.at)===q.accepted?parisTime(proof.at):'',proof:lines(hash&&'Empreinte\u00a0: '+hash,device&&device!==deviceName(device)&&'Navigateur\u00a0: '+device)});
  }

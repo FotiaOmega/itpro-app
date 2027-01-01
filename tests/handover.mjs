@@ -120,7 +120,7 @@ test('Chaque champ d’une fiche se lit dans un tableau, même un champ ajouté 
   const site={...newRow('estate'),clientId:client.id,label:'Les Tilleuls',street:'4 rue du Port',city:'68000 Colmar'},watched={...newDevice(client.id),label:'Clio'},alone=row=>({rows:[row,site,watched]}),proof={at,hash:'a'.repeat(64),device:'',ip:'',restored:''};
   await each({...newPerson(),name:'Essai',prospect:false,origin:'Bouche à oreille',tags:['Fidèle'],quiet:false,siret:'12345678200010',sector:'syndic',desk:'VOIRIE',ordered:true,lang:'de'},[],alone);
   await each({...newVisit(day,client.id),label:'Essai',who:['un'],branch:'Colmar',quote:neighbour.id,site:'4 rue du Port',estate:site.id,po:'BC-12',device:watched.id,specs:{km:84000}},['service','quote'],alone);
-  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true,hold:true,estate:site.id,po:'BC-12',device:watched.id,object:'Véhicule\u00a0: Clio',proof,tongue:'de',also:{label:'Angebot',timing:'',waste:'',note:''}},['issuer','buyerAddress','buyerContact','proof'],alone);
+  await each({...newQuote(firm,day,client.id,seller),seq:1,label:'Essai',lines:[tray],chased:day,shared:day,job:neighbour.id,urgent:true,hold:true,estate:site.id,po:'BC-12',device:watched.id,object:'Véhicule\u00a0: Clio',reverse:true,proof,tongue:'de',also:{label:'Angebot',timing:'',waste:'',note:''}},['issuer','buyerAddress','buyerContact','proof'],alone);
   await each({...newExpense(day),label:'Essai',amount:1000,tax:10,visitId:client.id},[],alone);
   await each({...newDevice(client.id),label:'Essai',specs:{km:84000},seen:day,every:12},[],alone);
   await each({...newTask(day,client.id,'Essai'),who:['un']},[],alone);

@@ -52,6 +52,7 @@ Les textes à relire sont dans `app/legal.ts` : mentions légales, confidentiali
 | 4 | Pour la version payante : franchise de TVA, seuils, et mentions à écrire sur les factures d'abonnement |
 | 5 | Un artisan ferme son compte. Arwetowa exige d'abord l'archive complète de ses règlements, puis efface tout 30 jours plus tard, totaux compris. La règle dit qu'une purge laisse les totaux en ligne ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/10691-PGP.html)). Vaut-elle aussi pour un compte fermé, et qui doit garder ces totaux ? |
 | 6 | Une remise après une facture part avec un avoir partiel : la facture d'origine, le motif, la somme enlevée hors taxes, sa TVA et le nouveau total ([paragraphe 260](https://bofip.impots.gouv.fr/bofip/142-PGP.html)). Convient-il, même quand un acompte est déjà déduit de la facture ? |
+| 7 | La sous-traitance du bâtiment sans TVA (D-157) : la mention « Autoliquidation : la TVA est due par le client », le numéro de TVA du client demandé à chaque fois, et la part « Autoliquidation » à zéro dans `tva.csv` suffisent-ils ? La facture d'acompte doit-elle dire autre chose ? |
 
 ## Pour l'assureur
 

@@ -9,7 +9,7 @@ import {giga,lockOf,offers as usual,rightsOf,type Offers} from '../app/plans';
 import {catOf,dropsPerDay} from '../app/papers';
 import {guestView,masked,papersFor,spelled,visitDays,type About} from '../app/portal';
 import {accept,jobOf} from '../app/quotes';
-import {branded} from '../app/seller';
+import {branded,misrated} from '../app/seller';
 import {inkProblem} from '../app/ink';
 import type {Tongue} from '../app/tongues';
 import {digest} from '../app/seal';
@@ -218,7 +218,7 @@ async function act(request:Request,db:Db,{order,guest,shop,offers,post,now,send,
     if(!guest.mail||now-guest.checked>fresh)return reply({message:'Pour signer, confirmez d’abord que c’est bien vous avec un nouveau code.',again:true},401);
     if(q.rev!==order.rev)return error('Ce devis a changé depuis que vous l’avez ouvert. Relisez-le avant de signer.',409);
     if(inkProblem(order.signature))return error('Tracez une signature complète.',422);
-    if(!issuer||q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0)))return error('Ce devis ne peut pas encore se signer en ligne. Prévenez '+company.name+'.',422);
+    if(!issuer||misrated(issuer,q))return error('Ce devis ne peut pas encore se signer en ligne. Prévenez '+company.name+'.',422);
     next=await sealQuote(request,accept(q,{accepted:day,signer:order.signer,signature:order.signature,early:order.early&&!!q.withdrawal},branded(issuer,company),person),at,{to:guest.mail,at:new Date(guest.checked).toISOString()});
     said='accord';text='Signé à distance par '+order.signer+'.';
   }else{

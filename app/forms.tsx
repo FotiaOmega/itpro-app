@@ -17,7 +17,7 @@ import {BranchSelect} from './BranchSelect';
 import {PlaceOptions,useJob,useModules,useRole,useWork,Sheet} from './ui';
 import {useNote} from './assist';
 import {changed,finished,resumed,type Report as Kept,type Said} from './pocket';
-import {lastWithdrawal,quoteTotal} from './quotes';
+import {priceText,lastWithdrawal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
 import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,type Sector,plans,sectors,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
@@ -112,7 +112,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
  return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
-  {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+euros(quoteTotal(signed))+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
+  {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+priceText(signed)+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
   {signed?.withdrawal==='services'&&!signed.early&&v.state==='plan'&&v.date<=lastWithdrawal(signed)&&<p className="warning">{'Ton client peut changer d’avis jusqu’au '+pretty(lastWithdrawal(signed))+' au moins. Choisis une date après ce jour, sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <ClientField client={client} locked={!!v.quote}/>
   <ThingField thing={thing} help="job.device"/>
@@ -132,7 +132,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   <BranchSelect value={v.branch??''} set={branch=>update({branch})} help="job.branch"/>
   {priced&&<section className="pricebox">
     <div className="prices">{money('price','Service (€)')}{v.place==='onsite'&&money('travel','Trajet (€)')}{money('parts',job.parts+' (€)')}</div>
-    <div className="billtotal" data-help="job.total"><span>Total TTC</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
+    <div className="billtotal" data-help="job.total"><span>{signed?.reverse?'Total HT':'Total TTC'}</span><b>{Number.isFinite(total(v))?euros(total(v)):'—'}</b></div>
   </section>}
   <label data-help="job.work">{isQuote?'Précisions':'Compte rendu'}<textarea value={v.work} onChange={e=>update({work:e.target.value})} placeholder="Détails visibles sur le document client" maxLength={3000}/></label>
   {err&&<p className="errorblock" role="alert">{err}</p>}<Submit row={row} help="visit.save" label={isQuote?'Enregistrer le devis':'Enregistrer '+job.the}/>

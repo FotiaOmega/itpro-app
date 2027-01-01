@@ -4,7 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {journal} from './journal.mjs';
 import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift,total} from '../../app/model.ts';
 import {newCompany,newService,suggestions,visible,visitFor} from '../../app/company.ts';
-import {modules,tradeIds,trades} from '../../app/trades.ts';
+import {modules,tradeIds,trades,worksite} from '../../app/trades.ts';
 import {boxes,sheetOf} from '../../app/specs.ts';
 import {objectText} from '../../app/followed.ts';
 import {ThingBook} from '../../app/FollowedView.tsx';
@@ -174,6 +174,16 @@ function deposits(firm){
     render(firm,{...all,panel:{type:'undo',seq:3},book:{...book,docs:docs.slice(1)}}),render(firm,{...all,page:'billing',book:{...book,docs}}),
     ...[{type:'deposit',id:agreed.id},{type:'undo',seq:4}].map(panel=>render(quiet,{...all,panel}))
   ];
+}
+// Un sous-traitant du bâtiment, sans TVA : le devis à écrire, puis ouvert et signé, la facture préparée avec ou sans devis, puis émise.
+function subcontracts(firm){
+  if(!worksite(firm.trade))return [];
+  const main={...client,id:crypto.randomUUID(),name:'Entreprise générale',plan:'Professionnel',siret:'20000000800017'},issuer={...seller,tax:'tva',vatId:'FR00123456782'},lines=[{label:'Pose de cloisons',qty:10,unit:4000,rate:0,measure:'m²'}];
+  const fresh={...newQuote(firm,day,main.id,issuer),id:crypto.randomUUID()},open={...fresh,rev:1,seq:1,label:'Cloisons du lot 3',lines,reverse:true},agreed=accept({...open,id:crypto.randomUUID(),seq:2},signing,issuer,main);
+  const jobs=[{...jobFrom(agreed,day),id:crypto.randomUUID(),rev:1,state:'fini'},{...visit('Renfort sur un chantier','fini'),clientId:main.id}],drafts=jobs.map((v,i)=>({...newDraft(v,main,issuer,day,i?undefined:agreed),rev:1,buyerVat:'FR00200000008'}));
+  const bills=[makeInvoice(issuer,drafts[0],day,day,1)],book={issuer,drafts,docs:[]},draw=(panel,more={})=>render(firm,{entries:[client,main,open,agreed,...jobs],payments:[],book,panel,...more});
+  return [...[fresh,open].map(row=>draw({type:'estimate',row})),...[open,agreed].map(({id})=>draw({type:'quote',id})),draw({type:'visit',row:jobs[0]}),...jobs.flatMap(({id})=>[draw({type:'draft',id}),draw({type:'issue',id})]),...jobs.map(row=>draw({type:'payment',row})),
+    ...[bills[0],makeCredit(bills[0],day,2,'Erreur')].map(bill=>draw({type:'document',bill},{book:{...book,docs:bills}}))];
 }
 // Une facture baissée par un avoir : rien de payé, trop payé, puis de l'argent rendu sans avoir. Et une facture à deux taux.
 const given=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-1000,reason:'Geste'}),emptied=await journal({v:done,at:day+'T08:00:00.000Z'},{v:done,at:day+'T09:00:00.000Z',action:'refund',amount:-9000,reason:'Geste'});
@@ -517,7 +527,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...subcontracts(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

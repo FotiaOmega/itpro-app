@@ -33,7 +33,7 @@ export async function accounts({rows,company,book,logos={}}:All,period:string,{a
   const rates=new Map<number,{net:number;tax:number}>();
   for(const p of taken){const s=sums(p.lines);for(const [rate,part] of s.byRate){const old=rates.get(rate)??{net:0,tax:0};rates.set(rate,{net:old.net+p.amount*part.net/s.gross,tax:old.tax+p.amount*part.tax/s.gross})}}
   const collected=[...rates.values()].reduce((n,r)=>n+r.tax,0),paid=bought.reduce((n,o)=>n+taxOf(o),0);
-  files.push(text('tva.csv',csv([['Taux','Base HT EUR','TVA EUR'],...[...rates].sort((a,b)=>b[0]-a[0]).map(([rate,{net,tax}])=>[rateText(rate).replace('\u00a0',' '),euro(net),euro(tax)]),['TVA payée sur les achats','',euro(paid)],['Reste à reverser','',euro(collected-paid)]])));
+  files.push(text('tva.csv',csv([['Taux','Base HT EUR','TVA EUR'],...[...rates].sort((a,b)=>b[0]-a[0]).map(([rate,{net,tax}])=>[rate?rateText(rate).replace('\u00a0',' '):'Autoliquidation, TVA due par le client',euro(net),euro(tax)]),['TVA payée sur les achats','',euro(paid)],['Reste à reverser','',euro(collected-paid)]])));
  }
  const failed:string[]=[];
  for(const b of docs)try{files.push({name:'factures/'+billFile(b)+'.pdf',data:new Uint8Array(await makePDF(b,logos[b.issuer.logo??'']))})}catch{failed.push(billFile(b))}

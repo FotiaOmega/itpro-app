@@ -56,23 +56,26 @@ const date=(s:string)=>{const d=/^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+
 const siren=(s:string)=>{const n=s.replace(/\D/g,'');return n.length===9||n.length===14?n.slice(0,9):''};
 
 export type ReceivedLine={ref:string;code:string;label:string;qty:number;unit:string;price:number;rate:number};
-export type Received={number:string;day:string;due:string;credit:boolean;currency:string;seller:{name:string;siren:string;vatId:string};buyer:{name:string;siren:string};net:number;tax:number;gross:number;lines:ReceivedLine[]};
+export type Received={number:string;day:string;due:string;credit:boolean;currency:string;seller:{name:string;siren:string;vatId:string};buyer:{name:string;siren:string};net:number;tax:number;gross:number;lines:ReceivedLine[];
+ // Le code « AE » : le vendeur n'a pas facturé la TVA, c'est à celui qui reçoit la facture de la déclarer.
+ reverse?:true};
 // Le prix d'une seule pièce, en centimes : un fournisseur écrit parfois « 50 € les 100 ».
 const each=(price:string,base:string)=>{const n=number(price)/(number(base)||1);return Number.isFinite(n)?Math.round(n*100):0};
 const line=(l:{ref:string;code:string;label:string;qty:string;unit?:string;price:string;base:string;rate:string}):ReceivedLine=>({ref:l.ref,code:l.code,label:l.label,qty:number(l.qty)||0,unit:l.unit??'',price:each(l.price,l.base),rate:Math.round((number(l.rate)||0)*100)});
+const owed=(codes:string[])=>codes.includes('AE')?{reverse:true as const}:{};
 function fromCii(root:Tag):Received{
  const head=go(root,'ExchangedDocument'),trade=go(root,'SupplyChainTradeTransaction'),deal=go(trade,'ApplicableHeaderTradeAgreement'),pay=go(trade,'ApplicableHeaderTradeSettlement'),sum=go(pay,'SpecifiedTradeSettlementHeaderMonetarySummation'),seller=go(deal,'SellerTradeParty'),buyer=go(deal,'BuyerTradeParty');
  const vat=all(seller,'SpecifiedTaxRegistration').map(r=>go(r,'ID')).find(t=>t?.attrs.schemeID==='VA'),currency=say(pay,'InvoiceCurrencyCode',3),taxes=all(sum,'TaxTotalAmount');
  return {number:say(head,'ID',60),day:date(say(head,'IssueDateTime/DateTimeString')),due:date(say(pay,'SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString')),credit:['381','261','396','502','503'].includes(say(head,'TypeCode',3)),currency,
   seller:{name:say(seller,'Name',120),siren:siren(say(seller,'SpecifiedLegalOrganization/ID')),vatId:(vat?.text??'').trim().slice(0,20)},buyer:{name:say(buyer,'Name',120),siren:siren(say(buyer,'SpecifiedLegalOrganization/ID'))},
-  net:cents(say(sum,'TaxBasisTotalAmount')),tax:cents((taxes.find(t=>t.attrs.currencyID===currency)??taxes[0])?.text.trim()||'0'),gross:cents(say(sum,'GrandTotalAmount')),
+  net:cents(say(sum,'TaxBasisTotalAmount')),tax:cents((taxes.find(t=>t.attrs.currencyID===currency)??taxes[0])?.text.trim()||'0'),gross:cents(say(sum,'GrandTotalAmount')),...owed(all(pay,'ApplicableTradeTax').map(t=>say(t,'CategoryCode',3))),
   lines:all(trade,'IncludedSupplyChainTradeLineItem').map(l=>{const price=go(l,'SpecifiedLineTradeAgreement/NetPriceProductTradePrice'),qty=go(l,'SpecifiedLineTradeDelivery/BilledQuantity');return line({ref:say(l,'SpecifiedTradeProduct/SellerAssignedID',60),code:say(l,'SpecifiedTradeProduct/GlobalID',40),label:say(l,'SpecifiedTradeProduct/Name'),qty:qty?.text.trim()??'',unit:qty?.attrs.unitCode,price:say(price,'ChargeAmount'),base:say(price,'BasisQuantity'),rate:say(l,'SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent')})})};
 }
 function fromUbl(root:Tag):Received{
  const credit=root.name==='CreditNote',sum=go(root,'LegalMonetaryTotal'),party=(name:string)=>go(root,name+'/Party'),seller=party('AccountingSupplierParty'),buyer=party('AccountingCustomerParty'),title=(p?:Tag)=>say(p,'PartyLegalEntity/RegistrationName',120)||say(p,'PartyName/Name',120);
  return {number:say(root,'ID',60),day:date(say(root,'IssueDate')),due:date(say(root,'DueDate')||say(root,'PaymentMeans/PaymentDueDate')),credit:credit||say(root,'InvoiceTypeCode',3)==='381',currency:say(root,'DocumentCurrencyCode',3),
   seller:{name:title(seller),siren:siren(say(seller,'PartyLegalEntity/CompanyID')),vatId:say(seller,'PartyTaxScheme/CompanyID',20)},buyer:{name:title(buyer),siren:siren(say(buyer,'PartyLegalEntity/CompanyID'))},
-  net:cents(say(sum,'TaxExclusiveAmount')),tax:cents(say(root,'TaxTotal/TaxAmount')||'0'),gross:cents(say(sum,'TaxInclusiveAmount')),
+  net:cents(say(sum,'TaxExclusiveAmount')),tax:cents(say(root,'TaxTotal/TaxAmount')||'0'),gross:cents(say(sum,'TaxInclusiveAmount')),...owed(all(go(root,'TaxTotal'),'TaxSubtotal').map(t=>say(t,'TaxCategory/ID',3))),
   lines:all(root,credit?'CreditNoteLine':'InvoiceLine').map(l=>{const qty=go(l,credit?'CreditedQuantity':'InvoicedQuantity');return line({ref:say(l,'Item/SellersItemIdentification/ID',60),code:say(l,'Item/StandardItemIdentification/ID',40),label:say(l,'Item/Name'),qty:qty?.text.trim()??'',unit:qty?.attrs.unitCode,price:say(l,'Price/PriceAmount'),base:say(l,'Price/BaseQuantity'),rate:say(l,'Item/ClassifiedTaxCategory/Percent')})})};
 }
 export function readInvoice(xml:string):Received|null{
@@ -116,7 +119,8 @@ export const noteOf=(r:Received)=>['Facture '+r.number+(r.seller.siren?', SIREN 
 export function expenseFrom(r:Received,{day,taxed,siren,known}:{day:string;taxed:boolean;siren:string;known:Pick<Expense,'notes'|'label'>[]}):{row:Expense;problem:string;warning:string}{
  const title=noteOf(r).split('\n')[0],row:Expense={...newExpense(r.day>day?day:r.day),label:r.seller.name.slice(0,120),amount:r.gross,notes:noteOf(r).slice(0,500),...(taxed&&r.tax>0&&r.tax<r.gross&&{tax:r.tax})};
  const problem=r.credit?'C’est un avoir, pas une facture\u00a0: il baisse une dépense déjà notée. Corrige cette dépense à la main.':r.currency!=='EUR'?'Cette facture est en '+(r.currency||'monnaie inconnue')+'. Note la dépense à la main, avec le montant débité en euros.':r.gross<=0?'Le total de cette facture est à zéro.':'';
- const warning=known.some(e=>e.notes.split('\n')[0]===title)?'Cette facture est déjà dans tes dépenses.':r.buyer.siren&&siren&&r.buyer.siren!==siren?'Cette facture est au nom d’une autre entreprise\u00a0: '+r.buyer.name+'.':'';
+ const warning=known.some(e=>e.notes.split('\n')[0]===title)?'Cette facture est déjà dans tes dépenses.':r.buyer.siren&&siren&&r.buyer.siren!==siren?'Cette facture est au nom d’une autre entreprise\u00a0: '+r.buyer.name+'.'
+  :r.reverse?'Autoliquidation\u00a0: ce fournisseur n’a pas facturé la TVA, c’est à toi de déclarer la TVA de cette facture.':'';
  return {row,problem,warning};
 }
 // Les articles du stock que la facture nomme, par leur code-barres ou leur référence, prêts à entrer au prix payé. Une facture déjà entrée n'ajoute rien.

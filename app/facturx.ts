@@ -1,4 +1,4 @@
-import {billTotal,franchiseText,legalName,operations,type Bill,type Seller} from './invoicing';
+import {billTotal,franchiseText,legalName,operations,reverseText,type Bill,type Seller} from './invoicing';
 import {amounts,type Line,type Measure} from './lines';
 
 // Une facture lisible par une machine, au profil EN 16931 de Factur-X, avec les règles françaises de la norme AFNOR XP Z12-012.
@@ -46,8 +46,8 @@ export function facturxXml(b:Bill):string{
  const net=list.reduce((n,l)=>n+l.net,0),tax=list.reduce((n,l)=>n+l.tax,0),total=net+tax,paid=b.deposit?total:0;
  if(total!==billTotal(b))throw Error('facturx_total');
  const note=(code:string,text:string)=>tag('ram:IncludedNote',[words('ram:Content',text),words('ram:SubjectCode',code)]);
- // Sans TVA, chaque ligne porte la même exonération et son code européen.
- const category=words('ram:CategoryCode',franchise?'E':'S');
+ // Sans TVA, chaque ligne porte la même raison et son code européen : la franchise, ou l'autoliquidation (« AE »).
+ const category=words('ram:CategoryCode',franchise?'E':d.reverse?'AE':'S'),free=franchise?[franchiseText(b.day),'VATEX-FR-FRANCHISE']:d.reverse?[reverseText,'VATEX-EU-AE']:undefined;
  const line=(l:Item,i:number)=>tag('ram:IncludedSupplyChainTradeLineItem',[tag('ram:AssociatedDocumentLineDocument',[words('ram:LineID',String(i+1))]),tag('ram:SpecifiedTradeProduct',[words('ram:Name',l.label)]),
   tag('ram:SpecifiedLineTradeAgreement',[tag('ram:NetPriceProductTradePrice',[words('ram:ChargeAmount',plain(l.price/100,6))])]),tag('ram:SpecifiedLineTradeDelivery',[words('ram:BilledQuantity',plain(l.qty,4),' unitCode="'+l.unit+'"')]),
   tag('ram:SpecifiedLineTradeSettlement',[tag('ram:ApplicableTradeTax',['<ram:TypeCode>VAT</ram:TypeCode>',category,words('ram:RateApplicablePercent',percent(l.rate))]),tag('ram:SpecifiedTradeSettlementLineMonetarySummation',[words('ram:LineTotalAmount',money(l.net))])])]);
@@ -56,11 +56,11 @@ export function facturxXml(b:Bill):string{
   s.phone&&s.email&&contact(s),address(s.address),mail(s.siren),tag('ram:SpecifiedTaxRegistration',[s.vatId?words('ram:ID',s.vatId,' schemeID="VA"'):words('ram:ID',s.siren,' schemeID="FC"')])]);
  const buyer=tag('ram:BuyerTradeParty',[words('ram:GlobalID',siret,' schemeID="0009"'),words('ram:Name',d.buyer),d.buyerSiren&&legal(d.buyerSiren),address(d.address),d.buyerSiren&&mail(d.buyerSiren+(d.desk&&siret?'_'+siret+routed(d.desk):'')),d.buyerVat&&tag('ram:SpecifiedTaxRegistration',[words('ram:ID',d.buyerVat,' schemeID="VA"')])]);
  // Quand la TVA est due : à l'encaissement pour un service, à la livraison pour un bien, tout de suite avec l'option pour les débits.
- const due=franchise?'':s.debits?'5':d.operation===operations[0]?'72':d.operation===operations[1]?'29':'';
+ const due=free?'':s.debits?'5':d.operation===operations[0]?'72':d.operation===operations[1]?'29':'';
  const refer=(number:string,day:string)=>tag('ram:InvoiceReferencedDocument',[words('ram:IssuerAssignedID',number),date('ram:FormattedIssueDateTime',day,'qdt')]);
  const settlement=tag('ram:ApplicableHeaderTradeSettlement',['<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>',
   tag('ram:SpecifiedTradeSettlementPaymentMeans',[words('ram:TypeCode',b.deposit?{Carte:'48',Stripe:'48',Espèces:'10',Chèque:'20',Virement:'1',Autre:'1'}[b.deposit.method]:'1'),words('ram:Information',b.deposit?b.deposit.method:s.instructions)]),
-  ...[...byRate].map(([rate,part])=>tag('ram:ApplicableTradeTax',[words('ram:CalculatedAmount',money(part.tax)),'<ram:TypeCode>VAT</ram:TypeCode>',franchise&&words('ram:ExemptionReason',franchiseText(b.day)),words('ram:BasisAmount',money(part.net)),category,franchise&&'<ram:ExemptionReasonCode>VATEX-FR-FRANCHISE</ram:ExemptionReasonCode>',words('ram:DueDateTypeCode',due),words('ram:RateApplicablePercent',percent(rate))])),
+  ...[...byRate].map(([rate,part])=>tag('ram:ApplicableTradeTax',[words('ram:CalculatedAmount',money(part.tax)),'<ram:TypeCode>VAT</ram:TypeCode>',free&&words('ram:ExemptionReason',free[0]),words('ram:BasisAmount',money(part.net)),category,free&&words('ram:ExemptionReasonCode',free[1]),words('ram:DueDateTypeCode',due),words('ram:RateApplicablePercent',percent(rate))])),
   tag('ram:SpecifiedTradePaymentTerms',[date('ram:DueDateDateTime',b.deposit?.day??d.due)]),
   tag('ram:SpecifiedTradeSettlementHeaderMonetarySummation',[words('ram:LineTotalAmount',money(net)),words('ram:TaxBasisTotalAmount',money(net)),words('ram:TaxTotalAmount',money(tax),' currencyID="EUR"'),words('ram:GrandTotalAmount',money(total)),paid>0&&words('ram:TotalPrepaidAmount',money(paid)),words('ram:DuePayableAmount',money(total-paid))]),
   b.original&&refer(b.original,b.originalDay),...(b.deposits??[]).filter(x=>x.number).map(x=>refer(x.number,x.day))]);

@@ -32,6 +32,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 24 | Services extérieurs, facture électronique, tournée, prix des fournisseurs, API, visio et nom de domaine | Fait. Les treize services extérieurs sont écrits et essayés, fermés |
 | 25 | Vérification de la phase 2 : chaque écran, petits téléphones, accessibilité, poids | Fait |
 | 26 | Texte agrandi jusqu'au double sur un téléphone | Fait |
+| 27 | Sous-traitance du bâtiment sans TVA (autoliquidation) | Fait. Attend l'avis d'un expert-comptable |
 
 ## État de départ, le 30 décembre 2026
 
@@ -542,3 +543,19 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Résultats des tests.** 28 280 écrans dessinés, à sept réglages : aucun problème. Avant la correction, l'essai relevait 1 664 défauts avec un texte agrandi de moitié ou doublé.
 
 **Problèmes restants.** Essayé dans Chromium seulement, sur un téléphone de 390 px. Sur un écran de 320 px avec un texte doublé, rien n'est vérifié.
+
+## Lot 27 : sous-traitance du bâtiment sans TVA
+
+**Travail terminé.** Un artisan à la TVA qui travaille pour une autre entreprise du bâtiment peut enfin faire un devis et une facture justes : hors taxes, avec la mention « Autoliquidation ». Avant, l'application refusait une ligne sans TVA (D-157).
+
+**Modifications réalisées.**
+
+- **Devis** : une case, pour un métier du bâtiment, à la TVA, et un client professionnel. Cocher retire la TVA des prix déjà écrits et de ceux du catalogue. Décocher les rend au centime près.
+- **Suite du chantier** : l'acompte, les travaux en plus, la facture, la remise et l'avoir suivent le régime du devis. Une facture sans devis a sa propre case.
+- **Contrôles** : le serveur refuse une ligne sans TVA sans cette raison, un client particulier, et un client sans numéro de TVA, même pour une petite somme.
+- **Documents** : écran, PDF, e-mail, allemand, anglais, registre, dossier du comptable et Factur-X (code « AE »).
+- **Facture reçue** : celle d'un sous-traitant rappelle à l'artisan que c'est à lui de déclarer la TVA.
+
+**Résultats des tests.** 11 tests nouveaux. Dix-huit fautes introduites exprès : une passait, le test est complété. Treize factures relues par l'outil indépendant, sans erreur, dont une de sous-traitance.
+
+**Problèmes restants.** Un expert-comptable doit relire la mention (`docs/juridique/questions.md`). La règle a été relue le 1er janvier 2027 dans des extraits de BOFiP : les pages entières n'étaient pas joignables d'ici. Un travail réglé sans devis ni facture demande encore un taux de TVA : il faut faire la facture d'abord.

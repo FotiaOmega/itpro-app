@@ -3,7 +3,7 @@ import {isKind,kindOf,kinds,noMore,titleOf,type Extra,type More} from './kinds';
 import {lineSchema,maxLines,sums,text} from './lines';
 import {parisStart} from './paris';
 import type {Payment} from './payments';
-import {sellerSchema,validSiret} from './seller';
+import {misrated,sellerSchema,validSiret} from './seller';
 import {specsSchema} from './specs';
 import {tongueIds} from './tongues';
 import {outgoings} from './spending';
@@ -99,7 +99,9 @@ const quoteSchema=base.extend({
   // La langue du client et la traduction de ce que l'artisan a écrit. Celle de chaque ligne est dans la ligne. Le français fait foi.
   tongue:z.enum(tongueIds).optional(),also:z.object({label:text(200),timing:text(240),waste:text(700),note:text(800)}).strict().optional(),
   // La chose suivie dont parle ce devis, et la ligne qui la nomme : elle reste écrite telle quelle, même si sa fiche change.
-  device:z.string().guid().optional(),object:text(200).optional()
+  device:z.string().guid().optional(),object:text(200).optional(),
+  // Une sous-traitance du bâtiment : les prix sont hors taxes, et le client déclare la TVA (« seller.ts »).
+  reverse:z.literal(true).optional()
 }).strict();
 const expenseSchema=base.extend({
   kind:z.literal('expense'),label:title,date:day, category:z.enum(categories),amount:cents.min(1), notes:z.string().max(500),
@@ -133,7 +135,8 @@ function quoteProblems(q:Quote){
     !agreed&&frozen&&'Un devis en attente ne porte ni signature ni copie figée.',
     agreed&&!q.seq&&'Enregistre le devis avant l’accord du client.',
     agreed&&(!issuer||!q.buyer||!q.signer)&&'L’accord demande le nom du signataire et l’identité légale de l’entreprise.',
-    agreed&&issuer&&q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0))&&'Les taux des lignes ne correspondent pas au régime de TVA.'
+    q.reverse&&(q.lines.some(l=>l.rate!==0)||!!q.withdrawal||q.housing)&&'Une sous-traitance sans TVA se facture hors taxes, à un professionnel.',
+    agreed&&issuer&&misrated(issuer,q)&&'Les taux des lignes ne correspondent pas au régime de TVA.'
   ].filter(m=>typeof m==='string');
 }
 export const recordSchema=z.preprocess(renewed,z.discriminatedUnion('kind',[personSchema,visitSchema,quoteSchema,expenseSchema,deviceSchema,taskSchema,

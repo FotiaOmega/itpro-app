@@ -8,7 +8,7 @@ import {withdrawable} from '../app/portal';
 import {accept,placeText,quoteState,quoteTotal} from '../app/quotes';
 import {mayWrite} from '../app/roles';
 import {digest} from '../app/seal';
-import {branded} from '../app/seller';
+import {branded,misrated} from '../app/seller';
 import {change,noted,raise} from '../db/queries';
 import type {Cashier} from './cashier';
 import {payPass} from './checkout-service';
@@ -85,7 +85,7 @@ export function addonRequest(request:Request,identity:Identity<User>,db:Db,{stor
     let next:Quote|null={...q,refused:day},text=order.action==='refuse'?order.why:'';
     if(order.action==='accept'){
       if(q.until<day)return error('Ce devis n’est plus valable. Appelez '+company.name+'.',422);
-      if(!known||q.lines.some(l=>(known.tax==='franchise')!==(l.rate===0)))return error('Ce devis ne peut pas encore s’accepter en ligne. Appelez '+company.name+'.',422);
+      if(!known||misrated(known,q))return error('Ce devis ne peut pas encore s’accepter en ligne. Appelez '+company.name+'.',422);
       next=await sealQuote(request,accept(q,{accepted:day,signer:order.signer,signature:'',early:order.early&&!!q.withdrawal},branded(known,company),person),at,'link');
       text=(q.urgent?'Dépannage urgent accepté':'Travaux en plus acceptés')+' en ligne par '+order.signer+'.';
     }

@@ -1,5 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
+import {misrated} from './seller';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
 import {Avatar,PlaceOptions,Sheet,useAim,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {useReader} from './useMessage';
@@ -9,13 +10,13 @@ import {cleaned,kmIn,objectText,specText} from './followed';
 import {ThingField,useThing} from './ThingField';
 import {later} from './later';
 import {retold} from './retell';
-import {addLine,blank,complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
+import {toGross,toNet,addLine,blank,complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
 import {maxLines} from './lines';
 import {EnclosedPDF} from './Enclosed';
 import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
-import {accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
+import {priceText,accept,chaseReason,chasing,depositOf,earlyRequest,jobFrom,jobOf,lastChase,newQuote,parties,placeText,quoteState,quoteStates,quoteTotal,reducedRates,repeatQuote,trip,tripLabel,usualRate,usualWithdrawal,withdrawalAdvice,type QuoteState} from './quotes';
 import {currentBills,emptyBook} from './invoicing';
 import {DepositState,depositPanel} from './DepositsView';
 import {depositDue,depositNow,depositOpen} from './deposits';
@@ -62,7 +63,7 @@ export function QuoteLine({q}:{q:Quote}){
  return <button className={'vline quote-line '+looks[state].name} data-help="quote.line" onClick={()=>show({type:'quote',id:q.id})}>
   <span className="timecell"><b>{shortDate(q.date)}</b><small>{quoteNumber(q)}</small></span><span className="stripe"/>
   <div className="grow"><b>{q.label}</b><small>{getPerson(q.clientId)?.name||'Client'}</small></div>
-  <div className="moneyend"><b>{euros(quoteTotal(q))}</b><small>{next}</small></div>
+  <div className="moneyend"><b>{priceText(q)}</b><small>{next}</small></div>
  </button>
 }
 const ProposeLines=later(()=>import('./ProposalView').then(m=>m.ProposeLines)),TongueBox=later(()=>import('./TongueView').then(m=>m.TongueBox)),TonguePaper=later(()=>import('./TongueView').then(m=>m.TonguePaper));
@@ -71,23 +72,29 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules();
  const taxed=book.issuer?.tax==='tva',usual=usualRate(book.issuer),reads=useReader();
  // Des travaux en plus : le client et le lieu sont ceux du travail, et il n'y a pas d'acompte.
- const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job;
- const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed)));
+ const on=rows.visits.find(v=>v.id===row.job),extra=!!row.job,same=extra&&rows.quotes.some(x=>x.id===on?.quote);
+ const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed&&!row.reverse)));
  // « null » : l'artisan n'a rien choisi, le formulaire de rétractation suit le client et le lieu.
  const [chosen,setChosen]=useState<Quote['withdrawal']|null>(row.rev||copy?row.withdrawal:row.withdrawal||null);
  const [fee,setFee]=useState(typed(row.fee)),[err,setErr]=useState(''),{box,aim}=useAim<HTMLFormElement>();
  const update=(next:Partial<Quote>)=>{setQ(prev=>({...prev,...next}));setErr('')};
  const edit=(next:EditLine[])=>{setLines(next);setErr('')};
+ // Une sous-traitance du bâtiment se chiffre hors taxes. « was » garde les prix d'avant : décocher tout de suite les rend au centime près.
+ const net=!!q.reverse,[before,keep]=useState<{made:EditLine[];was:EditLine[]}|null>(null);
+ function turn(on:boolean){
+  const next=on?lines.map(toNet):before?.made===lines?before.was:lines.map(l=>toGross(l,usual));
+  keep(on?{made:next,was:lines}:null);edit(next);update({reverse:on||undefined});
+ }
  const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null)}),pro=client.who.plan==='Professionnel';
  // Le véhicule ou l'appareil dont parle le devis. Son kilométrage s'écrit avec lui, et reste celui de ce jour-là.
  const thing=useThing(q.clientId,q.device??'',id=>update({device:id||undefined})),[km,setKm]=useState(()=>String(kmIn(row.object)??'')),seen=thing.known?.specs?.km,meter=cleaned({km});
  const withdrawal=pro||q.urgent?'':chosen??usualWithdrawal(client.who,q.place);
- const ready=lines.filter(complete).map(readLine),site=worksite(company.trade),reduced=taxed&&reducedRates(ready).length>0,first=firstLabel(lines);
+ const ready=lines.filter(complete).map(readLine),site=worksite(company.trade),reduced=taxed&&!net&&reducedRates(ready).length>0,first=firstLabel(lines);
  // Le trajet ne compte que chez le client : sa ligne suit le lieu choisi. Un devis signé dans tes locaux n'a pas de formulaire de rétractation.
  function move(place:Place,from=lines){
   const others=from.filter(l=>l.label!==tripLabel);
   if(place!=='onsite'&&others.length&&others.length<from.length)edit(others);
-  else if(place==='onsite'&&q.place!=='onsite'&&company.travel&&others.length===from.length&&from.length<30)edit([...from,typedLine(trip(company,sharedRate(from,usual)),taxed)]);
+  else if(place==='onsite'&&q.place!=='onsite'&&company.travel&&others.length===from.length&&from.length<30)edit([...from,net?toNet(typedLine(trip(company,usual),taxed)):typedLine(trip(company,sharedRate(from,usual)),taxed)]);
   else edit(from);
   if((place==='workshop')!==(q.place==='workshop'))setChosen(null);
   update({place,...(place==='onsite'?{}:{address:'',estate:undefined})});
@@ -98,7 +105,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  }
  // Plusieurs lignes d'un coup, proposées par l'assistant : le curseur va au premier prix à écrire.
  function join(more:EditLine[],service?:Service){
-  const next=more.reduce((all,line)=>addLine(all,line),lines),bare=more.find(l=>!l.unit);
+  const next=(net?more.map(toNet):more).reduce((all,line)=>addLine(all,line),lines),bare=more.find(l=>!l.unit);
   aim(bare?'#line-'+bare.id+' [data-price]':'#bill-lines');
   if(service)pick(service,next);else edit(next);
  }
@@ -106,6 +113,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   e.preventDefault();
   const kept=written(lines),wrong=kept.find(l=>!complete(l));
   if(wrong){setErr('Ligne '+(lines.indexOf(wrong)+1)+'\u00a0: indique une quantité et un prix positifs, avec au plus deux décimales.');return}
+  if(net&&!pro){setErr('La sous-traitance sans TVA ne vaut que pour un client professionnel. Décoche la case, ou change la fiche du client.');return}
   if(meter===null){setErr('Écris le kilométrage avec des chiffres seulement.');return}
   const next={...q,withdrawal,label:q.label.trim()||firstLabel(kept),lines:kept.map(readLine),fee:fee.trim()?parseMoney(fee):0,housing:q.housing&&reduced,...(!extra&&{device:thing.thing?.id,object:thing.thing?objectText(thing.thing,thing.words,thing.strict?meter:undefined):q.device&&q.device===row.device?row.object:undefined})};
   if(!Number.isFinite(next.fee)){setErr('Indique un prix de devis positif, ou laisse la case vide si le devis est gratuit.');return}
@@ -123,8 +131,9 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   {extra?<p className="info"><Info/><span>{'S’ajoute à «\u00a0'+(on?.label??'')+'\u00a0», chez '+(getPerson(row.clientId)?.name??'ton client')+'. Le prix du travail suit dès son accord.'}</span></p>:<ClientField client={client}/>}
   {!extra&&<ThingField thing={thing} help="quote.device"/>}
   {!extra&&thing.thing&&thing.strict&&<label data-help="quote.km">Kilométrage au compteur<input inputMode="numeric" maxLength={11} value={km} onChange={e=>{setKm(e.target.value);setErr('')}}/>{!km.trim()&&<small>{'La loi le demande sur le devis et la facture d’une réparation.'+(typeof seen==='number'?' Dernier relevé\u00a0: '+specText('km',seen)+'.':'')}</small>}</label>}
-  <LineEditor lines={lines} edit={edit} taxed={taxed} catalogue={{services:has('rates')?company.services:[],pick}} rated={rate=>{if(site)update({housing:reducedRates([{rate}]).length>0})}}/>
-  <ProposeLines taxed={taxed} rate={sharedRate(lines,taxed?2000:0)} room={maxLines-lines.filter(l=>!blank(l)).length} add={join}/>
+  {(net||taxed&&pro&&site&&!same)&&<div className="asked"><label className="check" data-help="quote.reverse"><input type="checkbox" checked={net} disabled={same} onChange={e=>turn(e.target.checked)}/>Sous-traitance du bâtiment&nbsp;: prix hors taxes, et c’est mon client qui déclare la TVA</label><What topic="quote.reverse">Dans quel cas&nbsp;?</What></div>}
+  <LineEditor key={net?'net':'ttc'} lines={lines} edit={edit} taxed={taxed&&!net} net={net} catalogue={{services:has('rates')?company.services:[],pick}} rated={rate=>{if(site)update({housing:reducedRates([{rate}]).length>0})}}/>
+  <ProposeLines taxed={taxed} rate={net?usual:sharedRate(lines,taxed?2000:0)} room={maxLines-lines.filter(l=>!blank(l)).length} add={join}/>
   {site&&reduced&&<label className="check" data-help="quote.housing"><input type="checkbox" checked={q.housing} onChange={e=>update({housing:e.target.checked})}/>Logement achevé depuis plus de deux ans. Le devis porte alors l’attestation que ton client signe pour la TVA réduite.</label>}
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>
   <label data-help="quote.timing">Délai ou date de réalisation<input maxLength={160} enterKeyHint="next" value={q.timing} placeholder="Ex. 3 jours, à partir du 12 janvier" onChange={e=>update({timing:e.target.value})}/></label>
@@ -179,7 +188,7 @@ export function QuoteDetail({id}:{id:string}){
  return <Sheet title={name} wide>
   <div className="not-paper">
    <div className="section-title" data-help="quote.state"><h2>{q.label}</h2><QuoteBadge state={state}/></div>
-   <button className="customer clickable" data-help="quote.client" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{euros(quoteTotal(q))}</small></div><ChevronRight size={17}/></button>
+   <button className="customer clickable" data-help="quote.client" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{priceText(q)}</small></div><ChevronRight size={17}/></button>
    {extra&&on&&<p className="hint">{(state==='agreed'?'Compté dans le prix de':'S’ajoute à')+' «\u00a0'+on.label+'\u00a0».'}</p>}
    {extra&&!grows&&state!=='agreed'&&<p className="warning">Ce travail est déjà signé, facturé, réglé ou annulé&nbsp;: son prix ne bouge plus. Pour ces travaux, fais un devis à part.</p>}
    {state==='expired'&&<p className="warning">{'Ce devis n’est plus valable depuis le '+pretty(q.until)+'. Tu peux encore le faire signer en tenant ces prix, ou le dupliquer avec tes prix du jour.'}</p>}
@@ -222,7 +231,7 @@ export function Agreement({id}:{id:string}){
  const [ink,draw]=useState(''),[written,setWritten]=useState(false),[error,warn]=useState('');
  useNote({signed:!!ink||written});
  if(!q||!p||!issuer||q.accepted)return <Sheet title="Devis indisponible">Actualise les données.</Sheet>;
- const back=()=>show({type:'quote',id}),mixed=q.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0));
+ const back=()=>show({type:'quote',id}),mixed=misrated(issuer,q);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const f=new FormData(e.currentTarget),get=(k:string)=>String(f.get(k)??'').trim();
   const problem=written?'':ink?inkProblem(ink):'Il manque la signature du client, ou la case d’un accord déjà donné par écrit.';

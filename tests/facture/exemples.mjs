@@ -22,6 +22,8 @@ export const examples={
  debits:bill({...taxed,debits:true},draft([one('Contrat d’entretien',12,4999,2000)]),5),biens:bill(taxed,draft([one('Radiateur',3,18990,2000)],pro,{operation:'Livraisons de biens'}),6),
  acompte:advance,finale:bill(taxed,draft(mixed),11,deducted([line])),remise:less,avoir:{...makeCredit(lowered(plain,[plain,less]),day,8,'Facture refaite au bon nom'),after:0},
  petites:bill(taxed,draft(Array.from({length:30},(_,i)=>one('Vis n° '+(i+1),1,3,2000)),pro),9),longue:bill({...taxed,form:'Société',companyType:'SARL',capital:'1 000 €',legal:'Martin Plomberie'},draft([one('Traduction',1500,12,2000,'mot'),one('Relecture',10.25,333,2000,'page')]),12),
+ // Une sous-traitance du bâtiment : aucune TVA, et le client qui la déclare a son numéro. Puis un acompte déduit, et un avoir.
+ soustraitance:bill(taxed,draft([one('Pose de cloisons',42,2750,0,'m²'),one('Déplacement',1,3500,0)],pro,{reverse:true,buyerVat:'FR00200000008'}),14),
  // Une réparation : le véhicule, sa plaque et son kilométrage doivent être sur la facture (décret 78-993).
  garage:bill(taxed,draft([one('Plaquettes avant',1,15000,2000)],pro,{object:'Véhicule\u00a0: Renault Clio IV, AB-123-CD, 84\u202f120\u00a0km au compteur'}),13)
 };

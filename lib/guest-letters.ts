@@ -5,7 +5,7 @@ import {euros,pretty,quoteNumber,today,type Quote} from '../app/model';
 import {parisTime} from '../app/paris';
 import {agreementText,placeText,quoteTerms} from '../app/quotes';
 import {markDay} from '../app/retention';
-import {legalName,type Seller} from '../app/seller';
+import {untaxed,legalName,type Seller} from '../app/seller';
 import {withdrawalForm,withdrawalNotice} from '../app/withdrawal';
 import {translation} from '../app/quoteWords';
 import {clock,dated,type Tongue} from '../app/tongues';
@@ -33,7 +33,7 @@ export const codeLetter=(firm:Firm,code:string,tongue:Tongue|''='')=>both(signed
 
 // Le devis signé, entier, en texte : le client garde les prix, les conditions, sa signature et le formulaire de rétractation, même si l'espace ferme un jour.
 export function copyLetter(firm:Firm&Pick<Company,'trade'>,q:Quote,s:Seller):Letter{
-  const taxed=s.tax==='tva',ttc=taxed?' TTC':'',t=sums(q.lines),name='Devis '+quoteNumber(q);
+  const taxed=!untaxed(s,q),ttc=taxed?' TTC':q.reverse?' HT':'',t=sums(q.lines),name='Devis '+quoteNumber(q);
   const lines=q.lines.map(l=>'- '+l.label+'\u00a0: '+quantity(l,'unité')+' × '+unitPrice(l.unit)+ttc+(taxed?', TVA '+rateText(l.rate):'')+' = '+euros(amounts(l).gross)+ttc);
   return signed(firm,{subject:name+(q.job?' accepté':' signé')+', votre exemplaire',text:[
     'Bonjour,',

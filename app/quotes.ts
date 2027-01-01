@@ -2,7 +2,7 @@ import {blankId,euros,newVisit,normalized,pretty,quoteNumber,shift,today,type Pe
 import {signature,usualPlace,type Company,type Service} from './company';
 import {extraLines} from './extras';
 import {rateText,sums,type Line} from './lines';
-import {franchiseText,type Seller} from './seller';
+import {franchiseText,reverseText,type Seller} from './seller';
 import {ordered} from './seal';
 import {daysApart} from './activity';
 import {parisTime} from './paris';
@@ -10,6 +10,8 @@ import {jobFor} from './words';
 import {worksite,type Trade} from './trades';
 
 export const quoteTotal=(q:Pick<Quote,'lines'>)=>sums(q.lines).gross;
+// Un prix de sous-traitance dit toujours qu'il est hors taxes.
+export const priceText=(q:Pick<Quote,'lines'|'reverse'>)=>euros(quoteTotal(q))+(q.reverse?'\u00a0HT':'');
 export const depositOf=(q:Pick<Quote,'lines'|'deposit'>)=>Math.round(quoteTotal(q)*q.deposit/100);
 export const quoteStates={waiting:'En attente',expired:'Expiré',agreed:'Accepté',refused:'Refusé',dropped:'Abandonné'} as const;
 export type QuoteState=keyof typeof quoteStates;
@@ -38,7 +40,7 @@ export const jobOf=(rows:Store,q:Quote)=>rows.visits.find(v=>(q.job?v.id===q.job
 export const addsTo=(q:Quote|null|undefined)=>q?.job&&q.accepted&&!q.refused?quoteTotal(q):0;
 export const extrasOf=(rows:Pick<Store,'quotes'>,job:string)=>rows.quotes.filter(q=>q.job===job&&q.accepted&&!q.refused);
 export function moreWork(company:Company,day:string,v:Visit,issuer:Seller|null,main?:Quote):Quote{
- return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',...(v.device&&{device:v.device}),...(main?.object&&{object:main.object}),lines:[{label:'',qty:1,unit:0,rate:usualRate(issuer)}]};
+ return {...newQuote(company,day,v.clientId,issuer),job:v.id,place:v.place,address:main?.address??'',until:shift(day,7),withdrawal:main?.withdrawal??'',waste:main?.waste??'',...(v.device&&{device:v.device}),...(main?.object&&{object:main.object}),...(main?.reverse&&{reverse:true as const}),lines:[{label:'',qty:1,unit:0,rate:main?.reverse?0:usualRate(issuer)}]};
 }
 // Le devis d'un travail, avec les lignes de ses ajouts : ce que reprennent la facture et le journal des règlements.
 // Un dépannage urgent n'a pas d'autre devis que le sien : il en tient lieu.
@@ -111,7 +113,7 @@ export const frenchTerms={
  day:(d:string)=>pretty(d),fee:(sum:string,until:string)=>'Prix de ce devis\u00a0: '+sum+'. Valable jusqu’au '+until+'.',free:(until:string)=>'Devis gratuit, valable jusqu’au '+until+'.',
  timing:'Délai\u00a0: ',deposit:(rate:number,sum:string,later:boolean)=>'Acompte'+(later?'':' à la commande')+'\u00a0: '+rate+'\u00a0%, soit '+sum+(later?', à payer à partir du huitième jour après la signature':'')+'.',
  urgent:urgentText,hold:(sum:string)=>'Avant le départ, '+sum+' sont bloqués sur la carte du client, sans être débités. La somme bloquée est encaissée une fois le travail terminé, ou libérée.',
- franchise:(day:string)=>franchiseText(day),pay:'Règlement\u00a0: ',card:'par carte, une fois le travail terminé',waste:'Déchets du chantier\u00a0: ',
+ franchise:(day:string)=>franchiseText(day),reverse:reverseText,pay:'Règlement\u00a0: ',card:'par carte, une fois le travail terminé',waste:'Déchets du chantier\u00a0: ',
  only:(rate:string)=>'Travaux à '+rate+'\u00a0: ',certificate:(name:string,saving:boolean)=>'Je soussigné(e) '+name+' '+housing+(saving?energy:'')+'.',
  insurance:'Assurance professionnelle\u00a0: ',mediator:'Médiateur de la consommation\u00a0: ',
  agreed:(day:string,signer:string)=>'Bon pour accord, le '+day+' · '+signer,order:'Bon de commande du client\u00a0: ',early:'À la demande du client, la prestation commence avant la fin du délai de rétractation de quatorze jours. Il sait qu’il perd ce droit une fois la prestation entièrement exécutée.',
@@ -127,7 +129,7 @@ export function quoteTerms(q:Quote,issuer:Seller,buyer:string,w:Terms=frenchTerm
   q.deposit&&w.deposit(q.deposit,euros(depositOf(q)),!!q.withdrawal),
   q.urgent&&w.urgent,
   q.hold&&w.hold(euros(quoteTotal(q))),
-  issuer.tax==='franchise'&&w.franchise(q.date),
+  issuer.tax==='franchise'?w.franchise(q.date):q.reverse&&w.reverse,
   w.pay+(q.hold?w.card:issuer.instructions),
   q.waste&&w.waste+q.waste,
   ...certificates(q,q.signer||buyer,w),
@@ -180,12 +182,12 @@ export function filterQuotes(rows:Store,q:string){
 // « due » : ce qui reste à recevoir sur l'acompte.
 export function quoteMessage(q:Quote,company:Company,day:string,due=0){
  const number=quoteNumber(q),state=quoteState(q,day),name='devis '+number+' du '+pretty(q.date)+' pour «\u00a0'+q.label+'\u00a0»';
- const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+euros(quoteTotal(q))+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'.'+(due?' L’acompte à régler est de '+euros(due)+(day<firstPayment(q)?', à partir du '+pretty(firstPayment(q)):'')+'.':'')+' Je reviens vers vous pour fixer la date.'
-  :state==='waiting'&&chasing(q,day)?'Je reviens vers vous au sujet du '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nAvez-vous une question, ou un point à revoir\u00a0? S’il vous convient, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0».'
-  :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+euros(quoteTotal(q))+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0». Je reste disponible pour toute question.'
+ const action=state==='agreed'?'Merci pour votre accord sur le devis '+number+' («\u00a0'+q.label+'\u00a0», '+priceText(q)+'). Vous en trouverez un exemplaire en pièce jointe'+(q.withdrawal?', avec le formulaire de rétractation':'')+'.'+(due?' L’acompte à régler est de '+euros(due)+(day<firstPayment(q)?', à partir du '+pretty(firstPayment(q)):'')+'.':'')+' Je reviens vers vous pour fixer la date.'
+  :state==='waiting'&&chasing(q,day)?'Je reviens vers vous au sujet du '+name+', d’un montant de '+priceText(q)+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nAvez-vous une question, ou un point à revoir\u00a0? S’il vous convient, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0».'
+  :state==='waiting'?'Vous trouverez en pièce jointe le '+name+', d’un montant de '+priceText(q)+'. Il est valable jusqu’au '+pretty(q.until)+'.\n\nSi vous êtes d’accord, renvoyez-le-moi daté et signé, avec la mention «\u00a0Bon pour accord\u00a0». Je reste disponible pour toute question.'
   :'Le '+name+' n’est plus valable depuis le '+pretty(q.until)+'. Souhaitez-vous que je vous en prépare un nouveau\u00a0?';
  return {subject:company.name+' · Devis '+number,body:'Bonjour,\n\n'+action+'\n\nBonne journée,\n'+signature(company)};
 }
 // Ce que l'artisan envoie avec le lien d'un ajout. Il relit et envoie lui-même.
 export const extraMessage=(q:Quote,job:string,company:Company,link:string)=>({subject:company.name+' · Travaux en plus à valider',
- body:'Bonjour,\n\nSur votre chantier «\u00a0'+job+'\u00a0», il faut des travaux en plus\u00a0: '+q.label+', '+euros(quoteTotal(q))+'.\n\nLe détail et votre réponse, ici\u00a0:\n'+link+'\n\nJ’attends votre accord avant de commencer.\n\n'+signature(company)});
+ body:'Bonjour,\n\nSur votre chantier «\u00a0'+job+'\u00a0», il faut des travaux en plus\u00a0: '+q.label+', '+priceText(q)+'.\n\nLe détail et votre réponse, ici\u00a0:\n'+link+'\n\nJ’attends votre accord avant de commencer.\n\n'+signature(company)});

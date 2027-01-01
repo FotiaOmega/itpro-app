@@ -8,7 +8,7 @@ import {EntryLine,ModeField,method} from './PaymentsView';
 import {activeModules,type Company} from './company';
 import {depositBill,depositCommand,depositDue,depositOpen} from './deposits';
 import {held,kept,nextEntry,paymentNumber,paymentsOf} from './payments';
-import {depositOf,firstPayment,jobOf,quoteTotal} from './quotes';
+import {priceText,depositOf,firstPayment,jobOf,quoteTotal} from './quotes';
 import {currentBills,emptyBook,nextSeq,publicBuyer,quoteOperation,reference,type Book} from './invoicing';
 import {euros,parseMoney,pretty,type Quote} from './model';
 
@@ -43,8 +43,8 @@ export function DepositForm({id}:{id:string}){
   if(out)show(out.item?{type:'document',bill:out.item}:{type:'quote',id});
  }
  return <Sheet title="Encaisser un acompte" back={()=>show({type:'quote',id})}><form className="form" onSubmit={submit}>
-  <div className="billtotal"><span>{p.name}</span><b>{euros(quoteTotal(q))}</b></div>
-  {got>0&&<div className="info">{'Déjà reçu\u00a0: '+euros(got)+' sur '+euros(quoteTotal(q))+'.'}</div>}
+  <div className="billtotal"><span>{p.name}</span><b>{priceText(q)}</b></div>
+  {got>0&&<div className="info">{'Déjà reçu\u00a0: '+euros(got)+' sur '+priceText(q)+'.'}</div>}
   {day<from&&<p className="warning">{'Ton client a encore le droit de changer d’avis. N’encaisse rien avant le '+pretty(from)+', sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <div className="pair"><label data-help="deposit.amount">Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={due?centsText(due):''}/></label>
   <label data-help="deposit.day">Reçu le<input name="day" type="date" required min={q.accepted} max={day} defaultValue={day}/></label></div>

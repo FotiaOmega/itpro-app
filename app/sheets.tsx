@@ -4,7 +4,7 @@ import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {euros,pretty,type Quote} from './model';
 import {agreementText,earlyRequest,quoteTerms} from './quotes';
 import {billWords,firmLines,type Translation} from './quoteWords';
-import {headName,legalName,type Seller} from './seller';
+import {headName,legalName,untaxed,type Seller} from './seller';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';
 
 // Un devis et une facture à lire, sans rien savoir de l'application : l'artisan les voit dans ses fiches, et son client dans son espace.
@@ -16,7 +16,7 @@ export function PaperHead({issuer,image,title}:{issuer:Seller;image:string;title
 }
 // Le devis tel que le client le reçoit. À l'écran, le texte de loi est replié. Imprimé, il a sa propre feuille, et le devis la place de signer.
 export function QuoteSheet({q,title,issuer:s,buyer,address,image,where,sample=false}:{q:Quote;title:string;issuer:Seller;buyer:string;address:string;image:string;where:string;sample?:boolean}){
- const taxed=s.tax==='tva',t=sums(q.lines),ttc=taxed?' TTC':'';
+ const taxed=!untaxed(s,q),t=sums(q.lines),ttc=taxed?' TTC':q.reverse?' HT':'';
  const rights=q.withdrawal&&<>{withdrawalNotice(q,s).map((line,i)=><p key={i}>{line}</p>)}
   <div className="tear-off"><h3>Formulaire de rétractation</h3>{withdrawalForm(q,s).map((line,i)=><p key={i}>{line}</p>)}</div></>;
  return <article className="bill-paper paper" data-help="quote.paper">
@@ -68,11 +68,11 @@ export function BillSheet({bill:b,draft=false,image}:{bill:Bill;draft?:boolean;i
   {credit?<><br/>{creditText(b)}</>:!b.deposit&&<><br/>Échéance le {pretty(d.due)}</>}
   {d.purchase&&<><br/>Commande {d.purchase}</>}{d.delivery&&<><br/>{placeLine(d)}</>}{d.object&&<><br/>{d.object}</>}</p>
   {d.lines.map((l,i)=><div className="bill-line" key={i}><div className="grow">{l.label}{l.also&&<span className="told-line" lang={d.tongue}>{l.also}</span>}
-  <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT · TVA {rateText(l.rate)}</small></div>
+  <small>{quantity({...l,qty:l.qty*factor})} × {unitPrice(amounts(l).unitNet)} HT{d.reverse?'':' · TVA '+rateText(l.rate)}</small></div>
   <b>{money(amounts(l).net)} HT</b></div>)}
-  <div className="bill-line"><span>Total HT</span><b>{money(t.net)}</b></div>
-  {[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {money(v.net)}</span><b>{money(v.tax)}</b></div>)}
-  {deposits.length>0&&<div className="bill-line"><span>Total TTC</span><b>{money(t.gross)}</b></div>}
+  {(!d.reverse||deposits.length>0)&&<div className="bill-line"><span>Total HT</span><b>{money(t.net)}</b></div>}
+  {!d.reverse&&[...t.byRate].map(([r,v])=><div className="bill-line" key={r}><span>TVA {rateText(r)} sur {money(v.net)}</span><b>{money(v.tax)}</b></div>)}
+  {deposits.length>0&&!d.reverse&&<div className="bill-line"><span>Total TTC</span><b>{money(t.gross)}</b></div>}
   {deposits.map((x,i)=><div className="bill-line" key={i}><span>{deductedName(x)}</span><b>{money(-sums(x.lines).gross)}</b></div>)}
   <div className="billtotal">{totalName(b)}<b>{money(billTotal(b))}</b></div>
   <div className="bill-terms">{terms(b).map((line,i)=><p key={i}>{line}</p>)}</div>

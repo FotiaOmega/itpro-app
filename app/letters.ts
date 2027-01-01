@@ -7,6 +7,8 @@ import {chasing,firstPayment,quoteState,quoteTotal} from './quotes';
 import {renewalText,type Contract} from './recurring';
 import type {Ticket} from './ticket';
 import {clock,dated,type Tongue} from './tongues';
+// Le prix d'un devis. Celui d'une sous-traitance sans TVA dit qu'il est hors taxes.
+const cost=(t:Tongue,q:Quote)=>euros(quoteTotal(q))+(q.reverse?{de:'\u00a0netto',en:'\u00a0excl. VAT'}[t]:'');
 
 // Les messages de l'artisan dans la langue de son client. Mêmes faits, mêmes sommes et mêmes dates que le message français, écrit dans le fichier de son sujet.
 // Se charge à la demande, avec le vocabulaire : un artisan qui n'écrit qu'en français ne le télécharge pas. Rien ne part tout seul.
@@ -19,7 +21,7 @@ const named=(t:Tongue,label:string,q?:Pick<Quote,'tongue'|'also'>)=>quoted[t]((q
 
 // L'envoi d'un devis, sa relance, ou les mots d'après l'accord.
 export function quoteLetter(t:Tongue,q:Quote,company:Company,day:string,due=0):Said{
- const number=quoteNumber(q),state=quoteState(q,day),label=named(t,q.label,q),sum=euros(quoteTotal(q)),on=(d:string)=>dated(t,d),said={
+ const number=quoteNumber(q),state=quoteState(q,day),label=named(t,q.label,q),sum=cost(t,q),on=(d:string)=>dated(t,d),said={
  de:{subject:'Angebot '+number,
   agreed:'vielen Dank für Ihre Zustimmung zum Angebot '+number+' ('+label+', '+sum+'). Ein Exemplar finden Sie im Anhang'+(q.withdrawal?', zusammen mit dem Widerrufsformular':'')+'.'+(due?' Die Anzahlung beträgt '+euros(due)+(day<firstPayment(q)?', zahlbar ab dem '+on(firstPayment(q)):'')+'.':'')+' Ich melde mich, um den Termin zu vereinbaren.',
   chase:'ich komme auf das Angebot '+number+' vom '+on(q.date)+' für '+label+' über '+sum+' zurück. Es ist gültig bis '+on(q.until)+'.\n\nHaben Sie eine Frage oder möchten Sie etwas ändern? Wenn es Ihnen zusagt, schicken Sie es mir bitte mit Datum, Unterschrift und dem Vermerk „Bon pour accord“ zurück.',
@@ -88,10 +90,10 @@ export const doorLetter=(t:Tongue,company:Company,link:string,quote?:Quote):Said
  ?letter(t,company,quote?'Ihr Angebot zum Lesen und Unterschreiben':'Ihr Kundenbereich',(quote?'hier ist Ihr Angebot '+named(t,quote.label,quote)+'. Sie können es lesen, mir eine Frage stellen oder es hier unterschreiben:':'hier ist Ihr Kundenbereich. Dort finden Sie Ihre Angebote, Ihre Rechnungen und den Stand der Arbeiten:')+'\n'+link+'\n\nBeim ersten Öffnen werden Sie nach einem Code gefragt. Dieser Link ist persönlich, behalten Sie ihn für sich.')
  :letter(t,company,quote?'Your quote to read and sign':'Your client area',(quote?'Here is your quote '+named(t,quote.label,quote)+'. You can read it, ask me a question or sign it here:':'Here is your client area. You will find your quotes, your invoices and the progress of the work:')+'\n'+link+'\n\nYou will be asked for a code the first time you open it. This link is personal, please keep it to yourself.');
 export const extraLetter=(t:Tongue,q:Quote,job:string,company:Company,link:string):Said=>t==='de'
- ?letter(t,company,'Zusätzliche Arbeiten zur Freigabe','bei Ihrer Arbeit '+named(t,job)+' sind zusätzliche Arbeiten nötig: '+named(t,q.label,q)+', '+euros(quoteTotal(q))+'.\n\nDie Einzelheiten und Ihre Antwort, hier:\n'+link+'\n\nIch warte auf Ihre Zustimmung, bevor ich anfange.')
- :letter(t,company,'Extra work to approve','Your job '+named(t,job)+' needs extra work: '+named(t,q.label,q)+', '+euros(quoteTotal(q))+'.\n\nThe details and your answer, here:\n'+link+'\n\nI am waiting for your agreement before starting.');
+ ?letter(t,company,'Zusätzliche Arbeiten zur Freigabe','bei Ihrer Arbeit '+named(t,job)+' sind zusätzliche Arbeiten nötig: '+named(t,q.label,q)+', '+cost(t,q)+'.\n\nDie Einzelheiten und Ihre Antwort, hier:\n'+link+'\n\nIch warte auf Ihre Zustimmung, bevor ich anfange.')
+ :letter(t,company,'Extra work to approve','Your job '+named(t,job)+' needs extra work: '+named(t,q.label,q)+', '+cost(t,q)+'.\n\nThe details and your answer, here:\n'+link+'\n\nI am waiting for your agreement before starting.');
 export const rushLetter=(t:Tongue,q:Quote,v:Pick<Visit,'date'|'time'>,company:Company,link:string):Said=>{
- const more=q.lines.some(l=>l.label.startsWith('Majoration ')),at=dated(t,v.date),sum=euros(quoteTotal(q)),label=named(t,q.label,q);
+ const more=q.lines.some(l=>l.label.startsWith('Majoration ')),at=dated(t,v.date),sum=cost(t,q),label=named(t,q.label,q);
  return t==='de'?letter(t,company,'Notfallreparatur, Preis zur Freigabe','ich kann am '+at+' gegen '+clock(t,v.time)+' für '+label+' kommen: '+sum+(more?', Zuschlag inbegriffen':'')+'.\n\nDie Einzelheiten und Ihre Antwort, hier:\n'+link+'\n\nIch fahre los, sobald Sie zugestimmt haben.')
   :letter(t,company,'Emergency repair, price to approve','I can come on '+at+' at about '+clock(t,v.time)+' for '+label+': '+sum+(more?', surcharge included':'')+'.\n\nThe details and your answer, here:\n'+link+'\n\nI will leave as soon as you have agreed.');
 };

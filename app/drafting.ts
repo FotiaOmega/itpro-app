@@ -10,6 +10,10 @@ export const emptyLine=(rate:number):EditLine=>({id:crypto.randomUUID(),label:''
 export const typedLine=(l:Line,taxed:boolean):EditLine=>({id:crypto.randomUUID(),label:l.label,qty:Number.isFinite(l.qty)?String(l.qty).replace('.',','):'',
  unit:l.unit?(l.unit/100).toFixed(2).replace('.',','):'',rate:taxed?l.rate||2000:0,measure:l.measure,trip:l.label===tripLabel});
 export const readLine=({label,qty,unit,rate,measure}:EditLine):Line=>({label,qty:parseQty(qty),unit:parseMoney(unit),rate,...(measure&&{measure})});
+// Une sous-traitance du bâtiment s'écrit hors taxes : le prix TTC d'une ligne perd sa TVA, puis la reprend si l'artisan change d'avis. Un prix illisible ne bouge pas.
+const priced=(l:EditLine,rate:number,change:(cents:number)=>number):EditLine=>{const cents=parseMoney(l.unit);return {...l,rate,unit:l.unit.trim()&&cents>0?(change(cents)/100).toFixed(2).replace('.',','):l.unit}};
+export const toNet=(l:EditLine)=>priced(l,0,cents=>Math.round(cents*10000/(10000+l.rate)));
+export const toGross=(l:EditLine,rate:number)=>priced(l,rate,cents=>Math.round(cents*(10000+rate)/10000));
 export const blank=(l:EditLine)=>!l.label.trim()&&!l.unit.trim();
 export const complete=(l:EditLine)=>lineSchema.safeParse(readLine(l)).success;
 // Le travail lui-même : ni une ligne vide, ni le trajet.

@@ -67,7 +67,7 @@ export function detail(v:Visit,issuer:Seller|null,{bill,quote,paid,rate}:{bill?:
  if(bill)return bill.draft.lines;
  const free=issuer?.tax==='franchise';
  // Le prix ou le régime de TVA a pu changer depuis.
- const fits=(lines?:Line[])=>!!lines&&sums(lines).gross===total(v)&&(!issuer||lines.every(l=>(l.rate===0)===free));
+ const fits=(lines?:Line[])=>!!lines&&sums(lines).gross===total(v)&&(!issuer||lines.every(l=>(l.rate===0)===(free||!!quote?.reverse)));
  const known=[sumOf(paid)>0?lastTake(paid)?.lines:undefined,quote?.lines].find(fits);
  if(known)return known;
  if(free)return visitLines(v,0);

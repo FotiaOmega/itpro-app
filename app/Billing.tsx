@@ -1,5 +1,6 @@
 'use client';
 import {useMemo,useState,type FormEvent} from 'react';
+import {worksite} from './trades';
 import {FileCode2,Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {TongueTabs} from './TongueTabs';
 import {FlowBox} from './OutsideView';
@@ -163,14 +164,16 @@ export function DraftForm({id}:{id:string}){
  const said=rows.quotes.find(q=>q.id===v.quote),d=prev&&prev.clientId===v.clientId?prev:newDraft(v,p,s,day,said,deposit,extrasOf(rows,v.id),objectOf(rows,v,words,said));
  const [object,name]=useState(d.object??''),strict=needsKm(company.trade);
  const [error,warn]=useState('');
- const taxed=s.tax==='tva',[lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed)));
+ // Une sous-traitance du bâtiment : le devis ou l'acompte l'ont déjà dit. Sans eux, l'artisan le choisit ici, et le prix de la fiche est alors hors taxes.
+ const taxed=s.tax==='tva',[net,turn]=useState(!!d.reverse),settled=!!(said||deposit),offered=net||taxed&&worksite(company.trade)&&p.plan==='Professionnel';
+ const [lines,edit]=useState(()=>d.lines.map(l=>typedLine(l,taxed&&!net)));
  const t=sums(lines.filter(complete).map(readLine));
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();warn('');
   const f=new FormData(e.currentTarget),get=(k:string)=>take(f,k);
   // La facture suit la langue du devis, ou celle de la fiche du client.
   const tongue=d.tongue??(prev?'':reads(p.lang)),kept=written(lines).map(readLine);
-  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),object:object.trim()||undefined,lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
+  const value=draftSchema.safeParse({...d,rev:prev?.rev??0,...readBuyer(f),delivery:get('delivery'),due:get('due'),note:get('note'),object:object.trim()||undefined,reverse:net||undefined,lines:tongue?await retoldLines(kept,tongue,d.lines):kept,...(tongue&&{tongue})});
   if(!value.success){warn('Vérifie les lignes, les identifiants et les montants. Saisis les prix positifs avec deux décimales au maximum.');return}
   const out=await billAction({action:'draft',value:value.data,visitRev:v.rev,issuerRev:s.rev});
   if(out)show({type:'issue',id});
@@ -182,7 +185,9 @@ export function DraftForm({id}:{id:string}){
   <label data-help="draft.delivery">Adresse des travaux, si elle est différente<textarea name="delivery" rows={d.delivery.includes('\n')?4:2} maxLength={320} defaultValue={d.delivery}/></label>
   {(object||d.object!==undefined||strict)&&<label data-help="draft.object">{strict?'Véhicule, plaque et kilométrage':words.name+' dont parle la facture'}<input maxLength={200} value={object} onChange={e=>name(e.target.value)}/>{strict&&!/\d\s*km\b/i.test(object)&&<small>{'Écris aussi le kilométrage au compteur\u00a0: la loi le demande sur la facture d’une réparation. Ex.\u00a0: Véhicule\u00a0: Renault Clio, AB-123-CD, 84\u00a0000\u00a0km au compteur'}</small>}</label>}
   <h3>Prestations et matériel</h3>
-  <LineEditor lines={lines} edit={edit} taxed={taxed}/>
+  {offered&&<label className="check" data-help="draft.reverse"><input type="checkbox" checked={net} disabled={settled} onChange={e=>{const on=e.target.checked;turn(on);edit(lines.map(l=>({...l,rate:on?0:2000})))}}/>Sous-traitance du bâtiment&nbsp;: facture hors taxes, et c’est mon client qui déclare la TVA</label>}
+  {net&&!settled&&<small>{'Le prix '+job.of+', '+euros(total(v))+', devient un prix hors taxes. S’il comprenait la TVA, corrige-le d’abord sur sa fiche.'}</small>}
+  <LineEditor key={net?'net':'ttc'} lines={lines} edit={edit} taxed={taxed&&!net} net={net}/>
   {t.gross!==total(v)&&<small>Le total devra correspondre au montant {job.of} avant émission.</small>}
   <label data-help="draft.note">Note visible sur la facture<textarea name="note" maxLength={600} defaultValue={d.note}/></label>
   {error&&<p role="alert" className="errorblock">{error}</p>}

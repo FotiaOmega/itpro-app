@@ -51,3 +51,11 @@ export function branded(s:Seller,{name,logo}:{name?:string|null;logo?:string|nul
 // admises jusqu'au 30 juin 2028 (BOI-RES-TVA-000253 du 7 octobre 2026, D-090) : un devis de 2026 facturé en 2027 reste donc juste.
 const franchise=[{from:'',text:'TVA non applicable, art. 293 B du CGI'},{from:'2027-01-01',text:'TVA non applicable, art. L. 233-3 du CIBS'}];
 export const franchiseText=(day:string,list=franchise)=>list.reduce((kept,x)=>x.from<=day?x.text:kept,'');
+// L'autoliquidation : un sous-traitant du bâtiment facture hors taxes, et son client, à la TVA lui aussi, la déclare à sa place (CGI, 283, 2 nonies, repris au CIBS le
+// 1er janvier 2027 ; BOI-TVA-DECLA-10-10-20 et BOI-RES-TVA-000269, 9 septembre 2026). Le document le dit, sans devoir citer l'article (BOI-TVA-DECLA-30-20-20-10).
+// « reverse » le note sur le devis et sur la facture. Une entreprise en franchise n'est pas concernée : sa mention est celle de la franchise.
+export type Reversed={reverse?:true};
+export const reverseText='Autoliquidation\u00a0: la TVA est due par le client.';
+export const untaxed=(s:Pick<Seller,'tax'>,doc:Reversed)=>s.tax==='franchise'||!!doc.reverse;
+// Les taux des lignes vont avec le régime : tous à zéro sans TVA, aucun à zéro avec.
+export const misrated=(s:Pick<Seller,'tax'>,doc:Reversed&{lines:{rate:number}[]})=>!!doc.reverse&&s.tax==='franchise'||doc.lines.some(l=>untaxed(s,doc)!==(l.rate===0));

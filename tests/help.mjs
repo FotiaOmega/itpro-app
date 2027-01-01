@@ -221,6 +221,7 @@ const asked={
   'rappel':'new.task','notification':'task.ring','mon téléphone doit sonner':'task.ring','me prévenir avant un rendez-vous':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
   'code expirer':'login.again','mot de passe oublié':'login.send','installer':'install.open','iphone':'install.open','pas de reseau':'nav.offline','supprimer mes données':'closing.open','qui voit mes fiches':'nav.private',
   'siret':'issuer.siren','kbis':'issuer.siren','rib':'issuer.instructions','retractation':'quote.withdrawal','mes charges':'new.expense','logo':'logo.pick','écrit trop petit':'ask.small',
+  'autoliquidation':'quote.reverse','sous traitant btp':'quote.reverse','facture sous-traitant':'draft.reverse',
   // Les cas rares, avec les mots de quelqu'un qui n'a pas l'habitude.
   'code reçu par e-mail':'login.code','je ne reçois pas le code':'login.code','message introuvable':'login.code','session expirée':'ask.session','je suis deconnecter':'ask.session','accès refusé':'ask.session','mon téléphone est en panne':'ask.phone',
   'raccourcis':'nav.more','graphique':'chart.value','montant du mois':'home.month','total du mois':'home.month','la liste est vide':'ask.empty','a traiter':'focus.all','qui peut voir mes données':'nav.private',

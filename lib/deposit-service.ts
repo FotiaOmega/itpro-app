@@ -3,7 +3,7 @@ import {bookOf,buyerProblem,clientProblem,currentBills,isBilling,makeCredit,next
 import {depositBill,depositCommand,makeDeposit,maxDeposits} from '../app/deposits';
 import {held,kept,paymentSchema,seal,type Payment} from '../app/payments';
 import {quoteTotal} from '../app/quotes';
-import {branded} from '../app/seller';
+import {branded,misrated} from '../app/seller';
 import {gather,lastOf,nameplate,stillOpen,theClient} from '../db/queries';
 import {reject,stale,type Refusal} from './outcome';
 import type {Tied} from './payment-service';
@@ -38,7 +38,7 @@ export async function writeDeposit(db:Pick<D1Database,'prepare'|'batch'>,owner:s
   if(work?.state==='fini')return reject('Ce travail est terminé. Note l’argent reçu sur sa fiche, comme un règlement.');
   if(cmd.day>day)return reject('La date de l’acompte est dans le futur.');
   if(cmd.day<quote.accepted)return reject('L’acompte ne peut pas être reçu avant l’accord du client.');
-  if(issuer&&quote.lines.some(l=>(issuer.tax==='franchise')!==(l.rate===0)))return reject('Ton régime de TVA a changé depuis ce devis. Fais-en un nouveau avant d’encaisser un acompte.');
+  if(issuer&&misrated(issuer,quote))return reject('Ton régime de TVA a changé depuis ce devis. Fais-en un nouveau avant d’encaisser un acompte.');
   if(cmd.amount>left)return reject(left>0?'Il reste '+euros(left)+' à payer sur ce devis. Vérifie le montant.':'Ce devis est déjà payé en entier.');
   if(held(own).length>=maxDeposits)return reject('Vingt acomptes au maximum pour un devis.');
   if(cmd.bill){

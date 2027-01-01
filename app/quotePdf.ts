@@ -2,7 +2,7 @@ import {euros,pretty,quoteNumber,type Quote} from './model';
 import {amounts,quantity,rateText,sums,unitPrice} from './lines';
 import {agreementText,earlyRequest,quoteTerms,type Parties} from './quotes';
 import {withdrawalForm,withdrawalNotice} from './withdrawal';
-import {headName,legalName,type Seller} from './seller';
+import {untaxed,headName,legalName,type Seller} from './seller';
 import {openPaper,written,type Letters} from './pdfKit';
 import {firmLines,translation,type Translation} from './quoteWords';
 
@@ -10,7 +10,7 @@ import {firmLines,translation,type Translation} from './quoteWords';
 type Sides=Parties&{issuer:Seller;place:string;logo?:string};
 export const makeQuotePDF=(q:Quote,sides:Sides)=>written(letters=>drawQuote(q,letters,sides));
 async function drawQuote(q:Quote,letters:Letters,{issuer:s,buyer,address,place,logo}:Sides){
- const taxed=s.tax==='tva',t=sums(q.lines);
+ const taxed=!untaxed(s,q),t=sums(q.lines),net=q.reverse?' HT':'';
  const page=await openPaper({letters,title:'DEVIS '+quoteNumber(q),author:s.legal,head:headName(s),logo,dated:'Établi le '+pretty(q.date)});
  page.parties(['ENTREPRISE',[legalName(s),s.address,'SIREN '+s.siren,s.vatId?'TVA '+s.vatId:'',s.phone??'',s.email].filter(Boolean)],['CLIENT',[buyer,address]]);
  page.paragraph(q.label,true);
@@ -18,11 +18,11 @@ async function drawQuote(q:Quote,letters:Letters,{issuer:s,buyer,address,place,l
  if(q.object)page.paragraph(q.object);
  page.gap(10);
  page.table(taxed?176:230,taxed?[{name:'QTÉ',right:290},{name:'PRIX TTC',right:388,size:9},{name:'TVA',right:445,size:9},{name:'TOTAL TTC',right:547,strong:true}]
-  :[{name:'QTÉ',right:354},{name:'PRIX UNITAIRE',right:450,size:9},{name:'TOTAL',right:547,strong:true}],
+  :[{name:'QTÉ',right:354},{name:'PRIX UNITAIRE'+net,right:450,size:9},{name:'TOTAL'+net,right:547,strong:true}],
   q.lines.map(l=>({label:l.label,cells:[quantity(l,'unité'),unitPrice(l.unit),...(taxed?[rateText(l.rate)]:[]),euros(amounts(l).gross)]})));
  page.totals((taxed?103:67)+(taxed?t.byRate.size*18:0),taxed?[{label:'Total HT',value:euros(t.net)},
   ...[...t.byRate].map(([rate,part])=>({label:'TVA '+rateText(rate)+' sur '+euros(part.net),value:euros(part.tax)})),
-  {label:'Total TTC',value:euros(t.gross),strong:true}]:[{label:'Total',value:euros(t.gross),strong:true}]);
+  {label:'Total TTC',value:euros(t.gross),strong:true}]:[{label:'Total'+net,value:euros(t.gross),strong:true}]);
  for(const line of quoteTerms(q,s,buyer))page.paragraph(line);
  if(q.accepted)page.agreement(agreementText(q),q.signature);
  else page.signHere(['Pour l’entreprise','Date et signature\u00a0:'],['Pour le client','Date, signature et mention «\u00a0Bon pour accord\u00a0»\u00a0:'],q.withdrawal?earlyRequest:'');
@@ -39,7 +39,7 @@ async function drawQuote(q:Quote,letters:Letters,{issuer:s,buyer,address,place,l
  return page.save();
 }
 function drawOther(page:Awaited<ReturnType<typeof openPaper>>,t:Translation,s:Seller,client:string[]){
- const {w}=t,taxed=s.tax==='tva',up=(text:string)=>text.toLocaleUpperCase('fr-FR');
+ const {w}=t,taxed=t.taxed,up=(text:string)=>text.toLocaleUpperCase('fr-FR');
  page.start();
  page.chapter(t.title);page.paragraph(w.note+(t.partial?' '+w.left:''),true);page.gap(4);
  page.parties([up(w.firm),firmLines(s,w)],[up(w.client),client]);

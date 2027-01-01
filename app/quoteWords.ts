@@ -2,7 +2,7 @@ import {amounts,rateText,sums,unitPrice} from './lines';
 import {prepaid,type Bill} from './invoicing';
 import {euros,quoteNumber,type Quote} from './model';
 import {agreementText,quoteTerms,type Parties,type Terms} from './quotes';
-import {franchiseText,legalName,type Seller} from './seller';
+import {franchiseText,legalName,untaxed,type Seller} from './seller';
 import {counted,dated,type Tongue} from './tongues';
 import {us} from './withdrawal';
 
@@ -12,6 +12,8 @@ import {us} from './withdrawal';
 type Sheet={name:string;note:string;left:string;dated:(day:string)=>string;firm:string;client:string;place:string;home:string;workshop:string;remote:string;item:string;qty:string;price:string;gross:string;vat:string;total:string;
  tax:(rate:string,sum:string)=>string;net:string;all:string;rights:string;form:string;early:string;notice:(q:Quote,s:Seller)=>string[];lines:(q:Quote,s:Seller)=>string[];terms:Terms};
 const legalFree:Record<Tongue,(day:string)=>string>={de:day=>'Keine MwSt., Kleinunternehmerregelung nach französischem Recht ('+franchiseText(day)+').',en:day=>'No VAT charged, small business exemption under French law ('+franchiseText(day)+').'};
+// Les mentions de la directive 2006/112/CE (article 226, 11 bis) dans chaque langue, à côté du mot français que la loi demande.
+const owedByClient:Record<Tongue,string>={de:'Autoliquidation\u00a0: Steuerschuldnerschaft des Leistungsempfängers.',en:'Autoliquidation\u00a0: Reverse charge, VAT is payable by the customer.'};
 export const sheets:Record<Tongue,Sheet>={
  de:{name:'Angebot',note:'Übersetzung zur Information. Verbindlich ist allein der französische Text.',left:'* Nicht übersetzt.',dated:day=>'Erstellt am '+day,firm:'Betrieb',client:'Kunde',place:'Ort: ',home:'beim Kunden',workshop:'in unseren Räumen',remote:'aus der Ferne',
   item:'Bezeichnung',qty:'Menge',price:'Einzelpreis',gross:'Einzelpreis inkl. MwSt.',vat:'MwSt.',total:'Gesamt',tax:(rate,sum)=>'MwSt. '+rate+' auf '+sum,net:'Summe netto',all:'Gesamtbetrag inkl. MwSt.',rights:'Widerrufsrecht',form:'Widerrufsformular',
@@ -33,7 +35,7 @@ export const sheets:Record<Tongue,Sheet>={
    timing:'Ausführung: ',deposit:(rate,sum,later)=>'Anzahlung'+(later?'':' bei Auftragserteilung')+': '+rate+'\u00a0%, das sind '+sum+(later?', zahlbar ab dem achten Tag nach der Unterschrift':'')+'.',
    urgent:'Vom Kunden angeforderte Notfallreparatur. Für Arbeiten und Teile, die für den Notfall unbedingt nötig sind, hat ein Verbraucher kein Widerrufsrecht (französisches Verbrauchergesetzbuch, Artikel L221-28, 8°).',
    hold:sum=>'Vor der Abfahrt werden '+sum+' auf der Karte des Kunden reserviert, ohne Abbuchung. Der reservierte Betrag wird nach Abschluss der Arbeit eingezogen oder freigegeben.',
-   franchise:legalFree.de,pay:'Zahlung: ',card:'mit Karte, nach Abschluss der Arbeit',waste:'Bauabfälle: ',
+   franchise:legalFree.de,reverse:owedByClient.de,pay:'Zahlung: ',card:'mit Karte, nach Abschluss der Arbeit',waste:'Bauabfälle: ',
    only:rate=>'Arbeiten zu '+rate+': ',certificate:(name,saving)=>'Ich, '+name+', bestätige mit meiner Unterschrift, dass die ausgeführten Arbeiten Wohnräume betreffen, die seit mehr als zwei Jahren fertiggestellt sind, und dass sie innerhalb von höchstens zwei Jahren weder zur Errichtung eines neuen Gebäudes im Sinne von Artikel 257 des französischen Steuergesetzbuchs (CGI) führen noch die Geschossfläche der bestehenden Räume um mehr als 10\u00a0% vergrößern'+(saving?'. Es handelt sich um Arbeiten zur energetischen Sanierung':'')+'.',
    insurance:'Betriebshaftpflichtversicherung: ',mediator:'Verbraucherschlichtungsstelle: ',
    agreed:(day,signer)=>'Einverstanden, am '+day+' · '+signer,order:'Bestellnummer des Kunden: ',early:'Auf Wunsch des Kunden beginnt die Leistung vor Ablauf der vierzehntägigen Widerrufsfrist. Ihm ist bekannt, dass er dieses Recht verliert, sobald die Leistung vollständig erbracht ist.',
@@ -59,7 +61,7 @@ export const sheets:Record<Tongue,Sheet>={
    timing:'Timing: ',deposit:(rate,sum,later)=>'Deposit'+(later?'':' on ordering')+': '+rate+'\u00a0%, that is '+sum+(later?', payable from the eighth day after signing':'')+'.',
    urgent:'Emergency repair requested by the client. A consumer has no withdrawal period for the work and parts strictly necessary for the emergency (French Consumer Code, article L221-28, 8°).',
    hold:sum=>'Before departure, '+sum+' is held on the client’s card, without being charged. The amount held is collected once the work is finished, or released.',
-   franchise:legalFree.en,pay:'Payment: ',card:'by card, once the work is finished',waste:'Site waste: ',
+   franchise:legalFree.en,reverse:owedByClient.en,pay:'Payment: ',card:'by card, once the work is finished',waste:'Site waste: ',
    only:rate=>'Work at '+rate+': ',certificate:(name,saving)=>'I, the undersigned '+name+', certify that the work concerns residential premises completed more than two years ago, and that over a period of two years at most it will neither contribute to the production of a new building within the meaning of article 257 of the French Tax Code (CGI) nor increase the floor area of the existing premises by more than 10\u00a0%'+(saving?'. The work is energy renovation work':'')+'.',
    insurance:'Professional insurance: ',mediator:'Consumer mediator: ',
    agreed:(day,signer)=>'Agreed, on '+day+' · '+signer,order:'Client’s purchase order: ',early:'At the client’s request, the service begins before the end of the fourteen-day withdrawal period. The client knows that this right is lost once the service has been fully performed.',
@@ -79,10 +81,10 @@ export const spoken=(q:Quote):Quote=>({...q,label:or(q.label,q.also?.label),timi
 // Tout ce qu'une feuille traduite montre, à l'écran comme dans le PDF.
 export function translation(q:Quote,s:Seller,buyer:string){
  if(!q.tongue)return null;
- const w=sheets[q.tongue],t=spoken(q),taxed=s.tax==='tva',{net,gross,byRate}=sums(q.lines),{terms}=w,all=quoteTerms(t,s,buyer,terms);
- return {w,tongue:q.tongue,title:w.name+' '+quoteNumber(q),label:t.label,object:q.object?objectIn(q.tongue,q.object):'',dated:w.dated(terms.day(q.date)),place:w.place+(q.place==='onsite'?q.address.replace(/\s*\n\s*/g,', ')||w.home:q.place==='workshop'?w.workshop:w.remote),
+ const w=sheets[q.tongue],t=spoken(q),taxed=!untaxed(s,q),{net,gross,byRate}=sums(q.lines),{terms}=w,all=quoteTerms(t,s,buyer,terms);
+ return {w,taxed,tongue:q.tongue,title:w.name+' '+quoteNumber(q),label:t.label,object:q.object?objectIn(q.tongue,q.object):'',dated:w.dated(terms.day(q.date)),place:w.place+(q.place==='onsite'?q.address.replace(/\s*\n\s*/g,', ')||w.home:q.place==='workshop'?w.workshop:w.remote),
   lines:t.lines.map(l=>({label:l.label,qty:counted(q.tongue!,l),unit:unitPrice(l.unit),rate:taxed?rateText(l.rate):'',total:euros(amounts(l).gross)})),
-  totals:taxed?[{label:w.net,value:euros(net)},...[...byRate].map(([rate,part])=>({label:w.tax(rateText(rate),euros(part.net)),value:euros(part.tax)})),{label:w.all,value:euros(gross),strong:true}]:[{label:w.total,value:euros(gross),strong:true}],
+  totals:taxed?[{label:w.net,value:euros(net)},...[...byRate].map(([rate,part])=>({label:w.tax(rateText(rate),euros(part.net)),value:euros(part.tax)})),{label:w.all,value:euros(gross),strong:true}]:[{label:q.reverse?w.net:w.total,value:euros(gross),strong:true}],
   terms:all,agreed:q.accepted?agreementText(q,terms):[],rights:q.withdrawal?w.notice(t,s):[],form:q.withdrawal?w.lines(t,s):[],partial:[t.label,...all,...t.lines.map(l=>l.label)].some(text=>text.endsWith(' *'))};
 }
 export type Translation=NonNullable<ReturnType<typeof translation>>;
@@ -102,6 +104,6 @@ export function billWords(b:Bill):string[]{
  return [w.note,w.names[credit?'credit':b.deposit?'deposit':'invoice']+' '+b.number+w.of(day(b.day))+(credit?w.about(b.original,day(b.originalDay||b.day)):'')+'.',
   ...(d.object?[objectIn(d.tongue,d.object)]:[]),credit?w.back(sum):b.deposit?w.taken(sum,day(b.deposit.day)):w.pay(sum,day(d.due)),
   ...(less.gross&&!credit?[w.less(euros(less.gross))]:[]),
-  s.tax==='franchise'?legalFree[d.tongue](b.day):w.vat(euros(whole.tax-less.tax)),
+  s.tax==='franchise'?legalFree[d.tongue](b.day):d.reverse?owedByClient[d.tongue]:w.vat(euros(whole.tax-less.tax)),
   ...(credit||b.deposit?[]:[sheets[d.tongue].terms.pay+s.instructions])];
 }
