@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {KeyRound,FileDown,Mail,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {KeyRound,BellRing,FileDown,Mail,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -10,7 +10,7 @@ import {Billing} from './Billing';
 import {OfflineOffer,OfflineSetting} from './OfflineView';
 import {Devices,Focus,Shortcuts,TaskList} from './tracker';
 import {Catalogue} from './Catalogue';
-import {Avatar,Badge,Contacts,Empty,Long,Mark,SearchBox,useJob,useKept,useModules,useMoney,useRole,useWork} from './ui';
+import {Avatar,Badge,Contacts,Empty,Long,Mark,SearchBox,useJob,useKept,useModules,useMoney,useRole,useService,useWork} from './ui';
 import {awayOn,forWhom,mateName,myJobs,nobody} from './crew';
 import type {Block} from './home';
 import {QuoteLine,useNewQuote} from './QuotesView';
@@ -314,7 +314,7 @@ function Finance(){
 const Choice=({help,icon,act,off=false,children}:{help:string;icon:ReactNode;act:()=>void;off?:boolean;children:string})=>
  <button data-help={help} disabled={off} onClick={act}><span className="tile">{icon}</span><span className="grow">{children}</span><ChevronRight size={18}/></button>;
 function Settings(){
- const {show,reload,marks,rows,day,company,signOut,busy,photos,services}=useWork(),{may}=useRole(),job=useJob();
+ const {show,reload,marks,rows,day,company,signOut,busy,photos,services}=useWork(),{may}=useRole(),job=useJob(),alerts=useService('alerte');
  const backup=may('backup')?backupNotice(marks,filled(rows),day):'';
  return <div className="board settings"><section className="card pad"><h2>Mon espace</h2>
  <p className="hint">{signature(company)}<br/>{trades[company.trade].name}</p>
@@ -333,6 +333,7 @@ function Settings(){
   {may('plan')&&<Choice help="plan.open" icon={<BadgeCheck/>} act={()=>show({type:'plan'})}>Mon abonnement</Choice>}
   {services&&may('plan')&&<Choice help="services.open" icon={<Plug/>} act={()=>show({type:'services'})}>Services reliés</Choice>}
   {may('backup')&&<Choice help="keys.open" icon={<KeyRound/>} act={()=>show({type:'keys'})}>Autres logiciels et agendas</Choice>}
+  {alerts&&<Choice help="bell.open" icon={<BellRing/>} act={()=>show({type:'bells'})}>Notifications</Choice>}
   <Choice help="widgets.open" icon={<LayoutGrid/>} act={()=>show({type:'widgets'})}>Choisir ce que montre mon accueil</Choice>
   <Choice help="security.open" icon={<ShieldCheck/>} act={()=>show({type:'security'})}>Sécurité de mon compte</Choice>
   <Choice help="nav.sync" icon={<RefreshCw/>} act={reload}>Actualiser les données</Choice>

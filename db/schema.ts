@@ -79,6 +79,15 @@ export const sessions = sqliteTable('sessions', {
   expires: integer('expires').notNull()
 }, table => [index('sessions_by_account').on(table.account)]);
 
+// Les appareils à prévenir. La ligne part avec la connexion qui l'a écrite : un appareil déconnecté ne sonne plus. « payload » : l'adresse donnée par son navigateur et ses deux clés publiques.
+export const bells = sqliteTable('bells', {
+  id: text('id').primaryKey(),
+  session: text('session').notNull().references(() => sessions.id, {onDelete: 'cascade'}),
+  account: text('account').notNull().references(() => accounts.id),
+  payload: text('payload').notNull(),
+  at: integer('at').notNull()
+}, table => [index('bells_by_account').on(table.account), index('bells_by_session').on(table.session)]);
+
 // Codes de connexion en attente. Ni le code ni le secret du navigateur ne sont écrits, seulement leurs empreintes.
 export const loginCodes = sqliteTable('login_codes', {
   id: text('id').primaryKey(),

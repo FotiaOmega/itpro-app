@@ -5,6 +5,7 @@ import {declared,serviceIds,type ServiceId} from '../app/services';
 import {paperRegistry,registryOf,type DomainEnv,type Registry} from './domains';
 import {mapperOf,paperMap,type Mapper} from './map';
 import {paperPlatform,platformOf,type Platform,type PlatformEnv} from './platform';
+import {ringerOf,type Ringer} from './push';
 
 // Les services extérieurs : ce que chacun sait faire, et qui le rend. Aucun n'est branché aujourd'hui.
 // Un vrai prestataire demande deux choses : sa clé, et son nom dans les textes juridiques (« declared », app/services.ts).
@@ -20,8 +21,8 @@ export type Reader={by:string;read:(page:{image:string;role:string})=>Promise<st
 export type Wall={by:string;publish:(post:{account:string;text:string;photo?:string})=>Promise<string>};
 // « seconds » : combien de temps ces accès de passage servent.
 export type Relay={by:string;servers:(seconds:number)=>Promise<IceServer[]>};
-export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;lecture?:Reader;devis?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay;domaine?:Registry};
-export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string;VISIO_CLE?:string;VISIO_JETON?:string}&PlatformEnv&DomainEnv;
+export type Services={alerte?:Ringer;sms?:Texter;lettre?:Registrar;texte?:Writer;lecture?:Reader;devis?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay;domaine?:Registry};
+export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string;VISIO_CLE?:string;VISIO_JETON?:string;NOTIFICATIONS_CLE?:string}&PlatformEnv&DomainEnv;
 type Call=typeof fetch;
 
 const patience=()=>AbortSignal.timeout(20_000);
@@ -117,7 +118,10 @@ export function wallOf({GOOGLE_JETON:token}:ServiceEnv,call:Call=fetch):Wall|nul
 }
 
 // Pour les tests et un ordinateur de développement : tout répond, rien ne part, et rien ne se paie. Une lettre finit selon son destinataire, pour essayer chaque suite.
+// La clé de l'exemple officiel de la RFC 8291 : tout le monde la connaît, elle ne sert qu'ici. L'appareil d'un essai répond sur cet ordinateur.
+const samplePush={x:'_jP0qw3qcZFNtVgj9ztUlI9BMG2SBzLbuaWaUyhkgiA',y:'Dll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8',d:'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'};
 const pretend:Required<Services>={
+ alerte:{...ringerOf({NOTIFICATIONS_CLE:JSON.stringify(samplePush)},(url,init)=>fetch(url,init),Date.now,'simulation')!,local:endpoint=>/^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(endpoint)},
  sms:{by:'simulation',send:async({to})=>'essai-'+to.slice(-4)},
  lettre:{by:'simulation',owns:async()=>true,send:async({to})=>'essai-'+(/refus/i.test(to.email)?'refuse':/absent/i.test(to.email)?'ignore':'accepte'),state:async(_,key)=>({state:key.replace('essai-','') as LetterState,at:''})},
  texte:{by:'simulation',write:async({facts,most})=>('Texte d’essai, écrit par un assistant simulé.\n'+facts.replace(/<\/?faits>/g,'').trim()).slice(0,most)},
@@ -132,7 +136,7 @@ const pretend:Required<Services>={
 const home=['localhost','127.0.0.1','[::1]'];
 export function servicesFor(env:ServiceEnv,url:string,call:Call=fetch,allowed:readonly ServiceId[]=declared):Services{
  const played=home.includes(new URL(url).hostname)?(env.SIMULATIONS??'').split(',').map(id=>id.trim()):[];
- const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),lecture:readerOf(env,call),devis:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call),domaine:registryOf(env,call)};
+ const real:{[K in ServiceId]:Services[K]|null}={alerte:ringerOf(env,call),sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),lecture:readerOf(env,call),devis:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call),domaine:registryOf(env,call)};
  return Object.fromEntries(serviceIds.flatMap(id=>{const one=played.includes(id)?pretend[id]:allowed.includes(id)?real[id]:null;return one?[[id,one]]:[]}));
 }
 // La tâche de nuit n'a pas d'adresse à regarder. Sans personne pour dire oui, elle ne calcule rien.

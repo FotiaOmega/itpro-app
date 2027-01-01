@@ -28,6 +28,7 @@ import {keysRequest} from '../../lib/key-service.ts';
 import {feedRequest,openRequest} from '../../lib/open-data.ts';
 import {publicPage} from '../../lib/public-page.ts';
 import {current} from '../../app/agreement.ts';
+import {bellRequest,ringing} from '../../lib/bell-service.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
 export function openSite(allowed){
@@ -46,41 +47,44 @@ export function openSite(allowed){
     // Une page publique, telle que « worker/index.ts » la rend. « index » : cette adresse est ouverte aux moteurs de recherche.
     page:(path,{index=false,origin='https://arwetowa.test',domains,method='GET'}={})=>publicPage(new Request(origin+path,{method}),db,{style:'',index,domains,pictures:!!site.store,offers:site.offers,now:site.now?.()})};
   const identity=request=>()=>currentAccount(request,{db,allowed,now:site.now?.()});
+  // Une nouvelle pour l'artisan : par e-mail, et sur ses appareils quand les notifications sont ouvertes.
+  const news=()=>ringing(site.post,db,site.services?.alerte,()=>site.now?.()??Date.now());
   const routes={
     '/api/login/code':request=>askCode(request,{db,allowed,now:site.now?.(),guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),
     '/api/login/verify':request=>checkCode(request,{db,allowed,key:site.key,now:site.now?.()}),
+    '/api/bells':request=>bellRequest(request,identity(request),db,{bell:site.services?.alerte,pace:site.pace,now:site.now?.()}),
     '/api/security':request=>securityRequest(request,identity(request),db,{key:site.key,now:site.now?.()}),
     '/api/plan':request=>planRequest(request,identity(request),db,{till:site.till,offers:site.offers,now:site.now?.()}),
     '/api/team':request=>teamRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/portal':request=>portalRequest(request,identity(request),db,{post:site.post,offers:site.offers,now:site.now?.()}),
     // L'espace d'un client : aucun compte, et les e-mails partent par le même service que les autres.
-    '/api/client':request=>guestRequest(request,db,{cashier:site.cashier,post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
+    '/api/client':request=>guestRequest(request,db,{cashier:site.cashier,post:news(),store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:()=>{}}),
     // Le site publié et ce qui en vient. « site.human » dit si le contrôle anti-robot passe.
     '/api/site':request=>siteRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     // « site.robot » à null : aucune clé de contrôle, comme avant leur réglage en ligne.
-    '/api/public':request=>leadRequest(request,db,{guard:site.robot===null?null:{site:'',human:site.human??(async()=>true)},pace:site.pace,post:site.post,store:site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
-    '/api/review':request=>reviewRequest(request,db,{post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
-    '/api/relay':request=>relayRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
-    '/api/mission':request=>missionRequest(request,identity(request),db,{post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
-    '/api/checkout':request=>checkoutRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
-    '/api/checkout/hook':request=>checkoutNews(request,db,{cashier:site.cashier,post:site.post,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/public':request=>leadRequest(request,db,{guard:site.robot===null?null:{site:'',human:site.human??(async()=>true)},pace:site.pace,post:news(),store:site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/review':request=>reviewRequest(request,db,{post:news(),pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/relay':request=>relayRequest(request,identity(request),db,{post:news(),store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/mission':request=>missionRequest(request,identity(request),db,{post:news(),store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/checkout':request=>checkoutRequest(request,identity(request),db,{cashier:site.cashier,post:news(),pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/checkout/hook':request=>checkoutNews(request,db,{cashier:site.cashier,post:news(),now:site.now?.(),background:work=>waits.push(work)}),
     '/api/visio':request=>visioRequest(request,identity(request),db,{services:site.services,pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/arrival':request=>arrivalRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/tag':request=>tagRequest(request,identity(request),db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/share':request=>shareRequest(request,identity(request),db,{store:site.store,pace:site.pace,offers:site.offers,now:site.now?.()}),
-    '/api/addon':request=>addonRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/addon':request=>addonRequest(request,identity(request),db,{cashier:site.cashier,post:news(),store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     // Les services extérieurs : aucun, comme en ligne aujourd'hui. « site.services » en donne de faux.
     '/api/outside':request=>outsideRequest(request,identity(request),db,{services:site.services,offers:site.offers,now:site.now?.(),pace:site.pace}),
     // Les accès donnés à un autre logiciel, puis ce qu'il lit ou dépose avec eux, sans session.
     '/api/keys':request=>keysRequest(request,identity(request),db,{services:site.services,offers:site.offers,now:site.now?.()}),
-    '/api/v1/':request=>openRequest(request,db,{services:site.services,pace:site.pace,post:site.post,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/v1/':request=>openRequest(request,db,{services:site.services,pace:site.pace,post:news(),offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/agenda/':request=>feedRequest(request,db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
     '/api/agreement':request=>agreementRequest(request,identity(request),db),
     '/api/closing':request=>closingRequest(request,identity(request),db,{post:site.post,background:()=>{}}),
-    '/api/records':request=>recordsRequest(request,identity(request),db,{cashier:site.cashier,services:site.services,pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.()}),
+    '/api/records':request=>recordsRequest(request,identity(request),db,{cashier:site.cashier,services:site.services,pace:site.pace,album:!!site.store,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     '/api/photos':request=>photosRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/files':request=>filesRequest(request,identity(request),db,site.store,{pace:site.pace,offers:site.offers,now:site.now?.()})
   };

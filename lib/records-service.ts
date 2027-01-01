@@ -18,6 +18,7 @@ import {writePayment} from './payment-service';
 import {writeDeposit} from './deposit-service';
 import {addedBy} from './extra';
 import {guarded,moved,type Identity} from './gate';
+import {failed} from './journal';
 import {keepLogo} from './logo-service';
 import {awaitingCode,type Account} from './login';
 import type {Refusal} from './outcome';
@@ -27,6 +28,7 @@ import {may,mayRead,mayWrite} from '../app/roles';
 import {keptFields,signed,veil,veilCompany,veiled,within} from '../app/scope';
 import {closedAccount,error,hasty,heavyDay,notAllowed,readBody,reply,rushed,sameApp,spaceFor} from './requests';
 import {trace} from './trace';
+import {teamNews,watched} from './team-news';
 import {invitesFor,teamOf,type Seat} from './team-service';
 import {mark,stepped,steppedAfter} from './version';
 import {countVolume} from './volume';
@@ -47,7 +49,7 @@ const commands:Record<string,Write>={
 // Ces fiches-là se lisent avant de partir. Les autres passent telles quelles : les relire une par une prendrait du temps au serveur pour rien.
 const read=new Set(['issuer','billDraft','invoice','credit','payment','logo','photo','erased','backup']),old=/"(?:remote|paid)":/;
 
-type Options={pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number;cashier?:Cashier|null;services?:Services};
+type Options={background?:(work:Promise<unknown>)=>void;pace?:Pick<RateLimit,'limit'>;album?:boolean;offers?:Offers;now?:number;cashier?:Cashier|null;services?:Services};
 type User=Pick<Account,'account'|'email'|'company'|'closed'|'role'|'sub'|'crew'>;
 async function readAll(db:Db,owner:string,space:string,known:string|null,{account,role,sub}:User,album:boolean,offers:Offers,cashier:Cashier|null,services:Services,now:number){
   const {open}=offers,outside=openServices(services,rightsOf(sub,now,offers));
@@ -84,7 +86,7 @@ async function ownsTarget(db:Db,owner:string,who:string,command:unknown){
 }
 
 // « album » : le rangement des photos est ouvert. Sans lui, la réponse n'en parle pas.
-export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pace,album=false,offers=usual,now=Date.now(),cashier=null,services={}}:Options={}){
+export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pace,album=false,offers=usual,now=Date.now(),cashier=null,services={},background=()=>{}}:Options={}){
   return guarded('records_failed',request.method==='GET'?'La lecture des données a échoué.':'Enregistrement non confirmé. Actualise les données.',async()=>{
     const account=await identity();
     // « code » : un code est attendu dans ce navigateur, l'écran peut reprendre sa saisie après un rechargement.
@@ -173,8 +175,11 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     // Le travail commence, se termine ou change de jour : le client n'a plus d'arrivée à suivre, et la position s'efface avec le lien.
     // Toujours après l'historique, qui compte ce que l'écriture vient de changer. Un travail supprimé perd ses liens avec « sweep ».
     const arrived=!remove&&row.kind==='visit'&&!canLeave(row,today())?[db.prepare("DELETE FROM passes WHERE company=?1 AND kind='arrival' AND target=?2 AND EXISTS (SELECT 1 FROM records v WHERE v.owner=?1 AND v.id=?2 AND json_extract(v.payload,'$.state')=?3 AND json_extract(v.payload,'$.date')=?4 AND json_extract(v.payload,'$.place')=?5)").bind(owner,row.id,row.state,row.date,row.place)]:[];
+    // À plusieurs, un travail confié, un message ou une absence sonne chez les autres. L'état d'avant se lit avant d'écrire.
+    const bell=account.crew>1&&watched(row.kind)?services.alerte:undefined,old=bell&&row.rev?await db.prepare('SELECT payload FROM records WHERE owner=? AND id=?').bind(owner,row.id).first<{payload:string}>():null;
     const {change:result,next,step}=await steppedAfter<{payload:string}>(db,owner,history.before,run(change(owner,row,remove,at,kept,reachOf(row.kind),adds)),...(job?[run(raise(owner,job,adds))]:[]),...(remove&&row.kind==='person'?[trace(db,request,account,'erased')]:[]),...history.undone,...arrived,...(remove?sweep(owner,row).map(run):[]));
     if(!result.meta.changes) return error('Fiche modifiée, protégée ou liée à un autre dossier. Actualise les données avant de réessayer.',409);
+    if(bell)background(teamNews(db,bell,{owner,author:account.account,before:old?JSON.parse(old.payload) as Entry:null,after:remove?null:kept,day:today(),now}).catch(cause=>failed('push_failed',cause)));
     // Un nouveau devis revient de la base avec son numéro. Les autres fiches sont enregistrées telles quelles.
     const [saved]=result.results??[];
     return reply({row:saved?veil(JSON.parse(saved.payload),me):{...kept,rev:row.rev+1},...(job&&next?.results[0]&&{also:[veil(JSON.parse(next.results[0].payload),me)]}),...step,...(remove&&row.kind==='person'?{erasedAt:at}:{})});

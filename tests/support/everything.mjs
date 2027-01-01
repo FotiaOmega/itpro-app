@@ -48,6 +48,7 @@ import {CompareSheet} from '../../app/PricesView.tsx';
 import {KeysSheet} from '../../app/KeysView.tsx';
 import {VisioSheet} from '../../app/VisioView.tsx';
 import {DomainSheet} from '../../app/DomainView.tsx';
+import {BellSheet} from '../../app/BellView.tsx';
 import {ProposeLines} from '../../app/ProposalView.tsx';
 import {ReadingSheet} from '../../app/ReadingView.tsx';
 import {SupportSheet} from '../../app/SupportView.tsx';
@@ -430,6 +431,11 @@ function proposing(firm){
   const draw=(props,at=rich)=>render(at,{services:{devis:20},panel:{type:'estimate',row:offer(at,'Offre à finir',0,{rev:0})},view:()=>el(ProposeLines,{...base,...props})});
   return [draw({}),draw({first}),draw({first,room:1}),draw({first},{...firm,services:[]})];
 }
+// Les notifications, dans chaque état de l'appareil, seul et à plusieurs.
+function bells(firm){
+  const draw=(first,more={})=>render(firm,{services:{alerte:0},panel:{type:'bells'},view:()=>el(BellSheet,{first}),...more});
+  return [render(firm,{services:{alerte:0},page:'settings'}),...['install','absent','refused','off','on',null].map(first=>draw(first)),draw('on',{team:crew,me:{id:crew[0].id,name:'',role:'gerant',prefs:{hidden:[],seen:0}}}),draw('on',{team:crew,me:{id:crew[1].id,name:'Tom',role:'terrain',prefs:{hidden:[],seen:0}}})];
+}
 // Un message à l'assistance : vide, commencé, et avec la formule qui passe devant.
 function reaching(firm){
   const sub={plan:'entreprise',cycle:'month',status:'active',until:Infinity,ending:false,next:'',promo:'',extras:{},fewer:null},open={plan:{sub,open:true},rights:rightsOf(sub,0,{...selling,open:true})};
@@ -505,7 +511,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

@@ -3,6 +3,7 @@ import type {Counter,FeatureId} from './plans';
 // Les services extérieurs dont Arwetowa sait se servir. Chacun est écrit et essayé avec un prestataire simulé, puis fermé : sans clé, il est absent, et aucun écran n'en parle.
 // « by » : le prestataire prévu. « counter » : le quota du mois qu'il consomme. « linked » : l'artisan a son propre compte chez lui.
 export const services={
+ alerte:{name:'Notifications sur tes appareils',by:'Apple, Google, Microsoft ou Mozilla, selon l’appareil',feature:'core'},
  sms:{name:'Envoi des SMS',by:'Brevo',feature:'sms',counter:'sms'},
  lettre:{name:'Lettre recommandée électronique',by:'AR24',feature:'registered',linked:'Ton numéro de compte AR24'},
  texte:{name:'Propositions de texte',by:'Anthropic',feature:'ai',counter:'ai'},

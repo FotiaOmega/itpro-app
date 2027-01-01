@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**204 écrans**, **1244 explications** (1215 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**205 écrans**, **1249 explications** (1220 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **143 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **144 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1762 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1103 boutons, liens et cases dans 92 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1769 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 8 | 6 | `prices` |  | partiel |
-| Tes réglages | 24 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 25 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 25 | 9 |  | `quotidien` | partiel |
@@ -249,6 +249,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Le trajet de ta journée | 5 | 0 |  |  | à tester |
 | Voir un problème en vidéo | 15 | 0 |  |  | à tester |
 | Écrire à l’assistance | 5 | 0 |  |  | à tester |
+| Les notifications | 6 | 0 |  |  | à tester |
 | Lire un ticket en photo | 5 | 0 |  |  | à tester |
 | Ton nom de domaine | 8 | 0 |  |  | à tester |
 | Relier un autre logiciel | 14 | 0 |  |  | à tester |
@@ -521,6 +522,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Le trajet de ta journée** | Dans quel ordre voir mes clients ?<br>Comment garder un rendez-vous à l’heure promise ? | Coche les heures promises, puis regarde l’ordre proposé. |
 | **Voir un problème en vidéo** | Comment voir le problème avant de me déplacer ?<br>Comment garder une photo de la vidéo ?<br>Où vont les photos prises en vidéo ? | Prépare le lien, envoie-le, puis attends la vidéo ici. |
 | **Écrire à l’assistance** | À qui poser une question sur Arwetowa ?<br>Que faut-il écrire à l’assistance ?<br>Qu’est-ce qui part avec mon message ? | Écris ta question, puis ouvre ta messagerie. |
+| **Les notifications** | Comment être prévenu sur mon téléphone ?<br>Qu’est-ce qui fait sonner mon téléphone ?<br>Pourquoi mon navigateur demande-t-il une autorisation ? | Inscris cet appareil, puis envoie-toi un essai. |
 | **Lire un ticket en photo** | Arwetowa peut-il lire mes tickets ?<br>Comment bien photographier un ticket ?<br>Où ranger un ticket de carburant ? | Choisis la photo, compare, puis prépare la dépense ou le ticket. |
 | **Ton nom de domaine** | Mon site peut-il avoir sa propre adresse ?<br>Où poser la ligne de mon nom de domaine ?<br>Faut-il mettre www devant mon nom de domaine ? | Écris ton nom de domaine, pose la ligne, puis vérifie. |
 | **Relier un autre logiciel** | Comment voir mon planning dans Google Agenda ?<br>Un autre logiciel peut-il changer mes fiches ?<br>Comment voir mon planning dans l’agenda de mon téléphone ? | Donne un nom à l’accès, puis garde-le : il ne se montre qu’une fois. |

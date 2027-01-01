@@ -68,6 +68,7 @@ Un site ou une carte ne passe pas par l'application : `worker/index.ts` les écr
 | `records` | Toutes les fiches, les règlements et les factures, en JSON. Clé : entreprise et identifiant |
 | `versions` | Un repère par entreprise, changé par la base à chaque écriture |
 | `sessions`, `login_codes`, `factors` | La connexion. Aucun code ni clé n'y est en clair |
+| `bells` | Les appareils à prévenir. Une ligne part avec la connexion qui l'a écrite |
 | `events`, `agreements` | L'activité du compte pendant douze mois, les accords donnés |
 | `subscriptions`, `usage`, `promos` | L'abonnement d'une entreprise, ce qu'elle consomme dans le mois, les codes promotionnels. Vides tant que les formules sont fermées |
 | `passes`, `guests` | Les liens secrets donnés à quelqu'un qui n'a pas de compte, et les navigateurs reconnus. Seules des empreintes y sont écrites |

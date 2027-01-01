@@ -194,6 +194,8 @@ export async function signOut(request:Request,{db}:Pick<Access,'db'>){
   }catch(cause){return unavailable(cause)}
 }
 
+// L'empreinte de la connexion, telle que la base la garde.
+export async function sessionOf(request:Request){const token=readCookie(request,sessionCookie);return token?digest(token):''}
 export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
 
 // Seule source d'identité de l'application. L'invitation est revérifiée à chaque demande.

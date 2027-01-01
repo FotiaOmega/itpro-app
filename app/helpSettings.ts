@@ -233,6 +233,14 @@ const plan={
  'plan.retry':{title:'Relire mon abonnement',short:'Demande de nouveau les informations au serveur.',target:''}
 } satisfies Record<string,Topic>;
 
+// Les notifications, quand le serveur a sa clé.
+const bells={
+ 'bell.open':{title:'Notifications',ask:'Comment être prévenu sur mon téléphone ?',says:['notification','alerte','sonner','prévenir mon téléphone','push','être averti'],service:'alerte',short:'Ton téléphone ou ton ordinateur sonne quand quelque chose t’attend, même si Arwetowa est fermé.',how:'Sur iPhone et iPad, installe d’abord Arwetowa sur ton écran d’accueil.',at:{page:'settings'}},
+ 'bell.on':{title:'Prévenir cet appareil',ask:'Pourquoi mon navigateur demande-t-il une autorisation ?',service:'alerte',short:'Inscrit cet appareil, et lui seul. Ton navigateur te demande ton accord : réponds oui.',then:'L’appareil sonne jusqu’à ce que tu te déconnectes, ou que tu l’arrêtes ici.',later:'Oui, avec « Ne plus prévenir cet appareil ».',when:'Quand cet appareil n’est pas encore inscrit.',target:''},
+ 'bell.test':{title:'Envoyer un essai',service:'alerte',short:'Fait sonner tes appareils inscrits, pour vérifier.',fix:'Rien n’arrive ? Regarde si le téléphone est en silencieux, puis si Arwetowa est permis dans ses réglages.',when:'Quand cet appareil est inscrit.',target:''},
+ 'bell.off':{title:'Ne plus prévenir cet appareil',service:'alerte',short:'Cet appareil se tait tout de suite. Les autres continuent.',then:'Les e-mails arrivent toujours.',later:'Oui, avec « Prévenir cet appareil ».',when:'Quand cet appareil est inscrit.',target:''},
+ 'bell.list':{title:'Ce qui te prévient',ask:'Qu’est-ce qui fait sonner mon téléphone ?',service:'alerte',short:'Ce qu’un client fait dans son espace ou sur ton site, et ce que ton équipe te demande.',how:'La phrase ne nomme jamais le client : quelqu’un d’autre peut voir ton écran.',target:''}
+} satisfies Record<string,Topic>;
 // Écrire à l'éditeur. Le message part de la messagerie de l'artisan.
 const reach={
  'reach.open':{title:'Écrire à l’assistance',ask:'À qui poser une question sur Arwetowa ?',says:['contact','parler à quelqu’un','bug','signaler un problème','support','assistance','hotline'],short:'Prépare un message pour la personne qui fait Arwetowa. Il part de ta messagerie, et la réponse arrive dans ta boîte.',how:'Dans l’aide, touche « Je suis bloqué ou perdu » : le nom de l’écran s’ajoute alors tout seul.',at:{page:'settings'}},
@@ -241,4 +249,4 @@ const reach={
  'reach.mail':{title:'Ouvrir ma messagerie',short:'Prépare l’e-mail, avec l’adresse et l’objet déjà écrits. Tu l’envoies toi-même.',then:'La réponse arrive dans ta boîte, comme un autre e-mail.',fix:'Rien ne s’ouvre ? Touche « Copier le message », puis colle-le dans un nouvel e-mail.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']},
  'reach.copy':{title:'Copier le message',short:'Copie l’objet et le texte, pour les coller dans une messagerie ouverte ailleurs.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']}
 } satisfies Record<string,Topic>;
-export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare,...reach};
+export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare,...bells,...reach};

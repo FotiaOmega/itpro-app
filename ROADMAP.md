@@ -19,7 +19,7 @@ Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `ma
 | --- | --- | --- |
 | Photos de chantier | Avant et après dans la fiche, y compris prises sans réseau | Écrites et essayées, fermées (D-092). Il manque leur rangement chez Cloudflare (R2), avec un moyen de paiement : README, « Ouvrir les photos » |
 | Copies de secours automatiques | Une copie chaque nuit, sans rien taper | La commande est prête (`npm run copie:planifier`, D-096). Il faut la vraie base en ligne, la clé privée et le dossier (`docs/lancement.md`, A4), puis un premier essai sous Windows |
-| Notification du matin | Le téléphone annonce les rendez-vous et les rappels du jour | Une clé à poser, une adresse par appareil à garder, et les textes juridiques : l'alerte passe par Apple, Google ou Mozilla. En attendant, un rappel se met dans l'agenda du téléphone (D-095) |
+| Notification du matin | Le téléphone annonce les rendez-vous et les rappels du jour | Ouvrir d'abord les notifications, déjà écrites (D-154) : une clé à poser et les textes juridiques. En attendant, un rappel se met dans l'agenda du téléphone (D-095) |
 
 ## Demande d'abord un avis ou un contrat
 

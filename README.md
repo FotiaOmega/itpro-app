@@ -364,12 +364,12 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Douze services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, lire un ticket en photo, proposer les lignes d'un devis, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Treize services sont écrits et essayés avec un prestataire simulé, puis fermés : prévenir un téléphone, envoyer un SMS, proposer un texte, lire un ticket en photo, proposer les lignes d'un devis, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,lecture,devis,google,facture,carte,prix,appel,visio,domaine
+SIMULATIONS=alerte,sms,lettre,texte,lecture,devis,google,facture,carte,prix,appel,visio,domaine
 QUOTAS=sms=50,ai=100/400,phone=60
 ```
 
@@ -377,6 +377,7 @@ QUOTAS=sms=50,ai=100/400,phone=60
 
 | Service | Prestataire prévu | Réglages | Ce qu'il faut avant |
 | --- | --- | --- | --- |
+| Notifications | Apple, Google, Microsoft ou Mozilla, selon l'appareil. Gratuit, sans compte à ouvrir | `NOTIFICATIONS_CLE`, créée et posée par la commande ci-dessous | Dire dans les textes juridiques que l'adresse de l'appareil et l'heure d'une notification passent chez eux. Le texte, lui, est chiffré |
 | SMS | Brevo, le même que pour les e-mails | `SMS_OUVERT=oui`, avec la clé Brevo déjà posée | Acheter des SMS, et déclarer le nom d'expéditeur si Brevo le demande |
 | Texte proposé | Anthropic | `ANTHROPIC_CLE`, `ANTHROPIC_MODELE` si besoin | Un compte et un plafond de dépense par mois |
 | Ticket lu en photo | Anthropic | Les mêmes que pour le texte proposé. Chaque photo compte pour un texte du mois | Dire dans les textes juridiques que la photo d'un ticket y passe, sans le lieu où elle a été prise. Un ticket peut porter le nom d'une personne |
@@ -389,6 +390,14 @@ QUOTAS=sms=50,ai=100/400,phone=60
 | Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
 | Diagnostic en vidéo | Cloudflare Realtime, pour relayer l'image | `VISIO_CLE`, `VISIO_JETON` | Créer une clé TURN dans Cloudflare, « Realtime », « TURN Server ». Le relais coûte 0,05 $ par gigaoctet. La réponse de l'avocat (question 35). Sans le rangement des photos, l'artisan télécharge celles qu'il veut garder |
 | Nom de domaine du site | Cloudflare, « Cloudflare for SaaS » | `DOMAINES`, `DOMAINE_ZONE`, `DOMAINE_CIBLE`, et le secret `DOMAINE_JETON` | Les étapes sont dans « Le site des entreprises » |
+
+**La clé des notifications.** Elle se crée et part chez Cloudflare sans s'afficher :
+
+```
+node scripts/cle-notifications.mjs | npx wrangler secret put NOTIFICATIONS_CLE
+```
+
+La changer fait taire tous les appareils inscrits : chacun devra toucher de nouveau « Prévenir cet appareil ».
 
 **Le compte d'un autre.** Un numéro tapé à la main ne prouve rien. Pour AR24, Arwetowa vérifie que le compte a l'adresse de connexion de l'administrateur. Pour Google et la plateforme agréée, cette preuve reste à écrire avant d'ouvrir : sans elle, une entreprise publierait ou facturerait avec le compte d'une autre.
 

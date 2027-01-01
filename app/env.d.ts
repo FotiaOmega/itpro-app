@@ -48,6 +48,8 @@ declare namespace Cloudflare {
     INDICE_PRIX?: string
     // « ouvert » : un service de réponse téléphonique peut déposer des appels, avec l'accès que l'artisan lui donne.
     APPELS?: string
+    // Notifications : la clé qui signe les envois, créée par « node scripts/cle-notifications.mjs ».
+    NOTIFICATIONS_CLE?: string
     // Diagnostic en vidéo : la clé du relais de Cloudflare et son jeton (README, « Les services extérieurs »).
     VISIO_CLE?: string
     VISIO_JETON?: string

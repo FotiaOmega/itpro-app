@@ -2,7 +2,8 @@ import type {Send} from './login';
 
 type MailEnv={BREVO_API_KEY?:string;EMAIL_EXPEDITEUR?:string};
 // « from » : le nom de l'entreprise, quand le message va à l'un de ses clients. « reply » : l'adresse où il répond.
-export type Letter={subject:string;text:string;from?:string;reply?:string};
+// « bell » : ce que dit une notification, pour une nouvelle envoyée à l'artisan. Jamais un nom : elle s'affiche sur un téléphone verrouillé.
+export type Letter={subject:string;text:string;from?:string;reply?:string;bell?:string};
 export type Post=(to:string,letter:Letter)=>Promise<boolean>;
 
 const text=(code:string)=>[

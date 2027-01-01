@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import ts from 'typescript';
 
 // Les réglages facultatifs, tels que « app/env.d.ts » les nomme.
-export const optional=['ABONNEMENTS','PAIEMENT','STRIPE_CLE','STRIPE_SIGNATURE','CAISSE','CAISSE_STRIPE_CLE','CAISSE_STRIPE_SIGNATURE','DOMAINES','DOMAINE_ZONE','DOMAINE_JETON','DOMAINE_CIBLE','CLE_DOUBLE_VERIFICATION','SIMULATIONS','QUOTAS','EXTENSIONS','SMS_OUVERT','AR24_JETON','AR24_CLE','ANTHROPIC_CLE','ANTHROPIC_MODELE','GOOGLE_JETON','PLATEFORME_URL','PLATEFORME_CONNEXION','PLATEFORME_CLIENT','PLATEFORME_SECRET','CARTE','INDICE_PRIX','APPELS','VISIO_CLE','VISIO_JETON'];
+export const optional=['ABONNEMENTS','PAIEMENT','STRIPE_CLE','STRIPE_SIGNATURE','CAISSE','CAISSE_STRIPE_CLE','CAISSE_STRIPE_SIGNATURE','DOMAINES','DOMAINE_ZONE','DOMAINE_JETON','DOMAINE_CIBLE','CLE_DOUBLE_VERIFICATION','SIMULATIONS','QUOTAS','EXTENSIONS','NOTIFICATIONS_CLE','SMS_OUVERT','AR24_JETON','AR24_CLE','ANTHROPIC_CLE','ANTHROPIC_MODELE','GOOGLE_JETON','PLATEFORME_URL','PLATEFORME_CONNEXION','PLATEFORME_CLIENT','PLATEFORME_SECRET','CARTE','INDICE_PRIX','APPELS','VISIO_CLE','VISIO_JETON'];
 export const chosen=text=>Object.fromEntries(text.split(/\r?\n/).map(line=>line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter(m=>m&&optional.includes(m[1])&&m[2]).map(([,name,value])=>[name,value.replace(/^(["'])(.*)\1$/,'$2')]));
 // La même configuration, avec ces réglages en plus. Le programme se cherche alors depuis le projet, et la version d'essai en ligne n'a rien à faire ici.
 export function withSettings(source,extra,root){

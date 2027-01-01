@@ -82,7 +82,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Navigateur.** L'application tient dans une seule page. `app/page.tsx` charge toutes les fiches et les partage avec `useWork()` (`app/ui.tsx`). `Screens` affiche la page du menu. `Dialogs` affiche la fenêtre demandée par `show({type:…})`. L'accueil commence par `nextVisit()`, le travail en cours ou le prochain, puis par « À traiter » (`Focus`). Où se rendre se lit avec `siteOf()` (`app/activity.ts`) : le chantier écrit sur le devis passe avant l'adresse du client.
 
-**Rappels qui sonnent.** Arwetowa n'envoie pas de notification. `app/reminder.ts` met un rappel dans l'agenda du téléphone, qui sonne : un lien pour Google, un fichier pour les autres. L'identifiant de l'événement est celui du rappel, sinon il serait en double.
+**Rappels qui sonnent.** Un rappel ne passe pas par les notifications. `app/reminder.ts` met un rappel dans l'agenda du téléphone, qui sonne : un lien pour Google, un fichier pour les autres. L'identifiant de l'événement est celui du rappel, sinon il serait en double.
 
 **Choses à traiter.** `useTodo()` (`app/tracker.tsx`) compte à un seul endroit ce qui attend l'artisan : l'accueil le montre, et `IconCount` donne ce nombre à l'icône de l'application installée.
 
@@ -119,6 +119,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 **Lignes proposées.** `app/proposal.ts` : l'assistant reçoit les noms du catalogue, jamais un prix, et `proposedLines()` prend celui du catalogue au moment d'ajouter. Une ligne sans prix reste à écrire.
 
 **Écrire à l'assistance.** `supportMail()` (`app/support.ts`) prépare un e-mail que l'artisan envoie lui-même. Ce qui s'y ajoute s'affiche avant : jamais une fiche, ni un client.
+
+**Notifications.** Une nouvelle pour l'artisan s'écrit avec `news()` (`lib/guest-letters.ts`), dont la première phrase sonne sur ses appareils : jamais un nom ni un travail. Une route qui prévient l'artisan envoie avec `newsSender()`. `lib/team-news.ts` fait sonner l'équipe après une écriture, `lib/push.ts` chiffre (l'exemple de la RFC 8291 est dans `tests/push.mjs`). Un appareil (`bells`) est lié à sa connexion et s'efface avec elle.
 
 **Trajet.** `app/tour.ts` compare les ordres d'une journée à vol d'oiseau, mais n'affiche que des kilomètres et des minutes venus d'un vrai itinéraire (`lib/map.ts`) : aucune vitesse n'y est inventée. `findPlaces()` n'envoie que la rue, le code postal et la ville.
 

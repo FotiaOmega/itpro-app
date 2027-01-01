@@ -35,6 +35,7 @@ import {takeScan} from './scan';
 import {useAlbum} from './useAlbum';
 import {SessionGuard} from './SessionGuard';
 import {keepOfflinePage,keepShell,showCount} from './device';
+import {hushBell,useBell} from './ringing';
 import {PocketView} from './PocketView';
 import {already,delivery,finished,jobsFor,pocket,reportsOf,resumed,snag,stale,useDay,usePocket,written,type Report,type Said} from './pocket';
 
@@ -326,7 +327,7 @@ export default function App(){
   if((mine.length||ops.length||album.shots.length)&&issue!==last){setIssue(last);return}
   setIssue('');setBusy(true);
   try{
-   if((await send('/api/logout',{everywhere})).ok){if(activeSpace){pocket.clear();wishFor(activeSpace,'');await vault.clear()}leave('email')}
+   if((await send('/api/logout',{everywhere})).ok){void hushBell();if(activeSpace){pocket.clear();wishFor(activeSpace,'');await vault.clear()}leave('email')}
    else setIssue('Déconnexion non confirmée. Réessaie dans un instant.');
   }catch{setIssue('Déconnexion non confirmée. Vérifie ta connexion et réessaie.')}
   finally{setBusy(false)}
@@ -540,6 +541,8 @@ export default function App(){
   return ()=>{document.removeEventListener('visibilitychange',back);window.removeEventListener('storage',back)};
  },[]);
  // Les écrans qui se chargent à la demande arrivent quand la page est au repos, puis se rangent avec les autres : ils s'ouvrent ensuite sans réseau.
+ // Cet appareil sonne encore après une nouvelle connexion, s'il est à la même personne.
+ useBell(access==='ready'&&!!services&&'alerte' in services,me.id,bell=>send('/api/bells',{do:'on',bell}));
  useEffect(()=>{if(access!=='ready')return;const timer=window.setTimeout(()=>void warm().catch(()=>{}).then(()=>keepShell()),4000);return ()=>window.clearTimeout(timer)},[access]);
  // Un compte rendu s'écrit hors de l'application. Ensuite, la page relit ses fiches, et un formulaire resté ouvert dessous laisse sa place à la fiche du travail.
  function hold(on:boolean){
