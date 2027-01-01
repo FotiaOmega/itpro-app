@@ -104,7 +104,8 @@ export function render(firm,{page='home',panel,view,tab,entries=rows,payments=lo
   const store=visible(arrange(entries,payments),firm);
   const value={day,date:day,page,view:tab===undefined?undefined:{tab},company:firm,rows:store,book,closed,marks,sources:emptySources(),training,agreements:[{version:day,at:Date.parse(day+'T12:00:00Z')}],online,pocket:{reports},vault,photos,cashier,services,rights,plan,statement,me,team,former,act,getPerson:id=>store.people.find(p=>p.id===id)};
   const drawn=html(el(Workspace.Provider,{value},view?el(view):panel?el(Dialogs,{panel}):el(Screens))).replaceAll('&amp;','&'),name=firm.trade+' '+(panel?'fenêtre '+panel.type:'page '+page);
-  if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
+  // « alone » : l'écran se dessine seul, sans une réponse du serveur ni un geste déjà fait.
+  if(!view||view===Shell||panel)shown.set(name,[...shown.get(name)??[],{html:drawn,alone:!view||view===Shell,scene:{access:'ready',asked:false,facts:{},panel:panel??null,work:{...value,confirmed:null}}}]);
   return drawn;
 }
 // Toutes les fiches gardées sur l'appareil : la question, le choix, ce qui attend, et une fiche changée des deux côtés.
@@ -479,7 +480,8 @@ export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...O
 function added(firm){
   const all=[...rows,...extras],stages={...firm,stages:[{id:'new',label:'Reçu'},{id:'b',label:'Chiffré'}]};
   return [
-    ...kindIds.flatMap(id=>[render(firm,{entries:all,panel:{type:'record',row:newRow(id)}}),render(firm,{entries:all,panel:{type:'record',row:samples[id]}}),render(firm,{entries:all,panel:{type:'card',kind:id,id:samples[id].id}})]),
+    // Un paiement en ligne n'existe qu'avec une caisse : sans elle, aucun écran ni aucune explication n'en parle.
+    ...kindIds.flatMap(kind=>[{type:'record',row:newRow(kind)},{type:'record',row:samples[kind]},{type:'card',kind,id:samples[kind].id}].map(panel=>render(firm,{entries:all,panel,...(kind==='online'&&{cashier:{test:true,times:true,hold:true}})}))),
     render(firm,{entries:all,panel:{type:'card',kind:'deal',id:'absente'}}),...[...deals,...closedDeals].map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'deal',id}})),
     ...modules.filter(m=>!m.first).map(m=>render(firm,{entries:all,page:m.id})),render(stages,{entries:all,page:'pipeline'}),render(firm,{entries:all}),render(firm,{entries:all,page:'clients'}),
     ...['stages','dormant','twins'].flatMap(type=>[render(firm,{entries:all,panel:{type}}),render(firm,{entries:[client],panel:{type}})]),...[former,twin].map(row=>render(firm,{entries:all,panel:{type:'person',row}})),render(firm,{entries:all,panel:{type:'contact',id:former.id}}),

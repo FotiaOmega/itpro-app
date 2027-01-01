@@ -55,7 +55,7 @@ Un espace vide propose « Découvrir avec un exemple » ou « Commencer directem
 3. **Un écran de plus ?** TypeScript refuse un écran absent de `app/helpScreens.ts`.
 4. **Plusieurs gestes ?** Ajoute un guide. Une étape dit sa cible (`target`), sa consigne (`say`) et sa preuve : `done` lit l'application, `saves` attend la réponse du serveur. Un appui ne prouve rien.
 5. **Cherche-la avec ses mots** : une ligne dans `asked`, dans `tests/help.mjs`.
-6. **Fais-la voir au navigateur** : son chemin dans `tests/navigateur/tour.mjs`, et le guide dans `guides.mjs`.
+6. **Fais-la voir au navigateur** : sa scène dans `tests/support/everything.mjs`. `tour.mjs` la pose dans la vraie application, ouvre chaque explication et vérifie que « Aide » ne couvre rien. Un geste de tous les jours a aussi son chemin dans `ways`, et le guide se joue dans `guides.mjs`.
 7. **Mets ce document à jour** : `npm run essai`, `npm run essai:connexion`, puis `node --import tsx tests/support/tableau.mjs`.
 
 Un oubli se voit dans `npm test`. Voici l'exemple, tiré de `tests/coverage.mjs` : un bouton ajouté sans aide, puis une cible qui n'existe pas.
@@ -104,12 +104,12 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**205 écrans**, **1249 explications** (1220 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**205 écrans**, **1249 explications** (743 attachées à une commande ou à une zone, 506 pour répondre à une question) et **23 guides**.
 
 Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **144 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1769 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
-- **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1776 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
+- **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 419 explications, et il entoure la bonne commande. Les 340 autres attendent un prestataire ou un geste : leur essai en a montré 0.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -133,13 +133,13 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 26 | 15 |  | `quotidien` | partiel |
 | Planifier une intervention | 25 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 70 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
+| La fiche de l’intervention | 71 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | La prise en charge | 15 | 0 |  |  | à tester |
 | Les relevés du jour | 4 | 0 |  |  | à tester |
 | Le compte rendu | 11 | 7 | `finish` |  | partiel |
 | Une photo | 6 | 5 |  |  | partiel |
 | Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
-| Le message à ton client | 10 | 10 | `send` |  | partiel |
+| Le message à ton client | 11 | 10 | `send` |  | partiel |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 12 | `task` |  | partiel |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
@@ -227,7 +227,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Nouvelle prise en charge | 10 | 0 |  |  | à tester |
 | Prise en charge | 8 | 0 |  |  | à tester |
 | Nouveau ticket SAV | 14 | 0 |  |  | à tester |
-| Ticket SAV | 20 | 0 |  |  | à tester |
+| Ticket SAV | 21 | 0 |  |  | à tester |
 | Nouveau paiement en ligne | 9 | 0 |  |  | à tester |
 | Paiement en ligne | 7 | 0 |  |  | à tester |
 | Nouveau lieu | 12 | 0 |  |  | à tester |
@@ -247,7 +247,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La facture électronique | 17 | 0 |  |  | à tester |
 | Une facture reçue | 8 | 0 |  |  | à tester |
 | Le trajet de ta journée | 5 | 0 |  |  | à tester |
-| Voir un problème en vidéo | 15 | 0 |  |  | à tester |
+| Voir un problème en vidéo | 16 | 0 |  |  | à tester |
 | Écrire à l’assistance | 5 | 0 |  |  | à tester |
 | Les notifications | 6 | 0 |  |  | à tester |
 | Lire un ticket en photo | 5 | 0 |  |  | à tester |
@@ -281,7 +281,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Faire payer en ligne | 3 | 0 |  |  | à tester |
 | Tes paiements en ligne | 2 | 0 |  |  | à tester |
 | Déposer sur Chorus Pro | 7 | 0 |  |  | à tester |
-| En route | 14 | 0 |  |  | à tester |
+| En route | 15 | 0 |  |  | à tester |
 | Tes langues | 4 | 0 |  |  | à tester |
 | La traduction du devis | 5 | 0 |  |  | à tester |
 | Arrivée en direct | 3 | 0 |  |  | à tester |
@@ -289,8 +289,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Passer un chantier | 12 | 0 |  |  | à tester |
 | Le montage avant et après | 3 | 0 |  |  | à tester |
 | La page « Équipe » | 5 | 0 |  |  | à tester |
-| L’accès d’un client | 14 | 0 |  |  | à tester |
-| Les messages d’un client | 13 | 0 |  |  | à tester |
+| L’accès d’un client | 15 | 0 |  |  | à tester |
+| Les messages d’un client | 14 | 0 |  |  | à tester |
 | Ce que voit ton client | 3 | 0 |  |  | à tester |
 | Donner des nouvelles du chantier | 7 | 0 |  |  | à tester |
 | Ta couleur | 3 | 0 |  |  | à tester |

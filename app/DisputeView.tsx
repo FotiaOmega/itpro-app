@@ -27,7 +27,7 @@ export function DisputesPanel(){
    {past.length>0&&<details className="fold"><summary data-help="disputes.past"><span className="grow">Litiges réglés<small>{past.length}</small></span></summary>{past.map(line)}</details>}</section>
   {late.length>0&&<section className="card pad"><div className="section-title"><h2>Factures en retard <span className="count">{late.length}</span></h2></div>
    <Long items={late}>{x=><button key={x.visit.id} className="clientline" data-help="dispute.new" onClick={()=>show({type:'record',row:newRow('dispute',{clientId:x.visit.clientId,visitId:x.visit.id,date:day})})}><span className="tile"><FileText/></span><span className="grow"><b>{getPerson(x.visit.clientId)?.name??'Client'}</b><small>{x.visit.label+' · '+x.late+(x.late>1?' jours de retard':' jour de retard')}</small></span><strong>{euros(x.owed)}</strong><ChevronRight size={17}/></button>}</Long></section>}
-  <section className="card pad"><div className="section-title"><h2>À qui s’adresser</h2><NewButton kind="counsel" row={()=>newRow('counsel')}/></div>
+  <section className="card pad"><div className="section-title"><h2>À qui s’adresser</h2><NewButton kind="counsel" second row={()=>newRow('counsel')}/></div>
    {nearest(rows.more.counsel,company.address).map(c=><RecordLine key={c.id} row={c}/>)}
    {!rows.more.counsel.length&&<p className="hint">Ajoute l’avocat ou le commissaire de justice que tu connais. Le plus proche de chez toi sera en tête.</p>}
    <a className="btn outline full" data-help="counsel.directory" href={directory} target="_blank" rel="noopener noreferrer"><ExternalLink/>Annuaires officiels de la justice</a>

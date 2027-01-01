@@ -98,7 +98,7 @@ export function PreviewSheet({id}:{id:string}){
 }
 // La conversation avec un client : ce qu'il a demandé, ce qui attend, et de quoi lui répondre.
 export function ThreadSheet({id}:{id:string}){
- const {rows,getPerson,show,save,act,reload,day,company,busy}=useWork(),{can}=useRole(),has=useModules(),draft=useNewQuote(),rush=useRush(),lock=useLock('portal'),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
+ const {rows,getPerson,show,save,act,reload,day,company,busy,photos}=useWork(),{can}=useRole(),has=useModules(),draft=useNewQuote(),rush=useRush(),lock=useLock('portal'),p=getPerson(id),list=thread(rows,id),[text,type]=useState(''),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false);
  if(!p)return <Sheet title="Fiche indisponible">Client introuvable.</Sheet>;
  async function submit(e:FormEvent){
   e.preventDefault();wait(true);tell(null);
@@ -118,7 +118,7 @@ export function ThreadSheet({id}:{id:string}){
     {a.about==='besoin'&&has('estimates')&&can('quote')&&<button className="btn outline compact" data-help="thread.quote" onClick={()=>draft(id,undefined,a.text.split('\n')[0].slice(0,120))}><FileText/>Préparer un devis</button>}
     {(a.about==='besoin'||a.about==='message')&&has('support')&&can('ticket')&&<button className="btn outline compact" data-help="thread.ticket" onClick={()=>show({type:'record',row:newRow('ticket',{clientId:id,label:a.text.split('\n')[0].slice(0,120),details:a.text,date:a.date,time:a.time,from:a.about==='message'?'espace':'message',urgency:a.urgent?'urgent':'normal'})})}><LifeBuoy/>En faire un ticket SAV</button>}
     {a.about==='besoin'&&has('network')&&can('relay')&&<button className="btn outline compact" data-help="relay.open" onClick={()=>show({type:'relay',id,ask:a.id})}><Handshake/>Passer à un confrère</button>}
-    {a.about==='document'&&has('papers')&&<button className="btn outline compact" data-help="thread.papers" onClick={()=>show({type:'contact',id})}><FolderOpen/>Voir ses documents</button>}
+    {a.about==='document'&&photos&&has('papers')&&<button className="btn outline compact" data-help="thread.papers" onClick={()=>show({type:'contact',id})}><FolderOpen/>Voir ses documents</button>}
     {a.quoteId&&rows.quotes.some(q=>q.id===a.quoteId)&&<button className="btn outline compact" data-help="job.quote" onClick={()=>show({type:'quote',id:a.quoteId})}><FileText/>Voir le devis</button>}
     <button className="btn outline compact" data-help="thread.done" disabled={busy} onClick={()=>void save({...a,done:day})}><Check/>C’est traité</button></div>}</li>})}</ol>
   {p.phone&&<a className="btn outline full" data-help="contact.call" href={'tel:'+p.phone.replace(/[^+0-9]/g,'')}><Phone/>{'Appeler le '+p.phone}</a>}

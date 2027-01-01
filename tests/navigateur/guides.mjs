@@ -109,7 +109,9 @@ await journey({accounts},async site=>{
       await guide('rebate','baisser une facture');
       is(kept('credit').length===1&&kept('credit')[0].left?.gross!==0,'un avoir qui baisse la facture');
       await guide('prices','changer mes prix',{'prices.line':'80'});
-      await guide('diary','mettre dans mon agenda',{'calendar.move':target=>target.getByRole('button',{name:'Semaine suivante'}).click()});
+      // En début de mois, il y a plusieurs semaines à passer avant le mois d'après : le robot avance jusqu'à ce que la consigne change.
+      const words=()=>page.locator('.help-bar').innerText(),onward=async target=>{for(let i=0,first=await words();i<6&&await words()===first;i++){await target.getByRole('button',{name:'Semaine suivante'}).click();await page.waitForTimeout(150)}};
+      await guide('diary','mettre dans mon agenda',{'calendar.move':onward});
       const table=Buffer.from('Nom;Téléphone\nAlix Roux;06 00 00 00 02\nNoa Klein;06 00 00 00 03\nZoé Simon;06 00 00 00 04\n');
       await guide('import','importer mes contacts',{'import.file':target=>target.locator('input[type=file]').setInputFiles({name:'clients.csv',buffer:table,mimeType:'text/csv'})});
       is(kept('person').length===4,'les trois clients du fichier sont ajoutés avant la phrase de fin');

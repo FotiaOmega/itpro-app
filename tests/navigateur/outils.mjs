@@ -8,7 +8,7 @@ import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,
 import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename,join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
@@ -119,7 +119,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
     sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
     await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
   }
-  const pages=[];
+  const pages=[],met=new Set();
   return {
     base,problems,sqlite,signIn,pages,
     journal:()=>journal,
@@ -143,7 +143,11 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
       let shots=0;
       return {
         context,page,
-        capture:(label,options={})=>page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options}),
+        // Une capture note aussi les zones expliquées qui sont à l'écran : « tableau.mjs » vérifie ensuite qu'aucune explication n'a échappé à tous les essais.
+        async capture(label,options={}){
+          await page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options});
+          for(const id of await page.evaluate(()=>[...document.querySelectorAll('[data-help]')].filter(el=>el.checkVisibility()).map(el=>el.dataset.help)).catch(()=>[]))met.add(id);
+        },
         // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone. « Rappels » dit aussi combien il en reste à faire.
         async open(label){
           if(size==='ordinateur')return page.locator('.side').getByRole('button',{name:new RegExp('^'+label+'( \\d+ à faire)?$')}).click();
@@ -156,6 +160,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
     },
     async close(){
       await full?.close();await browser.close();sqlite.close();stop();
+      if(met.size)writeFileSync(join(captures,'vues-'+basename(process.argv[1],'.mjs')+'.json'),JSON.stringify([...met].sort()));
       console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
       if(problems.length)process.exitCode=1;
     }

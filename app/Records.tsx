@@ -21,9 +21,10 @@ export function RecordLine({row,end,sub,client=false}:{row:Extra;end?:ReactNode;
  return <button className="clientline" data-help="record.line" onClick={()=>show({type:'card',kind:row.kind,id:row.id})}>{client?<Avatar name={person}/>:<span className="tile"><Icon/></span>}
   <span className="grow"><b>{titleOf(row)}</b>{below.length>0&&<small className="clip">{below.map((part,i)=><span key={i}>{i>0&&<em>·</em>}{part}</span>)}</small>}</span>{end!==undefined&&<strong>{end}</strong>}<ChevronRight size={17}/></button>
 }
-export function NewButton({kind,row,compact=true}:{kind:KindId;row:()=>Extra;compact?:boolean}){
+// « second » : la page a déjà son bouton principal.
+export function NewButton({kind,row,compact=true,second=false}:{kind:KindId;row:()=>Extra;compact?:boolean;second?:boolean}){
  const {show}=useWork(),{can}=useRole();
- return can(kind)&&<button className={'btn '+(compact?'primary compact':'outline full')} data-help={kind+'.new'} onClick={()=>show({type:'record',row:row()})}><Plus/>{cap(kindOf(kind).one)}</button>
+ return can(kind)&&<button className={'btn '+(!compact?'outline full':second?'outline compact':'primary compact')} data-help={kind+'.new'} onClick={()=>show({type:'record',row:row()})}><Plus/>{cap(kindOf(kind).one)}</button>
 }
 // Une liste qui se cherche. « none » : ce qu'elle dit quand il n'y a encore rien.
 export function RecordList<K extends KindId>({items,none,end,sub,client}:{items:Row<K>[];none:[string,string];end?:(row:Row<K>)=>ReactNode;sub?:(row:Row<K>)=>ReactNode;client?:boolean}){

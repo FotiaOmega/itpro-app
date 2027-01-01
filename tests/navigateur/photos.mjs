@@ -1,5 +1,6 @@
 // Les photos de chantier : prises, réduites, vues, imprimées, effacées. Puis sans réseau : gardées sous clé, envoyées une seule fois, et jamais perdues en silence.
 // Leur rangement n'est pas encore ouvert en ligne : cet essai en a un sur l'ordinateur. Chaque situation a sa propre entreprise.
+import {readFile} from 'node:fs/promises';
 import {customer,job,journey,put,sizes,startCompany,until} from './outils.mjs';
 
 const expected=/ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_ABORTED|Failed to fetch|Failed to load|status of (401|403|404|409|412|422|503)/;
@@ -83,10 +84,15 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       // Le rapport : les photos seulement si Léa le demande.
       await put(page,{...row,rev:1,state:'fini',work:'Lavabo posé'});await page.reload();await s.home();await s.open('Planning');await s.job();await press('Rapport');
       check(!await dialog.locator('.photo-pages').count(),'sans la case, le rapport n’a pas de photo');
-      await dialog.getByLabel('Ajouter les photos au rapport').check();await dialog.getByRole('button',{name:'Imprimer ou enregistrer en PDF'}).waitFor();
+      const link=dialog.getByRole('link',{name:'Télécharger le PDF'});await link.waitFor();const plain=await link.getAttribute('href');
+      await dialog.getByLabel('Ajouter les photos au rapport').check();await dialog.getByRole('button',{name:'Imprimer',exact:true}).waitFor();
       check(await s.drawn()&&await dialog.locator('.photo-pages img').count()===3,'avec la case, elles y sont toutes, et le bouton attend qu’elles soient arrivées');
       await dialog.locator('.photo-pages').scrollIntoViewIfNeeded();await capture('rapport');await page.emulateMedia({media:'print'});
       check(!await dialog.getByLabel('Ajouter les photos au rapport').isVisible()&&await dialog.locator('.photo-pages').isVisible(),'à l’impression, la case disparaît et les photos restent');await page.emulateMedia({media:null});
+      // Le PDF se refait avec les photos : son adresse change, et les trois images sont dedans.
+      await until(async()=>await link.count()&&await link.getAttribute('href')!==plain,'PDF refait avec les photos');
+      const [report]=await Promise.all([page.waitForEvent('download'),link.click()]);
+      check(((await readFile(await report.path())).toString('latin1').match(/\/Subtype \/Image/g)??[]).length===3,'le PDF du rapport contient les trois photos');
       await press('Retour');await dialog.locator('.photo-grid button').first().click();await press('Effacer cette photo');await press('Effacer');
       await dialog.locator('.photo-grid').first().waitFor();await s.tiles(2);check(kept('album').length===2,'une photo s’efface après une confirmation');
       // Un voisin ne voit rien.
@@ -95,7 +101,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       // Le dossier à emporter contient les images.
       await s.close();await s.open('Réglages');await press('Préparer mon dossier',s.main);check(/les photos de tes/.test(await says(dialog)),'« Emporter mes fiches » annonce les photos');
       await press('Préparer le dossier');const [file]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('link',{name:'Télécharger le dossier'}).click()]);
-      const zip=(await (await import('node:fs/promises')).readFile(await file.path())).toString('latin1');
+      const zip=(await readFile(await file.path())).toString('latin1');
       check((zip.match(/photos\/\d{4}-\d\d-\d\d-(avant|apres)-[0-9a-f]{8}\.jpg/g)??[]).length>=4,'elles sont dans le dossier');
     }
     // Au fond d'une cave, avec toutes les fiches sur l'appareil : un travail écrit sur place, et ses photos.

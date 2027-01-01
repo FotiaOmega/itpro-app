@@ -32,7 +32,7 @@ export function OfflineOffer(){
  return <section className="card pad offline-offer"><span className="tile"><FolderLock/></span>
   <div className="grow"><h2>Garder tes fiches sans réseau&nbsp;?</h2><p>Dans une cave ou en zone blanche, tu retrouveras {has('estimates')?'tous tes clients, ton planning et tes devis':'tes clients et ton planning'} sur cet appareil. Ils y sont chiffrés, et s’effacent quand tu te déconnectes.</p>
   {error&&<p className="errorblock" role="alert">{error}</p>}
-  <div className="tools"><button className="btn primary" data-help="vault.keep" disabled={busy} onClick={async()=>{const problem=await vault.turn(true);warn(problem);if(!problem)msg('Tes fiches sont gardées sur cet appareil')}}>Garder sur cet appareil</button>
+  <div className="tools"><button className="btn outline" data-help="vault.keep" disabled={busy} onClick={async()=>{const problem=await vault.turn(true);warn(problem);if(!problem)msg('Tes fiches sont gardées sur cet appareil')}}>Garder sur cet appareil</button>
   <button className="btn outline" data-help="vault.later" disabled={busy} onClick={()=>vault.turn(false)}>Pas sur cet appareil</button></div></div>
  </section>
 }

@@ -1,10 +1,11 @@
 // Le tour de l'application : chaque écran s'ouvre dans un vrai navigateur, puis « Explique-moi cet écran » dit à quoi sert chaque commande.
-// Un écran nouveau sans chemin, une commande sans explication ou une explication vide fait échouer le tour.
+// Les écrans de tous les jours s'ouvrent par de vrais gestes. Tous les autres viennent des scènes de « everything.mjs », posées dans la vraie application :
+// un écran nouveau y entre tout seul. Un écran jamais vu, une commande sans explication ou une explication vide fait échouer le tour.
 // Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
 import {inSight,journey,legal,observe,phoneCode,post,snap,startCompany} from './outils.mjs';
-import {current} from '../../app/agreement.ts';
+import {current,versions} from '../../app/agreement.ts';
 import {suggestions} from '../../app/company.ts';
-import {fill} from '../../app/help.ts';
+import {fill,screenOf} from '../../app/help.ts';
 import {screens} from '../../app/helpScreens.ts';
 import {topics} from '../../app/helpTexts.ts';
 import {newDraft,operations} from '../../app/invoicing.ts';
@@ -12,6 +13,8 @@ import {newDevice,newExpense,newPerson,newTask,newVisit,shift,today} from '../..
 import {accept,jobFrom,newQuote} from '../../app/quotes.ts';
 import {trades} from '../../app/trades.ts';
 import {readFileSync} from 'node:fs';
+import {PDFDocument} from 'pdf-lib';
+import {day as then,everything,shown as scenery} from '../support/everything.mjs';
 import {jpeg,png} from '../support/image.mjs';
 
 // Les gestes qui mènent à un écran, nommés par leur marque. « marque|texte » choisit la bonne ligne.
@@ -93,6 +96,27 @@ const cases=[
 const rare=['login','code','welcome','offline','pocket','outbox','asked','closed'];
 const seats=[['plombier','Plombier'],['coiffeur','Coiffeur à domicile'],['graphiste','Graphiste'],['cas','Plombier']],seen={},shown=new Set();
 const known=Object.keys(topics);
+// Les scènes qui montrent ensemble chaque écran et chaque explication, sans en rejouer une pour rien. Celles d'un réseau coupé, d'un compte fermé ou d'un entraînement ont leurs gestes plus bas.
+function casting(trade){
+  everything(trade);
+  const met=new Set(),cast=[],promised=new Set(),marksOf=html=>[...html.matchAll(/data-help="([^"]+)"/g)].map(([,id])=>id).filter(id=>!id.startsWith('help.'));
+  const played=[...scenery].filter(([name])=>name.startsWith(trade+' ')).flatMap(([,list])=>list).filter(({alone,scene:{work:w,access,asked}})=>alone&&w&&access==='ready'&&!asked&&w.online&&!w.training&&!w.vault&&!w.statement&&!w.closed);
+  for(const [id,list] of Map.groupBy(played,({scene})=>screenOf(scene))){
+    const views=list.map(({scene,html})=>({id,scene,marks:marksOf(html)})),fresh=view=>new Set(view.marks.filter(mark=>!met.has(mark))).size;
+    for(let first=true;;first=false){const best=views.reduce((a,b)=>fresh(b)>fresh(a)?b:a);if(!first&&!fresh(best))break;cast.push(best);best.marks.forEach(mark=>met.add(mark))}
+    for(const {marks} of views)for(const mark of marks)if(topics[mark])promised.add(mark);
+  }
+  return {cast,promised};
+}
+// Ce que le serveur aurait envoyé pour cette scène.
+const sent=({rows:{more,payments,...lists},company,book,marks,me,team,former,cashier,services,plan,photos},space)=>({space,version:'',closed:null,plan:plan?.sub??null,open:!!plan?.open,cashier,services,me,team,former,company,book,payments,marks:marks??undefined,
+  agreements:versions.map(({version})=>({version,at:Date.parse(then+'T08:00:00Z')})),logos:{},...(photos&&{photos:photos.list,stored:photos.used}),rows:[...Object.values(lists),...Object.values(more)].flat()});
+// Ouvre une page ou une fenêtre comme l'application le fait : par les fonctions que ses écrans se partagent.
+const command=(page,name,...given)=>page.evaluate(([name,given])=>{
+  const shell=document.querySelector('.shell');
+  for(let at=shell[Object.keys(shell).find(key=>key.startsWith('__reactFiber$'))];at;at=at.return){const work=at.memoizedProps?.value;if(work?.show&&work.go)return void work[name](...given)}
+  throw Error('Les fonctions de l’application sont introuvables');
+},[name,JSON.parse(JSON.stringify(given))]);
 // Des appuis faits dans la page même, car le tour en fait des milliers. Ceux du doigt et du clavier sont essayés dans « aide.mjs ».
 function robot(){
   const painted=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done))),drawn=el=>[...el.getClientRects()].some(box=>box.width>0&&box.height>0)&&getComputedStyle(el).visibility!=='hidden';
@@ -104,21 +128,22 @@ function robot(){
   window.robot={painted,drawn,until,panel,bar,named,press,open,rows:()=>[...panel()?.querySelectorAll('.actionrows button')??[]]};
 }
 
+const {cast,promised}=casting('plombier'),stages=['scene0','scene1','scene2'],blank=await PDFDocument.create();blank.addPage();const paper=Buffer.from(await blank.save());
 // Avec le rangement des photos, fermé en ligne pour l'instant : leurs écrans et leur aide se lisent aussi.
-await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr']},async site=>{
-  const {check}=site,missing=Object.keys(screens).filter(id=>!ways[id]&&!rare.includes(id));
+await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rare@exemple.fr',...stages.map(id=>id+'@exemple.fr')]},async site=>{
+  const {check}=site,missing=Object.keys(screens).filter(id=>!ways[id]&&!rare.includes(id)&&!cast.some(one=>one.id===id));
   check(!missing.length,'chaque écran a un chemin'+(missing.length?' : il manque '+missing.join(', '):''));
   async function visit(email,options){
     const seat=await site.visitor(email,{size:'telephone',...options});
     await seat.context.addInitScript('window.look='+inSight+';('+robot+')()');
     return seat;
   }
-  // Un écran se lit quand plus rien ne bouge : aucune fiche demandée ou envoyée, et deux lectures de suite identiques.
+  // Un écran se lit quand plus rien ne bouge : aucune fiche demandée ou envoyée, aucun PDF en préparation, et deux lectures de suite identiques.
   function watch(page){
     const waiting=new Set();page.on('request',one=>{if(new URL(one.url()).pathname.startsWith('/api/'))waiting.add(one)});for(const event of ['requestfinished','requestfailed'])page.on(event,one=>waiting.delete(one));
     return async()=>{
       let before;
-      for(const end=Date.now()+8000;Date.now()<end;){await page.waitForTimeout(60);const now=await page.locator('body').innerText();if(!waiting.size&&now===before)return;before=now}
+      for(const end=Date.now()+8000;Date.now()<end;){await page.waitForTimeout(60);const now=await page.locator('body').innerText();if(!waiting.size&&now===before&&!now.includes('Préparation du PDF'))return;before=now}
       throw Error('l’écran change sans arrêt'+[...waiting].map(one=>' ; en attente : '+one.method()+' '+one.url()).join(''));
     };
   }
@@ -265,6 +290,25 @@ await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rar
       }
       check(true,(special?'cas particuliers : '+screensSeen+' états':name+' : '+screensSeen+' écrans')+' ouverts, '+opened+' explications lues');
     }catch(error){await capture('arret');if(process.env.VOIR)console.log(await dialog.last().ariaSnapshot().catch(()=>''));check(false,name+', '+at+' : '+String(error.message).split('\n').slice(0,3).join(' '))}
+  }),...stages.filter(plays).map(async(seat,part)=>{
+    const {page,capture}=await visit(seat+'@exemple.fr',{name:'tour-'+seat,expected:/Failed to load|status of \d+/}),settled=watch(page);let at='le départ',opened=0;
+    const own=cast.filter((_,i)=>i%stages.length===part);
+    try{
+      await startCompany(site,page,{trade:'Plombier'});
+      const {space}=await page.evaluate(async()=>(await fetch('/api/records')).json());let scene;
+      await page.route('**/api/records*',route=>route.request().method()==='GET'?route.fulfill({json:route.request().url().includes('session=1')?{space}:sent(scene.work,space)}):route.abort('failed'));
+      await page.route('**/api/files*',route=>route.fulfill({contentType:'application/pdf',body:paper}));await page.route('**/api/photos*',route=>route.fulfill({contentType:'image/jpeg',body:jpeg}));
+      await page.clock.setFixedTime(new Date(then+'T09:00:00Z'));
+      for(const one of own){
+        ({scene}=one);at=one.id+(scene.panel?' ('+scene.panel.type+')':'');
+        await page.reload();await page.locator('.shell').waitFor();
+        if(scene.work.page!=='home'||scene.work.view)await command(page,'go',scene.work.page,scene.work.view);
+        if(scene.panel)await command(page,'show',scene.panel);
+        await settled();
+        opened+=await read(page,one.id,'plombier');
+      }
+      check(true,'scènes : '+own.length+' écrans ou états ouverts, '+opened+' explications lues');
+    }catch(error){await capture('arret');check(false,seat+', '+at+' : '+String(error.message).split('\n').slice(0,3).join(' '))}
   }),(async()=>{
     if(!plays('rare'))return;
     const {page,context,capture}=await visit('rare@exemple.fr',{name:'tour-rare',expected:/ERR_FAILED/,userAgent:'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'}),trade='plombier',settled=watch(page);let at='',states=0;
@@ -320,8 +364,8 @@ await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rar
   if(only.length)return;
   const absent=Object.keys(screens).filter(id=>!seen[id]);
   check(!absent.length,Object.keys(seen).length+' écrans sur '+Object.keys(screens).length+' vus dans le navigateur'+(absent.length?' : il manque '+absent.join(', '):''));
-  // Une réponse de la recherche n'a pas de bouton à montrer. Toutes les autres explications doivent se voir au moins une fois.
-  const never=Object.keys(topics).filter(id=>!shown.has(id)&&!/^(ask|doubt|help)\./.test(id));
+  // Ce qu'une scène montre d'elle-même doit se voir. Le reste attend un prestataire ou un geste : « tableau.mjs » vérifie que son propre essai l'a montré.
+  const never=[...promised].filter(id=>!shown.has(id));
   check(!never.length,shown.size+' « Montre-moi » essayés, un par explication'+(never.length?'. Jamais vues à l’écran : '+never.join(', '):''));
   if(!absent.length&&!never.length)observe('tour',{seen,shown:[...shown]});
 });
