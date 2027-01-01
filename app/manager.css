@@ -74,6 +74,8 @@
 .year-key{padding:5px 0 8px}
 .year-key i{width:11px;height:7px;border-radius:2px}
 .month-bars button{display:grid;grid-template-columns:6rem minmax(0,1fr) minmax(4rem,auto);width:100%;min-height:45px;border-top:1px solid var(--stroke);align-items:center;gap:8px;font-size:.896rem;letter-spacing:-.01em}
+/* Lu à voix haute, jamais affiché. */
+.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .month-bars b{text-align:right;font-variant-numeric:tabular-nums;min-width:5rem}
 .month-bars .this-month span:first-child{font-weight:650;color:var(--primary)}
 .bars{display:grid;gap:3px;border-left:1px solid var(--stroke);min-width:0}

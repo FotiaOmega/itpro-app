@@ -108,10 +108,9 @@ export function YearReport({year}:{year:string}){
   <div className="report-facts"><span>{summary.count} {summary.count>1?job.many+' terminé'+job.e+'s':job.name+' terminé'+job.e}</span><span>{euros(average)} par règlement en moyenne</span></div>
   <p className="hint">Mouvements enregistrés avant cotisations et impôts. Touche un mois pour voir le détail.</p>
   <div className="calendar-key year-key"><span><i/> Recettes</span><span><i className="for-task"/> Dépenses</span></div>
-  <div className="month-bars" data-help="year.month">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}
-   aria-label={m.label+' '+current+' · recettes '+euros(m.income)+' · dépenses '+euros(m.spend)+' · solde '+euros(m.net)}>
+  <div className="month-bars" data-help="year.month">{months.map(m=><button className={m.key===day.slice(0,7)?'this-month':''} key={m.key} onClick={()=>go('finance',{month:m.key,tab:1})}>
     <span>{m.label}</span><div className="bars"><span style={{width:100*Math.max(0,m.income)/top+'%'}}/><span style={{width:100*m.spend/top+'%'}}/></div>
-    <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b>
+    <b className={m.net<0?'alert-text':''}>{euros(m.net)}</b><span className="spoken">{' de solde, recettes '+euros(m.income)+', dépenses '+euros(m.spend)}</span>
    </button>)}</div>
   {costs.length>0&&<><h3>Dépenses par catégorie</h3>{costs.map(c=><div className="breakdown" key={c.label}><span>{c.label}</span><small>{Math.round(100*c.amount/summary.spend)}&nbsp;%</small><b>{euros(c.amount)}</b></div>)}</>}
   <button className="btn primary full" data-help="finance.csv" onClick={exportYear}><Download/>Exporter l’année {current}</button>

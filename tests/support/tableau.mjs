@@ -4,10 +4,11 @@
 // Il écrit aussi « outputs/navigateur/aide-liste.csv » : une ligne par écran et par explication, à relire dans un tableur.
 // « --a-tester » : pendant qu'un lot se construit, ce que le navigateur n'a pas encore vu s'écrit « à tester » au lieu d'arrêter.
 // Il s'arrête si un écran ou une explication n'a pas été vu, ou si un essai n'a rien laissé dans « outputs/navigateur ».
-import {existsSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {apart,readScreen,writtenCode} from './coverage.mjs';
 import {everything,shown} from './everything.mjs';
+import {met} from '../navigateur/outils.mjs';
 import {csv} from '../../app/activity.ts';
 import {fill,screenOf,targetsOf} from '../../app/help.ts';
 import {guides} from '../../app/guides.ts';
@@ -17,8 +18,8 @@ import {topics} from '../../app/helpTexts.ts';
 const doc='docs/aide.md',trade='plombier',outputs='outputs/navigateur/aide-',blank={access:'ready',panel:null,asked:false,facts:{}};
 const said=(text,scene=blank)=>fill(typeof text==='function'?text(scene):text,trade).replaceAll('\u00a0',' ').trim().replace(/^./,c=>c.toUpperCase());
 export const screenName=id=>said(screens[id].title);
-// Une réponse de la recherche n'est attachée à aucune commande. Le bouton « Aide » non plus : il ouvre tout le reste. Une cible vide dit la même chose.
-const loose=id=>/^(ask|doubt|help)\./.test(id)||topics[id].target==='';
+// Une réponse de la recherche n'est attachée à aucune commande. Le bouton « Aide » non plus : il ouvre tout le reste.
+const loose=id=>/^(ask|doubt|help)\./.test(id);
 // Les menus sont les mêmes sur toutes les pages : ils ont leur propre ligne.
 const menu=mark=>/^(nav|page)\./.test(mark),pages=new Set(['home','calendar','clients','finance','billing','tasks','devices','estimates','rates','settings']);
 // La phrase du haut du tableau. Un test la recalcule : une explication ajoutée sans relancer les essais le fait échouer.
@@ -51,8 +52,10 @@ function tables(){
     return {id,linked,seen,all,guided,lived,state:!all.size?'manquant':!seen.size?'à tester':seen.size<all.size||!guided.length&&!lived.length?'partiel':'vérifié'};
   });
   // Ce que chaque essai a eu à l'écran : une explication qui attend un prestataire ou un geste se voit dans le sien, pas dans le tour.
-  const met=new Set(readdirSync('outputs/navigateur').filter(file=>file.startsWith('vues-')).flatMap(file=>JSON.parse(readFileSync('outputs/navigateur/'+file,'utf8'))));
-  const later=Object.keys(topics).filter(id=>!loose(id)&&!tour.shown.includes(id)),never=later.filter(id=>!met.has(id)),absent=rows.filter(r=>r.state==='manquant'||r.state==='à tester');
+  const others=met();
+  // « Comment ajouter un congé ? » répond sans avoir de bouton à elle : aucune scène ne porte sa marque.
+  const placed=new Set([...shown.values()].flat().flatMap(({html})=>[...html.matchAll(/data-help="([^"]+)"/g)].map(([,id])=>id)));
+  const later=Object.keys(topics).filter(id=>!loose(id)&&!tour.shown.includes(id)&&(topics[id].target!==''||placed.has(id))),never=later.filter(id=>!others.has(id)),absent=rows.filter(r=>r.state==='manquant'||r.state==='à tester');
   if((never.length||absent.length)&&!process.argv.includes('--a-tester'))throw Error('Jamais vu dans le navigateur : '+[...absent.map(r=>'écran '+r.id),...never].join(', '));
   const count=state=>rows.filter(r=>r.state===state).length,sum=key=>rows.reduce((n,r)=>n+r[key].size,0),menus=Object.keys(topics).filter(menu),written=writtenCode().commands.filter(c=>c.help.length);
   // Un guide passe par les menus quand il fait toucher « Ajouter » ou une page.

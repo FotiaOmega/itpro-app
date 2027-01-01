@@ -104,61 +104,61 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**205 écrans**, **1249 explications** (743 attachées à une commande ou à une zone, 506 pour répondre à une question) et **23 guides**.
+**205 écrans**, **1249 explications** (1220 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **144 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **51 vérifiés**, **154 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1776 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
-- **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 419 explications, et il entoure la bonne commande. Les 340 autres attendent un prestataire ou un geste : leur essai en a montré 0.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1777 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
+- **Vu dans le navigateur** : 1778 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1085 explications, et il entoure la bonne commande. Les 83 autres attendent un prestataire ou un geste : leur essai en a montré 65.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 58 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
-| Ton planning | 16 | 15 | `diary` |  | partiel |
-| Tes clients | 6 | 5 | `import` |  | partiel |
-| Tes finances | 16 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
-| Tes factures | 12 | 11 | `bill`, `rebate`, `issuer` | `argent` | partiel |
+| L’accueil | 58 | 61 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| Ton planning | 16 | 18 | `diary` |  | vérifié |
+| Tes clients | 6 | 6 | `import` |  | vérifié |
+| Tes finances | 16 | 16 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
+| Tes factures | 12 | 12 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
-| La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
+| La page « Matériel » | 6 | 7 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
-| Ton catalogue | 8 | 6 | `prices` |  | partiel |
-| Tes réglages | 25 | 16 | `backup`, `install` | `masque` | partiel |
-| Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
+| Ton catalogue | 8 | 8 | `prices` |  | vérifié |
+| Tes réglages | 25 | 25 | `backup`, `install` | `masque` | vérifié |
+| Ajouter une fiche | 8 | 8 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 25 | 9 |  | `quotidien` | partiel |
+| Ton menu | 25 | 25 |  | `quotidien` | vérifié |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
-| La fiche de ton client | 33 | 15 | `person` | `clavier` | partiel |
-| Ajouter un client | 22 | 11 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
+| La fiche de ton client | 33 | 28 | `person` | `clavier` | partiel |
+| Ajouter un client | 22 | 22 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
-| Ajouter un appareil | 26 | 15 |  | `quotidien` | partiel |
-| Planifier une intervention | 25 | 18 | `visit`, `move` |  | partiel |
-| La fiche de l’intervention | 71 | 30 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
-| La prise en charge | 15 | 0 |  |  | à tester |
-| Les relevés du jour | 4 | 0 |  |  | à tester |
-| Le compte rendu | 11 | 7 | `finish` |  | partiel |
-| Une photo | 6 | 5 |  |  | partiel |
-| Le document à imprimer | 5 | 4 |  | `quotidien` | partiel |
-| Le message à ton client | 11 | 10 | `send` |  | partiel |
+| Ajouter un appareil | 26 | 25 |  | `quotidien` | partiel |
+| Planifier une intervention | 25 | 25 | `visit`, `move` |  | vérifié |
+| La fiche de l’intervention | 72 | 72 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
+| La prise en charge | 15 | 15 |  |  | partiel |
+| Les relevés du jour | 4 | 4 |  |  | partiel |
+| Le compte rendu | 11 | 9 | `finish` |  | partiel |
+| Une photo | 6 | 6 |  |  | partiel |
+| Le document à imprimer | 5 | 6 |  | `quotidien` | vérifié |
+| Le message à ton client | 11 | 12 | `send` |  | vérifié |
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
-| Noter un rappel | 13 | 12 | `task` |  | partiel |
+| Noter un rappel | 13 | 13 | `task` |  | vérifié |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
-| Faire un devis | 37 | 38 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
-| Des travaux en plus | 18 | 0 |  |  | à tester |
-| Ton devis | 28 | 21 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
-| L’accord de ton client | 12 | 12 | `agree` |  | partiel |
+| Faire un devis | 37 | 39 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
+| Des travaux en plus | 18 | 14 |  |  | partiel |
+| Ton devis | 28 | 29 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
+| L’accord de ton client | 12 | 13 | `agree` |  | partiel |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
-| Tes informations légales | 16 | 18 | `bill`, `quote`, `issuer` | `corrections` | partiel |
-| Un brouillon de facture | 17 | 16 | `bill` | `argent` | partiel |
+| Tes informations légales | 16 | 19 | `bill`, `quote`, `issuer` | `corrections` | vérifié |
+| Un brouillon de facture | 17 | 18 | `bill` | `argent` | vérifié |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
-| Une facture émise | 20 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
+| Une facture émise | 20 | 19 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
 | Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
 | Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
 | Corriger un règlement | 8 | 8 | `correct` |  | vérifié |
 | Le journal des règlements | 8 | 8 | `correct` |  | vérifié |
-| Noter une dépense | 10 | 7 | `expense` |  | partiel |
+| Noter une dépense | 10 | 10 | `expense` |  | vérifié |
 | Ton bilan de l’année | 5 | 5 |  | `quotidien` | vérifié |
 | Ajouter une prestation | 6 | 8 |  | `reglages` | vérifié |
 | Tes prix | 4 | 4 | `prices` |  | vérifié |
@@ -170,147 +170,147 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
 | Fermer ton compte | 4 | 4 |  | `reglages` | vérifié |
 | Ce qui attend le réseau | 6 | 6 |  |  | partiel |
-| Nouvelle affaire | 10 | 0 |  |  | à tester |
-| Affaire | 11 | 0 |  |  | à tester |
-| Nouvel échange | 9 | 0 |  |  | à tester |
-| Échange | 4 | 0 |  |  | à tester |
-| Nouveau fournisseur | 9 | 0 |  |  | à tester |
-| Fournisseur | 3 | 0 |  |  | à tester |
-| Nouveau lieu | 5 | 0 |  |  | à tester |
-| Lieu | 3 | 0 |  |  | à tester |
-| Nouvel article | 13 | 0 |  |  | à tester |
-| Article | 8 | 0 |  |  | à tester |
-| Nouveau mouvement | 11 | 0 |  |  | à tester |
-| Mouvement | 2 | 0 |  |  | à tester |
-| Nouvelle commande | 10 | 0 |  |  | à tester |
-| Commande | 7 | 0 |  |  | à tester |
-| Nouvelle liste à emporter | 7 | 0 |  |  | à tester |
-| Liste à emporter | 3 | 0 |  |  | à tester |
-| Nouveau chargement | 4 | 0 |  |  | à tester |
-| Chargement | 3 | 0 |  |  | à tester |
-| Nouvel outil | 15 | 0 |  |  | à tester |
-| Outil | 5 | 0 |  |  | à tester |
-| Nouveau vol | 12 | 0 |  |  | à tester |
-| Vol | 5 | 0 |  |  | à tester |
-| Nouveau véhicule | 16 | 0 |  |  | à tester |
-| Véhicule | 9 | 0 |  |  | à tester |
-| Nouveau ticket | 12 | 0 |  |  | à tester |
-| Ticket | 3 | 0 |  |  | à tester |
-| Nouveau pointage | 8 | 0 |  |  | à tester |
-| Pointage | 3 | 0 |  |  | à tester |
-| Nouveau contrat | 16 | 0 |  |  | à tester |
-| Contrat | 9 | 0 |  |  | à tester |
-| Nouvelle charge fixe | 9 | 0 |  |  | à tester |
-| Charge fixe | 4 | 0 |  |  | à tester |
-| Nouvelle absence | 6 | 0 |  |  | à tester |
-| Absence | 5 | 0 |  |  | à tester |
-| Nouveau message | 4 | 0 |  |  | à tester |
-| Message | 2 | 0 |  |  | à tester |
-| Nouvelle demande | 11 | 0 |  |  | à tester |
-| Demande | 4 | 0 |  |  | à tester |
-| Nouvelle nouvelle | 6 | 0 |  |  | à tester |
-| Nouvelle | 3 | 0 |  |  | à tester |
-| Nouvel avis | 5 | 0 |  |  | à tester |
-| Avis | 9 | 0 |  |  | à tester |
-| Nouveau confrère | 9 | 0 |  |  | à tester |
-| Confrère | 3 | 0 |  |  | à tester |
-| Nouveau chantier transmis | 7 | 0 |  |  | à tester |
-| Chantier transmis | 4 | 0 |  |  | à tester |
-| Nouveau document | 11 | 0 |  |  | à tester |
-| Document | 16 | 0 |  |  | à tester |
-| Nouveau contact juridique | 10 | 0 |  |  | à tester |
-| Contact juridique | 3 | 0 |  |  | à tester |
-| Nouveau litige | 10 | 0 |  |  | à tester |
-| Litige | 15 | 0 |  |  | à tester |
-| Nouveau travail confié | 6 | 0 |  |  | à tester |
-| Travail confié | 9 | 0 |  |  | à tester |
-| Nouvelle prise en charge | 10 | 0 |  |  | à tester |
-| Prise en charge | 8 | 0 |  |  | à tester |
-| Nouveau ticket SAV | 14 | 0 |  |  | à tester |
-| Ticket SAV | 21 | 0 |  |  | à tester |
-| Nouveau paiement en ligne | 9 | 0 |  |  | à tester |
-| Paiement en ligne | 7 | 0 |  |  | à tester |
-| Nouveau lieu | 12 | 0 |  |  | à tester |
-| Lieu | 8 | 0 |  |  | à tester |
-| Nouveau dépôt | 9 | 0 |  |  | à tester |
-| Dépôt | 5 | 0 |  |  | à tester |
-| La page « Prospects » | 9 | 0 |  |  | à tester |
-| Tes prospects oubliés | 2 | 0 |  |  | à tester |
-| Tes clients à recontacter | 11 | 0 |  |  | à tester |
-| Tes fiches en double | 2 | 0 |  |  | à tester |
-| La page « Stock » | 11 | 0 |  |  | à tester |
-| La page « Chargement » | 3 | 0 |  |  | à tester |
-| La page « Outillage » | 5 | 0 |  |  | à tester |
-| La page « Carnet de bord » | 4 | 0 |  |  | à tester |
-| La page « Rentabilité » | 9 | 0 |  |  | à tester |
-| Régler l’estimation | 8 | 0 |  |  | à tester |
-| La facture électronique | 17 | 0 |  |  | à tester |
-| Une facture reçue | 8 | 0 |  |  | à tester |
-| Le trajet de ta journée | 5 | 0 |  |  | à tester |
-| Voir un problème en vidéo | 16 | 0 |  |  | à tester |
-| Écrire à l’assistance | 5 | 0 |  |  | à tester |
-| Les notifications | 6 | 0 |  |  | à tester |
-| Lire un ticket en photo | 5 | 0 |  |  | à tester |
-| Ton nom de domaine | 8 | 0 |  |  | à tester |
-| Relier un autre logiciel | 14 | 0 |  |  | à tester |
-| Tes prix d’achat comparés | 5 | 0 |  |  | à tester |
-| Les services reliés | 4 | 0 |  |  | à tester |
-| La page « Contrats » | 3 | 0 |  |  | à tester |
-| La page « SAV » | 3 | 0 |  |  | à tester |
-| L’espace client | 5 | 0 |  |  | à tester |
-| La page « Site internet » | 13 | 0 |  |  | à tester |
-| La page « Carte de visite » | 3 | 0 |  |  | à tester |
-| La page « Entraide » | 4 | 0 |  |  | à tester |
-| La page « Documents » | 7 | 0 |  |  | à tester |
-| Ta garantie | 3 | 0 |  |  | à tester |
-| La page « Syndics et mairies » | 5 | 0 |  |  | à tester |
-| La page « Litiges » | 5 | 0 |  |  | à tester |
-| La mise en demeure | 10 | 0 |  |  | à tester |
-| Le dossier de litige | 10 | 0 |  |  | à tester |
-| Le lieu des photos | 3 | 0 |  |  | à tester |
-| Faire accepter des travaux en plus | 11 | 0 |  |  | à tester |
-| Une étiquette à coller | 4 | 0 |  |  | à tester |
-| Une partie de ton site | 23 | 0 |  |  | à tester |
-| L’aperçu de ton site | 3 | 0 |  |  | à tester |
-| L’aperçu de ta carte | 3 | 0 |  |  | à tester |
-| Tes cartes à imprimer | 2 | 0 |  |  | à tester |
-| Ton absence | 6 | 0 |  |  | à tester |
-| Demander un avis | 11 | 0 |  |  | à tester |
-| Dépannage urgent | 15 | 0 |  |  | à tester |
-| Tes majorations | 7 | 0 |  |  | à tester |
-| Faire payer en ligne | 3 | 0 |  |  | à tester |
-| Tes paiements en ligne | 2 | 0 |  |  | à tester |
-| Déposer sur Chorus Pro | 7 | 0 |  |  | à tester |
-| En route | 15 | 0 |  |  | à tester |
-| Tes langues | 4 | 0 |  |  | à tester |
-| La traduction du devis | 5 | 0 |  |  | à tester |
-| Arrivée en direct | 3 | 0 |  |  | à tester |
-| Confier une intervention | 13 | 0 |  |  | à tester |
-| Passer un chantier | 12 | 0 |  |  | à tester |
-| Le montage avant et après | 3 | 0 |  |  | à tester |
-| La page « Équipe » | 5 | 0 |  |  | à tester |
-| L’accès d’un client | 15 | 0 |  |  | à tester |
-| Les messages d’un client | 14 | 0 |  |  | à tester |
-| Ce que voit ton client | 3 | 0 |  |  | à tester |
-| Donner des nouvelles du chantier | 7 | 0 |  |  | à tester |
-| Ta couleur | 3 | 0 |  |  | à tester |
-| Inviter une personne | 12 | 0 |  |  | à tester |
-| Une personne de l’équipe | 8 | 0 |  |  | à tester |
-| Tes agences | 5 | 0 |  |  | à tester |
-| L’historique d’une fiche | 2 | 0 |  |  | à tester |
-| Ton accueil | 3 | 0 |  |  | à tester |
-| La prévision sur trois mois | 3 | 0 |  |  | à tester |
-| Ta banque et tes fiches | 4 | 0 |  |  | à tester |
-| Le dossier du comptable | 4 | 0 |  |  | à tester |
-| Tes fiches | 5 | 0 |  |  | à tester |
-| Tes commandes | 4 | 0 |  |  | à tester |
-| Ton inventaire | 4 | 0 |  |  | à tester |
-| Tes étiquettes | 2 | 0 |  |  | à tester |
-| Recevoir une commande | 5 | 0 |  |  | à tester |
-| Les pièces posées | 5 | 0 |  |  | à tester |
-| Changer un article de lieu | 6 | 0 |  |  | à tester |
-| Tes étapes | 5 | 0 |  |  | à tester |
-| Ton abonnement | 9 | 0 |  |  | à tester |
+| Nouvelle affaire | 10 | 8 |  |  | partiel |
+| Affaire | 11 | 11 |  |  | partiel |
+| Nouvel échange | 9 | 7 |  |  | partiel |
+| Échange | 4 | 4 |  |  | partiel |
+| Nouveau fournisseur | 9 | 8 |  |  | partiel |
+| Fournisseur | 3 | 3 |  |  | partiel |
+| Nouveau lieu | 5 | 4 |  |  | partiel |
+| Lieu | 3 | 3 |  |  | partiel |
+| Nouvel article | 13 | 12 |  |  | partiel |
+| Article | 8 | 8 |  |  | partiel |
+| Nouveau mouvement | 11 | 10 |  |  | partiel |
+| Mouvement | 2 | 2 |  |  | partiel |
+| Nouvelle commande | 10 | 10 |  |  | partiel |
+| Commande | 7 | 7 |  |  | partiel |
+| Nouvelle liste à emporter | 7 | 5 |  |  | partiel |
+| Liste à emporter | 3 | 3 |  |  | partiel |
+| Nouveau chargement | 4 | 3 |  |  | partiel |
+| Chargement | 3 | 3 |  |  | partiel |
+| Nouvel outil | 15 | 14 |  |  | partiel |
+| Outil | 5 | 4 |  |  | partiel |
+| Nouveau vol | 12 | 11 |  |  | partiel |
+| Vol | 5 | 5 |  |  | partiel |
+| Nouveau véhicule | 16 | 15 |  |  | partiel |
+| Véhicule | 9 | 9 |  |  | partiel |
+| Nouveau ticket | 12 | 11 |  |  | partiel |
+| Ticket | 3 | 3 |  |  | partiel |
+| Nouveau pointage | 8 | 7 |  |  | partiel |
+| Pointage | 3 | 3 |  |  | partiel |
+| Nouveau contrat | 16 | 14 |  |  | partiel |
+| Contrat | 9 | 8 |  |  | partiel |
+| Nouvelle charge fixe | 9 | 8 |  |  | partiel |
+| Charge fixe | 4 | 4 |  |  | partiel |
+| Nouvelle absence | 6 | 5 |  |  | partiel |
+| Absence | 5 | 5 |  |  | partiel |
+| Nouveau message | 4 | 3 |  |  | partiel |
+| Message | 2 | 2 |  |  | partiel |
+| Nouvelle demande | 11 | 9 |  |  | partiel |
+| Demande | 4 | 4 |  |  | partiel |
+| Nouvelle nouvelle | 6 | 5 |  |  | partiel |
+| Nouvelle | 3 | 3 |  |  | partiel |
+| Nouvel avis | 5 | 3 |  |  | partiel |
+| Avis | 9 | 5 |  |  | partiel |
+| Nouveau confrère | 9 | 8 |  |  | partiel |
+| Confrère | 3 | 3 |  |  | partiel |
+| Nouveau chantier transmis | 7 | 5 |  |  | partiel |
+| Chantier transmis | 4 | 4 |  |  | partiel |
+| Nouveau document | 11 | 11 |  |  | partiel |
+| Document | 16 | 9 |  |  | partiel |
+| Nouveau contact juridique | 10 | 9 |  |  | partiel |
+| Contact juridique | 3 | 3 |  |  | partiel |
+| Nouveau litige | 10 | 10 |  |  | partiel |
+| Litige | 15 | 15 |  |  | partiel |
+| Nouveau travail confié | 6 | 5 |  |  | partiel |
+| Travail confié | 9 | 9 |  |  | partiel |
+| Nouvelle prise en charge | 10 | 9 |  |  | partiel |
+| Prise en charge | 8 | 3 |  |  | partiel |
+| Nouveau ticket SAV | 14 | 14 |  |  | partiel |
+| Ticket SAV | 21 | 11 |  |  | partiel |
+| Nouveau paiement en ligne | 9 | 7 |  |  | partiel |
+| Paiement en ligne | 7 | 7 |  |  | partiel |
+| Nouveau lieu | 12 | 10 |  |  | partiel |
+| Lieu | 8 | 7 |  |  | partiel |
+| Nouveau dépôt | 9 | 7 |  |  | partiel |
+| Dépôt | 5 | 4 |  |  | partiel |
+| La page « Prospects » | 9 | 18 |  |  | partiel |
+| Tes prospects oubliés | 2 | 2 |  |  | partiel |
+| Tes clients à recontacter | 11 | 3 |  |  | partiel |
+| Tes fiches en double | 2 | 2 |  |  | partiel |
+| La page « Stock » | 11 | 20 |  |  | partiel |
+| La page « Chargement » | 3 | 12 |  |  | partiel |
+| La page « Outillage » | 5 | 14 |  |  | partiel |
+| La page « Carnet de bord » | 4 | 13 |  |  | partiel |
+| La page « Rentabilité » | 9 | 18 |  |  | partiel |
+| Régler l’estimation | 8 | 8 |  |  | partiel |
+| La facture électronique | 17 | 16 |  |  | partiel |
+| Une facture reçue | 8 | 2 |  |  | partiel |
+| Le trajet de ta journée | 5 | 1 |  |  | partiel |
+| Voir un problème en vidéo | 16 | 2 |  |  | partiel |
+| Écrire à l’assistance | 5 | 5 |  |  | partiel |
+| Les notifications | 6 | 2 |  |  | partiel |
+| Lire un ticket en photo | 5 | 2 |  |  | partiel |
+| Ton nom de domaine | 8 | 2 |  |  | partiel |
+| Relier un autre logiciel | 14 | 2 |  |  | partiel |
+| Tes prix d’achat comparés | 5 | 2 |  |  | partiel |
+| Les services reliés | 4 | 5 |  |  | partiel |
+| La page « Contrats » | 3 | 12 |  |  | partiel |
+| La page « SAV » | 3 | 12 |  |  | partiel |
+| L’espace client | 5 | 14 |  |  | partiel |
+| La page « Site internet » | 13 | 22 |  |  | partiel |
+| La page « Carte de visite » | 3 | 13 |  |  | partiel |
+| La page « Entraide » | 4 | 12 |  |  | partiel |
+| La page « Documents » | 7 | 16 |  |  | partiel |
+| Ta garantie | 3 | 3 |  |  | partiel |
+| La page « Syndics et mairies » | 5 | 14 |  |  | partiel |
+| La page « Litiges » | 5 | 14 |  |  | partiel |
+| La mise en demeure | 10 | 5 |  |  | partiel |
+| Le dossier de litige | 10 | 3 |  |  | partiel |
+| Le lieu des photos | 3 | 3 |  |  | partiel |
+| Faire accepter des travaux en plus | 11 | 3 |  |  | partiel |
+| Une étiquette à coller | 4 | 3 |  |  | partiel |
+| Une partie de ton site | 23 | 23 |  |  | partiel |
+| L’aperçu de ton site | 3 | 3 |  |  | partiel |
+| L’aperçu de ta carte | 3 | 3 |  |  | partiel |
+| Tes cartes à imprimer | 2 | 2 |  |  | partiel |
+| Ton absence | 6 | 6 |  |  | partiel |
+| Demander un avis | 11 | 3 |  |  | partiel |
+| Dépannage urgent | 15 | 13 |  |  | partiel |
+| Tes majorations | 7 | 7 |  |  | partiel |
+| Faire payer en ligne | 3 | 3 |  |  | partiel |
+| Tes paiements en ligne | 2 | 2 |  |  | partiel |
+| Déposer sur Chorus Pro | 7 | 7 |  |  | partiel |
+| En route | 15 | 5 |  |  | partiel |
+| Tes langues | 4 | 3 |  |  | partiel |
+| La traduction du devis | 5 | 5 |  |  | partiel |
+| Arrivée en direct | 3 | 3 |  |  | partiel |
+| Confier une intervention | 13 | 9 |  |  | partiel |
+| Passer un chantier | 12 | 6 |  |  | partiel |
+| Le montage avant et après | 3 | 3 |  |  | partiel |
+| La page « Équipe » | 5 | 15 |  |  | partiel |
+| L’accès d’un client | 15 | 5 |  |  | partiel |
+| Les messages d’un client | 14 | 13 |  |  | partiel |
+| Ce que voit ton client | 3 | 3 |  |  | partiel |
+| Donner des nouvelles du chantier | 7 | 7 |  |  | partiel |
+| Ta couleur | 3 | 3 |  |  | partiel |
+| Inviter une personne | 12 | 7 |  |  | partiel |
+| Une personne de l’équipe | 8 | 8 |  |  | partiel |
+| Tes agences | 5 | 5 |  |  | partiel |
+| L’historique d’une fiche | 2 | 1 |  |  | partiel |
+| Ton accueil | 3 | 3 |  |  | partiel |
+| La prévision sur trois mois | 3 | 2 |  |  | partiel |
+| Ta banque et tes fiches | 4 | 2 |  |  | partiel |
+| Le dossier du comptable | 4 | 4 |  |  | partiel |
+| Tes fiches | 5 | 4 |  |  | partiel |
+| Tes commandes | 4 | 4 |  |  | partiel |
+| Ton inventaire | 4 | 4 |  |  | partiel |
+| Tes étiquettes | 2 | 2 |  |  | partiel |
+| Recevoir une commande | 5 | 5 |  |  | partiel |
+| Les pièces posées | 5 | 5 |  |  | partiel |
+| Changer un article de lieu | 6 | 6 |  |  | partiel |
+| Tes étapes | 5 | 5 |  |  | partiel |
+| Ton abonnement | 9 | 2 |  |  | partiel |
 | La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
 | Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
@@ -319,7 +319,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 34 | 18 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 34 | 34 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ArrivalDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |

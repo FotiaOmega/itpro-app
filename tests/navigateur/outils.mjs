@@ -119,7 +119,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
     sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
     await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
   }
-  const pages=[],met=new Set();
+  const pages=[],sights=new Set();
   return {
     base,problems,sqlite,signIn,pages,
     journal:()=>journal,
@@ -146,7 +146,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
         // Une capture note aussi les zones expliquées qui sont à l'écran : « tableau.mjs » vérifie ensuite qu'aucune explication n'a échappé à tous les essais.
         async capture(label,options={}){
           await page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options});
-          for(const id of await page.evaluate(()=>[...document.querySelectorAll('[data-help]')].filter(el=>el.checkVisibility()).map(el=>el.dataset.help)).catch(()=>[]))met.add(id);
+          for(const id of await page.evaluate(()=>[...document.querySelectorAll('[data-help]')].filter(el=>el.checkVisibility()).map(el=>el.dataset.help)).catch(()=>[]))sights.add(id);
         },
         // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone. « Rappels » dit aussi combien il en reste à faire.
         async open(label){
@@ -160,7 +160,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
     },
     async close(){
       await full?.close();await browser.close();sqlite.close();stop();
-      if(met.size)writeFileSync(join(captures,'vues-'+basename(process.argv[1],'.mjs')+'.json'),JSON.stringify([...met].sort()));
+      if(sights.size)writeFileSync(join(captures,'vues-'+basename(process.argv[1],'.mjs')+'.json'),JSON.stringify([...sights].sort()));
       console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
       if(problems.length)process.exitCode=1;
     }
@@ -228,10 +228,12 @@ export async function spill(page,widths=[390,360,320]){
 }
 // Ce qui est à l'écran, contrôlé par axe-core : la règle manquée et la commande en cause.
 let tool='';
-export async function audit(page,faults,label){
+// « rules » : quelques règles seulement, au lieu de toutes.
+export async function audit(page,faults,label,rules){
   tool||=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
-  await page.waitForTimeout(300);await page.evaluate(tool);
-  const {violations}=await page.evaluate(()=>axe.run(document,{resultTypes:['violations'],runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}));
+  // Pendant qu'une fenêtre s'ouvre, ses couleurs sont à moitié transparentes : le contrôle attend qu'elle soit immobile.
+  await page.waitForTimeout(300);await page.evaluate(()=>Promise.all(document.getAnimations().filter(one=>one.effect?.getComputedTiming().endTime<1e4).map(one=>one.finished.catch(()=>{}))));await page.evaluate(tool);
+  const {violations}=await page.evaluate(rules=>axe.run(document,{resultTypes:['violations'],runOnly:rules?{type:'rule',values:rules}:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}),rules);
   for(const {id,nodes} of violations)faults.push(label+' : '+id+', '+nodes[0].html.slice(0,140)+(nodes.length>1?' et '+(nodes.length-1)+' autres':''));
 }
 // Une journée inventée : une cliente et ses travaux, envoyés comme l'application le fait.
@@ -325,6 +327,8 @@ export async function nextGesture(page){
   const shown=await page.evaluate(()=>{const frame=[...document.querySelectorAll('[data-frame]')].at(-1);return [frame.innerText,...[...frame.querySelectorAll('[aria-label]')].map(el=>el.getAttribute('aria-label'))].join(' | ').replace(/\s+/g,' ')});
   return {screen,words,absent:[...words.matchAll(/« (.*?) »/g)].map(([,name])=>name).filter(name=>!shown.includes(name))};
 }
+// Les zones expliquées que les essais ont eues à l'écran, d'après leurs captures.
+export const met=()=>new Set(readdirSync(captures).filter(file=>file.startsWith('vues-')).flatMap(file=>JSON.parse(readFileSync(join(captures,file),'utf8'))));
 // Ce qu'un parcours de l'aide a observé : « tests/support/tableau.mjs » en fait le tableau de « docs/aide.md ».
 export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.json'),JSON.stringify(facts,null,1));
 // Un parcours raté laisse une trace claire et ferme toujours le serveur.

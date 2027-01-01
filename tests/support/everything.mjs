@@ -1,5 +1,6 @@
+import {mock} from 'node:test';
 import {createElement as el} from 'react';
-import {renderToStaticMarkup as html} from 'react-dom/server';
+import {renderToStaticMarkup} from 'react-dom/server';
 import {journal} from './journal.mjs';
 import {arrange,newDevice,newExpense,newPerson,newTask,newVisit,shift,total} from '../../app/model.ts';
 import {newCompany,newService,suggestions,visible,visitFor} from '../../app/company.ts';
@@ -72,7 +73,10 @@ import {perJob} from '../../app/photos.ts';
 
 // Tous les écrans et toutes les fenêtres, avec des fiches dans chaque état. Les tests des mots, des espaces et de l'aide relisent la même liste.
 // Trois familles ont d'autres mots que l'artisan : elles donnent des rendez-vous, mènent des missions ou reçoivent dans leurs locaux.
-export const day='2026-12-24',onSite='Services sur place',appointments='Métiers à rendez-vous',desk='Freelances de bureau';
+// L'heure des scènes : toujours la même, quel que soit le jour où les tests tournent.
+export const day='2026-12-24',noon=Date.parse(day+'T09:00:00Z');
+const html=one=>{mock.timers.enable({apis:['Date'],now:noon});try{return renderToStaticMarkup(one)}finally{mock.timers.reset()}};
+export const onSite='Services sur place',appointments='Métiers à rendez-vous',desk='Freelances de bureau';
 export const inFamily=name=>tradeIds.filter(id=>trades[id].family===name);
 export const company=trade=>({...newCompany(),modules:modules.map(m=>m.id),rev:1,name:'Studio Martin',contact:'Léa Martin',trade,address:'12 rue du Test\n68000 Colmar',travel:2500});
 export const client={...newPerson(),rev:1,name:'Cliente de contrôle',phone:'06 00 00 00 01',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
@@ -486,7 +490,7 @@ function added(firm){
     ...modules.filter(m=>!m.first).map(m=>render(firm,{entries:all,page:m.id})),render(stages,{entries:all,page:'pipeline'}),render(firm,{entries:all}),render(firm,{entries:all,page:'clients'}),
     ...['stages','dormant','twins'].flatMap(type=>[render(firm,{entries:all,panel:{type}}),render(firm,{entries:[client],panel:{type}})]),...[former,twin].map(row=>render(firm,{entries:all,panel:{type:'person',row}})),render(firm,{entries:all,panel:{type:'contact',id:former.id}}),
     ...orders.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'order',id}})),...[...['supplier','spot'].map(kind=>({type:'list',kind})),{type:'orders'},{type:'count'},{type:'labels'},{type:'receive',id:orders[1].id},{type:'place',id:samples.kit.id},{type:'transfer',id:low.id},{type:'transfer',id:'absent'},{type:'receive',id:'absente'},{type:'place',id:'absente'}].flatMap(panel=>[render(firm,{entries:all,panel}),render(firm,{entries:[client],panel})]),
-    ...[started,planned,done].map(({id})=>render(firm,{entries:all,panel:{type:'detail',id}})),render(firm,{entries:all,page:'finance',tab:2}),
+    ...[started,planned,done,late].map(({id})=>render(firm,{entries:all,panel:{type:'detail',id}})),render(firm,{entries:all,page:'finance',tab:2}),
     ...['takings','profit'].flatMap(basis=>{const settled={...firm,pay:{basis,rate:22}},book={...emptyBook(),issuer:{...seller,tax:'tva',vatId:'FR00123456782'}};return [render(settled,{entries:all,page:'profit',book}),render(settled,{entries:all,book}),render(settled,{entries:all,panel:{type:'take'},book}),render(settled,{entries:all,panel:{type:'expense',row:purchase},book})]}),render(firm,{entries:all,panel:{type:'take'}}),...pacts.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'contract',id}})),...charges.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'charge',id}})),...['forecast','bank','accounts'].flatMap(type=>[render(firm,{entries:all,panel:{type},statement}),render(firm,{entries:[client],panel:{type}})]),render(firm,{panel:{type:'forecast'},rights:rightsOf({plan:'pro',cycle:'month',status:'active',until:Date.now()+9e8,ending:false,next:'',promo:'',extras:{}},Date.now(),{...selling,open:true})}),render(firm,{entries:all,view:()=>el(Sheet,{title:'Contrat'},el(Compose,{person:{...former,phone:''},subject:'Essai',body:'Essai'},el('button',{'data-help':'contract.told'},'C’est envoyé'))),panel:{type:'dormant'}}),render(firm,{entries:all,panel:{type:'detail',id:late.id}}),
     ...[...tools,theft].map(({kind,id})=>render(firm,{entries:all,panel:{type:'card',kind,id}})),...vans.map(({id})=>render(firm,{entries:all,panel:{type:'card',kind:'vehicle',id}})),
     render(firm,{entries:all,panel:{type:'dormant'},view:()=>el(Sheet,{title:'Recontacter ce client'},el(Compose,{person:former,subject:'Essai',body:'Essai',note:'Essai'}))})

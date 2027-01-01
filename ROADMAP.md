@@ -1,6 +1,38 @@
 # Feuille de route
 
-Ce qui vient après la phase 1. La phase 2 est en cours : `PROGRESS.md` dit ce que chaque lot a livré. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu des phases 2 et 3 ; ce document lui donne de quoi choisir.
+Ce qui vient après les phases 1 et 2. `PROGRESS.md` dit ce que chaque lot a livré, `TEST_REPORT.md` ce qui est vérifié et ce qui ne l'est pas. L'ordre suit les dépendances : ce qui bloque le reste est en premier. Aucune date n'est promise. Guillaume fixe le contenu de la phase 3 ; ce document lui donne de quoi choisir.
+
+## Ce qu'il faut pour la phase 3
+
+La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut le faire à la place de Guillaume.
+
+**À décider.**
+
+- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-155.
+- Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
+- Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
+- Le SIREN à écrire dans les textes juridiques : celui du site et celui des documents d'ITPRO68 ne sont pas les mêmes.
+
+**À ouvrir**, avec un compte, une clé ou un moyen de paiement.
+
+| Pour | Ce qu'il faut |
+| --- | --- |
+| Photos, documents et vidéos | Le rangement R2 de Cloudflare, avec un moyen de paiement (README, « Ouvrir les photos ») |
+| Notifications | Une clé, créée par une commande. Aucun compte |
+| Trajet raccourci | Aucune clé : un réglage, une fois les textes juridiques à jour |
+| Textes proposés, tickets lus, lignes de devis | Un compte Anthropic, avec un plafond de dépense |
+| SMS | Des SMS chez Brevo |
+| Lettre recommandée | Un accès au service d'AR24 |
+| Facture électronique | Une plateforme agréée, avant le 1er septembre 2027 |
+| Paiement des clients, abonnements | Un prestataire de paiement et un compte Stripe |
+| Vidéo | Une clé de relais chez Cloudflare |
+| Téléphone, fiche Google, nom de domaine | Un service de réponse, l'accès de Google, puis la vraie adresse de l'application |
+
+**À faire relire.** Un avocat (`docs/juridique/questions.md`, 35 questions), un expert-comptable, un traducteur pour l'allemand et l'anglais, et trois artisans de métiers différents.
+
+**À essayer sur de vrais appareils.** Un iPhone, un Android, un Mac et un PC : installation, mode avion, appareil photo, scanner, notifications, vidéo en Wi-Fi puis en 4G, position en route. La copie de nuit sous Windows.
+
+**À construire.** La preuve que le compte Google et celui de la plateforme agréée sont bien à l'entreprise, le jeton Google de chaque artisan, la réduction du poids des vidéos, et une personne dans plusieurs entreprises.
 
 ## À finir pour la version d'essai
 

@@ -3,10 +3,12 @@
 import {newExpense,newTask,shift,today} from '../../app/model.ts';
 import {newQuote} from '../../app/quotes.ts';
 import {audit,customer,dayOf,job,journey,legal,post,put,snap,startCompany} from './outils.mjs';
+import {casting,nameOf,stage} from './scenes.mjs';
 
 const pages=['Planning','Clients','Finances','Facturation','Rappels','Matériel','Devis','Catalogue','Réglages'];
 // Avec le rangement des photos, fermé en ligne pour l'instant : leurs écrans se contrôlent aussi.
-await journey({photos:true},async site=>{
+const {cast}=casting('plombier'),shares=[0,1,2];
+await journey({photos:true,accounts:['lea@exemple.fr',...shares.map(i=>'scene'+i+'@exemple.fr')]},async site=>{
   const {check}=site;
   const verdict=(faults,count,where)=>check(!faults.length,where+' : '+count+' écrans sans défaut'+(faults.length?'. '+faults.slice(0,8).join(' ; '):''));
 
@@ -55,4 +57,15 @@ await journey({photos:true},async site=>{
     await touch('help.open');await look('Aide');
     verdict(faults,count,size);await context.close();
   }));
+  // Chaque écran de l'application, avec les données des tests. En sombre, seuls les contrastes changent.
+  const faults=[];
+  await Promise.all(shares.map(async i=>{
+    const {page}=await site.visitor('scene'+i+'@exemple.fr',{size:i?'telephone':'ordinateur',name:'accessibilite-scene'+i,expected:/Failed to load|status of \d+/});
+    await startCompany(site,page,{trade:'Plombier'});const open=await stage(page);
+    for(const one of cast.filter((_,at)=>at%shares.length===i)){
+      await page.emulateMedia({colorScheme:'light'});await open(one);await audit(page,faults,nameOf(one));
+      await page.emulateMedia({colorScheme:'dark'});await audit(page,faults,nameOf(one)+', en sombre',['color-contrast']);
+    }
+  }));
+  verdict([...new Set(faults)],cast.length,'chaque écran de l’application, en clair et en sombre');
 });

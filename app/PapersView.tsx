@@ -42,7 +42,7 @@ export function PapersPanel(){
    {old.length>0&&<details className="fold"><summary data-help="papers.old"><span className="grow">Anciens papiers<small>{old.length+(old.length>1?' remplacés':' remplacé')}</small></span></summary>{old.map(d=><DocLine key={d.id} d={d}/>)}</details>}</section>
   <section className="card pad"><div className="section-title"><h2>Documents des clients <span className="count">{rows.more.doc.length-own.length}</span></h2></div>
    {rows.more.doc.length>own.length?<><SearchBox value={q} set={type} placeholder="Nom, numéro ou client"/>
-    <label className="period" data-help="papers.filter">Rangement<select value={cat} onChange={e=>pick(e.target.value as Cat|'')}><option value="">Tous les rangements</option>{clientCats.map(id=><option key={id} value={id}>{cats[id]}</option>)}</select></label>
+    <label className="field" data-help="papers.filter">Rangement<select value={cat} onChange={e=>pick(e.target.value as Cat|'')}><option value="">Tous les rangements</option>{clientCats.map(id=><option key={id} value={id}>{cats[id]}</option>)}</select></label>
     <Long items={theirs}>{d=><DocLine key={d.id} d={d} whose/>}</Long>{!theirs.length&&<Empty title="Rien ne correspond">Essaie un seul mot, ou un autre rangement.</Empty>}</>
     :<Empty title="Aucun document" icon={FileText}>{photos?'Ajoute un plan, un contrat ou une vidéo depuis la fiche d’un client ou d’un travail.':'Note la référence d’un contrat ou d’un plan depuis la fiche d’un client ou d’un travail.'}</Empty>}</section><Space/></div>
 }
