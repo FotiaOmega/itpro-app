@@ -1,4 +1,4 @@
-import {euros} from './model';
+import {euros,pretty,today} from './model';
 
 // Les formules d'Arwetowa : prix, limites, fonctions. Tout se change ici, et nulle part ailleurs.
 // Les prix sont en centimes, hors taxes, ceux que Guillaume a fixés. Un prix qui n'est pas décidé reste « null » : rien ne se vend sans prix.
@@ -62,17 +62,21 @@ export const featureIds=Object.keys(features) as FeatureId[];
 const rank=(plan:PlanId)=>planIds.indexOf(plan);
 export const featuresOf=(plan:PlanId)=>new Set(featureIds.filter(id=>rank(features[id].plan)<=rank(plan)));
 
-// Les extensions, par lot. Leur prix est à décider : tant qu'il est « null », aucune ne se propose.
+// Les extensions, par lot. Leur prix d'un mois est à décider : tant qu'il est « null », aucune ne se propose.
+// « feature » : ce que l'extension agrandit. Elle ne se vend ni sans cette fonction, ni avant qu'elle marche. « text » : ce que donnent plusieurs lots.
 export const extras={
- user:{name:'Une personne de plus',adds:{users:1},price:null},
- storage:{name:'10 Go de plus',adds:{storage:10},price:null},
- ai:{name:'100 textes de plus par mois',adds:{ai:100},price:null},
- sms:{name:'100 SMS de plus par mois',adds:{sms:100},price:null},
- phone:{name:'60 minutes de téléphone de plus par mois',adds:{phone:60},price:null}
-} as const satisfies Record<string,{name:string;adds:Partial<Limits>;price:number|null}>;
+ user:{name:'Une personne de plus',text:n=>n+' personne'+(n>1?'s':'')+' de plus',adds:{users:1},feature:'team',price:null},
+ storage:{name:'10 Go de plus',text:n=>n*10+'\u00a0Go de plus',adds:{storage:10},feature:'core',price:null},
+ ai:{name:'100 textes de plus par mois',text:n=>n*100+' textes de plus par mois',adds:{ai:100},feature:'ai',price:null},
+ sms:{name:'100 SMS de plus par mois',text:n=>n*100+' SMS de plus par mois',adds:{sms:100},feature:'sms',price:null},
+ phone:{name:'60 minutes de téléphone de plus par mois',text:n=>n*60+' minutes de téléphone de plus par mois',adds:{phone:60},feature:'phone',price:null}
+} as const satisfies Record<string,{name:string;text:(n:number)=>string;adds:Partial<Limits>;feature:FeatureId;price:number|null}>;
 export type ExtraId=keyof typeof extras;
 export const extraIds=Object.keys(extras) as ExtraId[];
 export type Extras=Partial<Record<ExtraId,number>>;
+// Les extensions choisies, sans les zéros et toujours dans le même ordre : deux choix pareils s'écrivent pareil.
+export const tidy=(chosen:Extras):Extras=>Object.fromEntries(extraIds.filter(id=>chosen[id]).map(id=>[id,chosen[id]]));
+export const extrasText=(chosen:Extras)=>extraIds.filter(id=>chosen[id]).map(id=>extras[id].text(chosen[id]!)).join(', ');
 
 // Pendant la version d'essai, la place est la même pour tous : le rangement gratuit de Cloudflare s'arrête à dix gigaoctets, pour toutes les entreprises ensemble.
 export const betaStorage=2;
@@ -83,15 +87,24 @@ export const offers:Offers={open:false,trialPlan:'pro',trialDays:14,freeMonths:0
 // Une adresse d'essai peut les ouvrir sans toucher au code. Ce réglage n'encaisse rien : le paiement a le sien (« lib/till.ts »).
 // « QUOTAS », par exemple « sms=50,ai=100 » : ce que chaque formule qui contient la fonction peut consommer par mois. Sans lui, un quota non décidé reste à zéro, et la fonction fermée.
 const counters:Record<Counter,FeatureId>={ai:'ai',sms:'sms',phone:'phone'};
+const pairs=(text:string,known:object)=>Object.fromEntries(text.split(',').map(part=>part.trim().split('=')).filter(([name,count])=>Object.hasOwn(known,name)&&/^\d{1,6}$/.test(count??'')).map(([name,count])=>[name,Number(count)]));
 function quotasOf(text=''):Offers['quotas']{
- const chosen=Object.fromEntries(text.split(',').map(part=>part.trim().split('=')).filter(([name,count])=>Object.hasOwn(counters,name)&&/^\d{1,6}$/.test(count??'')).map(([name,count])=>[name,Number(count)]));
+ const chosen=pairs(text,counters);
  return Object.fromEntries(planIds.map(plan=>[plan,Object.fromEntries(Object.entries(chosen).filter(([name])=>featuresOf(plan).has(counters[name as Counter])))]));
 }
-export const offersFor=(env:{ABONNEMENTS?:string;QUOTAS?:string}):Offers=>env.ABONNEMENTS==='ouverts'||env.QUOTAS?{...offers,open:env.ABONNEMENTS==='ouverts',quotas:quotasOf(env.QUOTAS)}:offers;
+// « EXTENSIONS », par exemple « user=900,storage=500 » : le prix d'un mois de chaque lot, en centimes hors taxes. Un prix à zéro n'en est pas un.
+export const offersFor=(env:{ABONNEMENTS?:string;QUOTAS?:string;EXTENSIONS?:string}):Offers=>env.ABONNEMENTS==='ouverts'||env.QUOTAS||env.EXTENSIONS
+ ?{...offers,open:env.ABONNEMENTS==='ouverts',quotas:quotasOf(env.QUOTAS),prices:Object.fromEntries(Object.entries(pairs(env.EXTENSIONS??'',extras)).filter(([,price])=>price>0))}:offers;
+// Ce qui peut s'ajouter à une formule, avec son prix d'un mois.
+export const soldWith=(plan:PlanId,{prices}:Pick<Offers,'prices'>=offers):Offers['prices']=>Object.fromEntries(extraIds.flatMap(id=>{
+ const {feature,price}=extras[id],cost=prices[id]??price;
+ return cost!==null&&features[feature].ready&&featuresOf(plan).has(feature)?[[id,cost]]:[];
+}));
 
 export type Status='trial'|'active'|'late'|'ended';
 // « until » : le dernier instant payé, ou la fin de l'essai. « ending » : arrêté par l'artisan, à cette date. « next » : la formule plus petite qui commence ensuite.
-export type Subscription={plan:PlanId;cycle:Cycle;status:Status;until:number;ending:boolean;next:PlanId|'';promo:string;extras:Extras};
+// « fewer » : les extensions qui restent à cette date, quand l'artisan en a enlevé.
+export type Subscription={plan:PlanId;cycle:Cycle;status:Status;until:number;ending:boolean;next:PlanId|'';promo:string;extras:Extras;fewer:Extras|null};
 export type Choice=Pick<Subscription,'plan'|'cycle'|'extras'>;
 
 // Le prix d'un mois ou d'une année, en centimes. Rien si une extension choisie n'a pas de prix.
@@ -128,6 +141,16 @@ export function rightsOf(sub:Subscription|null,now=Date.now(),current:Offers=off
 // Ce que le serveur répond, et ce que l'écran affiche, quand la formule ne contient pas un geste. Vide : il est permis.
 export const ended='Ton abonnement est terminé. Tu peux toujours lire et emporter tes fiches. Pour en ajouter, choisis une formule dans les réglages.';
 export const lockOf=(rights:Rights,feature:FeatureId='core')=>!rights.writes?ended:rights.features.has(feature)?'':'Cette fonction fait partie de la formule '+plans[features[feature].plan].name+'.';
+
+// Ce que l'accueil dit de l'abonnement, et quoi faire. Rien tant que tout va bien.
+export function planNotice(sub:Subscription|null,{state}:Rights,date:string,{lateDays}:Pick<Offers,'lateDays'>=offers):{title:string;text:string}|null{
+ if(state==='beta')return null;
+ if(!sub||state==='ended')return {title:'Ton abonnement est terminé',text:'Tes fiches se lisent encore. Choisis une formule pour en ajouter.'};
+ const dayOf=(at:number)=>today(new Date(at)),last=dayOf(sub.until),left=(Date.parse(last)-Date.parse(date))/day;
+ if(state==='late')return {title:'Ton paiement n’est pas passé',text:'Vérifie ta carte avant le '+pretty(dayOf(sub.until+grace+lateDays*day))+'. Ensuite, plus rien ne s’ajoute.'};
+ if(state==='trial')return left>3?null:{title:'Ton essai finit '+(left<1?'aujourd’hui':left===1?'demain':'dans '+left+' jours'),text:'Choisis une formule pour continuer à ajouter des fiches.'};
+ return sub.ending&&left<=7?{title:'Ton abonnement s’arrête le '+pretty(last),text:'Tu peux le reprendre avant cette date.'}:null;
+}
 
 export const giga=1024**3;
 const size=(bytes:number)=>String(Math.ceil(bytes/giga*10)/10).replace('.',',')+'\u00a0Go';

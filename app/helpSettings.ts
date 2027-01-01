@@ -226,6 +226,9 @@ const plan={
  'plan.back':{title:'Ne rien changer',short:'Referme ce choix. Le bouton « Annuler » ne touche pas à ton abonnement.',when:'Une fois une formule choisie.',target:''},
  'plan.stop':{title:'Arrêter mon abonnement',ask:'Comment arrêter de payer ?',says:['résilier','résiliation','annuler mon abonnement'],short:'Aucun autre paiement ne part. Tu gardes tout jusqu’au dernier jour déjà payé.',
   then:'Ensuite, tes fiches restent lisibles et tu peux les emporter. Tu ne peux plus en ajouter.',later:'Jusqu’à cette date, « Reprendre mon abonnement » remet tout comme avant.',when:'Quand un abonnement est en cours.',target:''},
+ 'plan.extras':{title:'Ajouter des personnes ou de la place',ask:'Comment ajouter une personne ou de la place ?',says:['extension','plus de stockage','un utilisateur de plus','agrandir ma formule'],short:'Choisis ce que tu veux en plus de ta formule. Le nouveau prix s’affiche avant de confirmer.',
+  then:'Ce que tu ajoutes s’ouvre tout de suite. Ce que tu enlèves reste jusqu’au dernier jour payé.',when:'Quand un abonnement est en cours et que des extensions se vendent.',target:''},
+ 'plan.extra':{title:'Confirmer les extensions',short:'Enregistre ton choix, au prix écrit juste au-dessus.',fix:'Une personne ou un fichier de trop ? Retire d’abord un accès ou des fichiers, puis recommence.',when:'Une fois une extension changée.',target:''},
  'plan.resume':{title:'Reprendre mon abonnement',short:'Annule l’arrêt. Le prochain paiement part à la date prévue.',when:'Quand tu as arrêté ton abonnement et que la période payée n’est pas finie.',target:''},
  'plan.retry':{title:'Relire mon abonnement',short:'Demande de nouveau les informations au serveur.',target:''}
 } satisfies Record<string,Topic>;

@@ -61,6 +61,7 @@ const today={
  'focus.care':{title:'{Due}',module:'devices',short:'Une date que tu as notée sur une fiche arrive ou est passée. Touche la ligne pour savoir quel client rappeler.',at:{page:'home'}},
  'focus.backup':{title:'Sauvegarde à faire',ask:'Pourquoi on me demande une sauvegarde ?',says:['à quoi sert la sauvegarde'],
   short:'Ta dernière sauvegarde a une semaine ou plus, tu n’en as pas, ou tu as supprimé un client depuis. Le fichier reste chez toi.',at:{page:'home'},see:['backup.open']},
+ 'focus.subscription':{title:'Ton abonnement change bientôt',ask:'Que se passe-t-il à la fin de mon essai ?',says:['fin de l’essai','paiement refusé','abonnement terminé'],short:'Ton essai finit, un paiement n’est pas passé, ou ton abonnement s’arrête.',then:'« Mon abonnement » s’ouvre. Tu y choisis une formule, ou tu reprends la tienne.',later:'Même terminé, tu lis toujours tes fiches et tu peux les emporter.',when:'Quand des abonnements se vendent, et seulement quand il y a quelque chose à faire.',at:{page:'home'}},
  'focus.archive':{title:'Archive à télécharger',short:'Une année est finie, et ses règlements ne sont pas encore archivés. La loi demande de les garder six ans.',at:{page:'home'},see:['archive.save']}
 } satisfies Record<string,Topic>;
 

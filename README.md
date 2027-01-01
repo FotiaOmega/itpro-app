@@ -320,14 +320,17 @@ Une fois des photos rangées, n'enlève plus `PHOTOS` : elles deviendraient invi
 
 Les prix, les limites et le contenu des trois formules sont dans `app/plans.ts`. Tout y est fermé par `open:false` : chacun a tout, et rien ne se paie.
 
-Pour les voir sans rien encaisser, ajoute ces deux lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev`. Le terminal répond « Réglages facultatifs pris dans .dev.vars » avec leurs noms :
+Pour les voir sans rien encaisser, ajoute ces lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev`. Le terminal répond « Réglages facultatifs pris dans .dev.vars » avec leurs noms :
 
 ```
 ABONNEMENTS=ouverts
 PAIEMENT=simulation
+EXTENSIONS=user=900,storage=500
 ```
 
 Une entreprise créée ensuite commence par un essai. « Mon abonnement », dans les réglages, permet de choisir, changer, arrêter et reprendre une formule. Aucun argent ne bouge.
+
+`EXTENSIONS` donne le prix d'un mois de chaque extension, en centimes hors taxes : `user` (une personne), `storage` (10 Go), `ai` (100 textes), `sms` (100 SMS), `phone` (60 minutes). Les prix de cet exemple sont inventés pour l'essai. Une extension se vend seulement si elle a un prix, si sa fonction marche et si la formule la contient (D-150). Le jour où les vrais prix sont choisis, ils s'écrivent dans `extras`, dans `app/plans.ts`.
 
 Pour essayer la page de paiement de Stripe, remplace `PAIEMENT` par `STRIPE_CLE` (une clé qui commence par `sk_test_`) et `STRIPE_SIGNATURE` (le secret du message, `whsec_…`). Dans Stripe, en mode test, le message part vers `/api/plan/hook` pour les trois événements `customer.subscription.created`, `.updated` et `.deleted`. Une clé de production est refusée par le code (D-098).
 

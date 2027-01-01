@@ -25,10 +25,10 @@ function DocLine({d,whose=false}:{d:Doc;whose?:boolean}){
 }
 // Ce que prennent les photos et les documents. L'alerte arrive avant que la place ne manque.
 function Space(){
- const {photos,rights}=useWork();
+ const {photos,rights,plan,show}=useWork(),{may}=useRole();
  if(!photos)return null;
  const most=rights.limits.storage,text=sizeText(photos.used)+' sur '+most+'\u00a0Go',notice=spaceNotice(photos.used,most);
- return <section className="card pad" data-help="papers.space"><h2>Place utilisée</h2><div className="meter"><span>Photos et documents</span><b>{text}</b><progress max={most*giga} value={Math.min(photos.used,most*giga)} aria-label={'Place utilisée\u00a0: '+text}/></div>{notice&&<p className="warning" role="status">{notice}</p>}</section>
+ return <section className="card pad" data-help="papers.space"><h2>Place utilisée</h2><div className="meter"><span>Photos et documents</span><b>{text}</b><progress max={most*giga} value={Math.min(photos.used,most*giga)} aria-label={'Place utilisée\u00a0: '+text}/></div>{notice&&<p className="warning" role="status">{notice}</p>}{notice&&plan.open&&may('plan')&&<button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button>}</section>
 }
 export function PapersPanel(){
  const {rows,day,show,company,getPerson,photos}=useWork(),{can}=useRole(),[q,type]=useState(''),[cat,pick]=useState<Cat|''>('');

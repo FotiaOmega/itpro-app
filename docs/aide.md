@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**202 écrans**, **1226 explications** (1197 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**202 écrans**, **1229 explications** (1200 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
 Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **141 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1741 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1083 boutons, liens et cases dans 88 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1745 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1088 boutons, liens et cases dans 88 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 57 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
+| L’accueil | 58 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 16 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 15 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
@@ -307,7 +307,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Les pièces posées | 5 | 0 |  |  | à tester |
 | Changer un article de lieu | 6 | 0 |  |  | à tester |
 | Tes étapes | 5 | 0 |  |  | à tester |
-| Ton abonnement | 6 | 0 |  |  | à tester |
+| Ton abonnement | 9 | 0 |  |  | à tester |
 | La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
 | Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |

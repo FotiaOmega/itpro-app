@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {newCompany} from '../app/company.ts';
 import {newPerson} from '../app/model.ts';
-import {extras,features,featuresOf,offers,plans,priceOf,rightsOf,shortage} from '../app/plans.ts';
+import {extras,features,featuresOf,offers,offersFor,planNotice,plans,priceOf,rightsOf,shortage,soldWith} from '../app/plans.ts';
 import {spend,usageOf} from '../lib/plan-service.ts';
 import {simulated,stripeTill,tillFor} from '../lib/till.ts';
 import {openSite,post} from './support/site.mjs';
@@ -46,6 +46,15 @@ test('Un essai, un retard de paiement et une fin laissent toujours lire ses fich
   assert.deepEqual(state({status:'active',ending:true,until:now-1}),['ended',false],'un abonnement arrêté finit à son dernier jour');
   assert.deepEqual(state({status:'late',until:now-day}),['late',true]);
   assert.deepEqual(state({status:'ended'}),['ended',false]);
+});
+test('L’accueil prévient avant la fin d’un essai, d’un paiement refusé ou d’un arrêt, et se tait le reste du temps',()=>{
+  const date='2027-03-10',say=more=>planNotice(paid(more),rightsOf(paid(more),now,open),date),on=days=>({until:now+days*day});
+  assert.equal(planNotice(null,rightsOf(null,now),date),null,'la version d’essai ne demande rien');assert.equal(say({}),null);assert.equal(say(on(2)),null,'un abonnement qui continue');assert.equal(say({status:'trial',...on(4)}),null);
+  assert.deepEqual([3,1,0].map(days=>say({status:'trial',until:now+days*day+3600_000}).title),['Ton essai finit dans 3 jours','Ton essai finit demain','Ton essai finit aujourd’hui']);
+  // 10 mars, moins quatre jours : la lecture seule commence dix jours après l'échéance, le 16.
+  assert.match(say({until:now-4*day}).text,/avant le 16 mars 2027/);
+  assert.match(say({ending:true,...on(7)}).title,/s’arrête le 17 mars 2027/);assert.equal(say({ending:true,...on(8)}),null);
+  for(const gone of [{status:'ended'},{status:'trial',until:now-1}])assert.match(say(gone).title,/terminé/);assert.match(planNotice(null,rightsOf(null,now,open),date).text,/Choisis une formule/);
 });
 test('Une formule plus petite se refuse tant que l’équipe ou les fichiers n’y tiennent pas',()=>{
   const used={users:3,storage:6*1024**3};
@@ -109,6 +118,36 @@ test('Un code promotionnel se vérifie, se compte et finit',async()=>{
   assert.equal((await plan({action:'start',plan:'pro',cycle:'month',promo:'Printemps'})).status,200);
   assert.equal(row().promo,'PRINTEMPS');assert.equal(site.sqlite.prepare("SELECT used FROM promos WHERE code='PRINTEMPS'").get().used,1);
 });
+// Les extensions. Aucun prix n'est décidé : ceux d'ici ne servent qu'à l'essai.
+const priced={...open,prices:{user:900,storage:500,sms:700}};
+test('Une extension se vend si elle a un prix, si sa fonction marche et si la formule la contient',()=>{
+  assert.deepEqual(soldWith('pro',priced),{user:900,storage:500},'les SMS ne sont pas ouverts');
+  assert.deepEqual(soldWith('essentiel',priced),{storage:500},'l’équipe commence à la formule Pro');
+  assert.deepEqual(soldWith('entreprise',open),{},'sans prix, rien ne se vend');
+  assert.deepEqual(offersFor({ABONNEMENTS:'ouverts',EXTENSIONS:'user=900, storage=500,ai=x,autre=3,sms=-1,phone=0'}).prices,{user:900,storage:500});
+  assert.deepEqual([offersFor({EXTENSIONS:'user=900'}).open,offersFor({EXTENSIONS:'user=900'}).prices.user,offersFor({}).prices],[false,900,{}]);
+});
+test('Ajouter une extension ouvre tout de suite. En enlever une attend la fin de la période payée',async()=>{
+  const {plan,row,site}=await shop({offers:priced}),change=extras=>plan({action:'change',plan:'pro',cycle:'month',extras});
+  await plan({action:'start',plan:'pro',cycle:'month'});assert.deepEqual((await plan({action:'see'})).prices,priced.prices);
+  assert.equal((await plan({action:'price',plan:'pro',cycle:'month',extras:{user:2,storage:1}})).price,5999+1800+500);
+  const up=await change({storage:1,user:2});assert.deepEqual([up.status,up.plan.extras,up.plan.fewer],[200,{user:2,storage:1},null]);
+  const {until}=row(),down=await change({user:1,storage:0});assert.deepEqual([down.plan.extras,down.plan.fewer,row().until],[{user:2,storage:1},{user:1},until]);
+  assert.deepEqual((await change({user:2,storage:1})).plan.fewer,null,'changer d’avis avant cette date ne coûte rien');
+  await change({});assert.deepEqual([JSON.parse(row().extras),row().fewer],[{user:2,storage:1},'{}']);
+  site.now=()=>until+1000;await site.renew();assert.deepEqual([row().plan,JSON.parse(row().extras),row().fewer,row().until>until],['pro',{},'',true]);site.now=()=>now;
+  // Une formule plus petite et une extension de moins partent ensemble, le même jour. Une extension gardée ne s'annonce pas.
+  await change({storage:1});const same=await plan({action:'change',plan:'essentiel',cycle:'month',extras:{storage:1}});assert.deepEqual([same.plan.next,same.plan.fewer],['essentiel',null]);
+  await change({user:2});await change({user:1});assert.deepEqual(JSON.parse(row().fewer),{user:1});await change({user:3});const both=await plan({action:'change',plan:'essentiel',cycle:'month',extras:{}});assert.deepEqual([both.plan.plan,both.plan.next,both.plan.extras,both.plan.fewer],['pro','essentiel',{user:3},{}]);
+  const stop=await plan({action:'stop'});assert.deepEqual([stop.plan.next,stop.plan.fewer],['',null],'un abonnement arrêté n’a plus de suite');
+});
+test('Une extension hors de la formule, sans prix, ou dont l’équipe se sert encore se refuse',async()=>{
+  const {plan,site}=await shop({offers:{...open,prices:{user:900}}}),company=site.sqlite.prepare('SELECT id FROM companies').get().id;await plan({action:'start',plan:'pro',cycle:'month'});
+  for(const [id,extras] of [['pro',{storage:1}],['essentiel',{user:1}]]){const no=await plan({action:'change',plan:id,cycle:'month',extras});assert.equal(no.status,422);assert.match(no.message,/ne se vend pas avec la formule/)}
+  assert.equal((await plan({action:'change',plan:'pro',cycle:'month',extras:{user:1}})).status,200);
+  for(const id of ['b','c','d'])site.sqlite.exec(`INSERT INTO accounts (id,email,created) VALUES ('${id}','${id}@exemple.fr',0);INSERT INTO members (account,company,role) VALUES ('${id}','${company}','terrain')`);
+  const no=await plan({action:'change',plan:'pro',cycle:'month',extras:{}});assert.equal(no.status,422);assert.match(no.message,/4 personnes/);
+});
 test('Sans moyen de paiement, rien ne se vend. Un autre rôle que le gérant ne touche pas à l’abonnement',async()=>{
   const closed=await shop({till:null});
   assert.match((await closed.plan({action:'start',plan:'pro',cycle:'month'})).message,/pas encore/);
@@ -170,6 +209,15 @@ test('Un message en retard ne revient pas en arrière, et une formule plus petit
   const notes={company:id,plan:'essentiel',cycle:'month',extras:'{}',promo:''},end=days=>({metadata:notes,items:{data:[{id:'si_1',current_period_end:Math.floor((now+days*day)/1000)}]}});
   await hook({id:'evt_c',created:300},end(30));assert.deepEqual(row(),{plan:'pro',status:'active',next:'essentiel'},'Stripe connaît déjà le prochain prix, mais la période payée n’est pas finie');
   await hook({id:'evt_d',created:400},end(60));assert.deepEqual(row(),{plan:'essentiel',status:'active',next:''});
+});
+test('Chez Stripe aussi, une extension enlevée reste jusqu’au dernier jour payé',async()=>{
+  const site=openSite('lea@exemple.fr');site.offers=priced;site.till=stripeTill('sk_test_abc',secret,async()=>Response.json({items:{data:[{id:'si_1',price:{product:'prod_1'}}]}}));site.now=()=>now;
+  const user=await site.enter('lea@exemple.fr');await user.company({...newCompany(),name:'Martin',contact:'Léa'});const {space}=await user.read(),id=site.sqlite.prepare('SELECT id FROM companies').get().id,row=()=>{const {extras,fewer}=site.sqlite.prepare('SELECT extras,fewer FROM subscriptions').get();return [extras,fewer]};
+  const notes=extras=>({company:id,plan:'pro',cycle:'month',extras,promo:''}),hook=async(at,extras,days)=>{const body=news({id:'evt_'+at,created:at},{metadata:notes(extras),items:{data:[{id:'si_1',current_period_end:Math.floor((now+days*day)/1000)}]}});return (await user.call('/api/plan/hook',{method:'POST',body,headers:signed(body)})).status};
+  await hook(1,'{"user":2}',30);assert.deepEqual(row(),['{"user":2}','']);
+  const less=await (await user.call('/api/plan',post({action:'change',plan:'pro',cycle:'month',extras:{user:1}},{'X-App-Space':space}))).json();assert.deepEqual([less.plan.extras,less.plan.fewer],[{user:2},{user:1}]);
+  await hook(2,'{"user":1}',30);assert.deepEqual(row(),['{"user":2}','{"user":1}'],'le prix de la prochaine échéance est déjà chez Stripe');
+  await hook(3,'{"user":1}',60);assert.deepEqual(row(),['{"user":1}','']);
 });
 test('Une équipe trop nombreuse ne commence pas une formule trop petite',async()=>{
   const {plan,site}=await shop(),company=site.sqlite.prepare('SELECT id FROM companies').get().id;

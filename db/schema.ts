@@ -174,6 +174,8 @@ export const subscriptions = sqliteTable('subscriptions', {
   next: text('next').notNull().default(''),
   promo: text('promo').notNull().default(''),
   extras: text('extras').notNull().default('{}'),
+  // Les extensions qui restent à la prochaine échéance, quand l'artisan en a enlevé. Vide : rien ne change.
+  fewer: text('fewer').notNull().default(''),
   provider: text('provider').notNull().default(''),
   customer: text('customer').notNull().default(''),
   reference: text('reference').notNull().default(''),

@@ -29,6 +29,8 @@ declare namespace Cloudflare {
     SIMULATIONS?: string
     // Ce que chaque formule contient par mois : « sms=50,ai=100 ». Un quota qui n'est pas écrit vaut zéro.
     QUOTAS?: string
+    // Le prix d'un mois de chaque extension, en centimes hors taxes, par exemple « user=900,storage=500 ». Absent : aucune ne se vend.
+    EXTENSIONS?: string
     SMS_OUVERT?: string
     AR24_JETON?: string
     AR24_CLE?: string
