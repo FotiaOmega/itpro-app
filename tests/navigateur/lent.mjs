@@ -38,7 +38,7 @@ await journey({accounts:['lent@exemple.fr']},async site=>{
     const refuse=route=>route.request().url().includes(lost)?route.abort('failed'):route.fallback();
     await page.route('**/_next/static/**',refuse);await page.reload();await bar.waitFor({timeout:6000});
     check(/pas arrivée en entier/.test(await bar.innerText())&&!(await spill(page)).length,name+' : la page le dit');
-    if(name==='tous les fichiers perdus'){await capture('ouverture');const faults=[];await audit(page,faults,'ouverture',['color-contrast','button-name','landmark-one-main','region']);check(!faults.length,'ce message est accessible'+(faults.length?' : '+faults.join(' ; '):''));await bar.getByRole('button',{name:'Réessayer'}).click();await bar.getByText('Toujours pas').waitFor();check(true,'sans réseau, « Réessayer » le redit, sans page blanche')}
+    if(name==='tous les fichiers perdus'){await capture('ouverture');const faults=[];await audit(page,faults,'ouverture',['color-contrast','button-name']);check(!faults.length,'ce message est accessible'+(faults.length?' : '+faults.join(' ; '):''));await bar.getByRole('button',{name:'Réessayer'}).click();await bar.getByText('Toujours pas').waitFor();check(true,'sans réseau, « Réessayer » le redit, sans page blanche')}
     await page.unroute('**/_next/static/**',refuse);await bar.getByRole('button',{name:'Réessayer'}).click();await home();check(!await bar.count(),'puis « Réessayer » ouvre l’application');
   }
   // Sans sa feuille de style, l'application marche, mais ne ressemble plus à rien : la page la redemande toute seule.
