@@ -1,15 +1,21 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {ScanBarcode} from 'lucide-react';
+import {deviceOf} from './device';
+import {bring} from './later';
 
-type Detector={detect:(image:ImageBitmap)=>Promise<{rawValue:string}[]>};
-// Lire un code avec l'appareil photo. Seuls certains navigateurs savent le faire : ailleurs, le bouton n'est pas là.
+const handheld=()=>['ios','android'].includes(deviceOf(navigator));
+// Chargé au repos, comme les écrans : un article se scanne aussi dans une cave sans réseau.
+const scanner=bring(async()=>{const kit=await import('./scanning');if(handheld()&&!kit.native())await kit.squares();return kit});
+// Lire un code avec l'appareil photo. Sur un ordinateur sans appareil photo à tenir en main, le bouton ne servirait à rien : il n'est pas là.
 export function ScanButton({help,found}:{help:string;found:(code:string)=>void}){
- const [able,set]=useState(false);
- useEffect(()=>{const timer=window.setTimeout(()=>set('BarcodeDetector' in window));return ()=>window.clearTimeout(timer)},[]);
+ const [able,set]=useState(false),[reading,wait]=useState(false);
+ useEffect(()=>{const timer=window.setTimeout(()=>set('BarcodeDetector' in window||handheld()));return ()=>window.clearTimeout(timer)},[]);
  async function read(file?:File){
   if(!file)return;
-  try{const Reader=(window as unknown as {BarcodeDetector:new()=>Detector}).BarcodeDetector,[code]=await new Reader().detect(await createImageBitmap(file));found(code?.rawValue??'')}catch{found('')}
+  wait(true);
+  const code=await scanner().then(kit=>kit.readCode(file)).catch(()=>'');
+  wait(false);found(code);
  }
- return able&&<label className="btn outline compact filebtn" data-help={help}><ScanBarcode/>Scanner<input type="file" accept="image/*" capture="environment" onChange={e=>{void read(e.target.files?.[0]);e.target.value=''}}/></label>
+ return able&&<label className={'btn outline compact filebtn'+(reading?' off':'')} data-help={help}><ScanBarcode/>{reading?'Lecture…':'Scanner'}<input type="file" accept="image/*" capture="environment" disabled={reading} onChange={e=>{void read(e.target.files?.[0]);e.target.value=''}}/></label>
 }

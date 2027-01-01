@@ -8,7 +8,8 @@ import {ringerOf,sealed} from '../lib/push.ts';
 // Une notification : le message est chiffré pour un seul appareil, et signé au nom d'Arwetowa. Ceux qui le transportent ne peuvent pas le lire.
 const bytes=text=>new Uint8Array(Buffer.from(text,'base64url')),text=data=>Buffer.from(data).toString('base64url');
 test('Le message chiffré est celui de l’exemple officiel, à l’octet près (RFC 8291, annexe A)',async()=>{
-  const device={p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'},own='BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8';
+  // Ces clés sont publiées dans la RFC : elles n'ouvrent rien.
+  const device={p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'},own='BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'; // gitleaks:allow
   const point=bytes(own),jwk={kty:'EC',crv:'P-256',x:text(point.slice(1,33)),y:text(point.slice(33)),ext:true},curve={name:'ECDH',namedCurve:'P-256'};
   const pair={publicKey:await crypto.subtle.importKey('raw',point,curve,true,[]),privateKey:await crypto.subtle.importKey('jwk',{...jwk,d:'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'},curve,false,['deriveBits'])};
   assert.equal(text(await sealed('When I grow up, I want to be a watermelon',device,pair,bytes('DGv6ra1nlYgDCS1FRnbzlw'))),'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');

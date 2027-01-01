@@ -75,9 +75,11 @@ export const transferred=(item:Pick<Article,'id'>,from:string,to:string,qty:numb
  [newRow('move',{itemId:item.id,why:'part',qty,date:day,spotId:from}),newRow('move',{itemId:item.id,why:'arrive',qty,date:day,spotId:to})];
 
 // Un code entier, tapé ou lu par un lecteur : jamais un début de code, qui choisirait le mauvais article.
+// Un produit américain a douze chiffres : certains lecteurs lui ajoutent un zéro devant.
+const bare=(code:string)=>code.trim().toLowerCase().replace(/^0(?=\d{12}$)/,'');
 export function findCode(rows:Store,typed:string){
- const code=typed.trim().toLowerCase();
- return code?rows.more.item.find(i=>i.code.toLowerCase()===code)??rows.more.item.find(i=>i.ref.toLowerCase()===code):undefined;
+ const code=bare(typed);
+ return code?rows.more.item.find(i=>bare(i.code)===code)??rows.more.item.find(i=>i.ref.toLowerCase()===code):undefined;
 }
 export const amount=(qty:number,unit:Article['unit']='u')=>String(qty).replace('.',',')+(unit==='u'?'':'\u00a0'+units[unit]);
 // Le message d'une commande : références et quantités. Ni prix, ni nom de client, ni note à soi.

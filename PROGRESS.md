@@ -289,7 +289,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Stock** : la quantité est la somme des mouvements (D-101). Dépôt, camion ou autre lieu. Une pièce prévue pour un travail est réservée, puis sort quand l'artisan valide ce qu'il a posé, une seule fois.
 - **Argent** : prix moyen payé, marge, valeur du stock. Un salarié de terrain ne voit aucun prix (D-102).
 - **Commandes** : « Préparer ce qui manque » fait une commande par fournisseur, sans recommander ce qui arrive déjà. Le message donne les références et les quantités, jamais les prix ni les notes. La réception peut être incomplète.
-- **Codes** : recherche par code-barres ou référence entière, lecteur branché, étiquettes à imprimer. L'appareil photo lit un code là où le navigateur sait le faire (Chrome sur Android). Sur iPhone, le bouton n'est pas là.
+- **Codes** : recherche par code-barres ou référence entière, lecteur branché, étiquettes à imprimer. L'appareil photo lit un code là où le navigateur sait le faire (Chrome sur Android). Sur iPhone, le bouton n'était pas là jusqu'au lot 24.
 - **Chargement** : la liste vient de ce qui est prévu sur la fiche, sinon du devis signé. Deux personnes cochent la même.
 - **Serveur** : un envoi groupé, tout ou rien (`{rows:[…]}`, 80 fiches au plus). Il sert à la réception, aux pièces posées, à l'inventaire et au changement de lieu.
 
@@ -491,4 +491,5 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Lignes d'un devis proposées** (D-153), pour la formule Entreprise : quelques mots, et l'assistant choisit dans le catalogue, avec les prix de l'artisan. Une ligne inconnue attend son prix. Écrit, essayé avec un prestataire simulé, fermé.
 - **Écrire à l'assistance** (D-152) : un message prêt dans la messagerie de l'artisan, avec l'écran où il s'est arrêté. La formule Entreprise passe devant.
 - **Notifications** (D-154) : un téléphone ou un ordinateur sonne pour une demande, une signature, un travail confié ou un message de l'équipe, même application fermée. Jamais le nom d'un client. Essayé de bout en bout : envoi chiffré, ouverture par l'appareil, affichage, silence après la déconnexion. Écrit, fermé.
+- **Scanner sur iPhone** (D-155) : codes-barres de produits, étiquettes de fabricant et QR codes se lisent sur l'appareil, même sans réseau. Sur 362 photos publiques de codes-barres, souvent floues ou penchées, 276 se lisent, et aucune ne donne un faux produit.
 - **Une facture reçue entre en stock** : les articles reconnus par leur code-barres ou leur référence s'ajoutent d'un geste, avec la quantité et le prix payé, une seule fois par facture.
