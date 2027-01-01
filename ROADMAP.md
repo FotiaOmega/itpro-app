@@ -31,18 +31,15 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À essayer sur de vrais appareils.** Un iPhone, un Android, un Mac et un PC : installation, mode avion, appareil photo, scanner, notifications, vidéo en Wi-Fi puis en 4G, position en route. La copie de nuit sous Windows.
 
-**À construire.** La preuve que le compte Google et celui de la plateforme agréée sont bien à l'entreprise, le jeton Google de chaque artisan, et une personne dans plusieurs entreprises. Les trois demandent une migration 0016 : elles viennent après la fusion, pour ne pas alourdir la première mise en ligne de la phase 2.
+**À construire.** La preuve que le compte Google et celui de la plateforme agréée sont bien à l'entreprise, le jeton Google de chaque artisan, et une personne dans plusieurs entreprises. Les trois demandent une migration 0016, qui attendait la mise en ligne de la phase 2.
 
 ## À finir pour la version d'essai
 
-Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `main` met la version d'essai en ligne. Dans l'ordre :
+Les lots 1 à 30 sont sur `main` depuis le 1er janvier 2027, et un envoi sur `main` met la version d'essai en ligne. Les migrations, jusqu'à `0015_cloches`, sont passées sur sa base avec l'accord de Guillaume. Il reste, dans l'ordre :
 
-1. Les migrations `0004_versions` et `0005_securite` sont passées sur la base d'essai le 31 décembre 2026, avec l'accord de Guillaume.
-2. Appliquer les migrations de la phase 2, à partir de `0006_abonnements`, à la base d'essai, juste avant de fusionner (README, « La version d'essai »). Sans elles, personne ne pourrait s'y connecter : la session lit la table des abonnements.
-3. Fusionner la branche de travail dans `main`.
-4. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
-5. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
-6. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône, rappel dans l'agenda.
+1. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
+2. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. Sa base ne contient encore aucune entreprise. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
+3. Essayer sur un vrai iPhone et un vrai Android : installation, thème sombre, mode avion, retour du réseau, nombre sur l'icône, rappel dans l'agenda.
 
 ## Prêt à construire, un accord suffit
 

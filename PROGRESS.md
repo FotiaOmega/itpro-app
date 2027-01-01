@@ -2,7 +2,7 @@
 
 Phase 1 sur 3, lots 1 à 12 : architecture, stabilité, sécurité, design et hors connexion. Phase 2 sur 3, lots 13 à 25 : fonctions métier, commerciales et abonnements. Phase 3 sur 3, à partir du lot 26 : ce que le projet notait « à construire » ou « pas encore », sans clé, sans argent et sans mise en ligne, en attendant la demande de Guillaume. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
 
-Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots suivants sont venus après, sur la même branche : ils ne sont pas dans `main`.
+Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots 7 à 30 y entrent le 1er janvier 2027, avec son accord (demande n° 8) : les migrations 0006 à 0015 sont passées juste avant sur la base d'essai.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
@@ -616,7 +616,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 Tout ce qui pouvait se faire sans clé, sans argent et sans accord est fait. La suite attend Guillaume :
 
-1. Passer les migrations 0006 à 0015 sur la base d'essai, puis fusionner la branche dans `main` (README, « La version d'essai »).
+1. Se connecter à la version d'essai, y ouvrir une entreprise, puis l'essayer sur un vrai téléphone (`ROADMAP.md`, « À finir pour la version d'essai »).
 2. Dire ce que la phase 3 doit contenir : sa demande n'est pas encore arrivée.
 3. Valider ou refuser les décisions « À valider », jusqu'à D-159.
 

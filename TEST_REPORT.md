@@ -1,12 +1,21 @@
 # Rapport de tests
 
-Phases 1, 2 et début de la phase 3, sur la branche `claude/nice-fermi-hmqj8s`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+Phases 1, 2 et début de la phase 3, sur la branche `claude/nice-fermi-hmqj8s`, fusionnée dans `main` le 1er janvier 2027. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+
+## Avant la fusion de la phase 2, le 1er janvier 2027 (demande n° 8)
+
+| Contrôle | Où | Résultat |
+| --- | --- | --- |
+| Types, tests, copie de secours, construction, mise en ligne simulée, vulnérabilités | GitHub | Réussis : 1 274 tests sur 1 274, ceux de PowerShell compris |
+| Recherche de secrets dans tout l'historique | GitHub, avec gitleaks | Aucun |
+| Base d'essai avant les migrations | L'empreinte de son schéma, comparée à celle des fichiers 0000 à 0005 | La même |
+| Migrations 0006 à 0015 | Une par une, sur la base d'essai | Réussies. L'empreinte du schéma est celle d'une base neuve, le compte et la session d'avant sont toujours là |
 
 ## Phase 3, première partie, le 1er janvier 2027 (lots 26 à 30)
 
 | Contrôle | Commande | Résultat |
 | --- | --- | --- |
-| Tests | `npm test` | 1 274, avec Node 22 et Node 24 : 1 270 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : leur code n'a pas changé depuis le lot 12 |
+| Tests | `npm test` | 1 274, avec Node 22 et Node 24 : 1 270 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : ils passent chez GitHub |
 | Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler |
 | Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies. Le programme pèse 1 775 Ko compressés |
 | Essais dans Chromium, téléphone, tablette et ordinateur | ceux de `npm run essai`, lancés un par un | 55 sur 55, 3 232 vérifications. Ceux que les derniers changements touchent ont été relancés sur le code final |
@@ -39,7 +48,6 @@ Tout ce que dit la liste de la phase 2 plus bas reste vrai, sauf le texte agrand
 - **Une vidéo allégée sur un vrai téléphone** : essayée dans Chromium seulement. Le moteur de Safari installé ici n'a pas de codec vidéo, et une vidéo d'iPhone au format H.265 n'a pas pu être essayée : le navigateur d'essai ne sait pas la lire.
 - **Les règles de droit des lots 27 et 29** : relues dans des extraits officiels, pas dans les pages entières, que ce poste ne peut pas ouvrir.
 - **L'import d'articles** avec le tableau d'un vrai fournisseur.
-- **Les contrôles de GitHub** : ils ne partent que pour une demande de fusion ou pour `main`, donc jamais sur ces envois. Les mêmes commandes ont été lancées ici, sauf la recherche de secrets.
 
 ## Fin de la phase 2, le 1er janvier 2027 (lots 13 à 25)
 
@@ -96,7 +104,7 @@ Chromium, téléphone ralenti quatre fois, 2 600 fiches. Les deux versions mesur
 
 - **De vrais appareils** : aucun iPhone, iPad, Android, Mac ni PC. Le scanner, les notifications, la vidéo, la position en route et l'appareil photo n'ont tourné que dans Chromium. Firefox n'a pas pu être téléchargé ici.
 - **De vrais prestataires** : les treize services extérieurs, le paiement des clients et les abonnements n'ont parlé qu'à des prestataires simulés. Aucun SMS, aucune lettre, aucun appel, aucun argent n'est parti.
-- **La base en ligne** : les migrations 0006 à 0015 n'ont tourné qu'en local. Celle de la version d'essai s'arrête à 0005.
+- **La base en ligne** : les migrations 0006 à 0015 n'avaient alors tourné qu'en local. Elles sont passées depuis sur la base d'essai (plus haut).
 - **La case Turnstile** : `challenges.cloudflare.com` n'est pas joignable d'ici. La seconde partie de `npm run essai:connexion` reste à lancer ailleurs.
 - **L'allemand et l'anglais** : aucun traducteur ne les a relus.
 - **Le droit** : aucun avocat ni expert-comptable n'a relu un texte, un devis, une facture ou une lettre.
@@ -141,7 +149,7 @@ Pendant cette série, l'essai `photos` s'est arrêté une fois avant de commence
 - **Un lecteur d'écran** : personne n'a écouté l'application avec VoiceOver ou TalkBack.
 - **La case Turnstile, cochée pour de vrai** : le 31 décembre, essai.itpro68.com ouvert dans un navigateur sous Windows l'affiche bien, avec la règle des pages. Il reste à la cocher et à recevoir un code, ou à relancer `npm run essai:connexion` depuis un réseau qui joint `challenges.cloudflare.com`.
 - **Le mode sans réseau en ligne** : dans ce même navigateur, celui de l'application Claude, le fichier `sw.js` ne s'est pas installé, alors que le site le sert correctement. Dans Chromium et avec le moteur de Safari, il s'installe en local. À regarder dans Chrome ou Edge.
-- **Cloudflare en vrai** : la base, le serveur et le rangement des photos ont tourné en local. La version d'essai est en ligne. Les migrations 0004 et 0005 sont passées sur sa base le 31 décembre 2026, avec l'accord de Guillaume, et la base relue ensuite a gardé toutes ses lignes. Celles de la phase 2, à partir de 0006, n'y sont pas.
+- **Cloudflare en vrai** : la base, le serveur et le rangement des photos ont tourné en local. La version d'essai est en ligne. Les migrations 0004 et 0005 sont passées sur sa base le 31 décembre 2026, avec l'accord de Guillaume, et la base relue ensuite a gardé toutes ses lignes. Celles de la phase 2 y sont passées le 1er janvier 2027.
 - **La copie de nuit sous Windows**, et la copie de secours d'une base en ligne.
 - **Beaucoup d'artisans en même temps** : aucun essai de charge.
 
