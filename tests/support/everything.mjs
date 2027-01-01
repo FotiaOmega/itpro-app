@@ -48,6 +48,7 @@ import {CompareSheet} from '../../app/PricesView.tsx';
 import {KeysSheet} from '../../app/KeysView.tsx';
 import {VisioSheet} from '../../app/VisioView.tsx';
 import {DomainSheet} from '../../app/DomainView.tsx';
+import {ReadingSheet} from '../../app/ReadingView.tsx';
 import {scopes} from '../../app/keys.ts';
 import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
@@ -421,6 +422,12 @@ function invoices(plain){
     ...[null,'envoi','doute','attente','ok','erreur'].map(state=>render(chosen,{book:free,services:{facture:0},panel:{type:'document',bill:free.docs[0]},view:()=>el('div',null,el(Dialogs,{panel:{type:'document',bill:free.docs[0]}}),el(FlowBox,{b:free.docs[0],first:{flow:state&&{state,at:Date.parse(day),note:state==='erreur'?'Le format du fichier est refusé.':''}}}))})),...[[],[{id:'in-1',name:'FA-77.pdf',at:day+'T08:00:00Z'},{id:'in-2',name:'',at:''}]].map(arrived=>render(chosen,{book:free,services:{facture:0},panel:{type:'received'},view:()=>el(ReceivedSheet,{arrived})})),
     shows(read),shows({...read,due:'',tax:0,net:12000,lines:[]}),shows(read,{entries:[...rows,noted]}),shows({...read,buyer:{name:'Une autre',siren:'999999999'}}),shows({...read,credit:true}),shows({...read,currency:'CHF'})];
 }
+// Un ticket lu en photo : avant, rien de lisible, lu en entier ou à moitié, pour un véhicule, sans véhicule, et hors de la formule.
+function readTickets(firm){
+  const services={lecture:20},van={...samples.vehicle,id:crypto.randomUUID()},road={...firm,modules:[...new Set([...firm.modules,'vehicles'])]},full={type:'carburant',date:day,amount:6420,tax:1070,liters:38.21,km:120450,seller:'Station du Port'},half={type:'autre',date:'',amount:1200,tax:0,liters:0,km:0,seller:''};
+  const draw=(props,more={})=>render(road,{services,entries:[...rows,van],panel:{type:'scan'},view:()=>el(ReadingSheet,props),...more}),small=rightsOf({plan:'essentiel',cycle:'month',status:'active',until:Infinity,ending:false,next:'',promo:'',extras:{},fewer:null},0,{...selling,open:true});
+  return [render(road,{services,entries:[...rows,van],page:'vehicles'}),render(road,{services,page:'finance'}),render(road,{services,entries:[...rows,van],panel:{type:'card',kind:'vehicle',id:van.id}}),draw({}),draw({lost:true}),...[full,half].map(first=>draw({first})),draw({first:full,vehicleId:van.id}),draw({first:half},{entries:rows}),draw({},{rights:small})];
+}
 // Le nom de domaine : rien de relié, la ligne pas encore posée, chaque état, et la formule qui ne contient pas le site.
 function domains(firm){
   const services={domaine:0},target='ab12cd34ef56.sites.exemple.fr',site={...firm,modules:[...firm.modules,'site']},online={slug:'martin',site:true,card:false,published:Date.now(),mark:''},draw=(props,more={})=>render(site,{services,panel:{type:'domain'},view:()=>el(DomainSheet,props),...more}),pro=rightsOf({plan:'essentiel',cycle:'month',status:'active',until:Infinity,ending:false,next:'',promo:'',extras:{}},0,{...selling,open:true});
@@ -485,7 +492,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

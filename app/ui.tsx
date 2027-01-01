@@ -83,6 +83,8 @@ export type Panel=
  |{type:'door',id:string,quote?:string}|{type:'thread'|'preview'|'feed',id:string}
  // Le site : une de ses parties, un avis à demander pour un travail, un chantier à passer (« ask » : la demande d'où il vient), et le montage avant et après.
  |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'tongue'|'notice'|'dossier'|'errand'|'arrival'|'visio'|'paylink'|'chorus',id:string}|{type:'relay',id:string,ask?:string}|{type:'tour',date:string,who:string}
+ // Un ticket à lire en photo, pour ce véhicule s'il est donné.
+ |{type:'scan',vehicleId?:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};

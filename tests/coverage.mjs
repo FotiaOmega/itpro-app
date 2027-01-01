@@ -124,7 +124,12 @@ test('Deux réponses ne portent jamais le même nom, ni dans la recherche, ni su
 });
 
 // Tous les textes de l'aide, tels qu'un métier les lit. Les mots que l'artisan tape peuvent être ceux d'un autre métier : ils ne s'affichent pas.
-const files=['helpTexts.ts','helpWork.ts','helpMoney.ts','helpSettings.ts','helpScreens.ts','helpSales.ts','helpField.ts','helpEstates.ts','helpFollowed.ts','helpTicket.ts','helpOutside.ts','helpInvoice.ts','helpTongues.ts','helpTeam.ts','helpKinds.ts','guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
+const files=[...readdirSync('app').filter(f=>/^help\w+\.ts$/.test(f)),'guides.ts','HelpView.tsx','assist.tsx','TrainingView.tsx','training.ts'];
+test('Une explication n’est écrite qu’une fois : la seconde effacerait la première sans prévenir',()=>{
+  const seen=new Map(),twice=[];
+  for(const file of files.filter(f=>f.startsWith('help')))for(const [,id] of readFileSync('app/'+file,'utf8').matchAll(/^ '([a-zA-Z.-]+)':\{title:/gm)){if(seen.has(id))twice.push(id+' : '+seen.get(id)+' et '+file);seen.set(id,file)}
+  assert.ok(seen.size>300,'les explications se lisent encore dans les fichiers');assert.deepEqual(twice,[]);
+});
 const written=files.flatMap(file=>textsIn('app/'+file).map(line=>[file,line]));
 test('Les textes prennent les mots du métier, sans trou ni accord de travers',()=>{
   const names=new Set(Object.keys(wordsOf('plombier')));
@@ -143,11 +148,13 @@ test('Les textes prennent les mots du métier, sans trou ni accord de travers',(
     if(wrong[trade])assert.equal(text.match(wrong[trade])?.[0],undefined,trade+', '+from+' : '+text);
   }
 });
+// Deux exemples de ce que l'artisan écrit sur son site : ils parlent à ses clients, donc les vouvoient.
+const toClients=new Set(['Votre salle de bains, du plan à la dernière vis.','20 € sur votre prochain entretien.']);
 test('Les textes tutoient, restent courts et n’ont aucun signe seul à la ligne',()=>{
   for(const [from,line] of written){
     const text=fill(line,'plombier');
     assert.equal(text.match(/.{0,30}(?: [:;?!»%€]|« ).{0,20}/)?.[0],undefined,from);
-    assert.doesNotMatch(text,/(?<!\p{L}|rendez-)(vous|votre|vos)(?!\p{L})/iu,from+' : '+text);
+    if(!toClients.has(line))assert.doesNotMatch(text,/(?<!\p{L}|rendez-)(vous|votre|vos)(?!\p{L})/iu,from+' : '+text);
     assert.doesNotMatch(text,/simplement|c’est (pourtant )?simple|évident|facile|il suffit|n’importe qui|→|•|ITPRO|cliquer?(?!\p{L})|clique |bouton droit|icône|interface|champ obligatoire/iu,from+' : '+text);
   }
   for(const [id,t] of Object.entries(topics)){
@@ -167,7 +174,7 @@ test('Les textes tutoient, restent courts et n’ont aucun signe seul à la lign
 const flat=text=>text.replace(/[\u00a0\u202f]/g,' ').replaceAll('&#x27;','’').replace(/\s+/g,' ');
 const reading=html=>flat([...html.matchAll(/ (?:aria-label|placeholder|title)="([^"]*)"/g)].map(m=>m[1]).join(' | ')+' | '+html.replace(/<[^>]*>/g,' | '));
 // Ce que l'aide cite sans que ce soit un bouton d'Arwetowa : ce que l'artisan écrit, le bouton de son téléphone, un mot expliqué.
-const cited=new Set(['Mul','Entrée par la cour','Coller','Facturé']);
+const cited=new Set(['Mul','Entrée par la cour','Coller','Enregistrer en PDF','Facturé']);
 test('Un bouton cité entre guillemets existe, avec le même nom qu’à l’écran',()=>{
   const helped=new Set(files),other=flat(readdirSync('app').filter(f=>/\.tsx?$/.test(f)&&!helped.has(f)).flatMap(f=>textsIn('app/'+f)).concat(textsIn('lib/mail.ts')).join(' | ')),own=flat(textsIn('app/HelpView.tsx').join(' | ')+textsIn('app/assist.tsx').join(' | ')),absent=new Set();
   const lines=files.flatMap(file=>textsIn('app/'+file,['says','example']));

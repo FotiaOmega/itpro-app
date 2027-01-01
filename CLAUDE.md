@@ -114,6 +114,8 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Services extérieurs.** `app/services.ts` les liste, `lib/services.ts` les branche, `lib/outside-service.ts` contrôle tout avant l'appel : service, droit, formule, fiche, quota. Une clé n'ouvre rien tant que le prestataire n'est pas dans `declared`, donc dans les textes juridiques. Un écran demande `useService()` avant d'en parler, et une explication porte `service`. Une panne ne garde qu'un code court : la réponse d'un prestataire peut nommer un client.
 
+**Ticket lu en photo.** `paperOf()` (`app/reading.ts`) contrôle chaque case rendue par l'assistant : une case douteuse reste vide. `rowFrom()` prépare la fiche, et le formulaire habituel l'enregistre : rien ne s'écrit sans que l'artisan relise. La photo n'est gardée nulle part.
+
 **Trajet.** `app/tour.ts` compare les ordres d'une journée à vol d'oiseau, mais n'affiche que des kilomètres et des minutes venus d'un vrai itinéraire (`lib/map.ts`) : aucune vitesse n'y est inventée. `findPlaces()` n'envoie que la rue, le code postal et la ville.
 
 **Indice des prix.** `app/prices.ts` contient les règles, `lib/price-service.ts` le calcul de nuit et la lecture. La table `prices` ne garde que le résultat : jamais un nom, un nombre d'entreprises ou un prix seul. `keyOf()` dit quand deux articles sont le même. Une entreprise n'y entre que si `company.compare` est vrai. `toStock()` (`app/received.ts`) prépare les entrées en stock d'une facture reçue.

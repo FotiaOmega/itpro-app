@@ -3,6 +3,7 @@ import {AlarmClock,Car,Fuel,Gauge} from 'lucide-react';
 import {active,costs,dueIn,kmLeft,nextDates,unknownCheck,type Due,type Vehicle} from './fleet';
 import {driveTypes,newRow} from './kinds';
 import {euros,newTask,pretty,shortDate} from './model';
+import {ReadButton} from './ReadButton';
 import {NewButton,RecordLine} from './Records';
 import {Empty,Long,useModules,useRole,useWork} from './ui';
 
@@ -15,7 +16,7 @@ export function Fleet(){
   {!list.length&&<Empty title="Aucun véhicule pour l’instant" icon={Car}>Ajoute ta camionnette avec la date de son dernier contrôle&nbsp;: Arwetowa calcule le prochain.</Empty>}
   {sold.length>0&&<><h3>Vendus</h3><Long items={sold}>{v=><RecordLine key={v.id} row={v}/>}</Long></>}</section>
  <section className="card pad"><h2>Douze derniers mois</h2><div className="totals two" data-help="fleet.spent">{may('books')&&<div><small>Dépensé</small><b>{euros(spent)}</b></div>}<div><small>Échéances proches</small><b>{due.length}</b></div></div>
-  {can('drive')&&list.length>0&&<><h3>Noter un ticket</h3><div className="actionrows">{list.slice(0,6).map(v=><Ticket key={v.id} v={v}/>)}</div></>}
+  {can('drive')&&list.length>0&&<><h3>Noter un ticket</h3><div className="actionrows">{list.slice(0,6).map(v=><Ticket key={v.id} v={v}/>)}</div><ReadButton/></>}
   {has('finance')&&<p className="hint">Les tickets s’ajoutent tout seuls à tes dépenses. Ne les note pas une seconde fois.</p>}</section></div>
 }
 function Ticket({v}:{v:Vehicle}){
@@ -31,6 +32,6 @@ export function VehicleSection({row}:{row:Vehicle}){
   {may('books')&&<><h3>Douze derniers mois</h3><div className="totals" data-help="vehicle.costs"><div><small>Dépensé</small><b>{euros(total)}</b></div><div><small>Au kilomètre</small><b>{perKm===null?'—':euros(perKm)}</b></div><div><small>Aux 100 km</small><b>{per100===null?'—':dotted(per100)+'\u00a0L'}</b></div></div>
   {perKm===null&&<p className="hint">Écris le compteur sur au moins deux tickets&nbsp;: le coût au kilomètre s’affichera ici.</p>}
   {byType.length>0&&<dl className="values">{byType.map(({type,sum})=><div key={type}><dt>{driveTypes[type]}</dt><dd>{euros(sum)}</dd></div>)}{driven>0&&<div><dt>Distance relevée</dt><dd>{km(driven)}</dd></div>}</dl>}</>}
-  {!row.sold&&can('drive')&&<div className="tools split"><button className="btn primary" data-help="drive.new" onClick={()=>show({type:'record',row:newRow('drive',{vehicleId:row.id,date:day})})}><Fuel/>Ticket</button><button className="btn outline" data-help="vehicle.read" onClick={()=>show({type:'record',row:newRow('drive',{vehicleId:row.id,date:day,type:'releve'})})}><Gauge/>Compteur</button></div>}
+  {!row.sold&&can('drive')&&<div className="tools split"><button className="btn primary" data-help="drive.new" onClick={()=>show({type:'record',row:newRow('drive',{vehicleId:row.id,date:day})})}><Fuel/>Ticket</button><button className="btn outline" data-help="vehicle.read" onClick={()=>show({type:'record',row:newRow('drive',{vehicleId:row.id,date:day,type:'releve'})})}><Gauge/>Compteur</button></div>}{!row.sold&&<ReadButton vehicleId={row.id}/>}
   {tickets.length>0&&<><h3>{'Tickets · '+tickets.length}</h3><Long items={tickets} step={8}>{d=><RecordLine key={d.id} row={d} sub={[shortDate(d.date),d.km?km(d.km):'',d.notes].filter(Boolean).join(' · ')} end={d.amount?euros(d.amount):undefined}/>}</Long></>}</>
 }

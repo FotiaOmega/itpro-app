@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useState,type FormEvent} from 'react';
 import {Check,ClipboardCheck,PackageCheck,Plus,Trash2} from 'lucide-react';
-import {SignaturePad,inkProblem} from './forms';
+import {SignaturePad,centsText,inkProblem} from './forms';
 import {alertsOf,cleaned,notedOn,objectText} from './followed';
 import {asksUsed,exampleOf,giveBack,harmsOf,hasParts,intakeName,markText,takeIn,takesIn,zonesOf,type Intake} from './intake';
 import {kindOf,newRow} from './kinds';
@@ -28,7 +28,7 @@ const typedFields=['asked','state','left','price','ready','used','old'] as const
 // Le papier se remplit debout, avec le client à côté : ce qu'il demande est déjà repris du travail, et l'état se touche au lieu de s'écrire.
 export function IntakeForm({id}:{id:string}){
  const {rows,company,day,getPerson,show,save,saveAll,online,busy}=useWork(),{can,may,me,crew}=useRole(),words=useWords(),{trade}=company,v=rows.visits.find(x=>x.id===id),d=thingOf(rows.devices,v),p=getPerson(v?.clientId??''),fields=kindOf('intake').fields;
- const worth=v&&may('books')?total(v):0,[typed,type]=useState<Record<string,string>>({asked:v?[v.label,v.work].filter(Boolean).join('\n'):'',state:'',left:'',price:worth?String(worth/100).replace('.',','):'',ready:'',used:'',old:''}),ids:BoxId[]=d&&sheetOf(trade,d.family).has.includes('km')?['km','tank']:[],[raw,set]=useState(()=>rawOf(ids,{km:v?.specs?.km}));
+ const worth=v&&may('books')?total(v):0,[typed,type]=useState<Record<string,string>>({asked:v?[v.label,v.work].filter(Boolean).join('\n'):'',state:'',left:'',price:worth?centsText(worth):'',ready:'',used:'',old:''}),ids:BoxId[]=d&&sheetOf(trade,d.family).has.includes('km')?['km','tank']:[],[raw,set]=useState(()=>rawOf(ids,{km:v?.specs?.km}));
  const zones=zonesOf(trade),[marks,mark]=useState<Intake['marks']>([]),[spot,where]=useState({zone:'',harm:'',note:''}),[ink,draw]=useState(''),[signer,name]=useState(p?.name??''),[error,warn]=useState(''),title=intakeName(trade);
  if(!v||!d||!p)return <Sheet title="Travail indisponible">Actualise les données.</Sheet>;
  const specs=cleaned(raw),pending=spot.zone&&spot.harm?[{...spot,note:spot.note.trim()}]:[],add=()=>{mark([...marks,...pending]);where({zone:'',harm:'',note:''})};

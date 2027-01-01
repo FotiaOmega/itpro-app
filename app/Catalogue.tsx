@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {BookOpen,Check,ChevronRight,Euro,FileText,Plus,Trash2} from 'lucide-react';
 import {newPrices,newService,suggestions,usualPlace,type Service} from './company';
+import {centsText} from './forms';
 import {useNewQuote} from './QuotesView';
 import {euros,normalized,parseMoney,readable,type Place} from './model';
 import {priced} from './site';
@@ -11,7 +12,6 @@ import {Empty,PlaceOptions,SearchBox,Sheet,useJob,useModules,useRole,useWork} fr
 import {guarantees} from './warranty';
 import {placeName} from './words';
 
-const typed=(cents:number)=>String(cents/100).replace('.',',');
 export function Catalogue(){
  const {company,show,saveCompany,busy}=useWork(),{may}=useRole(),edits=may('profile'),job=useJob();
  const [q,setQ]=useState(''),[error,warn]=useState('');
@@ -53,7 +53,7 @@ export function ServiceForm({row}:{row:Service}){
  }
  return <Sheet title={saved?'Modifier la prestation':'Nouvelle prestation'}><form className="form" onSubmit={submit}>
   <label data-help="rate.label">Nom<input name="label" required maxLength={120} defaultValue={row.label}/></label>
-  <div className="pair"><label data-help="rate.price">Prix TTC (€)<input name="price" inputMode="decimal" maxLength={9} defaultValue={row.price===null?'':typed(row.price)}/></label>
+  <div className="pair"><label data-help="rate.price">Prix TTC (€)<input name="price" inputMode="decimal" maxLength={9} defaultValue={row.price===null?'':centsText(row.price)}/></label>
   <label data-help="rate.minutes">Durée en minutes<input name="minutes" type="number" inputMode="numeric" required min="5" max="1440" defaultValue={row.minutes}/></label></div>
   <small>Laisse le prix vide si tu le fixes à chaque devis.</small>
   <label data-help="rate.place">Lieu<select name="place" defaultValue={row.place}><PlaceOptions/></select></label>
@@ -74,7 +74,7 @@ export function PriceList(){
   if(wrong)warn('Vérifie «\u00a0'+wrong+'\u00a0»\u00a0: indique un prix positif avec au plus deux décimales, ou laisse la case vide.');
   else void store(next,'Prix enregistrés');
  }
- const field=(name:string,label:string,price:number|null)=><label className="price-line" data-help={name==='travel'?'travel.price':'prices.line'} key={name}><span>{label}</span><input name={name} inputMode="decimal" enterKeyHint="next" maxLength={9} defaultValue={price===null?'':typed(price)}/></label>;
+ const field=(name:string,label:string,price:number|null)=><label className="price-line" data-help={name==='travel'?'travel.price':'prices.line'} key={name}><span>{label}</span><input name={name} inputMode="decimal" enterKeyHint="next" maxLength={9} defaultValue={price===null?'':centsText(price)}/></label>;
  return <Sheet title="Mes prix"><form className="form price-list" onSubmit={submit}>
   <p className="hint">Prix TTC, en euros. Laisse une case vide si tu fixes ce prix à chaque fois.</p>
   {company.services.map(s=>field(s.id,s.label,s.price))}
@@ -91,7 +91,7 @@ export function TravelForm(){
   else void store({travel},'Déplacement enregistré');
  }
  return <Sheet title="Déplacement"><form className="form" onSubmit={submit}>
-  <label data-help="travel.price">Prix TTC (€)<input name="travel" inputMode="decimal" required maxLength={9} defaultValue={typed(company.travel)}/></label>
+  <label data-help="travel.price">Prix TTC (€)<input name="travel" inputMode="decimal" required maxLength={9} defaultValue={centsText(company.travel)}/></label>
   <small>Ce prix remplit tes nouvelles fiches sur place. Indique 0 si tu ne le factures pas.</small>
   {error&&<p className="errorblock" role="alert">{error}</p>}
   <button className="btn primary full" data-help="rate.save" disabled={busy}><Check/>Enregistrer</button>

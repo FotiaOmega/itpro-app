@@ -4,7 +4,9 @@ import {codeOf,domainOf,type DomainSeen} from '../app/domain';
 import {postal} from '../app/facturx';
 import {today,type Person,type Quote,type Visit} from '../app/model';
 import type {Row} from '../app/kinds';
+import {maxPhoto} from '../app/photos';
 import {lockOf,offers as usual,rightsOf,type Counter,type Offers,type Rights} from '../app/plans';
+import {paperOf,readRole} from '../app/reading';
 import {may,mayWrite} from '../app/roles';
 import {linkedIds,serviceIds,services as known,type Opened,type ServiceId} from '../app/services';
 import {mobileOf,mostParts,plainSms,senderOf,smsParts} from '../app/sms';
@@ -13,6 +15,7 @@ import {factsOf,taskIds,tasks} from '../app/writing';
 import {stillOpen} from '../db/queries';
 import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
+import {cleanJpeg} from './jpeg';
 import type {Account} from './login';
 import {spend,unspend} from './plan-service';
 import {readPrices} from './price-service';
@@ -35,6 +38,7 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('relier'),service:z.enum(linkedIds as [ServiceId,...ServiceId[]]),account:z.string().trim().max(120)}).strict(),
  z.object({do:z.literal('sms'),client:id,phone:z.string().max(35),text:z.string().trim().min(1).max(1000)}).strict(),
  z.object({do:z.literal('texte'),task:z.enum(taskIds),facts:z.string().trim().min(3).max(3000)}).strict(),
+ z.object({do:z.literal('lire'),image:z.string().min(1).max(4*Math.ceil(maxPhoto/3)+8)}).strict(),
  z.object({do:z.literal('google'),text:z.string().trim().min(10).max(1500)}).strict(),
  z.object({do:z.literal('lettre'),dispute:id,rev:z.number().int().min(1),first:z.string().trim().max(60),last:z.string().trim().max(60),company:z.string().trim().max(120),agreed:z.boolean(),file:z.string().max(4*Math.ceil(biggest/3)+8)}).strict(),
  z.object({do:z.literal('suivi'),dispute:id}).strict(),
@@ -48,7 +52,7 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('domaine'),name:z.string().max(200)}).strict(),z.object({do:z.literal('domaine-voir')}).strict(),z.object({do:z.literal('domaine-retrait')}).strict()
 ]);
 const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/,facture:/^[\w.:-]{1,64}$/};
-const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte',prix:'prix',domaine:'domaine','domaine-voir':'domaine','domaine-retrait':'domaine'} as const;
+const needs={sms:'sms',texte:'texte',lire:'lecture',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte',prix:'prix',domaine:'domaine','domaine-voir':'domaine','domaine-retrait':'domaine'} as const;
 const closed=()=>error('Cette fonction n’est pas ouverte.',404);
 type Dispute=Row<'dispute'>;
 
@@ -77,7 +81,7 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   }
   const service=needs[order.do],rights=rightsOf(sub,now,offers),lock=lockOf(rights,known[service].feature);
   if(!services[service])return closed();
-  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'||service==='prix'?!may(role,'money'):service==='domaine'?!may(role,'profile'):!office)return notAllowed();
+  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='lecture'?!mayWrite(role,'drive')&&!mayWrite(role,'expense'):service==='facture'||service==='prix'?!may(role,'money'):service==='domaine'?!may(role,'profile'):!office)return notAllowed();
   // Retirer son nom de domaine reste possible, même quand la formule ne contient plus le site.
   if(order.do==='domaine-retrait')return dropDomain(request,db,{account,company:owner},services.domaine!,now);
   if(lock)return error(lock,402);
@@ -106,6 +110,11 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   if(order.do==='texte'){
    const {role:said,most}=tasks[order.task];
    return counted('ai',1,rights.limits.ai,'textes',async()=>({text:(await services.texte!.write({role:said+' '+most+' signes au plus.',facts:factsOf(order.facts),most})).slice(0,most*2)}));
+  }
+  if(order.do==='lire'){
+   const image=pictureOf(order.image);
+   if(!image)return error('Ce fichier n’est pas une photo. Choisis une image JPEG, PNG ou WebP.',422);
+   return counted('ai',1,rights.limits.ai,'textes',async()=>({paper:paperOf(await services.lecture!.read({image,role:readRole}),day)}));
   }
   if(order.do==='prix')return readPrices(db,owner);
   if(order.do==='domaine-voir')return seeDomain(db,owner,services.domaine!);
@@ -169,6 +178,10 @@ async function dropDomain(request:Request,db:Db,who:Who,registry:Registry,now:nu
  const name=(await domainNow(db,who.company))?.domain;
  if(name){await db.batch([db.prepare('UPDATE sites SET domain=NULL WHERE company=?').bind(who.company),trace(db,request,who,'domainOff',now)]);await registry.remove(name)}
  return reply({});
+}
+// Une vraie photo JPEG, sans le lieu ni l'appareil : personne d'autre n'a besoin de savoir où le ticket a été pris.
+function pictureOf(text:string){
+ try{const bytes=cleanJpeg(Uint8Array.from(atob(text),c=>c.charCodeAt(0)));let out='';for(let i=0;bytes&&i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return out&&btoa(out)}catch{return ''}
 }
 // Où se trouvent les travaux d'une journée. Les adresses viennent de la base, sans le nom du client ni celui de l'immeuble.
 async function findPlaces(db:Db,owner:string,visits:string[],only:string,map:Mapper){

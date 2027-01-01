@@ -24,7 +24,7 @@ import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type
 import {Suggest} from './OutsideView';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
-export const centsText=(amount:number)=>Number.isFinite(amount)?String(amount/100).replace('.',','):'';
+export const centsText=(amount:number)=>Number.isFinite(amount)?(Number.isInteger(amount)&&amount%100?(amount/100).toFixed(2):String(amount/100)).replace('.',','):'';
 // « help » : l'explication du bouton, propre à chaque fiche.
 export function Submit({row,help,label='Enregistrer',canRemove=false}:{row:Entry;help:TopicId;label?:string;canRemove?:boolean}){
  const {busy,show}=useWork(),{can}=useRole();

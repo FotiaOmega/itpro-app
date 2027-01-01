@@ -5,7 +5,7 @@ import {featuresOf,limitsOf,offers,offersFor,planIds} from '../app/plans.ts';
 import {declared,serviceIds,services} from '../app/services.ts';
 import {mobileOf,plainSms,senderOf,smsParts} from '../app/sms.ts';
 import {mapperOf} from '../lib/map.ts';
-import {ar24Signature,registrarOf,servicesFor,texterOf,wallOf,writerOf} from '../lib/services.ts';
+import {ar24Signature,readerOf,registrarOf,servicesFor,texterOf,wallOf,writerOf} from '../lib/services.ts';
 
 const local='http://localhost:5173/api/outside',online='https://arwetowa.test/api/outside';
 const keys={BREVO_API_KEY:'cle',SMS_OUVERT:'oui',AR24_JETON:'jeton',AR24_CLE:'secret',ANTHROPIC_CLE:'cle',GOOGLE_JETON:'jeton',PLATEFORME_URL:'https://api.plateforme.test',PLATEFORME_CONNEXION:'https://auth.plateforme.test',PLATEFORME_CLIENT:'a',PLATEFORME_SECRET:'b',CARTE:'oui',INDICE_PRIX:'ouvert',APPELS:'ouvert',VISIO_CLE:'cle',VISIO_JETON:'jeton',DOMAINES:'https://app.exemple.fr',DOMAINE_ZONE:'zone',DOMAINE_JETON:'jeton',DOMAINE_CIBLE:'sites.exemple.fr'};
@@ -24,8 +24,8 @@ test('Un prestataire ouvert est nommé le même jour dans la page « Confidentia
 });
 
 test('Les prestataires simulés ne répondent que sur un ordinateur de développement, jamais à une vraie adresse',()=>{
-  const env={SIMULATIONS:'sms, lettre,texte,google,facture,carte,prix,appel,visio,domaine,inconnu'};
-  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['appel','carte','domaine','facture','google','lettre','prix','sms','texte','visio']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
+  const env={SIMULATIONS:'sms, lettre,texte,google,facture,carte,prix,appel,visio,domaine,lecture,inconnu'};
+  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['appel','carte','domaine','facture','google','lecture','lettre','prix','sms','texte','visio']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
   for(const service of Object.values(servicesFor(env,local)))assert.equal(service.by,'simulation');
 });
 
@@ -80,8 +80,15 @@ test('Une réponse chiffrée d’AR24 se relit avec la date envoyée',async()=>{
 test('L’assistant reçoit la consigne et le texte de l’artisan, et rend une proposition courte',async()=>{
   const {sent,call}=network([200,{content:[{type:'text',text:' Merci pour votre avis. '}],stop_reason:'end_turn'}],[529,{error:{message:'Alice'}}],[200,{content:[],stop_reason:'refusal'}]),writer=writerOf({ANTHROPIC_CLE:'cle'},call);
   assert.equal(await writer.write({role:'Consigne',facts:'Très bon travail',most:300}),'Merci pour votre avis.');const [{url,headers,body}]=sent,asked=JSON.parse(body);
-  assert.equal(url,'https://api.anthropic.com/v1/messages');assert.equal(headers['x-api-key'],'cle');assert.equal(headers['anthropic-version'],'2023-06-01');assert.equal(asked.system,'Consigne');assert.deepEqual(asked.messages,[{role:'user',content:'Très bon travail'}]);assert.ok(asked.max_tokens<=600&&asked.model);
+  assert.equal(url,'https://api.anthropic.com/v1/messages');assert.equal(headers['x-api-key'],'cle');assert.equal(headers['anthropic-version'],'2026-10-21');assert.deepEqual(asked.output_config,{effort:'low'});assert.equal(asked.system,'Consigne');assert.deepEqual(asked.messages,[{role:'user',content:'Très bon travail'}]);assert.ok(asked.max_tokens>=2000&&asked.max_tokens<=4000&&asked.model,'de la place pour réfléchir, et une limite');for(const gone of ['temperature','top_p','top_k'])assert.equal(gone in asked,false,'refusé par cette version');
   await assert.rejects(writer.write({role:'',facts:'x',most:10}),error=>error.message==='texte_529');await assert.rejects(writer.write({role:'',facts:'x',most:10}),error=>error.message==='texte_vide');
+});
+
+test('La photo d’un ticket passe avant la question, avec la consigne à part',async()=>{
+  const {sent,call}=network([200,{content:[{type:'thinking',thinking:''},{type:'text',text:'{"amount":12}'}],stop_reason:'end_turn'}]),reader=readerOf({ANTHROPIC_CLE:'cle'},call);
+  assert.equal(await reader.read({image:'/9j/AAAA',role:'Consigne'}),'{"amount":12}');const [{content,role},...more]=JSON.parse(sent[0].body).messages;
+  assert.deepEqual([role,more.length,JSON.parse(sent[0].body).system],['user',0,'Consigne']);assert.deepEqual(content[0],{type:'image',source:{type:'base64',media_type:'image/jpeg',data:'/9j/AAAA'}});assert.equal(content[1].type,'text');assert.equal(content.length,2);
+  assert.equal(readerOf({},call),null,'sans clé, rien n’est branché');
 });
 
 test('Google reçoit un texte et une image publique, pour la fiche de cet artisan seulement',async()=>{

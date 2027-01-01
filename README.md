@@ -364,12 +364,12 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Dix services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Onze services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, lire un ticket en photo, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel,visio,domaine
+SIMULATIONS=sms,lettre,texte,lecture,google,facture,carte,prix,appel,visio,domaine
 QUOTAS=sms=50,ai=100,phone=60
 ```
 
@@ -379,6 +379,7 @@ QUOTAS=sms=50,ai=100,phone=60
 | --- | --- | --- | --- |
 | SMS | Brevo, le même que pour les e-mails | `SMS_OUVERT=oui`, avec la clé Brevo déjà posée | Acheter des SMS, et déclarer le nom d'expéditeur si Brevo le demande |
 | Texte proposé | Anthropic | `ANTHROPIC_CLE`, `ANTHROPIC_MODELE` si besoin | Un compte et un plafond de dépense par mois |
+| Ticket lu en photo | Anthropic | Les mêmes que pour le texte proposé. Chaque photo compte pour un texte du mois | Dire dans les textes juridiques que la photo d'un ticket y passe, sans le lieu où elle a été prise. Un ticket peut porter le nom d'une personne |
 | Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan, avec son adresse de connexion à Arwetowa |
 | Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
 | Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |

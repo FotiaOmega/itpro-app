@@ -15,10 +15,12 @@ export type Mailing={account:string;to:{first:string;last:string;company:string;
 // « owns » : ce compte a bien cette adresse e-mail, vérifiée chez le prestataire.
 export type Registrar={by:string;owns:(account:string,email:string)=>Promise<boolean>;send:(letter:Mailing)=>Promise<string>;state:(account:string,key:string)=>Promise<{state:LetterState;at:string}>};
 export type Writer={by:string;write:(ask:{role:string;facts:string;most:number})=>Promise<string>};
+// « image » : une photo JPEG, en base 64, sans son lieu.
+export type Reader={by:string;read:(page:{image:string;role:string})=>Promise<string>};
 export type Wall={by:string;publish:(post:{account:string;text:string;photo?:string})=>Promise<string>};
 // « seconds » : combien de temps ces accès de passage servent.
 export type Relay={by:string;servers:(seconds:number)=>Promise<IceServer[]>};
-export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay;domaine?:Registry};
+export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;lecture?:Reader;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay;domaine?:Registry};
 export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string;VISIO_CLE?:string;VISIO_JETON?:string}&PlatformEnv&DomainEnv;
 type Call=typeof fetch;
 
@@ -92,15 +94,18 @@ export function registrarOf({AR24_JETON:token,AR24_CLE:secret}:ServiceEnv,call:C
   }};
 }
 
-// Une proposition de texte. La consigne et les faits viennent d'Arwetowa (« app/writing.ts ») : jamais le nom ni l'adresse d'un client.
-export function writerOf({ANTHROPIC_CLE:key,ANTHROPIC_MODELE:model='claude-haiku-5-5'}:ServiceEnv,call:Call=fetch):Writer|null{
- return key?{by:'Anthropic',async write({role,facts,most}){
-  const {content}=await answer('texte',await call('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:Math.min(600,Math.ceil(most/2)+50),system:role,messages:[{role:'user',content:facts}]}),signal:patience()})) as {content?:{type:string;text?:string}[]};
-  const text=(content??[]).map(part=>part.type==='text'?part.text??'':'').join('').trim();
-  if(!text)throw Error('texte_vide');
-  return text;
- }}:null;
+// L'assistant. Il réfléchit un peu avant de répondre, et cette réflexion compte dans « max_tokens » : trop basse, la limite le couperait avant le premier mot.
+// « effort » la garde courte. Ni « temperature » ni « top_p » : cette version de l'interface les refuse.
+async function assistant({ANTHROPIC_CLE:key='',ANTHROPIC_MODELE:model='claude-haiku-5-5'}:ServiceEnv,call:Call,{role,said,most}:{role:string;said:string|object[];most:number}){
+ const {content}=await answer('texte',await call('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2026-10-21','Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:2000+Math.ceil(most/2),output_config:{effort:'low'},system:role,messages:[{role:'user',content:said}]}),signal:patience()})) as {content?:{type:string;text?:string}[]};
+ const text=(content??[]).map(part=>part.type==='text'?part.text??'':'').join('').trim();
+ if(!text)throw Error('texte_vide');
+ return text;
 }
+// Une proposition de texte. La consigne et les faits viennent d'Arwetowa (« app/writing.ts ») : jamais le nom ni l'adresse d'un client.
+export const writerOf=(env:ServiceEnv,call:Call=fetch):Writer|null=>env.ANTHROPIC_CLE?{by:'Anthropic',write:({role,facts,most})=>assistant(env,call,{role,said:facts,most})}:null;
+// La lecture d'un ticket (« app/reading.ts »). L'image passe avant la question, comme le demande sa documentation.
+export const readerOf=(env:ServiceEnv,call:Call=fetch):Reader|null=>env.ANTHROPIC_CLE?{by:'Anthropic',read:({image,role})=>assistant(env,call,{role,said:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:image}},{type:'text',text:'Lis ce ticket.'}],most:600})}:null;
 
 // Un message sur la fiche Google de l'artisan. Google demande une image à une adresse publique, et un accès accordé à la main.
 export function wallOf({GOOGLE_JETON:token}:ServiceEnv,call:Call=fetch):Wall|null{
@@ -116,6 +121,8 @@ const pretend:Required<Services>={
  sms:{by:'simulation',send:async({to})=>'essai-'+to.slice(-4)},
  lettre:{by:'simulation',owns:async()=>true,send:async({to})=>'essai-'+(/refus/i.test(to.email)?'refuse':/absent/i.test(to.email)?'ignore':'accepte'),state:async(_,key)=>({state:key.replace('essai-','') as LetterState,at:''})},
  texte:{by:'simulation',write:async({facts,most})=>('Texte d’essai, écrit par un assistant simulé.\n'+facts.replace(/<\/?faits>/g,'').trim()).slice(0,most)},
+ // Un plein d'essai, le même pour toute photo.
+ lecture:{by:'simulation',read:async()=>JSON.stringify({type:'carburant',date:today(),amount:64.2,tax:10.7,liters:38.21,km:null,seller:'Station d’essai'})},
  google:{by:'simulation',publish:async()=>'essai'},facture:paperPlatform,carte:paperMap,prix:{by:'simulation'},appel:{by:'simulation'},
  // Aucun relais : les deux appareils doivent être sur le même réseau, comme sur un ordinateur de développement.
  visio:{by:'simulation',servers:async()=>[]},domaine:paperRegistry
@@ -123,7 +130,7 @@ const pretend:Required<Services>={
 const home=['localhost','127.0.0.1','[::1]'];
 export function servicesFor(env:ServiceEnv,url:string,call:Call=fetch,allowed:readonly ServiceId[]=declared):Services{
  const played=home.includes(new URL(url).hostname)?(env.SIMULATIONS??'').split(',').map(id=>id.trim()):[];
- const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call),domaine:registryOf(env,call)};
+ const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),lecture:readerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call),domaine:registryOf(env,call)};
  return Object.fromEntries(serviceIds.flatMap(id=>{const one=played.includes(id)?pretend[id]:allowed.includes(id)?real[id]:null;return one?[[id,one]]:[]}));
 }
 // La tâche de nuit n'a pas d'adresse à regarder. Sans personne pour dire oui, elle ne calcule rien.

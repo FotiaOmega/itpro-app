@@ -19,6 +19,7 @@ import {journalVersion,live} from './payments';
 import {filterQuotes,quoteState,quoteTotal,toChase} from './quotes';
 import {filled,total,euros,newPerson,newExpense,monthStats,slide,week,shift,shortDate,pretty,cap,readable,normalized,plans,type Visit,type Store,type Person,type Expense} from './model';
 import {signature,visitFor} from './company';
+import {ReadButton} from './ReadButton';
 import {keptDays} from './closing';
 import {tongues} from './tongues';
 import {trades} from './trades';
@@ -292,6 +293,7 @@ function Finance(){
  <p className="muted">Solde des mouvements saisis, avant cotisations et impôts.</p>
  <button className="annual-link" data-help="finance.year" onClick={()=>show({type:'year',year:m.slice(0,4)})}><span className="tile"><Wallet/></span><span className="grow">Bilan de {m.slice(0,4)}<small>Solde mensuel et répartition des dépenses</small></span><ChevronRight size={17}/></button>
  <div className="tools split">{can('expense')&&<button className="btn primary" data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><Plus/>Dépense</button>}<button className="btn outline" data-help="finance.csv" onClick={exportCSV}><Download/>Export CSV</button></div>
+ <ReadButton/>
  {has('billing')&&can('expense')&&<button className="btn outline full" data-help="received.open" onClick={()=>show({type:'received'})}><FileDown/>Noter une facture reçue</button>}
  {has('billing')&&<button className="btn outline full" data-help="page.billing" onClick={()=>go('billing')}><FileText/>Facturation et avoirs</button>}
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>

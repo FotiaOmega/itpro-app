@@ -44,6 +44,7 @@ export const features={
  online:{name:'Paiement en ligne',plan:'pro',ready:false},
  video:{name:'Diagnostic en vidéo',plan:'pro',ready:false},
  ai:{name:'Assistant pour écrire tes textes',plan:'pro',ready:false},
+ reading:{name:'Tickets et factures papier lus sur une photo',plan:'pro',ready:false},
  sms:{name:'SMS envoyés depuis Arwetowa',plan:'pro',ready:false},
  google:{name:'Publication sur ta fiche Google',plan:'pro',ready:false},
  dispute:{name:'Dossier de litige et mise en demeure',plan:'entreprise',ready:true},

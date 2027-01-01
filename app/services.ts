@@ -6,6 +6,7 @@ export const services={
  sms:{name:'Envoi des SMS',by:'Brevo',feature:'sms',counter:'sms'},
  lettre:{name:'Lettre recommandée électronique',by:'AR24',feature:'registered',linked:'Ton numéro de compte AR24'},
  texte:{name:'Propositions de texte',by:'Anthropic',feature:'ai',counter:'ai'},
+ lecture:{name:'Lecture d’un ticket en photo',by:'Anthropic',feature:'reading',counter:'ai'},
  google:{name:'Publication sur ta fiche Google',by:'Google',feature:'google',linked:'Le chemin de ta fiche Google, «\u00a0accounts/…/locations/…\u00a0»'},
  facture:{name:'Envoi des factures électroniques',by:'ta plateforme agréée',feature:'einvoice',linked:'Ton numéro de compte chez elle'},
  carte:{name:'Distances et ordre de la tournée',by:'l’IGN, le service public des cartes',feature:'routes'},
