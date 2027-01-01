@@ -212,6 +212,11 @@ test('Les prestations proposées aux nouveaux métiers ont une majuscule et un s
     assert.ok(list.every(s=>/^\p{Lu}/u.test(s.label)&&s.label.length<=60),trade);
   }
 });
+// Deux fichiers parlent quand l'application n'est pas là : aucune scène ne les montre.
+test('Les messages écrits hors de l’application gardent leurs signes avec le mot d’avant',()=>{
+  for(const file of ['app/rescue.js','public/sw.js'])for(const [text] of readFileSync(file,'utf8').replace(/^\s*\/\/.*$/gm,'').matchAll(/'[^'\n]*'/g))
+    assert.equal(text.match(/.{0,40}(?: [:;?!»%€]|« ).{0,20}/)?.[0],undefined,file);
+});
 test('Aucun signe d’échappement ne s’affiche tel quel : le texte d’un écran prend « &nbsp; »',()=>{
   const wrong=[];
   for(const file of readdirSync('app').filter(f=>f.endsWith('.tsx'))){

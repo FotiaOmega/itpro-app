@@ -75,5 +75,9 @@ await journey({photos:true,accounts:['patron-a@exemple.fr','patron-b@exemple.fr'
     // Couper l'accès ferme son espace tout de suite.
     await boss.open('Espace client');await main.getByRole('button',{name:/Venu le/}).click();await dialog.getByRole('button',{name:'Couper son accès'}).click();await press('Couper');await dialog.getByText('Accès coupé').waitFor();await shut();
     await g.reload();await g.getByRole('heading',{name:'Ouvrez le lien reçu'}).waitFor();check(true,about+'son accès s’arrête tout de suite');await g.goto(link);await g.reload();await g.getByRole('heading',{name:'Ouvrez le lien reçu'}).waitFor();await guest.capture('coupe');
+    // Un client sans adresse e-mail : l'artisan lui donne le code de vive voix, jamais dans le message.
+    const old=customer({name:'Paul Ancien',email:''});await put(page,old);await page.reload();await main.waitFor();await boss.open('Clients');await main.getByRole('button',{name:/Paul Ancien/}).first().click();await dialog.locator('[data-help="door.open"]').click();await press('Préparer le lien');
+    const aloud=await says(dialog.locator('[data-help="door.code"]')),told=aloud.match(/\d[\d ]{7,}\d/)?.[0].replace(/ /g,''),letterOf=await dialog.getByLabel('Message').inputValue(),path=letterOf.match(/http\S+\/client#[\w-]{32}/)?.[0];check(/^\d{8}$/.test(told??'')&&!letterOf.replace(/\D/g,'').includes(told),about+'le code se donne de vive voix, le message ne le contient pas');await boss.capture('code-de-vive-voix');await fits(page,'le code de vive voix');await shut();
+    await g.goto('about:blank');await newPlace(g);await g.goto(path);await g.getByLabel('Code à 8 chiffres').fill(told);await g.getByRole('button',{name:'Ouvrir mon espace'}).click();await g.getByRole('heading',{name:'Bonjour Paul Ancien'}).waitFor();check(true,about+'il entre avec ce code, sans e-mail');
   }));
 });

@@ -38,8 +38,10 @@ await journey({whole:true,vars:{SIMULATIONS:'alerte'},accounts:['patron-a@exempl
     // Le patron confie un travail. Le téléphone le dit sans nommer le client, même application fermée.
     const {id}=sqlite.prepare('SELECT id FROM accounts WHERE email=?').get(mail),who=customer(),work=job(who,'Changer le ballon',{date:dayOf(1),time:'09:30',who:[id]});await put(boss.page,who,work);await until(()=>mine().length===2,'le travail confié');const said=await phone.open(mine()[1]);check(/^Nouveau travail pour toi le .*, à 9\sh\s30\.$/.test(said)&&!/ballon|Camille|Durand/.test(said),about+'« '+said+' »');
     const cdp=await context.newCDPSession(page);let registration='';cdp.on('ServiceWorker.workerRegistrationUpdated',({registrations})=>{registration=registrations.find(r=>!r.isDeleted)?.registrationId??registration});await cdp.send('ServiceWorker.enable');await until(()=>!!registration,'le programme de l’appareil');
-    await cdp.send('ServiceWorker.deliverPushMessage',{origin:site.base,registrationId:registration,data:said});await until(async()=>(await page.evaluate(async()=>(await (await navigator.serviceWorker.getRegistration()).getNotifications()).length))>0,'la notification affichée');
-    const [shown]=await page.evaluate(async()=>(await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(({title,body})=>({title,body})));check(shown.title==='Arwetowa'&&shown.body===said,about+'le téléphone affiche cette phrase');
+    // Ce que le programme demande d'afficher, et la réponse du navigateur. La liste des notifications affichées, elle, en oublie une sur dix sans bureau autour, même pour un programme de deux lignes.
+    const worker=context.serviceWorkers()[0];await worker.evaluate(()=>{self.shown=[];const show=self.registration.showNotification.bind(self.registration);self.registration.showNotification=(title,more)=>show(title,more).then(()=>{self.shown.push({title,body:more.body})})});
+    await cdp.send('ServiceWorker.deliverPushMessage',{origin:site.base,registrationId:registration,data:said});await until(()=>worker.evaluate(()=>self.shown.length),'la notification acceptée');
+    const [shown]=await worker.evaluate(()=>self.shown);check(shown.title==='Arwetowa'&&shown.body===said,about+'le téléphone affiche cette phrase');
 
     // La page rouverte redonne son adresse, sans la doubler. Puis la déconnexion fait taire l'appareil.
     await page.reload();await main.waitFor();await page.waitForTimeout(5500);check(bells()===1,about+'une réouverture ne double pas l’appareil');

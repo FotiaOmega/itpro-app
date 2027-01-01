@@ -512,12 +512,12 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Le tour de l'application** s'arrêtait aux 61 écrans de la phase 1. Les scènes des tests se posent maintenant dans la vraie application : les 205 écrans y passent, et un écran nouveau y entre tout seul (`tests/navigateur/scenes.mjs`).
 - **Petits écrans** : l'essai `etroit` regarde 4 000 écrans à cinq largeurs. Il a trouvé quatre mots coupés à 320 px, dont « Démarrer », l'accueil ayant gagné un bouton.
 - **Accessibilité** : 277 écrans ou états contrôlés en clair et en sombre. Un filtre blanc sur fond blanc est corrigé.
-- **Ouverture** : dix-sept écrans partaient pour rien, à cause d'une seule fonction. De 466 à 382 Ko, et un test surveille cette liste (`tests/load.mjs`).
+- **Ouverture** : dix-sept écrans partaient pour rien, à cause d'une seule fonction. De 466 à 380 Ko, et un test surveille cette liste (`tests/load.mjs`).
 - **Réseau qui tombe pendant l'ouverture** : sur le moteur de Safari, un seul fichier perdu bloquait l'application sur « Ouverture de ton espace… », même rechargée. C'est un défaut connu de Safari (270357), que les écrans à la demande du lot 13 rendaient bien plus probable. La page le dit maintenant, et « Réessayer » la débloque. Une fenêtre dont le fichier tarde s'ouvre tout de suite, au lieu de ne rien montrer (`tests/navigateur/lent.mjs`).
 - **Essais et tests remis d'aplomb** : trois essais vieillis ou dépendants de la date, deux tests qui échouaient au hasard, et des scènes à heure fixe.
 
 **Résultats des tests.** 1241 tests, avec Node 22 et Node 24, et à deux dates à risque. La suite complète des essais est à rejouer après la correction du réseau lent.
 
-**Problèmes restants.** Aucun vrai appareil, aucun vrai prestataire, aucune migration de la phase 2 en ligne. Avec un texte agrandi de moitié sur un téléphone, quelques mots dépassent encore. L'ouverture pèse 82 Ko de plus qu'à la fin de la phase 1.
+**Problèmes restants.** Aucun vrai appareil, aucun vrai prestataire, aucune migration de la phase 2 en ligne. Avec un texte agrandi de moitié sur un téléphone, quelques mots dépassent encore. L'ouverture pèse 80 Ko de plus qu'à la fin de la phase 1.
 
 **Prochaine action.** L'accord de Guillaume pour appliquer les migrations 0006 à 0015 à la base d'essai, puis fusionner la branche dans `main`.

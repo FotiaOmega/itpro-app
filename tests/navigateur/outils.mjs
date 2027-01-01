@@ -43,6 +43,8 @@ function humanPace(page){
     const page=this.page(),left=(lastPress.get(page)??0)+450-Date.now();
     if(left>0)await page.waitForTimeout(left);
     const helped=await page.locator('.help-panel,.help-bar').count();
+    // Ce qui entoure une commande se note quand elle est à l'écran, pas pendant qu'on l'attend.
+    if(!options[0]?.force)await this.waitFor({timeout:options[0]?.timeout??15_000}).catch(()=>{});
     await note(page);await click.apply(this,options);
     if(helped)lastPress.set(page,Date.now());
   };

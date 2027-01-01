@@ -10,7 +10,7 @@
     const bar = document.createElement('div'), text = document.createElement('p'), button = document.createElement('button');
     bar.className = 'rescue';
     bar.setAttribute('role', 'alert');
-    text.textContent = 'La page n’est pas arrivée en entier : le réseau est faible, ou coupé.';
+    text.textContent = 'La page n’est pas arrivée en entier\u00a0: le réseau est faible, ou coupé.';
     button.type = 'button';
     button.className = 'btn primary full';
     button.textContent = 'Réessayer';

@@ -109,7 +109,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 Écrans avec leur aide : **50 vérifiés**, **155 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
 - **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1779 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1108 boutons, liens et cases dans 93 fichiers, tous reliés.
-- **Vu dans le navigateur** : 1805 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1082 explications, et il entoure la bonne commande. Les 87 autres attendent un prestataire ou un geste : leur essai en a montré 21.
+- **Vu dans le navigateur** : 1778 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1085 explications, et il entoure la bonne commande. Les 84 autres attendent un prestataire ou un geste : leur propre essai les a montrées.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -295,7 +295,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Donner des nouvelles du chantier | 7 | 7 |  |  | partiel |
 | Ta couleur | 3 | 3 |  |  | partiel |
 | Inviter une personne | 12 | 7 |  |  | partiel |
-| Une personne de l’équipe | 8 | 35 |  |  | partiel |
+| Une personne de l’équipe | 8 | 8 |  |  | partiel |
 | Tes agences | 5 | 5 |  |  | partiel |
 | L’historique d’une fiche | 2 | 1 |  |  | partiel |
 | Ton accueil | 3 | 3 |  |  | partiel |

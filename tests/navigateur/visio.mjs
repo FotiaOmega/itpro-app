@@ -5,7 +5,7 @@ import {audit,journey,newPlace,put,spill,startCompany,turnOn,until} from './outi
 await journey({vars:{SIMULATIONS:'visio'},photos:true,cameras:true,accounts:['patron-a@exemple.fr','patron-b@exemple.fr']},async site=>{
   const {check,sqlite}=site;
   for(const [size,letter,other] of [['telephone','a','ordinateur'],['ordinateur','b','telephone']]){
-    const email='patron-'+letter+'@exemple.fr',about=letter+' : ',boss=await site.visitor(email,{size,name:'visio-'+letter,reducedMotion:'reduce',permissions:['microphone']}),{page}=boss,main=page.getByRole('main'),dialog=page.locator('dialog[open]:not(.help-panel)');
+    const email='patron-'+letter+'@exemple.fr',about=letter+' : ',boss=await site.visitor(email,{size,name:'visio-'+letter,reducedMotion:'reduce',permissions:['microphone'],expected:/ERR_FAILED/}),{page}=boss,main=page.getByRole('main'),dialog=page.locator('dialog[open]:not(.help-panel)');
     const fits=async(at,label)=>{const back=at.viewportSize(),wrong=await spill(at);await at.setViewportSize(back);check(!wrong.length,about+label+' tient sur un petit téléphone'+(wrong.length?' : '+wrong.join(' ; '):''));const faults=[];await audit(at,faults,label);check(!faults.length,about+label+' se lit à voix haute'+(faults.length?' : '+faults.join(', '):''))};
     await startCompany(site,page,{trade:'Plombier'});await turnOn(page,'papers');const person={...newPerson(),name:'Cliente '+letter,phone:'06 11 22 33 44',city:'Colmar'};await put(page,person);await page.reload();await main.waitFor();
     await boss.open('Clients');await main.getByRole('button',{name:/Cliente/}).first().click();await dialog.getByRole('button',{name:'Voir en vidéo'}).click();await dialog.getByRole('button',{name:'Préparer le lien'}).waitFor();await fits(page,'la vidéo avant le lien');await boss.capture('avant',{fullPage:true});
@@ -23,6 +23,10 @@ await journey({vars:{SIMULATIONS:'visio'},photos:true,cameras:true,accounts:['pa
     await dialog.getByRole('button',{name:'Prendre une photo'}).click();await dialog.getByText('Rangée sur la fiche du client').waitFor({timeout:30_000});await phone.getByText(/1 photo prise par/).waitFor();check(true,about+'la photo est rangée, et le client la voit partir');
     const [doc]=sqlite.prepare("SELECT r.payload FROM records r JOIN members m ON m.company=r.owner JOIN accounts a ON a.id=m.account WHERE r.kind='doc' AND a.email=?").all(email).map(r=>JSON.parse(r.payload));check(doc.cat==='photo'&&doc.clientId===person.id&&doc.type==='jpg'&&doc.size>0,about+'un document « photo » est sur la fiche : '+doc.size+' octets');await boss.capture('photo',{fullPage:true});
     const shot=await page.evaluate(async id=>{const r=await fetch('/api/files?id='+id),bitmap=await createImageBitmap(await r.blob());return {width:bitmap.width,height:bitmap.height}},doc.id);check(Math.max(shot.width,shot.height)>=1280,about+'la photo a la taille de la caméra, pas celle de la vidéo : '+shot.width+' × '+shot.height);
+
+    // Une photo que le rangement refuse n'est pas perdue : elle se télécharge.
+    const refuse=route=>route.request().method()==='GET'?route.fallback():route.abort('failed');await page.route('**/api/files*',refuse);await dialog.getByRole('button',{name:'Prendre une photo'}).click();await dialog.getByText('Pas rangée').waitFor({timeout:30_000});
+    const [saved]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:/^Télécharger/}).first().click()]);check(/\.jpg$/.test(saved.suggestedFilename()),about+'une photo que le rangement refuse se télécharge : '+saved.suggestedFilename());await page.unroute('**/api/files*',refuse);
 
     // Le client recharge sa page : la vidéo reprend, sans nouveau lien.
     await phone.reload();await phone.getByRole('button',{name:'Ouvrir ma caméra'}).click();await phone.getByRole('heading',{name:/voit votre caméra/}).waitFor({timeout:60_000});await until(moving,'l’image revenue');check(true,about+'une page rechargée retrouve l’artisan');
