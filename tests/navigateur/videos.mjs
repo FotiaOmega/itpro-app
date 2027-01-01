@@ -26,7 +26,9 @@ await journey({photos:true,accounts:['patron@exemple.fr']},async site=>{
   if(!shots)throw Error('Ce navigateur ne sait pas écrire de H.264 : essaie avec Chrome.');
   const small=film(),base=opened(small),cut=s=>small.slice(s.at,s.at+s.size),frames=shots.list.map(f=>({data:Buffer.from(f.data,'base64'),key:f.key,pts:2048+Math.round(f.at/1e6*10240)}));
   const heavy=Buffer.concat([...writeFilm(base,{frames,sound:base.sound.samples.map(cut),width:1920,height:1080,setup:Buffer.from(shots.setup,'base64')}),box('udta',64,place),box('free',13_000_000)]);
-  await add('Avant travaux.mp4',heavy);await dialog.getByText(/Vidéo allégée sur ton appareil/).waitFor();await boss.capture('allegee');check(await dialog.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled(),'pendant ce temps, le bouton attend');
+  await add('Avant travaux.mp4',heavy);const told=dialog.getByText(/Ta vidéo s’allège sur cet appareil/);await told.waitFor();
+  // Rien ne couvre cette ligne, ni le bas de l'écran, ni le bouton « Aide » : ses quatre coins se touchent.
+  check(await told.evaluate(el=>{const {left,right,top,bottom}=el.getBoundingClientRect();return [[left+12,top+6],[right-12,top+6],[left+12,bottom-6],[right-12,bottom-6]].every(([x,y])=>document.elementFromPoint(x,y)===el)}),'l’artisan voit où en est sa vidéo sans chercher');await boss.capture('allegee');check(await dialog.getByRole('button',{name:'Enregistrer',exact:true}).isDisabled(),'pendant ce temps, le bouton attend');
   await until(()=>named('Avant travaux')?.hash,'la vidéo déposée',90_000);const light=await stored(named('Avant travaux')),seen=opened(new Uint8Array(light));
   check(light.length<2_000_000&&named('Avant travaux').size===light.length,'de '+Math.round(heavy.length/1e6)+' Mo à '+Math.round(light.length/1e3)+' Ko');
   check(seen.video.width===1280&&seen.video.height===720&&seen.video.samples.length>=43&&seen.video.samples.length<=47,'720 lignes et trente images par seconde : '+seen.video.samples.length+' images sur 90');
@@ -40,7 +42,7 @@ await journey({photos:true,accounts:['patron@exemple.fr']},async site=>{
   check(red(look.ends[1])&&blue(look.ends[0])||red(look.ends[0])&&blue(look.ends[1]),'ses couleurs sont les bonnes : '+JSON.stringify(look.ends));await boss.capture('deposee');await shut();
 
   // Une sorte d'images que le navigateur ne connaît pas : sous la limite, la vidéo part comme avant, sans son lieu. Au-dessus, l'écran dit quoi faire.
-  const odd=Buffer.from(small);odd.write('zzzz',odd.indexOf('avc1',600,'latin1'),'latin1');const strange=Buffer.concat([odd,box('udta',64,place),box('free',13_000_000)]);
+  const odd=Buffer.from(small);odd.write('zzzz',odd.lastIndexOf('avc1'),'latin1');const strange=Buffer.concat([odd,box('udta',64,place),box('free',13_000_000)]);
   await add('Format inconnu.mp4',strange);await until(()=>named('Format inconnu')?.hash,'la vidéo telle quelle',60_000);const same=await stored(named('Format inconnu'));check(same.length===strange.length&&!same.toString('latin1').includes(place),'un format inconnu part tel quel, sans son lieu');await shut();
   await add('Trop longue.mp4',Buffer.concat([odd,box('free',41_000_000)]));await until(()=>named('Trop longue'),'la fiche enregistrée');await dialog.getByText(/fichier/i).first().waitFor();check(!named('Trop longue').hash,'trop lourde et illisible : rien ne part');await boss.capture('refusee');
   await dialog.locator('input[type=file]').setInputFiles({name:'Trop longue.mp4',mimeType:'video/mp4',buffer:Buffer.concat([odd,box('free',41_000_000)])});await dialog.getByText('Ce fichier est trop lourd : 40 Mo au plus. Coupe la vidéo, ou filme moins longtemps.').waitFor();check(true,'et l’écran dit pourquoi');

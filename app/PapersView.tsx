@@ -59,7 +59,7 @@ const slow=300_000;
 export function useDeposit(){
  const {act,reload,msg}=useWork();
  return async(id:string,file:Blob,tell:(step:string)=>void=()=>{})=>{
-  const picked=await pickFile(file,percent=>tell('Vidéo allégée sur ton appareil\u00a0: '+percent+'\u00a0%. Garde cette page ouverte.'));
+  const picked=await pickFile(file,percent=>tell('Ta vidéo s’allège sur cet appareil\u00a0: '+percent+'\u00a0%. Garde cette page ouverte.'));
   tell('Envoi du fichier…');
   if('problem' in picked)return picked.problem;
   const {data,problem}=await act<{row:Entry}>('/api/files?'+new URLSearchParams({id,hash:picked.hash}),picked.blob,'row',slow);
@@ -84,7 +84,9 @@ function FilePick({help,file,choose,busy,children}:{help:string;file?:File|null;
 export function PaperSheet({row}:{row:Doc}){
  const {show,save,busy,photos,getPerson}=useWork(),lock=useLock('papers'),deposit=useDeposit(),id=useId(),[d,set]=useState(row),[file,choose]=useState<File|null>(null),[error,warn]=useState(''),[step,tell]=useState('');
  const own=!row.clientId,person=getPerson(row.clientId),open=!!photos&&!stored(row),list:readonly Cat[]=own?companyCats:clientCats,update=(patch:Partial<Doc>)=>{set(old=>({...old,...patch}));warn('')};
- const card=()=>show({type:'card',kind:'doc',id:row.id});
+ const card=()=>show({type:'card',kind:'doc',id:row.id}),told=useRef<HTMLParagraphElement>(null),sending=!!step;
+ // Sur un téléphone, cette ligne arriverait sous le bouton « Aide » : une vidéo qui s'allège prend du temps, et l'artisan doit voir où elle en est.
+ useEffect(()=>{if(sending)told.current?.scrollIntoView({block:'center'})},[sending]);
  if(lock&&!row.rev)return <Sheet title="Nouveau document"><p className="info">{lock}</p><button className="btn outline full" data-help="plan.open" onClick={()=>show({type:'plan'})}>Voir les formules</button></Sheet>;
  function pick(one:File){
   choose(one);
@@ -116,7 +118,7 @@ export function PaperSheet({row}:{row:Doc}){
   {own&&!!photos&&<label className="check" data-help="doc.joined"><input type="checkbox" checked={d.joined} onChange={e=>update({joined:e.target.checked})}/>{d.cat==='decennale'?'La joindre à chaque devis et à chaque facture':'Le joindre à chaque devis'}</label>}
   {!own&&!!photos&&<label className="check" data-help="doc.shown"><input type="checkbox" checked={d.shown} onChange={e=>update({shown:e.target.checked})}/>Le montrer au client dans son espace</label>}
   <label data-help="doc.notes">Notes<textarea rows={3} maxLength={500} value={d.notes} onChange={e=>update({notes:e.target.value})}/></label>
-  {step&&<p role="status">{step}</p>}{error&&<p className="errorblock" role="alert">{error}</p>}
+  {step&&<p className="info" role="status" ref={told}>{step}</p>}{error&&<p className="errorblock" role="alert">{error}</p>}
   <div className="tools footer"><button type="submit" className="btn primary grow" data-help="record.save" disabled={busy||!!step}><Check/>Enregistrer</button></div></form></Sheet>
 }
 // Le transmettre à quelqu'un qui n'a pas de compte : un lien pour ce fichier seul. L'artisan voit s'il a été ouvert, et le coupe quand il veut.

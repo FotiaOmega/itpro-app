@@ -35,6 +35,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 27 | Sous-traitance du bâtiment sans TVA (autoliquidation) | Fait. Attend l'avis d'un expert-comptable |
 | 28 | Import des articles du stock | Fait |
 | 29 | Droits du client : date exacte pour renoncer, petite entreprise, attestation de TVA sur la facture | Fait. Attend l'avis d'un avocat |
+| 30 | Vidéos allégées sur l'appareil, migrations essayées sur une base remplie | Fait. Les vidéos restent fermées avec les documents |
 
 ## État de départ, le 30 décembre 2026
 
@@ -593,3 +594,16 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Les articles de loi et BOFiP ont été relus le 1er janvier 2027 dans des extraits de recherche : les pages entières n'étaient pas joignables d'ici. Le cas d'un jour férié local est une question pour l'avocat (n° 36).
 
 **Ce qui n'est pas dans ce lot.** Une personne dans plusieurs entreprises, et la preuve des comptes Google, demandent une migration 0016. Elles attendent que 0006 à 0015 soient passées et que la branche soit dans `main` : une migration de plus compliquerait la première mise en ligne.
+
+## Lot 30 : des vidéos moins lourdes, et des migrations sûres
+
+**Travail terminé.** Une vidéo de chantier d'une minute ne se fait plus refuser à cause de son poids, dès que le dépôt de documents sera ouvert (D-159). Et les dix migrations en attente ont été essayées sur une base comme celle de la version d'essai.
+
+**Modifications réalisées.**
+
+- **Vidéos** : au-dessus de 12 Mo, l'appareil refait les images en 720 lignes avant l'envoi. Le son, le sens et la durée restent, le lieu et les dates partent. Rien n'est envoyé à un prestataire. L'écran dit où il en est.
+- **Au moindre doute, rien ne change** : un format inconnu, un fichier abîmé, un navigateur trop ancien ou vingt secondes sans avancer, et la vidéo part comme avant, avec la limite de 40 Mo.
+- **Migrations 0006 à 0015** : `tests/upgrade.mjs` remplit une base arrêtée à 0005, puis les passe. Aucune ligne ne change, la base obtenue est la même qu'une neuve, et l'artisan se reconnecte et retrouve tout.
+- **Facture traduite** : l'attestation de TVA réduite s'y lit aussi en allemand ou en anglais, puisque le client la signe.
+- **Essais du navigateur** : un essai terminé ne reste plus bloqué quand Chromium refuse de s'éteindre.
+

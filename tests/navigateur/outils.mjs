@@ -162,10 +162,13 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
       };
     },
     async close(){
-      await full?.close();await browser.close();sqlite.close();stop();
+      // Tout est vérifié, mais le navigateur refuse parfois de s'éteindre : l'essai ne l'attend pas plus de vingt secondes.
+      const stuck=await Promise.race([Promise.all([full?.close(),browser.close()]).then(()=>false),new Promise(done=>setTimeout(()=>done(true),20_000).unref())]);
+      sqlite.close();stop();
       if(sights.size)writeFileSync(join(captures,'vues-'+basename(process.argv[1],'.mjs')+'.json'),JSON.stringify([...sights].sort()));
       console.log(problems.length?'\nPROBLÈMES :\n- '+problems.join('\n- '):'\nAucun problème.');
       if(problems.length)process.exitCode=1;
+      if(stuck)process.exit();
     }
   };
 }
