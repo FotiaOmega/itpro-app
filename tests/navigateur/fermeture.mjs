@@ -8,7 +8,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
   console.log('\nFermer son compte, '+size);
   await journey({},async site=>{
     const {check,sqlite}=site,closed=()=>sqlite.prepare("SELECT closed FROM companies WHERE payload LIKE '%Martin Plomberie%'").get()?.closed;
-    const entries=()=>sqlite.prepare("SELECT COUNT(*) AS n FROM records WHERE kind='payment'").get().n;
+    const entries=()=>sqlite.prepare("SELECT COUNT(*) AS n FROM records WHERE kind='payment'").get().n,taken=()=>sqlite.prepare("SELECT COUNT(*) AS n FROM events WHERE action='taken'").get().n;
     const lea=await site.visitor('lea@exemple.fr',{size,name:'fermeture'}),{page,capture,open}=lea,dialog=page.getByRole('dialog');
     const press=(label,place=dialog)=>place.getByRole('button',{name:label,exact:true}).click();
     const sheet=(label,where=page)=>where.locator('#modal-heading').getByText(label,{exact:true}).waitFor();
@@ -57,6 +57,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     const link=dialog.getByRole('link',{name:'Télécharger le dossier'});
     const [file]=await Promise.all([page.waitForEvent('download'),link.click()]);
     check(readFileSync(await file.path()).subarray(0,2).toString()==='PK'&&entries()===2,'le dossier est téléchargé, et le journal garde la trace de l’archive');
+    await until(()=>taken()===1,'trace du dossier');check(true,'l’activité du compte dit que le dossier a été emporté');
     await press('Revenir à la fermeture du compte');
     await sheet('Fermer mon compte');
     const asked=await says();
@@ -93,6 +94,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     await press('Préparer le dossier');
     const [again]=await Promise.all([page.waitForEvent('download'),link.click()]);
     check(!!await again.path()&&entries()===2,'le dossier se prépare encore, et le journal ne change pas');
+    await until(()=>taken()===2,'trace du second dossier');check(true,'un compte fermé garde aussi cette trace');
     await dialog.locator('.file-ready').getByRole('button',{name:'Fermer',exact:true}).click();
 
     // Léa change d'avis.

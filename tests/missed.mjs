@@ -27,7 +27,7 @@ test('Le message dit qui écrit, et ne donne une adresse que si une page est en 
 test('Les mêmes mots existent en allemand et en anglais, avec le même lien',()=>{
   for(const tongue of ['de','en']){
     const {subject,body}=missedLetter(tongue,firm,link);
-    assert.ok(body.includes(link)&&body.endsWith('Martin Plomberie')&&subject,tongue);assert.doesNotMatch(missedLetter(tongue,firm,'').body,/http|undefined/);assert.doesNotMatch(body,/Bonjour|votre/);
+    assert.ok(body.includes(link)&&body.endsWith('Martin Plomberie')&&subject,tongue);assert.doesNotMatch(missedLetter(tongue,firm,'').body,/http|undefined|request|Anliegen/,'rien n’annonce une page absente');assert.doesNotMatch(body,/Bonjour|votre/);
   }
 });
 test('Le numéro doit être entier, quel que soit son pays',()=>{
@@ -36,7 +36,7 @@ test('Le numéro doit être entier, quel que soit son pays',()=>{
 });
 test('« Ajouter » le propose à qui répond au téléphone, pas au technicien',()=>{
   const menu=role=>render({entries:[someone],panel:{type:'new'},company:firm,...(role&&{me:{id:'x',name:'Sam',role,prefs:{hidden:[],seen:0}}})});
-  assert.match(menu(),/Appel raté/);
+  assert.match(menu(),/Appel raté/);assert.match(menu('bureau'),/Appel raté/);assert.doesNotMatch(menu('terrain'),/Appel raté/);
   const sheet=render({entries:[someone],panel:{type:'missed'},company:firm});
   assert.match(sheet,/Numéro qui t’a appelé/);assert.match(sheet,/Arwetowa ne lit pas ton journal d’appels/);assert.doesNotMatch(sheet,/Ouvrir un SMS/,'rien à envoyer sans numéro');
 });

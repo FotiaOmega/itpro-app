@@ -702,7 +702,7 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .local-shot .photo-full{margin:0}
 .prechecks{display:block}
 .prechecks ul{margin:4px 0 0;padding-left:20px}
-.next-job .prechecks{margin-bottom:12px}
+.next-job .prechecks{margin-top:12px}
 /* Une fiche remplie s'imprime seule, sans la fenêtre où elle s'est remplie. */
 .filled-sheet p{margin:0 0 6px;overflow-wrap:anywhere}
 .filled-sheet figure{margin:14px 0 0;break-inside:avoid}

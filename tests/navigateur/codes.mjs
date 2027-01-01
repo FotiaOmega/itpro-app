@@ -1,7 +1,7 @@
 // Un iPhone ne sait pas lire un code-barres : Arwetowa le fait lui-même, sur l'appareil. Les codes sont dessinés, puis photographiés de travers.
 import {renderSVG} from 'uqr';
 import {newRow} from '../../app/kinds.ts';
-import {journey,put,spill,startCompany,turnOn} from './outils.mjs';
+import {journey,put,spill,startCompany,turnOn,until} from './outils.mjs';
 
 const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1';
 await journey({accounts:['a@exemple.fr','b@exemple.fr']},async site=>{
@@ -22,7 +22,7 @@ await journey({accounts:['a@exemple.fr','b@exemple.fr']},async site=>{
     await page.waitForTimeout(300);await give({svg:renderSVG('RB-1521',{border:2})});await dialog.getByRole('heading',{name:'Robinet d’arrêt'}).waitFor();check(true,about+'l’étiquette imprimée par Arwetowa se lit aussi');await page.keyboard.press('Escape');
     await page.waitForTimeout(300);await give({bars:'0'.repeat(95)});await main.getByText('Aucun code lisible sur cette photo.').waitFor();check(true,about+'une photo sans code le dit');
     // Dans une cave sans réseau, après une ouverture normale.
-    await page.waitForTimeout(5000);await context.setOffline(true);await give({bars});await dialog.getByRole('heading',{name:'Joint fibre 15x21'}).waitFor();check(true,about+'le code se lit aussi sans réseau');await context.setOffline(false);await page.keyboard.press('Escape');
+    await until(()=>page.evaluate(async()=>!!await caches.match('/')),'application rangée sur l’appareil');await context.setOffline(true);await give({bars});await dialog.getByRole('heading',{name:'Joint fibre 15x21'}).waitFor();check(true,about+'le code se lit aussi sans réseau');await context.setOffline(false);await page.keyboard.press('Escape');
     const wrong=await spill(page);check(!wrong.length,about+'la page tient sur un petit téléphone'+(wrong.length?' : '+wrong.join(' ; '):''));
   }));
 });

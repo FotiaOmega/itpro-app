@@ -127,12 +127,13 @@ function NextJob({v}:{v:Visit}){
   <button className={'vline '+v.state} data-help="job.line" onClick={()=>show({type:'detail',id:v.id})}>
    <span className="timecell"><b>{v.time}</b><small>{readable(v.minutes)}</small></span><span className="stripe"/>
    <span className="grow"><b>{v.label}</b><small>{p?.name||'Client'}</small><small>{site||placeName(v.place,company.trade)}</small></span><ChevronRight size={17}/></button>
-  <Prechecks v={v}/>
   <Contacts p={p} to={site} mail={false}>
    {/* Sans réseau, « Démarrer » ne s'enregistre pas. Un compte rendu, lui, se garde sur l'appareil. */}
    {!can('visit')?null:running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>Terminer</button>
     :v.date===day&&<><LeaveButton v={v} plain/><button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button></>}
   </Contacts>
+  {/* Après les boutons : plusieurs consignes les pousseraient sous « Aide » sur un petit téléphone. */}
+  <Prechecks v={v}/>
  </section>
 }
 function Revenue(){

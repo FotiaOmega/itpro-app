@@ -86,7 +86,7 @@ test('La formule se vérifie au serveur, fiche par fiche, et la lecture reste ou
   const refused=await write();
   assert.equal(refused.status,402);assert.match(refused.message,/lire et emporter/);
   assert.equal((await user.records()).status,200);
-  assert.equal((await user.send({backup:true},space)).status,200,'emporter ses fiches reste possible');
+  for(const body of [{backup:true},{taken:true}])assert.equal((await user.send(body,space)).status,200,'emporter ses fiches reste possible');
   const [kept]=(await user.read()).rows;
   assert.equal((await user.write(kept,space,true)).status,200,'effacer aussi');
 });

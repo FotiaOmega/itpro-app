@@ -30,6 +30,7 @@ test('Une ligne par case : du texte, une case à cocher ou une photo',()=>{
 test('Une simple phrase donne aussi ses cases, sans les petits mots autour',()=>{
   assert.deepEqual(asksOf('Noter le modèle, son état, les accessoires et prendre une photo').map(a=>[a.is,a.label]),[['text','Modèle'],['text','État'],['text','Accessoires'],['photo','Photo']]);
   assert.deepEqual(asksOf('L’adresse, la clé puis l’étage').map(a=>a.label),['Adresse','Clé','Étage']);
+  assert.deepEqual(asksOf('Quand je reçois un PC, noter l’état et les accessoires.').map(a=>a.label),['État','Accessoires'],'le moment n’est pas une case');
 });
 test('Un modèle trop long ou vide se refuse, avec la raison',()=>{
   assert.ok(ok(template()).success);
@@ -48,7 +49,7 @@ test('La fiche remplie devient un texte : rien pour une case vide, et jamais le 
 test('Une vérification suit l’intitulé et le lieu, mot entier et sans accent',()=>{
   const c=precheck({topic:'réparation pc',place:'workshop'});
   assert.equal(applies(c,visit(1)),true);assert.equal(applies(c,visit(1,{place:'remote'})),false);
-  assert.equal(applies({...c,topic:'PC'},visit(1,{label:'PCport'})),false);assert.equal(applies({...c,topic:'REPARATION'},visit(1)),true);
+  assert.equal(applies({...c,topic:'PC'},visit(1,{label:'PCport'})),false);assert.equal(applies({...c,topic:'REPARATIONS'},visit(1)),true,'le pluriel aussi');
   assert.equal(applies(precheck(),visit(1,{place:'onsite'})),true,'sans mot ni lieu, elle vaut pour tout');
   assert.ok(ok(c).success);assert.match(ok(precheck({topic:'!!'})).error.issues[0].message,/au moins un mot/);
 });
@@ -77,12 +78,17 @@ test('Une habitude vient de trois travaux pareils, sans client, ni prix, ni text
   assert.deepEqual(habits(mixed,[template({label:'réparation pc',minutes:60,place:'workshop'})]),[]);assert.deepEqual(habits([history[0],history[0],history[0]],[]),[]);
   for(const label of ['PC de paul@exemple.fr','Dépannage 06 12 34 56 78','Chantier 68100'])assert.deepEqual(habits(history.map(v=>({...v,label})),[]),[],label);
   assert.equal(habits(history.map(v=>({...v,work:''})),[])[0].asks,'Observations');
+  // Un mot écrit une seule fois n'est pas une habitude. Cinq propositions au plus, la plus fréquente d'abord.
+  assert.equal(habits([...history,visit(4,{work:'État : bon\nAccessoires : aucun\nMot du jour : rien'})],[])[0].asks,'État\nAccessoires');
+  const many=[3,4,5,6,7,8].flatMap(n=>Array.from({length:n},()=>visit(1,{label:'Travail '+n})));assert.deepEqual(habits(many,[]).map(h=>h.count),[8,7,6,5,4]);
 });
 
 test('L’entraxe se calcule dans les points de la photo, et une mesure impossible ne rend rien',()=>{
   const points=[{x:0,y:0},{x:30,y:40},{x:20,y:90},{x:68,y:90}];
   assert.equal(spanOf(points,100),96);
   for(const [list,known] of [[points.slice(0,3),100],[[points[0],points[0],...points.slice(2)],100],[points,0],[points,NaN]])assert.equal(spanOf(list,known),null);
+  // Deux points presque l'un sur l'autre : le doigt compterait plus que la mesure.
+  for(const list of [[{x:0,y:0},{x:5,y:0},...points.slice(2)],[...points.slice(0,3),{x:22,y:90}]])assert.equal(spanOf(list,100),null);
   assert.equal(readMm('96,5'),96.5);assert.equal(readMm('0,0',true),0);
   for(const bad of ['','-1','10cm','0','Infinity','1e6','10001'])assert.equal(readMm(bad),null,bad);
   assert.equal(mm(96.5),'96,5\u00a0mm');
@@ -90,7 +96,7 @@ test('L’entraxe se calcule dans les points de la photo, et une mesure impossib
 test('Les pièces les plus proches d’abord, jamais au-delà de l’écart accepté',()=>{
   const parts=[fixing('A',96.5),fixing('B',122),fixing('C',96)];
   assert.deepEqual(nearest(parts,96,.5).map(p=>[p.row.label,p.off]),[['C',0],['A',.5]]);assert.equal(parts[0].label,'A');
-  assert.match(patternFor(96),/width="116mm"/);for(const no of [0,-1,161,NaN])assert.equal(patternFor(no),null);
+  assert.match(patternFor(96),/width="116mm"/);assert.match(patternFor(10),/width="80mm"/,'la barre de 50 mm tient toujours dans le dessin');for(const no of [0,-1,161,NaN])assert.equal(patternFor(no),null);
   assert.ok(ok(fixing('Poignée',96.5)).success);assert.match(ok(fixing('Poignée',0)).error.issues[0].message,/millimètres/);
 });
 
@@ -113,6 +119,8 @@ test('La page montre les modèles, les vérifications, les pièces, et propose c
   const entries=[someone,...history,template(),precheck({topic:'PC'}),fixing('Poignée',128)].map(r=>({...r,rev:1})),page=render({entries,company:on,page:'templates'});
   for(const text of ['Accueil','3 cases','Prendre le bon connecteur','Poignée','128 mm','Réparation PC','fait 3 fois'])assert.ok(page.includes(text),text);
   const empty=render({entries:[someone],company:on,page:'templates'});assert.match(empty,/Aucun modèle/);assert.doesNotMatch(empty,/fait \d/);
+  // Un technicien s'en sert, sans rien y écrire : pas de proposition qu'il ne pourrait pas garder.
+  const his=render({entries,company:on,page:'templates',me:{id:'x',name:'Sam',role:'terrain',prefs:{hidden:[],seen:0}}});assert.match(his,/Accueil/);assert.doesNotMatch(his,/fait 3 fois|Ce que tu fais souvent/);
 });
 test('Un modèle s’ouvre prêt à remplir, et dit que rien n’est gardé',()=>{
   const row={...template(),rev:1},card=render({entries:[someone,row],company:on,panel:{type:'card',kind:'template',id:row.id}});

@@ -127,7 +127,7 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     }
     // Rouverte sans réseau, sans la copie des fiches : il ne reste que la journée, et l'appareil photo marche quand même.
     {
-      const s=await seat('journee'),{page,context,press,capture}=s,main=page.getByRole('main');await page.waitForTimeout(4500);
+      const s=await seat('journee'),{page,context,press,capture}=s,main=page.getByRole('main');await until(()=>page.evaluate(async()=>!!await caches.match('/')&&!!(await navigator.serviceWorker.getRegistration())?.active),'application rangée sur l’appareil');
       await context.setOffline(true);await page.goto(site.base+'/');await page.getByRole('heading',{name:'Pas de connexion'}).waitFor({timeout:20_000});
       await press('Photos',main);await main.getByRole('heading',{name:'Photos',exact:true}).waitFor();
       await main.getByLabel('Photo avant',{exact:true}).setInputFiles([{name:'a.jpg',mimeType:'image/jpeg',buffer:await shot(page)}]);
