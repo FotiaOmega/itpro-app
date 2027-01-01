@@ -11,7 +11,6 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 - Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-156.
 - Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
 - Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
-- Le SIREN à écrire dans les textes juridiques : celui du site et celui des documents d'ITPRO68 ne sont pas les mêmes.
 
 **À ouvrir**, avec un compte, une clé ou un moyen de paiement.
 

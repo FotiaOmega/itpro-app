@@ -522,3 +522,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Problèmes restants.** Aucun vrai appareil, aucun vrai prestataire, aucune migration de la phase 2 en ligne. Avec un texte agrandi de moitié sur un téléphone, quelques mots dépassent encore. L'ouverture pèse 80 Ko de plus qu'à la fin de la phase 1.
 
 **Prochaine action.** L'accord de Guillaume pour appliquer les migrations 0006 à 0015 à la base d'essai, puis fusionner la branche dans `main`.
+
+## Entre la phase 2 et la phase 3, le 1er janvier 2027
+
+- **SIREN de l'éditeur** : Guillaume confirme le numéro déjà écrit dans `app/publisher.ts`, le même que sur itpro68.com. Rien ne change dans l'application. Le dépôt `itpro68-skills` et la synthèse du Guichet unique du 23 août 2026 portent un autre numéro. Le répertoire Sirene n'a pas pu être consulté d'ici : un avis de situation de l'Insee reste à relire.
