@@ -14,6 +14,8 @@ export type Field<S extends z.ZodType=z.ZodType>={
  silent?:boolean;
  // « later » : une case qui ne sert qu'une fois la fiche ouverte. Une fiche neuve ne la demande pas.
  later?:boolean;
+ // « drawn » : la fiche ouverte montre cette case à sa façon (« cards.tsx »).
+ drawn?:boolean;
  // « secret » : un prix d'achat ou un salaire. Le serveur l'enlève pour qui n'a pas le droit « argent ».
  secret?:boolean;
  // « priced » : chaque ligne a aussi son prix.

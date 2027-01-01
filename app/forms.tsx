@@ -21,6 +21,7 @@ import {priceText,lastWithdrawal} from './quotes';
 import {stateNames} from './words';
 import type {TopicId} from './helpTexts';
 import {shortDate,type Store,type Expense,type Visit,type Person,type Place,type Entry,type Sector,plans,sectors,categories,conflict,parseMoney,pretty,euros,total,quoteNumber,readable} from './model';
+import {Prechecks} from './Prechecks';
 import {Suggest} from './OutsideView';
 
 const stringValue=(data:FormData,k:string)=>String(data.get(k)||'').trim();
@@ -109,7 +110,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   if(isQuote&&!total(v)){setErr('Indique au moins un montant pour ce devis.');return}
   if(await client.store({...v,device:thing.thing?.id},thing.fresh&&thing.thing)){if(!isQuote)selectDate(v.date);show({type:'detail',id:v.id})}
  }
- return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide>
+ return <Sheet title={row.rev?'Modifier la fiche':isQuote?'Nouveau devis':job.fresh} back={row.rev?()=>show({type:'detail',id:row.id}):undefined} wide begun={!row.rev&&!!row.work}>
  <form onSubmit={submit} onKeyDown={nextField} className="form">
   {keepPrice&&<div className="info"><Info/><span>Nouvelle fiche aux mêmes tarifs. Vérifie le créneau. Le rapport, la signature et le règlement restent sur l’original.</span></div>}
   {signed&&<div className="info"><Info/><span>{'Devis '+quoteNumber(signed)+' accepté\u00a0: '+priceText(signed)+'. Si le prix change, fais signer un nouveau devis à ton client.'}</span></div>}
@@ -123,6 +124,7 @@ export function VisitForm({row,keepPrice=false}:{row:Visit;keepPrice?:boolean}){
   <label data-help="job.place">Lieu<select value={v.place} onChange={e=>{const place=e.target.value as Place;reprice({place,travel:travelFor(place)})}}><PlaceOptions/></select></label></div>
   <div className="pair dates"><label data-help="job.date">{isQuote?'Date prévue':'Date'}<input type="date" lang="fr" required min="2000-01-01" max="2099-12-31" value={v.date} onChange={e=>update({date:e.target.value})}/></label><label data-help="job.time">Heure<input type="time" required value={v.time} onChange={e=>update({time:e.target.value})}/></label></div>
   <label data-help="job.minutes">Durée en minutes<input type="number" required min="5" max="1440" inputMode="numeric" value={v.minutes||''} onChange={e=>update({minutes:Number(e.target.value)})}/></label>
+  <Prechecks v={v}/>
   {external&&<p className="warning" data-help="job.overlap">Une plage occupée importée chevauche ce créneau. Vérifie tes agendas.</p>}
   {overlap&&<p className="warning" data-help="job.overlap">Créneau déjà occupé à {overlap.time} · {overlap.label} ({readable(overlap.minutes)}). Vérifie les heures avant d’enregistrer.</p>}
   {(v.place==='onsite'||pro)&&!isQuote&&<details className="fold" open={!!(row.site||row.po||strict)}><summary data-help="job.fold"><span className="grow">{pro?'Autre adresse, bon de commande':'Autre adresse'}<small>{[v.site?.split('\n')[0],v.po&&'commande '+v.po].filter(Boolean).join(' · ')}</small></span><ChevronDown size={18}/></summary><div className="form">

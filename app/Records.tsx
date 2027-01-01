@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent,type ReactNode} from 'react';
-import {Building2,CreditCard,Landmark,ArrowLeftRight,Check,ChevronRight,ClipboardList,ClipboardCheck,ClipboardPen,Handshake,LifeBuoy,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,Scale} from 'lucide-react';
+import {Building2,CreditCard,Landmark,ArrowLeftRight,Check,ChevronRight,ClipboardList,ClipboardCheck,ClipboardPen,Handshake,LifeBuoy,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,ListChecks,NotebookPen,Ruler,Scale} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
 import {erasable,isKind,kindOf,newRow,subOf,titleOf,type Extra,type KindId,type Row} from './kinds';
@@ -11,7 +11,7 @@ import {shown} from './values';
 import {Avatar,Empty,Long,SearchBox,Sheet,useModules,useRole,useWork,useWords} from './ui';
 
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
-export const icons:Record<KindId,LucideIcon>={deal:Handshake,estate:Building2,filing:Landmark,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale,errand:ClipboardPen,intake:ClipboardCheck,ticket:LifeBuoy,online:CreditCard};
+export const icons:Record<KindId,LucideIcon>={deal:Handshake,estate:Building2,filing:Landmark,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale,errand:ClipboardPen,intake:ClipboardCheck,ticket:LifeBuoy,online:CreditCard,template:NotebookPen,precheck:ListChecks,fixing:Ruler};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
 
 export function RecordLine({row,end,sub,client=false}:{row:Extra;end?:ReactNode;sub?:ReactNode;client?:boolean}){
@@ -35,7 +35,7 @@ export function RecordList<K extends KindId>({items,none,end,sub,client}:{items:
 }
 // Les valeurs d'une fiche, une par ligne. Ce qui est vide ne s'affiche pas, comme un choix resté à « Pas demandé », ni ce que le titre dit déjà. Une fiche suivie a sa propre ligne, plus bas.
 export function Values({row,skip=[]}:{row:Extra;skip?:string[]}){
- const {rows}=useWork(),list=Object.entries(kindOf(row.kind).fields).filter(([name,f])=>!f.silent&&name!=='clientId'&&f.to!=='device'&&loose(row)[name]!==''&&!skip.includes(name)).map(([name,f])=>[f.label.replace(/ \(€\)$/,''),shown(f,loose(row)[name],rows),f.is] as const).filter(([,text])=>text&&text!==titleOf(row));
+ const {rows}=useWork(),list=Object.entries(kindOf(row.kind).fields).filter(([name,f])=>!f.silent&&!f.drawn&&name!=='clientId'&&f.to!=='device'&&loose(row)[name]!==''&&!skip.includes(name)).map(([name,f])=>[f.label.replace(/ \(€\)$/,''),shown(f,loose(row)[name],rows),f.is] as const).filter(([,text])=>text&&text!==titleOf(row));
  return list.length>0&&<dl className="values">{list.map(([label,text,is])=><div key={label} className={is==='long'||is==='lines'?'wide':''}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
 }
 // Toutes les fiches d'un genre : les fournisseurs, les lieux, les véhicules.

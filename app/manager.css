@@ -692,6 +692,22 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .promo-shot img{display:block;width:100%;height:auto}
 .promo-shot i{position:absolute;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
 .promo-shot i.wide{border-radius:6px}
+.promo-shot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Les quatre points d'une mesure : la longueur connue d'une couleur, les fixations de l'autre. */
+.promo-shot .known{color:var(--plan-fill)}
+.promo-shot .gap{color:var(--accent-fill)}
+.promo-shot circle{fill:currentColor;stroke:var(--on-deck);stroke-width:2}
+.promo-shot line{stroke:currentColor;stroke-width:3}
+.local-shot{display:grid;gap:10px;min-width:0}
+.local-shot .photo-full{margin:0}
+.prechecks{display:block}
+.prechecks ul{margin:4px 0 0;padding-left:20px}
+.next-job .prechecks{margin-bottom:12px}
+/* Une fiche remplie s'imprime seule, sans la fenêtre où elle s'est remplie. */
+.filled-sheet p{margin:0 0 6px;overflow-wrap:anywhere}
+.filled-sheet figure{margin:14px 0 0;break-inside:avoid}
+.filled-sheet img{display:block;max-width:110mm;max-height:90mm}
+@media print{.sheet-body:has(>.filled-sheet)>:not(.filled-sheet){display:none!important}}
 .promo-board{display:block;width:100%;height:auto;margin:12px 0;border-radius:8px}
 @media print{.card-sheet{grid-template-columns:85mm 85mm;justify-content:center}.card-paper{width:85mm;height:55mm;min-height:0}}
 

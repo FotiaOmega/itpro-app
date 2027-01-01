@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
-import {LifeBuoy,Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Landmark,Scale} from 'lucide-react';
+import {LifeBuoy,Boxes,Handshake,Truck,ReceiptText,ListChecks,Wrench,PawPrint,X,Search,CalendarDays,UsersRound,Wallet,LayoutGrid,BookOpen,Settings2,FileText,Inbox,type LucideIcon,Check,Play,CalendarCheck2,Ban,Phone,Mail,MapPin,Car,Drill,Gauge,FileSignature,Contact,DoorOpen,QrCode,Globe,FolderOpen,Landmark,NotebookPen,Scale} from 'lucide-react';
 import type {Extra,KindId} from './kinds';
 import {may,mayOpen,mayRead,mayWrite,type Kind,type Right} from './roles';
 import {alone,type Former,type Mate,type Me,type Prefs} from './scope';
@@ -42,6 +42,7 @@ export const menu=[
  {id:'rates',name:'Catalogue',icon:BookOpen},
  {id:'pipeline',name:'Prospects',icon:Handshake},
  {id:'loading',name:'Chargement',icon:Truck},
+ {id:'templates',name:'Modèles',icon:NotebookPen},
  {id:'stock',name:'Stock',icon:Boxes},
  {id:'tools',name:'Outillage',icon:Drill},
  {id:'vehicles',name:'Carnet de bord',icon:Car},
@@ -66,7 +67,7 @@ export function menuFor(company:Company,role=alone.role){
   .map(m=>({...m,name:own.find(o=>o.id===m.id)?.name??m.name,icon:m.id==='devices'&&animals?PawPrint:m.icon}));
 }
 // Les fenêtres qui s'ouvrent sans fiche.
-export type Plain='bells'|'stocklist'|'domain'|'keys'|'compare'|'einvoice'|'received'|'services'|'tongues'|'live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
+export type Plain='missed'|'fixings'|'bells'|'stocklist'|'domain'|'keys'|'compare'|'einvoice'|'received'|'services'|'tongues'|'live'|'surcharge'|'onlines'|'new'|'search'|'more'|'install'|'journal'|'backup'|'restore'|'closing'|'security'|'outbox'|'company'|'modules'|'travel'|'prices'|'import'|'plan'|'stages'|'dormant'|'silent'|'twins'|'orders'|'count'|'labels'|'take'|'forecast'|'bank'|'accounts'|'invite'|'branches'|'widgets'|'cover'|'spots'|'look'|'sitepreview'|'cardpreview'|'cardprint'|'away';
 export type Panel=
  {type:'contact',id:string}|{type:'person',row:Person}|{type:'visit',row:Visit,keepPrice?:boolean}
  |{type:'device',row:Device}|{type:'task',row:Task}|{type:'message',id:string}|{type:'year',year:string}
@@ -267,9 +268,10 @@ function Doubtful(){
 }
 // Une fenêtre est demandée et rien n'est encore à l'écran : ce qui arrive plus tard doit ouvrir un cadre (« later.tsx »). Dans une fenêtre déjà ouverte, il attend à sa place.
 export const Unframed=createContext(false);
-export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
+// « begun » : elle s'ouvre avec un texte que l'artisan vient d'écrire ailleurs. La fermer le perdrait, elle demande donc tout de suite.
+export function Sheet({title,children,back,wide=false,blocked=false,begun=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean;begun?:boolean}){
  const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
- const changed=useRef(false),watch=help?.watch;
+ const changed=useRef(begun),watch=help?.watch;
  const [leaving,setLeaving]=useState<'back'|'close'|null>(null);
  function leave(action:'back'|'close',force=false){
   if(busy||blocked)return;

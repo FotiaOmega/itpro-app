@@ -50,7 +50,7 @@ export function DraftMessage({id}:{id:string}){
   <div className="form" data-draft=""><div><strong>{p?.name}</strong>{late&&<small>{late.label+' · '+(chaseReason(late,day)||'Relancé le '+pretty(lastChase(late)))}</small>}</div>
   {late&&p?.phone&&<Contacts p={p} to="" mail={false}/>}
   <TongueTabs tongue={tongue} choices={choices} speak={speak} lost={lost}/>
-  <label data-help="message.subject">Objet de l’e-mail<input value={subject} lang={tongue||undefined} maxLength={120} onChange={e=>write({subject:e.target.value})}/></label>
+  {p?.email&&<label data-help="message.subject">Objet de l’e-mail<input value={subject} lang={tongue||undefined} maxLength={120} onChange={e=>write({subject:e.target.value})}/></label>}
   <label data-help="message.body">Message<textarea rows={9} value={body} lang={tongue||undefined} maxLength={4000} onChange={e=>{write({body:e.target.value});setInfo(null)}}/></label>
   <SendText person={p} text={body}/>
   {p?.email&&body.trim()&&<a href={mail} className={'btn '+(sends?'outline':'primary')} data-help="message.mail"><Mail/>Ouvrir l’e-mail</a>}
