@@ -9,7 +9,8 @@ export const reducedRates=(lines:Pick<Line,'rate'>[])=>[1000,550].filter(rate=>l
 export const certificate=(name:string,saving:boolean)=>'Je soussigné(e) '+name+' '+housing+(saving?energy:'')+'.';
 export const certificateFor=(rate:string)=>'Travaux à '+rate+'\u00a0: ';
 // Une phrase par taux réduit. « words » : les mêmes, dans la langue du client.
-export function certificates(doc:{housing?:boolean;lines:Pick<Line,'rate'>[]},name:string,words:{only:(rate:string)=>string;certificate:(name:string,saving:boolean)=>string}={only:certificateFor,certificate}):string[]{
+export type CertificateWords={only:(rate:string)=>string;certificate:(name:string,saving:boolean)=>string};
+export function certificates(doc:{housing?:boolean;lines:Pick<Line,'rate'>[]},name:string,words:CertificateWords={only:certificateFor,certificate}):string[]{
  const list=doc.housing?reducedRates(doc.lines):[];
  return list.map(rate=>(list.length>1?words.only(rateText(rate)):'')+words.certificate(name,rate===550));
 }

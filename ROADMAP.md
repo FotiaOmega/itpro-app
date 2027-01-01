@@ -8,7 +8,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À décider.**
 
-- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-158.
+- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-159.
 - Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
 - Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
 
@@ -31,7 +31,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À essayer sur de vrais appareils.** Un iPhone, un Android, un Mac et un PC : installation, mode avion, appareil photo, scanner, notifications, vidéo en Wi-Fi puis en 4G, position en route. La copie de nuit sous Windows.
 
-**À construire.** La preuve que le compte Google et celui de la plateforme agréée sont bien à l'entreprise, le jeton Google de chaque artisan, la réduction du poids des vidéos, et une personne dans plusieurs entreprises.
+**À construire.** La preuve que le compte Google et celui de la plateforme agréée sont bien à l'entreprise, le jeton Google de chaque artisan, et une personne dans plusieurs entreprises. Les trois demandent une migration 0016 : elles viennent après la fusion, pour ne pas alourdir la première mise en ligne de la phase 2.
 
 ## À finir pour la version d'essai
 

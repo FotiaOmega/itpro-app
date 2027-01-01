@@ -3,7 +3,7 @@ import {csvCell,euros,modes,normalized,pretty,quoteNumber,shift,total,type Visit
 import {extraLines} from './extras';
 import {lineSchema,maxLines,rates,rateText,required,sums,text,type Line} from './lines';
 import {franchiseText,misrated,reverseText,sellerSchema,validSiren,validSiret,vat,type Seller} from './seller';
-import {certificates} from './housing';
+import {certificates,type CertificateWords} from './housing';
 import {tongueIds} from './tongues';
 // Les écrans et les documents de facturation trouvent tout ici. Un devis n'a besoin que des deux premiers fichiers.
 export * from './lines';
@@ -158,7 +158,7 @@ export const commandSchema=z.discriminatedUnion('action',[
 ]);
 export type BillingCommand=z.infer<typeof commandSchema>;
 // Un avoir n'a rien à certifier, et l'attestation n'a d'objet qu'avec un taux réduit.
-export const certified=(b:Bill)=>b.kind==='invoice'&&!b.draft.reverse?certificates(b.draft,b.draft.buyer):[];
+export const certified=(b:Bill,words?:CertificateWords)=>b.kind==='invoice'&&!b.draft.reverse?certificates(b.draft,b.draft.buyer,words):[];
 export function terms(b:Bill){
  const s=b.issuer,d=b.draft;
  return [

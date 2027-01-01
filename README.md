@@ -20,7 +20,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - prise en charge signée, pour les métiers qui reçoivent un objet ou un animal : ce que le client demande, les marques déjà là, ce qu'il laisse avec, le jour prévu. Un garage y lit « ordre de réparation », un toiletteur « fiche d'accueil ». Le papier signé ne change plus, la restitution s'y ajoute ;
 - SAV, si l'artisan allume ce module : un problème signalé devient un ticket, avec son urgence et sa date promise. Il devient un travail d'un geste, et se ferme avec ce qui a marché, à retrouver la prochaine fois ;
 - prospects, si l'artisan allume ce module : une demande avance d'étape en étape, avec un montant espéré et une date de relance rappelée à l'accueil. Le devis reprend le client et sa demande. Les étapes portent ses mots. La page donne la part d'affaires gagnées et d'où viennent les clients ;
-- stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à imprimer. Un code se scanne avec l'appareil photo, iPhone compris, même sans réseau ;
+- stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à imprimer. Un code se scanne avec l'appareil photo, iPhone compris, même sans réseau. Les articles d'un tableau CSV s'ajoutent d'un coup, avec leur quantité de départ ;
 - chargement du matin : ce qu'il faut emporter pour chaque travail du jour, d'après la liste prévue ou le devis signé, à cocher. Une pièce du stock est réservée, puis sort une seule fois quand elle est posée ;
 - outillage, si l'artisan allume ce module : numéro de série, facture, qui l'a, vérification à venir. En cas de vol, un dossier PDF avec la liste des outils, les faits et les pièces à joindre ;
 - carnet de bord, si l'artisan allume ce module : contrôle technique, contrôle pollution, assurance et entretien annoncés trente jours avant, tickets de carburant et de péage, coût au kilomètre et consommation ;
@@ -50,7 +50,9 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - en haut des devis, des factures et des rapports : le nom de l'entreprise, et son logo si l'artisan en choisit un. Le nom légal reste écrit dans son bloc. Un devis accepté et une facture émise gardent le nom et le logo de leur jour ;
 - relances : un devis sans réponse revient dans « À traiter » une semaine après sa date, puis dans ses trois derniers jours. Le message est prêt. L'artisan l'envoie ou appelle lui-même, puis touche « Relance faite » ;
 - accord du client : signature sur l'écran, ou accord déjà donné par écrit. Le devis accepté ne change plus. Le serveur garde l'heure, l'empreinte du contenu, l'appareil et l'adresse IP ;
-- droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
+- droit de rétractation d'un particulier, ou d'une petite entreprise que l'artisan signale : l'information et le formulaire à détacher sont joints au devis, et l'application donne le dernier jour exact, week-ends et jours fériés compris ;
+- TVA réduite : l'attestation que le client signe, sur le devis, ou sur la facture quand il n'a pas signé de devis ;
+- sous-traitance du bâtiment, pour un artisan à la TVA : devis, acompte, facture et avoir hors taxes, avec la mention « Autoliquidation ». Un expert-comptable ne l'a pas encore relue ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - acompte : noté sur le devis signé, avec sa propre facture, puis déduit de la facture finale. Il se corrige ou se rend en entier, et l'avoir part tout seul ;
 - factures et avoirs numérotés, avec PDF. Pour un client professionnel, la facture se télécharge aussi au format Factur-X : le même PDF, avec ses données dedans. Ce n'est pas un envoi à l'administration ;
@@ -77,7 +79,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 **Prêt, mais fermé** :
 
 - treize services extérieurs : notifications sur le téléphone, SMS, texte proposé, ticket lu en photo, lignes d'un devis proposées, lettre recommandée électronique, publication sur la fiche Google, envoi des factures électroniques, trajet raccourci, prix d'achat comparés, secrétaire téléphonique, diagnostic en vidéo et nom de domaine. Chacun est essayé avec un prestataire simulé (« Les services extérieurs », plus bas) ;
-- documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
+- documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Une vidéo lourde est allégée sur l'appareil avant de partir. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
 - le paiement en ligne des clients : acompte, devis ou facture, par carte, en une ou plusieurs fois, et une somme bloquée avant un dépannage urgent. Essayé avec une caisse simulée : aucun argent n'a jamais bougé (« Le paiement en ligne », plus bas) ;
 - les trois formules payantes : tout reste ouvert et gratuit (« Les abonnements », plus bas) ;
 - les photos de chantier, avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Prises sans réseau, elles attendent sur l'appareil, chiffrées, puis partent toutes seules. Le lieu et l'appareil inscrits dans le fichier sont enlevés. Rien ne s'affiche tant que leur rangement chez Cloudflare (R2) n'existe pas : c'est à Guillaume de l'ouvrir (« Ouvrir les photos », plus bas).
@@ -294,7 +296,7 @@ Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marc
 
 ## Ouvrir les photos
 
-Le même rangement sert aux photos et aux documents : PDF, vidéos, rapports et dossiers de litige. Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos` et `preuves`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
+Le même rangement sert aux photos et aux documents : PDF, vidéos, rapports et dossiers de litige. Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos`, `preuves` et `videos`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
 
 1. Crée un rangement pour chaque version, dans l'Union européenne :
 

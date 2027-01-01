@@ -6,6 +6,7 @@ import {client,day,firm,shop,vat,work} from './support/shop.mjs';
 import {warm} from '../app/later.tsx';
 import {makeCredit,makeInvoice,newDraft,nextSeq,terms} from '../app/invoicing.ts';
 import {makePDF} from '../app/billPdf.ts';
+import {billWords} from '../app/quoteWords.ts';
 import {withdrawable} from '../app/portal.ts';
 import {accept,lastWithdrawal,newQuote,quoteTerms,withdrawalAdvice,withdrawalFor} from '../app/quotes.ts';
 
@@ -55,6 +56,10 @@ test('Sans devis signé, la facture porte l’attestation du client pour un taux
   assert.doesNotMatch(words(bill({housing:true,lines:[{...reduced[0],rate:2000}]})),certified);assert.doesNotMatch(words(makeCredit(bill({housing:true}),day,2,'Erreur')),certified);
   const shown=text(render({entries:[client,v],book:{issuer:vat,drafts:[],docs:[bill({housing:true})]},panel:{type:'document',bill:bill({housing:true})}}));assert.match(shown,/Date et signature du client/);
   const pdf=flat(pdfWords(await makePDF(bill({housing:true}))));assert.match(pdf,/Je soussigné/);assert.match(pdf,/Date et signature/);assert.doesNotMatch(flat(pdfWords(await makePDF(bill()))),/Date et signature/);
+});
+test('Un client qui lit une autre langue comprend ce qu’il certifie sur la facture',()=>{
+  const v=work({price:11000,travel:0}),bill=(tongue,housing)=>makeInvoice(vat,{...newDraft(v,client,vat,day),lines:reduced,tongue,housing},day,day,1),said=(...more)=>billWords(bill(...more)).map(flat).join('\n');
+  assert.match(said('de',true),/Ich, Cliente de contrôle, bestätige/);assert.match(said('en',true),/I, the undersigned Cliente de contrôle, certify/);assert.doesNotMatch(said('de'),/bestätige/);
 });
 test('La case ne se propose qu’avec un taux réduit, et pas si le devis porte déjà l’attestation',()=>{
   const v=work({price:11000,travel:0}),form=(lines,entries=[client,v],more={})=>render({entries,book:{issuer:vat,drafts:[{...newDraft(v,client,vat,day),lines,rev:1,...more}],docs:[]},panel:{type:'draft',id:v.id}}),box=/Logement achevé depuis plus de deux ans/;

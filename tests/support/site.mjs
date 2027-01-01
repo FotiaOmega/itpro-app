@@ -31,8 +31,9 @@ import {current} from '../../app/agreement.ts';
 import {bellRequest,ringing} from '../../lib/bell-service.ts';
 
 // Le vrai code du serveur, sans réseau. Chaque navigateur garde ses propres cookies.
-export function openSite(allowed){
-  const sqlite=openBase(),db=asD1(sqlite),mail=new Map(),letters=[],waits=[];
+// « sqlite » : une base déjà remplie, à la place d'une base neuve.
+export function openSite(allowed,sqlite=openBase()){
+  const db=asD1(sqlite),mail=new Map(),letters=[],waits=[];
   // Les e-mails qui ne sont pas un code. « site.post » à null : aucun service d'envoi.
   const site={sqlite,db,browser,mail,letters,enter,post:async(to,letter)=>{letters.push({to,...letter});return true},
     count:table=>sqlite.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,

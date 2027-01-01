@@ -24,8 +24,9 @@ export function catOf(name:string,own:boolean):Cat{
 }
 export const files={pdf:{mime:'application/pdf',name:'PDF',end:'.pdf'},jpg:{mime:'image/jpeg',name:'Photo',end:'.jpg'},mp4:{mime:'video/mp4',name:'Vidéo',end:'.mp4'}} as const;
 export type FileType=keyof typeof files;
-// Une attestation tient dans dix mégaoctets, une vidéo d'une demi-minute dans quarante.
+// Une attestation tient dans dix mégaoctets, une vidéo d'une demi-minute dans quarante. Au-dessus de « lightFrom », l'appareil allège la vidéo avant de l'envoyer (« lighten.ts »).
 export const maxFile={pdf:10_000_000,jpg:2_000_000,mp4:40_000_000} as const satisfies Record<FileType,number>;
+export const lightFrom=12_000_000;
 export const filePath=(id:string)=>'/api/files?id='+id;
 export const stored=(d:Pick<Doc,'hash'>)=>!!d.hash;
 export const fileName=(d:Pick<Doc,'label'|'type'>)=>d.label.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').trim()+(d.type?files[d.type].end:'');

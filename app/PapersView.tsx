@@ -58,8 +58,9 @@ const slow=300_000;
 // Dépose le fichier d'un document déjà enregistré. Renvoie le problème à afficher, ou un texte vide.
 export function useDeposit(){
  const {act,reload,msg}=useWork();
- return async(id:string,file:Blob)=>{
-  const picked=await pickFile(file);
+ return async(id:string,file:Blob,tell:(step:string)=>void=()=>{})=>{
+  const picked=await pickFile(file,percent=>tell('Vidéo allégée sur ton appareil\u00a0: '+percent+'\u00a0%. Garde cette page ouverte.'));
+  tell('Envoi du fichier…');
   if('problem' in picked)return picked.problem;
   const {data,problem}=await act<{row:Entry}>('/api/files?'+new URLSearchParams({id,hash:picked.hash}),picked.blob,'row',slow);
   if(data){msg('Fichier déposé');reload()}
@@ -98,7 +99,7 @@ export function PaperSheet({row}:{row:Doc}){
   const saved=await save(next);
   if(!saved)return;
   if(file){
-   tell('Envoi du fichier…');const problem=await deposit(row.id,file);tell('');
+   tell('Envoi du fichier…');const problem=await deposit(row.id,file,tell);tell('');
    // La fiche est enregistrée : elle montre ce qui manque, et de quoi recommencer.
    if(problem)return show({type:'card',kind:'doc',id:row.id});
   }
@@ -135,7 +136,7 @@ export function ShareBox({d,ready=null,known=null}:{d:Doc;ready?:string|null;kno
 // Le fichier, sur la fiche du document : le voir, le garder, l'envoyer, ou le déposer s'il manque.
 export function DocSection({row:d}:{row:Doc}){
  const {day,show,photos,busy,rows}=useWork(),{can}=useRole(),deposit=useDeposit(),{installed,device}=useInstall(),[info,tell]=useState<Message|null>(null),[working,wait]=useState(false),say=standing(d,day),name=fileName(d),late=!d.clientId&&['soon','over'].includes(healthOf(d,day))&&!replaced(rows,d);
- async function add(file:File){wait(true);tell({text:'Envoi du fichier…'});const problem=await deposit(d.id,file);tell(problem?{text:problem,error:true}:null);wait(false)}
+ async function add(file:File){wait(true);tell({text:'Envoi du fichier…'});const problem=await deposit(d.id,file,text=>tell({text}));tell(problem?{text:problem,error:true}:null);wait(false)}
  async function share(){
   wait(true);
   try{const file=new File([await readFile(d.id)],name,{type:d.type?files[d.type].mime:''});await navigator.share({files:[file],title:d.label})}

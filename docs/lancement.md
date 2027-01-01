@@ -69,7 +69,7 @@ Trois points s'ajoutent à cette liste :
 | Nom de l'entreprise, avec son logo s'il y en a un | Fait, en plus du nom légal | Fait, en plus du nom légal |
 | Immatriculation (RM, RCS) | Case « Mentions complémentaires » | Case « Mentions complémentaires » |
 | Assureur, coordonnées et zone couverte | Fait, si l'artisan remplit la case | Fait, si l'artisan remplit la case |
-| Attestation décennale jointe | À joindre à la main | À joindre à la main |
+| Attestation décennale jointe | Prête à partir seule (D-125), dès que le rangement des fichiers est ouvert. D'ici là, à la main | Comme le devis |
 | Médiateur de la consommation | Fait, si l'artisan remplit la case | Fait, pour un particulier |
 | Droit de rétractation et formulaire, petite entreprise cliente comprise | Fait (D-158) | Sans objet |
 | Échéance, retard de paiement et indemnité de 40 € | Sans objet | Fait. L'indemnité ne concerne que les professionnels |

@@ -1,5 +1,5 @@
 import {amounts,rateText,sums,unitPrice} from './lines';
-import {prepaid,type Bill} from './invoicing';
+import {certified,prepaid,type Bill} from './invoicing';
 import {euros,quoteNumber,type Quote} from './model';
 import {agreementText,quoteTerms,type Parties,type Terms} from './quotes';
 import {franchiseText,legalName,untaxed,type Seller} from './seller';
@@ -105,5 +105,5 @@ export function billWords(b:Bill):string[]{
   ...(d.object?[objectIn(d.tongue,d.object)]:[]),credit?w.back(sum):b.deposit?w.taken(sum,day(b.deposit.day)):w.pay(sum,day(d.due)),
   ...(less.gross&&!credit?[w.less(euros(less.gross))]:[]),
   s.tax==='franchise'?legalFree[d.tongue](b.day):d.reverse?owedByClient[d.tongue]:w.vat(euros(whole.tax-less.tax)),
-  ...(credit||b.deposit?[]:[sheets[d.tongue].terms.pay+s.instructions])];
+  ...(credit||b.deposit?[]:[sheets[d.tongue].terms.pay+s.instructions]),...certified(b,sheets[d.tongue].terms)];
 }
