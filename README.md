@@ -23,6 +23,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à imprimer. Un code se scanne avec l'appareil photo, iPhone compris, même sans réseau. Les articles d'un tableau CSV s'ajoutent d'un coup, avec leur quantité de départ ;
 - chargement du matin : ce qu'il faut emporter pour chaque travail du jour, d'après la liste prévue ou le devis signé, à cocher. Une pièce du stock est réservée, puis sort une seule fois quand elle est posée ;
 - outillage, si l'artisan allume ce module : numéro de série, facture, qui l'a, vérification à venir. En cas de vol, un dossier PDF avec la liste des outils, les faits et les pièces à joindre ;
+- modèles, si l'artisan allume ce module : ses propres fiches à remplir et à imprimer, sans que rien n'en soit gardé, ou pour préparer un travail. Une vérification s'affiche avant le travail qui lui ressemble. Une pièce se retrouve par l'écart entre ses deux fixations, au mètre ou sur une photo qui reste sur l'appareil ;
+- appel raté : l'artisan recopie le numéro et le SMS est prêt, avec la page où laisser une demande si elle est en ligne. Il l'envoie lui-même ;
 - carnet de bord, si l'artisan allume ce module : contrôle technique, contrôle pollution, assurance et entretien annoncés trente jours avant, tickets de carburant et de péage, coût au kilomètre et consommation ;
 - rentabilité, si l'artisan allume ce module : chrono, ce que laisse chaque travail, chaque client et chaque prestation, vrai salaire net estimé, charges fixes et prévision sur trois mois ;
 - contrats, si l'artisan allume ce module : passages à planifier, facture sans passage, renouvellement à annoncer à temps ;
@@ -90,7 +92,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
+- le SMS qui part tout seul après un appel raté : il faut un opérateur payant qui suit la ligne ;
 - l'App Store, Google Play et le Microsoft Store.
 
 > **La vraie version n'est pas encore en ligne.** Depuis le 28 décembre 2026, une version d'essai l'est, à l'adresse essai.itpro68.com : de fausses fiches, et Guillaume comme seul invité (« La version d'essai », plus bas).
@@ -191,6 +193,8 @@ Pour mesurer la vitesse avec beaucoup de fiches : `node --import tsx tests/suppo
 Les factures Factur-X se contrôlent avec `npm run essai:facture`, après `pip install factur-x saxonche pikepdf` : douze factures passent les règles européennes (EN 16931) et françaises, puis quatre factures fausses exprès doivent être refusées. La conformité du PDF à l'archivage (PDF/A-3) ne se vérifie qu'avec un autre outil, veraPDF.
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
+
+Avant une grosse mise en ligne, la campagne de masse tire au hasard environ 106 000 contrôles : calculs, serveur, attaques entre deux entreprises, PDF, pages et routes. Ses cinq commandes sont dans `tests/campagne/LISEZ-MOI.md`.
 
 ## La version d'essai
 

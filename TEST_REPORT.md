@@ -1,6 +1,44 @@
 # Rapport de tests
 
-Phases 1, 2 et début de la phase 3, sur la branche `claude/nice-fermi-hmqj8s`, fusionnée dans `main` le 1er janvier 2027. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+Phases 1, 2 et début de la phase 3, sur `main` depuis le 1er janvier 2027. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+
+## Lot 31, le 1er janvier 2027 (demande n° 9)
+
+| Contrôle | Commande | Résultat |
+| --- | --- | --- |
+| Tests | `npm test` | 1 296 : 1 292 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : ils passent chez GitHub |
+| Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler, avec les types de Cloudflare en version 5 |
+| Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies, pour la vraie version et pour l'essai. Le programme pèse 1 788 Ko compressés |
+| Essais dans Chromium, téléphone, tablette et ordinateur | ceux de `npm run essai`, deux à la fois, puis un par un pour ceux que les derniers changements touchent | 56 sur 56, 3 270 vérifications |
+| Petits écrans et texte agrandi jusqu'au double | `etroit.mjs` | 29 400 écrans dessinés : aucun mot coupé, rien ne dépasse |
+| Chaque écran et chaque explication | `tour.mjs` | 215 écrans sur 215. « Montre-moi » essayé pour 1 117 explications |
+| Accessibilité, par axe-core | `accessibilite.mjs` | 291 écrans ou états, en clair et en sombre : aucun défaut |
+| Moteur de Safari, sous Linux | `npm run essai:safari` | Réussi, 19 vérifications. Les modèles n'y sont pas essayés |
+| Connexion : code reçu, vingt demandes d'affilée | `npm run essai:connexion`, première partie | Réussie, 7 vérifications |
+| Campagne de tests de masse | `tests/campagne/LISEZ-MOI.md` | 82 scénarios, 106 190 contrôles. Deux défauts connus, sans gravité, et un troisième avec d'autres cas au hasard |
+| Poids de l'ouverture | `poids.mjs` | 384 Ko de JavaScript compressé, contre 380 avant |
+| Fautes introduites exprès | `node tests/support/fautes.mjs` | 47. Onze passaient : dix sont attrapées par les tests, la dernière dans le navigateur |
+| Vulnérabilités connues, dans ce qui est livré | `npm audit --omit=dev` | 0 |
+
+### Ce que cette vérification a trouvé
+
+- **« Démarrer » à moitié caché par « Aide »** sur un téléphone de 320 px, quand une consigne s'affichait au-dessus. Les consignes sont passées sous les boutons.
+- **Une page fermée donnée à un client** : avec une formule terminée, le message d'un appel raté aurait donné une adresse que le public ne voit plus.
+- **Un texte perdu sans prévenir** : un travail préparé depuis un modèle se fermait sans demander, alors que l'artisan venait de remplir la fiche.
+- **Un test qui ne vérifiait pas ce qu'il disait** : il parlait du technicien sans jamais prendre son rôle.
+- **Deux essais qui comptaient sur un délai fixe** : ils attendent maintenant que l'application soit vraiment rangée sur l'appareil.
+
+## Après la fusion de la phase 2, le 1er janvier 2027
+
+| Contrôle | Où | Résultat |
+| --- | --- | --- |
+| Contrôles de `main` | GitHub | Réussis |
+| Mise en ligne de la version d'essai | Cloudflare | Réussie, une minute après la fusion |
+| Ce qui s'ouvre sans compte | essai.itpro68.com, dans un navigateur | La connexion avec sa case Turnstile, l'espace client, la page d'accord, la vidéo et les textes juridiques répondent. Une adresse de site ou de carte inconnue le dit |
+
+La toute première ouverture, dix secondes après la mise en ligne, a montré « Affichage interrompu » : un fichier n'était sans doute pas encore arrivé partout chez Cloudflare. Recharger la page a suffi, et les six ouvertures suivantes ont réussi. Ici, le même écran s'affiche quand un seul fichier se perd, et « Réessayer » en sort.
+
+**Pas vérifié** : tout ce qui demande un compte. La base d'essai n'a encore aucune entreprise, et la connexion demande un code reçu par e-mail.
 
 ## Avant la fusion de la phase 2, le 1er janvier 2027 (demande n° 8)
 

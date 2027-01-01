@@ -2,7 +2,7 @@
 
 Phase 1 sur 3, lots 1 à 12 : architecture, stabilité, sécurité, design et hors connexion. Phase 2 sur 3, lots 13 à 25 : fonctions métier, commerciales et abonnements. Phase 3 sur 3, à partir du lot 26 : ce que le projet notait « à construire » ou « pas encore », sans clé, sans argent et sans mise en ligne, en attendant la demande de Guillaume. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
 
-Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots 7 à 30 y entrent le 1er janvier 2027, avec son accord (demande n° 8) : les migrations 0006 à 0015 sont passées juste avant sur la base d'essai.
+Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots 7 à 30 y entrent le 1er janvier 2027, avec son accord (demande n° 8) : les migrations 0006 à 0015 sont passées juste avant sur la base d'essai. Le lot 31 suit le même jour (demande n° 9), écrit sur la branche `reste-des-branches`.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 28 | Import des articles du stock | Fait |
 | 29 | Droits du client : date exacte pour renoncer, petite entreprise, attestation de TVA sur la facture | Fait. Attend l'avis d'un avocat |
 | 30 | Vidéos allégées sur l'appareil, migrations essayées sur une base remplie | Fait. Les vidéos restent fermées avec les documents |
+| 31 | Modèles, appel raté et campagne de tests, repris des anciennes branches | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -612,12 +613,31 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Problèmes restants.** Aucun vrai téléphone n'a allégé de vidéo, et le format H.265 des iPhone n'a pas pu être essayé. Les documents restent fermés tant que le rangement R2 n'est pas ouvert (D-092).
 
+## Lot 31 : ce que les anciennes branches avaient encore d'unique
+
+**Travail terminé.** Guillaume a demandé de tout fusionner. Cinq branches d'avant la phase 2 étaient en conflit avec elle : les fusionner telles quelles aurait défait des lots entiers. Ce qu'elles avaient d'unique est refait sur le code d'aujourd'hui (D-160 à D-162). Aucune migration : ce sont des fiches simples.
+
+**Modifications réalisées.**
+
+- **Modèles**, un module facultatif, repris de « Mes outils » : des fiches maison à remplir et à imprimer, des vérifications qui s'affichent avant le travail qui leur ressemble, et une pièce retrouvée par l'écart entre ses fixations, au mètre ou sur une photo. Rien de ce qui est rempli ni photographié n'est envoyé.
+- **Appel raté**, dans « Ajouter » : l'artisan recopie le numéro, le SMS est prêt, et il l'envoie lui-même. La page où laisser une demande n'y est que si le public la voit.
+- **Sécurité** : emporter toutes ses fiches laisse une ligne dans l'activité du compte, et un logiciel relié trop pressé sait combien attendre.
+- **Campagne de tests** : environ 106 000 contrôles tirés au hasard contre les calculs, le serveur, les accès et les documents (`tests/campagne/LISEZ-MOI.md`). Elle date d'avant la phase 2 : elle attaque maintenant aussi les fiches de chaque module et toutes les routes.
+- **Messages prêts** : l'objet de l'e-mail ne s'affiche plus quand le client n'a pas d'adresse.
+- **Types de Cloudflare** : version 5.
+
+**Résultats des tests.** 22 tests nouveaux, 1 296 en tout, et un essai de plus, `modeles`, sur téléphone et ordinateur. Les 56 essais du navigateur passent, et l'essai dans le moteur de Safari. Quarante-sept fautes introduites exprès : onze passaient, elles sont maintenant attrapées, dont une dans le navigateur. La campagne ne trouve que trois défauts sans gravité, notés dans son mode d'emploi. L'essai « tour » a vu « Démarrer » caché par « Aide » sur un petit téléphone : les consignes de l'accueil sont passées sous les boutons.
+
+**Problèmes restants.** Aucun vrai téléphone n'a pris la photo d'une pièce : l'écart mesuré est juste sur un dessin, et dépend en vrai de la façon de tenir l'appareil. Aucun artisan n'a essayé les modèles.
+
+**Ce qui n'est pas repris.** L'autre logo et les noms techniques de la branche `renommage-arwetowa` (demande n° 6) : le logo est un choix de Guillaume, et les noms techniques restent ceux de D-078. TypeScript 7 et ESLint 10 (demande n° 5) : le premier retire le compilateur dont trois tests se servent, et les règles de lecture de React n'acceptent pas encore le second.
+
 ## Ce qui reste de la phase 3
 
 Tout ce qui pouvait se faire sans clé, sans argent et sans accord est fait. La suite attend Guillaume :
 
 1. Se connecter à la version d'essai, y ouvrir une entreprise, puis l'essayer sur un vrai téléphone (`ROADMAP.md`, « À finir pour la version d'essai »).
 2. Dire ce que la phase 3 doit contenir : sa demande n'est pas encore arrivée.
-3. Valider ou refuser les décisions « À valider », jusqu'à D-159.
+3. Valider ou refuser les décisions « À valider », jusqu'à D-162.
 
 Ensuite viennent une personne dans plusieurs entreprises, le jeton Google de chaque artisan et la preuve de son compte, avec une migration 0016.
