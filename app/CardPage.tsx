@@ -22,10 +22,10 @@ export function CardPage({face:f,day,away,links}:Props){
    {f.email&&<p><Go to={live?'mailto:'+f.email:undefined}>{f.email}</Go></p>}{links?.site&&<p><a href={links.site}>Voir mes prestations</a></p>}</Main>
  </div>
 }
-export function CardDocument({face,day,away,origin,style,site}:{face:Face;day:string;away:Away|null;origin:string;style:string;site:boolean}){
+export function CardDocument({face,day,away,origin,own='',style,site}:{face:Face;day:string;away:Away|null;origin:string;own?:string;style:string;site:boolean}){
  const title=titleOf({...face,hook:''});
  return <html lang="fr"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="robots" content="noindex, nofollow"/><style dangerouslySetInnerHTML={{__html:style}}/></head>
-  <body><CardPage face={face} day={day} away={away} links={{ask:origin+askPath+'?a='+face.slug+'&de=carte',file:origin+cardPath+face.slug+'.vcf',site:site?origin+sitePath+face.slug:''}}/></body></html>
+  <body><CardPage face={face} day={day} away={away} links={{ask:origin+askPath+'?a='+face.slug+'&de=carte',file:origin+cardPath+face.slug+'.vcf',site:site?own||origin+sitePath+face.slug:''}}/></body></html>
 }
 // Le contact à enregistrer dans un téléphone (vCard 3.0, lue par iPhone et Android). Un retour à la ligne ou une virgule s'échappent.
 const esc=(text:string)=>text.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,mark=>'\\'+mark);

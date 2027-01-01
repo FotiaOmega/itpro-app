@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
-import {CalendarClock,Eye,ExternalLink,Globe,Images,LayoutTemplate,ListChecks,MapPinned,MessageSquareQuote,Palette,PartyPopper,Plane,Tag,Type} from 'lucide-react';
+import {CalendarClock,Eye,ExternalLink,Globe,Images,LayoutTemplate,Link2,ListChecks,MapPinned,MessageSquareQuote,Palette,PartyPopper,Plane,Tag,Type} from 'lucide-react';
 import {Compose} from './Compose';
 import type {Company} from './company';
 import {centsText} from './forms';
@@ -14,7 +14,7 @@ import {RecordLine} from './Records';
 import {SitePage,type Live} from './SitePage';
 import {awayOn,backOn,dayNames,faceOf,lookIds,lookOf,looks,markOf,missing,priced,reserved,shown,sitePath,slugFrom,type Face,type Look,type Missing,type Part,type Published,type Site} from './site';
 import {tintClass} from './tints';
-import {Empty,Long,Notice,Sheet,useLock,useRole,useWork,type Message} from './ui';
+import {Empty,Long,Notice,Sheet,useLock,useRole,useService,useWork,type Message} from './ui';
 
 // Le site internet, du côté de l'artisan : le préparer, le regarder, puis le publier. Rien n'est en ligne avant « Publier ».
 export type SitePart='text'|'shows'|'hours'|'zone'|'rates'|'gallery'|'referral';
@@ -22,11 +22,13 @@ export type SitePart='text'|'shows'|'hours'|'zone'|'rates'|'gallery'|'referral';
 const dayOf=(at:string)=>at?today(new Date(at)):'';
 const origin=()=>typeof location==='undefined'?'':location.origin;
 export const addressOf=(path:string,slug:string)=>origin()+path+slug;
-// Ce qui est en ligne n'est pas dans les fiches : la page le demande quand elle s'ouvre.
+// Ce qui est en ligne n'est pas dans les fiches : la page le demande quand elle s'ouvre, et quand une fenêtre dit « siteMoved() ».
+export const siteMoved=()=>window.dispatchEvent(new Event('site'));
 export function usePublished(known:Published|null=null){
  const {act}=useWork(),[at,set]=useState(known),[problem,tell]=useState(''),[working,wait]=useState(false);
  const ask=useCallback(async(body:object)=>{const {data,problem}=await act<Published>('/api/site',body,'slug');if(data)set(data);tell(problem);return problem},[act]);
  useEffect(()=>{if(known)return;const timer=window.setTimeout(()=>void ask({action:'see'}));return ()=>window.clearTimeout(timer)},[ask,known]);
+ useEffect(()=>{const again=()=>void ask({action:'see'});window.addEventListener('site',again);return ()=>window.removeEventListener('site',again)},[ask]);
  return {at,problem,working,async publish(site:boolean,card:boolean){wait(true);const problem=await ask({action:'publish',site,card});wait(false);return problem}};
 }
 // La page telle qu'elle serait publiée maintenant.
@@ -49,7 +51,7 @@ export function NeedLine({need:n}:{need:Missing}){
 
 export function SitePanel({known=null}:{known?:Published|null}){
  const {company,rows,show,photos}=useWork(),{may}=useRole(),lock=useLock('site'),{at,problem,publish,working}=usePublished(known),face=useFace(),changed=useChanged(face,at?.mark),needs=useNeeds(),[info,tell]=useState<Message|null>(null),[sure,doubt]=useState(false);
- const {site,referral}=company,must=needs.filter(n=>n.must),advice=needs.filter(n=>!n.must),online=!!at?.site,reviews=rows.more.review,url=addressOf(sitePath,at?.slug||site.slug),mine=may('profile');
+ const {site,referral}=company,must=needs.filter(n=>n.must),advice=needs.filter(n=>!n.must),online=!!at?.site,reviews=rows.more.review,url=at?.domain?'https://'+at.domain:addressOf(sitePath,at?.slug||site.slug),mine=may('profile'),named=useService('domaine');
  async function put(on:boolean){const failed=await publish(on,!!at?.card);doubt(false);tell(failed?{text:failed,error:true}:{text:on?'C’est en ligne. Ouvre ton site pour vérifier.':'Ton site n’est plus en ligne.'})}
  return <div className="board"><section className="card pad"><div className="section-title"><h2>Mon site</h2>{at&&<span className={'badge '+(online?changed?'actif':'fini':'annule')}>{online?changed?'À mettre à jour':'En ligne':'Pas en ligne'}</span>}</div>
    {at===null?<p className="hint" role="status">{problem||'Lecture…'}</p>:online?<p>{'Publié le '+pretty(today(new Date(at.published)))+(changed?'. Ton profil a changé depuis\u00a0: publie pour le montrer.':'.')}</p>:<p>Une page avec tes prestations, tes horaires et tes avis. Les demandes arrivent sur ton accueil. Rien n’est en ligne tant que tu ne publies pas.</p>}
@@ -58,7 +60,7 @@ export function SitePanel({known=null}:{known?:Published|null}){
    {must.map(n=><NeedLine key={n.id} need={n}/>)}<Notice message={info}/>
    <div className="stack"><button className="btn outline" data-help="site.preview" onClick={()=>show({type:'sitepreview'})}><Eye/>Voir l’aperçu</button>
     {mine&&!lock&&at&&(!online||changed)&&<button className="btn primary" data-help="site.publish" disabled={working||must.length>0} onClick={()=>void put(true)}><Globe/>{online?'Publier les changements':'Publier mon site'}</button>}
-    {mine&&online&&(sure?<div className="unsaved" role="alert" data-help="site.close"><strong>Fermer ton site&nbsp;?</strong><p>Ton adresse affichera «&nbsp;Cette page n’est pas en ligne&nbsp;». Tu pourras la rouvrir.</p><div className="tools split"><button className="btn outline" onClick={()=>doubt(false)}>Garder</button><button className="btn delete" disabled={working} onClick={()=>void put(false)}>Fermer</button></div></div>
+    {mine&&online&&(sure?<div className="unsaved" role="alert" data-help="site.close"><strong>Fermer ton site&nbsp;?</strong><p>Ton adresse affichera «&nbsp;Cette page n’est pas en ligne&nbsp;». Tu pourras la rouvrir.{at?.domain&&' Ton nom de domaine n’y mènera plus\u00a0: tu le relieras en un appui.'}</p><div className="tools split"><button className="btn outline" onClick={()=>doubt(false)}>Garder</button><button className="btn delete" disabled={working} onClick={()=>void put(false)}>Fermer</button></div></div>
      :<button className="link minor" data-help="site.close" onClick={()=>doubt(true)}>Fermer mon site</button>)}</div>
    {advice.length>0&&<details className="restore-list" data-help="site.advice"><summary>Pour un site complet ({advice.length})</summary>{advice.map(n=><NeedLine key={n.id} need={n}/>)}</details>}
   </section>
@@ -69,6 +71,7 @@ export function SitePanel({known=null}:{known?:Published|null}){
     <button data-help="site.zone" onClick={()=>show({type:'sitepart',part:'zone'})}><span className="tile"><MapPinned/></span>Communes</button>
     <button data-help="site.rates" onClick={()=>show({type:'sitepart',part:'rates'})}><span className="tile"><Tag/></span>Tarifs</button>
     {photos&&<button data-help="site.gallery" onClick={()=>show({type:'sitepart',part:'gallery'})}><span className="tile"><Images/></span>Photos avant et après</button>}
+    {named&&online&&<button data-help="domain.open" onClick={()=>show({type:'domain'})}><span className="tile"><Link2/></span>{at?.domain?'Mon nom de domaine\u00a0: '+at.domain:'Utiliser mon nom de domaine'}</button>}
     <button data-help="look.open" onClick={()=>show({type:'look'})}><span className={'tile '+tintClass(company.tint)}><Palette/></span>Ma couleur</button></div>:<p className="hint">Un administrateur choisit ce que montre le site.</p>}
    <AwayRow/>
   </section>

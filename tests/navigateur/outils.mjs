@@ -65,12 +65,13 @@ async function builtApp(folder,accounts,photos,vars){
   // La configuration construite cherche les migrations à la racine du projet.
   cpSync(join(root,'drizzle'),join(folder,'drizzle'),{recursive:true});
   // Le rangement des photos n'est pas encore ouvert en ligne. Ici, Wrangler en fait un sur cet ordinateur, pour cet essai seulement.
-  const settings=join(folder,'dist/server/wrangler.json');
+  const settings=join(folder,'dist/server/wrangler.json'),[port,inspector]=[await freePort(),await freePort()];
+  // « {ici} » dans un réglage : l'adresse de cet essai, connue seulement maintenant.
+  vars=Object.fromEntries(Object.entries(vars).map(([name,value])=>[name,value.replace('{ici}','http://localhost:'+port)]));
   if(photos)writeFileSync(settings,JSON.stringify({...JSON.parse(readFileSync(settings,'utf8')),r2_buckets:[{binding:'PHOTOS',bucket_name:'photos-essai'}]}));
   writeFileSync(join(folder,'dist/server/.dev.vars'),Object.entries({COMPTES_AUTORISES:accounts.join(','),...vars}).map(([name,value])=>name+'='+value+'\n').join(''));
   const common=['--config',join(folder,'dist/server/wrangler.json'),'--local','--persist-to',join(folder,'etat')];
   await run(wrangler,['d1','migrations','apply','DB',...common],{cwd:folder,env:{...process.env,CI:'1'}});
-  const [port,inspector]=[await freePort(),await freePort()];
   return {state:join(folder,'etat'),port,command:[wrangler,['dev',...common,'--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),'--show-interactive-dev-session','false',...Object.entries({CLE_DOUBLE_VERIFICATION:key,...Object.fromEntries(Object.entries(vars).filter(([name])=>optional.includes(name)))}).flatMap(([name,value])=>['--var',name+':'+value])]]};
 }
 // Le serveur de développement, avec ta base locale. Ses réglages sont propres à l'essai : ton fichier .dev.vars n'est ni lu ni changé.

@@ -506,6 +506,7 @@ dialog.help-panel::backdrop{opacity:.6}
 .scan{display:grid;justify-items:center;gap:10px;text-align:center}
 .scan [role=img]{width:208px;height:208px;border-radius:12px;background:center/contain no-repeat;border:1px solid var(--stroke)}
 .secret{font-family:ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}
+.customer .secret{font-size:.875rem;letter-spacing:0}
 .spare-codes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-family:ui-monospace,monospace;font-size:1.05rem}
 .spare-codes li{padding:10px;border:1px solid var(--stroke);border-radius:10px;text-align:center}
 .trace>span{text-align:left!important}

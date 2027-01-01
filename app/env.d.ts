@@ -7,8 +7,12 @@ declare namespace Cloudflare {
     PHOTOS?: R2Bucket
     // « ouvert » : les sites publiés se montrent aux moteurs de recherche. Absent sur la version d'essai, qui ne contient que de fausses fiches.
     REFERENCEMENT?: string
-    // Les noms de domaine des entreprises. Absent tant que ce service de Cloudflare n'est pas ouvert : aucun écran n'en parle.
+    // Les noms de domaine des entreprises (« lib/domains.ts ») : l'adresse de l'application, comme https://app.exemple.fr. Sous tout autre nom, elle ne montre qu'un site.
+    // Absent tant que ce service de Cloudflare n'est pas ouvert : aucun écran n'en parle. Puis la zone, le jeton et la cible commune.
     DOMAINES?: string
+    DOMAINE_ZONE?: string
+    DOMAINE_JETON?: string
+    DOMAINE_CIBLE?: string
     // « ouverts » : les formules se choisissent. Absent, tout est ouvert à tous et rien ne se paie (README, « Les abonnements »).
     ABONNEMENTS?: string
     // « simulation » : tout répond oui, sans argent. Sinon, la clé de test de Stripe et la signature de ses messages. Une clé de production est refusée.

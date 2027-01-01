@@ -4,6 +4,7 @@ import siteStyle from '../app/site.css?raw';
 import tints from '../app/tints.css?raw';
 import tokens from '../app/tokens.css?raw';
 import {eraseClosed} from '../lib/closing-service';
+import {homeOf,sweepDomains} from '../lib/domains';
 import {letterSender} from '../lib/mail';
 import {eraseSpots,sweepPhotos} from '../lib/photo-service';
 import {renewPlans} from '../lib/plan-service';
@@ -21,7 +22,7 @@ const style=(tokens.replace(/@font-face\{[^}]*\}/,"@font-face{font-family:Bricol
 export default {
   async fetch(request,env,ctx){
     // Le site et la carte d'une entreprise sortent d'ici, sans passer par l'application.
-    const open=await publicPage(request,env.DB,{style,index:env.REFERENCEMENT==='ouvert',pictures:!!env.PHOTOS,domains:env.DOMAINES==='ouverts',offers:offersFor(env)});
+    const open=await publicPage(request,env.DB,{style,index:env.REFERENCEMENT==='ouvert',pictures:!!env.PHOTOS,domains:homeOf(env),offers:offersFor(env)});
     if(open)return open;
     return respond(request,async asked=>handler.fetch(asked,env,ctx),mark,!!servicesFor(env,request.url).visio);
   },
@@ -34,5 +35,8 @@ export default {
     await renewPlans(env.DB);
     // L'indice des prix d'achat, fermé aujourd'hui. Il passe en dernier : s'il échoue, le reste est fait.
     if(indexed(env))await refreshPrices(env.DB);
+    // Les noms de domaine qu'aucun site ne porte plus. Aucune adresse ici : les prestataires simulés ne répondent qu'à « localhost ».
+    const {domaine}=servicesFor(env,'https://nuit.invalid/');
+    if(domaine)await sweepDomains(env.DB,domaine);
   }
 } satisfies ExportedHandler<Cloudflare.Env>;

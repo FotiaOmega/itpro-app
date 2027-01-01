@@ -121,6 +121,7 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Parrainage | Éteint au départ. Un seul e-mail par client, après quatre ou cinq étoiles, jamais à qui refuse les messages. Un lien de parrainage vaut un an |
 | Entraide | Un chantier transmis vaut 30 jours. Le confrère lit le besoin, la commune et les photos jointes à la demande. Le nom, le téléphone et l'adresse s'affichent s'il prend le chantier. L'artisan coche que son client est d'accord : la date de cet accord est gardée |
 | Ce qui est public | La liste exacte est dans `app/site.ts` (`faceOf`) : rien n'y entre sans être nommé |
+| Nom de domaine (fermé, D-149) | Le nom que l'entreprise relie à son site. Cloudflare le reçoit pour faire son certificat, et le publie dans la liste publique des certificats, comme pour tout site. Il s'efface quand l'entreprise le retire, ferme son site ou son compte |
 | Travail confié | Le confrère reçoit l'adresse, la date, le travail à faire, le matériel, et les photos et plans choisis. Le nom et le téléphone du client partent seulement si l'artisan coche la case. Aucun prix. Le lien de travail confié se ferme 7 jours après la date prévue. La réponse, les photos et le compte rendu du confrère sont gardés avec le travail |
 | Qui les reçoit | L'entreprise, le confrère qui prend un chantier ou à qui un travail est confié. Cloudflare (hébergement, Turnstile), Brevo (accusés de réception, retraits, parrainage) |
 

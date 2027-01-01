@@ -58,6 +58,7 @@ const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
+const DomainSheet=later(()=>import('./DomainView').then(m=>m.DomainSheet));
 const KeysSheet=later(()=>import('./KeysView').then(m=>m.KeysSheet));
 const CompareSheet=later(()=>import('./PricesView').then(m=>m.CompareSheet));
 const TourSheet=later(()=>import('./TourView').then(m=>m.TourSheet));
@@ -129,6 +130,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'einvoice':return <EinvoiceSheet/>;
   case 'compare':return <CompareSheet/>;
   case 'keys':return <KeysSheet/>;
+  case 'domain':return <DomainSheet/>;
   case 'tour':return <TourSheet key={panel.date+panel.who} date={panel.date} who={panel.who}/>;
   case 'received':return <ReceivedSheet/>;
   case 'take':return <PaySheet/>;

@@ -2,6 +2,7 @@ import {today} from '../app/model';
 import type {IceServer} from '../app/visio';
 import {parisTime} from '../app/paris';
 import {declared,serviceIds,type ServiceId} from '../app/services';
+import {paperRegistry,registryOf,type DomainEnv,type Registry} from './domains';
 import {mapperOf,paperMap,type Mapper} from './map';
 import {paperPlatform,platformOf,type Platform,type PlatformEnv} from './platform';
 
@@ -17,8 +18,8 @@ export type Writer={by:string;write:(ask:{role:string;facts:string;most:number})
 export type Wall={by:string;publish:(post:{account:string;text:string;photo?:string})=>Promise<string>};
 // « seconds » : combien de temps ces accès de passage servent.
 export type Relay={by:string;servers:(seconds:number)=>Promise<IceServer[]>};
-export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay};
-export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string;VISIO_CLE?:string;VISIO_JETON?:string}&PlatformEnv;
+export type Services={sms?:Texter;lettre?:Registrar;texte?:Writer;google?:Wall;facture?:Platform;carte?:Mapper;prix?:{by:string};appel?:{by:string};visio?:Relay;domaine?:Registry};
+export type ServiceEnv={SIMULATIONS?:string;BREVO_API_KEY?:string;SMS_OUVERT?:string;AR24_JETON?:string;AR24_CLE?:string;ANTHROPIC_CLE?:string;ANTHROPIC_MODELE?:string;GOOGLE_JETON?:string;CARTE?:string;INDICE_PRIX?:string;APPELS?:string;VISIO_CLE?:string;VISIO_JETON?:string}&PlatformEnv&DomainEnv;
 type Call=typeof fetch;
 
 const patience=()=>AbortSignal.timeout(20_000);
@@ -117,12 +118,12 @@ const pretend:Required<Services>={
  texte:{by:'simulation',write:async({facts,most})=>('Texte d’essai, écrit par un assistant simulé.\n'+facts.replace(/<\/?faits>/g,'').trim()).slice(0,most)},
  google:{by:'simulation',publish:async()=>'essai'},facture:paperPlatform,carte:paperMap,prix:{by:'simulation'},appel:{by:'simulation'},
  // Aucun relais : les deux appareils doivent être sur le même réseau, comme sur un ordinateur de développement.
- visio:{by:'simulation',servers:async()=>[]}
+ visio:{by:'simulation',servers:async()=>[]},domaine:paperRegistry
 };
 const home=['localhost','127.0.0.1','[::1]'];
 export function servicesFor(env:ServiceEnv,url:string,call:Call=fetch,allowed:readonly ServiceId[]=declared):Services{
  const played=home.includes(new URL(url).hostname)?(env.SIMULATIONS??'').split(',').map(id=>id.trim()):[];
- const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call)};
+ const real:{[K in ServiceId]:Services[K]|null}={sms:texterOf(env,call),lettre:registrarOf(env,call),texte:writerOf(env,call),google:wallOf(env,call),facture:platformOf(env,call),carte:mapperOf(env,call),prix:env.INDICE_PRIX==='ouvert'?{by:'Arwetowa'}:null,appel:env.APPELS==='ouvert'?{by:'Arwetowa'}:null,visio:relayOf(env,call),domaine:registryOf(env,call)};
  return Object.fromEntries(serviceIds.flatMap(id=>{const one=played.includes(id)?pretend[id]:allowed.includes(id)?real[id]:null;return one?[[id,one]]:[]}));
 }
 // La tâche de nuit n'a pas d'adresse à regarder. Sans personne pour dire oui, elle ne calcule rien.

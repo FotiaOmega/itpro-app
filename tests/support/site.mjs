@@ -44,7 +44,7 @@ export function openSite(allowed){
     // La caisse des artisans : aucune, comme en ligne aujourd'hui.
     cashier:null,renew:()=>renewPlans(db,site.now?.()),
     // Une page publique, telle que « worker/index.ts » la rend. « index » : cette adresse est ouverte aux moteurs de recherche.
-    page:(path,{index=false,origin='https://arwetowa.test',domains=false}={})=>publicPage(new Request(origin+path),db,{style:'',index,domains,pictures:!!site.store,offers:site.offers,now:site.now?.()})};
+    page:(path,{index=false,origin='https://arwetowa.test',domains,method='GET'}={})=>publicPage(new Request(origin+path,{method}),db,{style:'',index,domains,pictures:!!site.store,offers:site.offers,now:site.now?.()})};
   const identity=request=>()=>currentAccount(request,{db,allowed,now:site.now?.()});
   const routes={
     '/api/login/code':request=>askCode(request,{db,allowed,now:site.now?.(),guard:{site:'',human:async()=>true},send:async(to,code)=>{mail.set(to,code);return true},background:()=>{}}),

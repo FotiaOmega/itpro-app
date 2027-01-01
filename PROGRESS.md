@@ -402,7 +402,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Résultats des tests.** 38 tests nouveaux. Soixante-deux fautes introduites exprès : vingt-trois passaient, les tests sont complétés, il en reste trois, sans effet possible aujourd'hui. L'essai `site` joue l'artisan, le visiteur, le confrère et le client, sur ordinateur et sur téléphone. Il a trouvé quatre défauts d'affichage, corrigés : une photo qui couvrait un bouton, des heures coupées, un signe affiché en toutes lettres et un avis qu'on pouvait effacer.
 
-**Problèmes restants.** Les sites ne sont pas ouverts aux moteurs de recherche : c'est un réglage à poser sur la vraie adresse. Un nom de domaine à l'entreprise est prévu dans la base, mais la commande qui le relie n'est pas écrite. Les photos des visiteurs et de la galerie attendent le rangement des photos (D-092). La publication sur Google attend une clé (lot 24). La migration `0009_sites` s'ajoute aux trois précédentes.
+**Problèmes restants.** Les sites ne sont pas ouverts aux moteurs de recherche : c'est un réglage à poser sur la vraie adresse. Un nom de domaine à l'entreprise est arrivé au lot 24. Les photos des visiteurs et de la galerie attendent le rangement des photos (D-092). La publication sur Google attend une clé (lot 24). La migration `0009_sites` s'ajoute aux trois précédentes.
 
 **Prochaine action.** Lot 21, les documents, la garantie et le dossier de litige.
 
@@ -484,4 +484,5 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Accès pour un autre logiciel** (D-146) : lire les clients, travaux, devis et factures, déposer une demande, ou suivre le planning dans un agenda. Un accès par usage, montré une seule fois, coupé d'un geste. Mode d'emploi dans `docs/api.md`.
 - **Secrétaire téléphonique** (D-147) : un service extérieur décroche, dit qu'il est une machine, puis dépose la demande sur l'accueil. Minutes comptées, quota vérifié avant de décrocher, aucun son gardé. Écrite, essayée avec un faux service, fermée.
 - **Voir en vidéo** (D-148) : un lien, la caméra du client, des photos prises à distance et rangées sur sa fiche. En trois langues. Essayé entre deux navigateurs avec une caméra de synthèse, y compris le refus de la caméra et la page rechargée. Écrit, fermé.
+- **Nom de domaine à l'entreprise** (D-149) : une ligne à poser chez son vendeur, une vérification, et le site répond à ce nom. L'application ne s'y ouvre jamais. Essayé dans un navigateur avec de vraies autres adresses. Écrit, fermé.
 - **Une facture reçue entre en stock** : les articles reconnus par leur code-barres ou leur référence s'ajoutent d'un geste, avec la quantité et le prix payé, une seule fois par facture.

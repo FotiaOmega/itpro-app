@@ -155,7 +155,8 @@ export function structured(f:Face,url:string){
   ...(hours.size&&{openingHoursSpecification:[...hours].map(([key,dayOfWeek])=>({'@type':'OpeningHoursSpecification',dayOfWeek,opens:key.slice(0,5),closes:key.slice(6)}))})};
 }
 // Ce qui est en ligne, d'après le serveur. « mark » : l'empreinte de la page publiée. Celle du profil d'aujourd'hui en diffère dès qu'un mot a changé.
-export type Published={slug:string;site:boolean;card:boolean;published:number;mark:string};
+// « domain » : le nom de domaine qui mène au site, s'il y en a un.
+export type Published={slug:string;site:boolean;card:boolean;published:number;mark:string;domain?:string};
 export const markOf=(face:Face)=>digest(JSON.stringify({...face,published:''}));
 // Le barème d'un dépanneur, en phrases.
 export const rateLines=(r:NonNullable<Face['rates']>)=>[r.hour!==null&&['Heure de main-d’œuvre',euros(r.hour)+' TTC'],r.trip&&['Déplacement',spaced(r.trip)],r.quote&&['Devis',r.quote==='free'?'Gratuit':'Devis payant\u00a0: '+euros(r.price)+' TTC'],r.more&&['Autres conditions',spaced(r.more)]].filter((l):l is [string,string]=>!!l);

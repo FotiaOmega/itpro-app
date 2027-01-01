@@ -26,8 +26,8 @@ export function siteRequest(request:Request,identity:Identity<Account>,db:Db,{of
     if(!company||!await sameSpace(request,company))return moved();
     if(!may(user.role,'profile'))return notAllowed();
     const see=async()=>{
-      const row=await db.prepare('SELECT slug,site,card,published,payload FROM sites WHERE company=?').bind(company).first<{slug:string;site:number;card:number;published:number;payload:string}>();
-      return reply((row?{slug:row.slug,site:!!row.site,card:!!row.card,published:row.published,mark:await markOf(JSON.parse(row.payload))}:{slug:'',site:false,card:false,published:0,mark:''}) satisfies Published);
+      const row=await db.prepare('SELECT slug,site,card,published,payload,domain FROM sites WHERE company=?').bind(company).first<{slug:string;site:number;card:number;published:number;payload:string;domain:string|null}>();
+      return reply((row?{slug:row.slug,site:!!row.site,card:!!row.card,published:row.published,mark:await markOf(JSON.parse(row.payload)),...(row.domain&&{domain:row.domain})}:{slug:'',site:false,card:false,published:0,mark:''}) satisfies Published);
     };
     const order=parsed.data;
     if(order.action==='see')return see();

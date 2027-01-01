@@ -50,6 +50,7 @@ Trois points s'ajoutent à cette liste :
 | Accès pour un autre logiciel, et planning dans un agenda | Aucune | **Fait** (D-146). Reste à l'essayer avec un vrai Google Agenda, un iPhone et un outil comme n8n |
 | Secrétaire téléphonique | Aucune | **Écrite et essayée avec un faux service, fermée** (D-147). **Pour Guillaume** : choisir un service de réponse automatique, fixer les minutes de chaque formule, et poser la question 34 à l'avocat |
 | Diagnostic en vidéo | Aucune | **Écrit et essayé entre deux navigateurs, fermé** (D-148). **Pour Guillaume** : créer la clé du relais chez Cloudflare, poser la question 35 à l'avocat, puis l'essayer entre un iPhone et un Android, en Wi-Fi et en 4G |
+| Nom de domaine à l'entreprise | Après la vraie adresse de l'application | **Écrit et essayé, fermé** (D-149). **Pour Guillaume** : suivre le README, « Le site des entreprises ». Cloudflare demande un moyen de paiement |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
 | Estimation des cotisations | Faite, avec les taux de 2026 | Relire les taux de 2027 sur une page officielle, puis changer `official` dans `app/pay.ts` |
 | Photos de chantier | Aucune | **Écrites, fermées** (D-092) : il manque leur rangement chez Cloudflare. **Pour Guillaume** : dire oui, puis suivre le README, « Ouvrir les photos » |

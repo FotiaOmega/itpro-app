@@ -70,10 +70,11 @@ function Legal({f,report}:{f:Face;report?:string}){
   <p>Ce site ne dépose aucun cookie et ne mesure pas ses visites. Une demande envoyée d’ici sert à vous répondre{'\u00a0'}: elle est gardée trois ans au plus sans travaux. Pour la lire, la corriger ou l’effacer, écrivez à l’entreprise. Vous pouvez aussi saisir la CNIL.</p></section>
 }
 // Le document entier. Les données pour les moteurs de recherche sont écrites en toutes lettres : ce n'est pas un script.
-export function SiteDocument({face,live,origin,style,index,photo=true}:{face:Face;live:Live;origin:string;style:string;index:boolean;photo?:boolean}){
- const url=origin+sitePath+face.slug,title=titleOf(face),summary=summaryOf(face);
+// « own » : le nom de domaine de l'entreprise, la seule adresse que retiennent les moteurs de recherche. « from » : d'où vient cette page, pour ses photos.
+export function SiteDocument({face,live,origin,own='',from=origin,style,index,photo=true}:{face:Face;live:Live;origin:string;own?:string;from?:string;style:string;index:boolean;photo?:boolean}){
+ const url=own?own+'/':origin+sitePath+face.slug,title=titleOf(face),summary=summaryOf(face);
  return <html lang="fr"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={summary}/>{!index&&<meta name="robots" content="noindex, nofollow"/>}
   <link rel="canonical" href={url}/><meta property="og:title" content={title}/><meta property="og:description" content={summary}/><meta property="og:type" content="website"/><meta property="og:url" content={url}/><meta property="og:locale" content="fr_FR"/>
   <style dangerouslySetInnerHTML={{__html:style}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured(face,url)).replace(/</g,'\\u003c')}}/></head>
-  <body><a className="site-skip" href="#contenu">Aller au contenu</a><SitePage face={face} live={live} link={why=>origin+askPath+'?a='+face.slug+'&pour='+why} photo={photo?id=>origin+'/api/public?a='+face.slug+'&photo='+id:undefined} report={origin+'/mentions-legales'}/></body></html>
+  <body><a className="site-skip" href="#contenu">Aller au contenu</a><SitePage face={face} live={live} link={why=>origin+askPath+'?a='+face.slug+'&pour='+why} photo={photo?id=>from+'/api/public?a='+face.slug+'&photo='+id:undefined} report={origin+'/mentions-legales'}/></body></html>
 }

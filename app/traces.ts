@@ -20,6 +20,8 @@ export const traces={
  keyCut:'Accès d’un logiciel coupé',
  siteOn:'Site ou carte publiés',
  siteOff:'Site et carte fermés',
+ domainOn:'Nom de domaine relié au site',
+ domainOff:'Nom de domaine retiré',
  reviewHidden:'Avis d’un client retiré',
  relay:'Chantier transmis à un confrère',
  mission:'Travail confié à un confrère',

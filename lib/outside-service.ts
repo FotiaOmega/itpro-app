@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {siteOf} from '../app/activity';
+import {codeOf,domainOf,type DomainSeen} from '../app/domain';
 import {postal} from '../app/facturx';
 import {today,type Person,type Quote,type Visit} from '../app/model';
 import type {Row} from '../app/kinds';
@@ -18,8 +19,10 @@ import {readPrices} from './price-service';
 import {arrival,arrivals,billState,sendBill} from './flows';
 import {flowId} from './platform';
 import {closedAccount,error,hasty,notAllowed,reply,rushed} from './requests';
+import type {Registry} from './domains';
 import type {Address,Mapper} from './map';
 import type {Services} from './services';
+import {trace} from './trace';
 import {countVolume} from './volume';
 
 // Ce qui part chez un prestataire extérieur : un SMS, une proposition de texte, une publication, une lettre recommandée électronique.
@@ -41,10 +44,11 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('recue'),flow:z.string().regex(flowId)}).strict(),
  z.object({do:z.literal('lieux'),visits:z.array(id).min(1).max(mostStops)}).strict(),
  z.object({do:z.literal('trajet'),points:z.array(z.tuple([z.number().min(-90).max(90),z.number().min(-180).max(180)])).min(2).max(mostStops+2)}).strict(),
- z.object({do:z.literal('prix')}).strict()
+ z.object({do:z.literal('prix')}).strict(),
+ z.object({do:z.literal('domaine'),name:z.string().max(200)}).strict(),z.object({do:z.literal('domaine-voir')}).strict(),z.object({do:z.literal('domaine-retrait')}).strict()
 ]);
 const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/,facture:/^[\w.:-]{1,64}$/};
-const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte',prix:'prix'} as const;
+const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte',prix:'prix',domaine:'domaine','domaine-voir':'domaine','domaine-retrait':'domaine'} as const;
 const closed=()=>error('Cette fonction n’est pas ouverte.',404);
 type Dispute=Row<'dispute'>;
 
@@ -73,7 +77,9 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   }
   const service=needs[order.do],rights=rightsOf(sub,now,offers),lock=lockOf(rights,known[service].feature);
   if(!services[service])return closed();
-  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'||service==='prix'?!may(role,'money'):!office)return notAllowed();
+  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'||service==='prix'?!may(role,'money'):service==='domaine'?!may(role,'profile'):!office)return notAllowed();
+  // Retirer son nom de domaine reste possible, même quand la formule ne contient plus le site.
+  if(order.do==='domaine-retrait')return dropDomain(request,db,{account,company:owner},services.domaine!,now);
   if(lock)return error(lock,402);
   const hurried=()=>rushed(pace,'outside:'+owner);
   if(order.do!=='etat'&&await hurried())return hasty();
@@ -102,6 +108,8 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
    return counted('ai',1,rights.limits.ai,'textes',async()=>({text:(await services.texte!.write({role:said+' '+most+' signes au plus.',facts:factsOf(order.facts),most})).slice(0,most*2)}));
   }
   if(order.do==='prix')return readPrices(db,owner);
+  if(order.do==='domaine-voir')return seeDomain(db,owner,services.domaine!);
+  if(order.do==='domaine')return linkDomain(request,db,{account,company:owner},services.domaine!,order.name,now);
   if(order.do==='trajet')return reply({legs:await services.carte!.legs(order.points)});
   if(order.do==='lieux')return findPlaces(db,owner,order.visits,office?'':account,services.carte!);
   const own=await linked();
@@ -137,6 +145,30 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   if(!done){failed('lre_kept_late',Error('conflit'));await db.prepare("UPDATE records SET payload=json_set(payload,'$.lre',?,'$.tracking',?,'$.sent',?,'$.rev',revision+1),revision=revision+1 WHERE owner=? AND id=? AND kind='dispute'").bind(key,sent.tracking,day,owner,row.id).run()}
   return reply({row:done??JSON.parse((await db.prepare('SELECT payload FROM records WHERE owner=? AND id=?').bind(owner,row.id).first<{payload:string}>())?.payload??found.dispute)});
  });
+}
+// Le nom de domaine du site (« app/domain.ts »). Il ne se garde qu'une fois la ligne posée chez l'hébergeur : elle prouve qu'il est à cette entreprise.
+type Who={account:string;company:string};
+const aim=async(owner:string,registry:Registry)=>await codeOf(owner)+'.'+registry.target;
+const domainNow=(db:Db,owner:string)=>db.prepare('SELECT domain,site FROM sites WHERE company=?').bind(owner).first<{domain:string|null;site:number}>();
+async function seeDomain(db:Db,owner:string,registry:Registry){
+ const name=(await domainNow(db,owner))?.domain??'';
+ return reply({name,target:await aim(owner,registry),state:name?await registry.add(name):''} satisfies DomainSeen);
+}
+async function linkDomain(request:Request,db:Db,who:Who,registry:Registry,typed:string,now:number){
+ const {name,problem}=domainOf(typed,registry.target),target=await aim(who.company,registry),row=await domainNow(db,who.company);
+ if(problem)return error(problem,422);
+ if(!row?.site)return error('Publie d’abord ton site. Ton nom de domaine y mènera ensuite.',422);
+ if(!await registry.points(name,target))return reply({found:false,name,target});
+ const state=await registry.add(name);
+ // L'ancien propriétaire perd ce nom : la ligne ne mène plus chez lui.
+ if(row.domain!==name)await db.batch([db.prepare('UPDATE sites SET domain=NULL WHERE domain=? AND company!=?').bind(name,who.company),db.prepare('UPDATE sites SET domain=? WHERE company=?').bind(name,who.company),trace(db,request,who,'domainOn',now)]);
+ if(row.domain&&row.domain!==name)await registry.remove(row.domain);
+ return reply({found:true,name,target,state});
+}
+async function dropDomain(request:Request,db:Db,who:Who,registry:Registry,now:number){
+ const name=(await domainNow(db,who.company))?.domain;
+ if(name){await db.batch([db.prepare('UPDATE sites SET domain=NULL WHERE company=?').bind(who.company),trace(db,request,who,'domainOff',now)]);await registry.remove(name)}
+ return reply({});
 }
 // Où se trouvent les travaux d'une journée. Les adresses viennent de la base, sans le nom du client ni celui de l'immeuble.
 async function findPlaces(db:Db,owner:string,visits:string[],only:string,map:Mapper){

@@ -361,12 +361,12 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Neuf services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Dix services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel,visio
+SIMULATIONS=sms,lettre,texte,google,facture,carte,prix,appel,visio,domaine
 QUOTAS=sms=50,ai=100,phone=60
 ```
 
@@ -383,6 +383,7 @@ QUOTAS=sms=50,ai=100,phone=60
 | Prix d'achat comparés | Aucun : Arwetowa calcule, avec les entreprises qui ont dit oui | `INDICE_PRIX=ouvert` | La réponse de l'avocat (question 33), puis assez d'entreprises : rien ne se montre sous cinq pour un même article |
 | Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
 | Diagnostic en vidéo | Cloudflare Realtime, pour relayer l'image | `VISIO_CLE`, `VISIO_JETON` | Créer une clé TURN dans Cloudflare, « Realtime », « TURN Server ». Le relais coûte 0,05 $ par gigaoctet. La réponse de l'avocat (question 35). Sans le rangement des photos, l'artisan télécharge celles qu'il veut garder |
+| Nom de domaine du site | Cloudflare, « Cloudflare for SaaS » | `DOMAINES`, `DOMAINE_ZONE`, `DOMAINE_CIBLE`, et le secret `DOMAINE_JETON` | Les étapes sont dans « Le site des entreprises » |
 
 **Le compte d'un autre.** Un numéro tapé à la main ne prouve rien. Pour AR24, Arwetowa vérifie que le compte a l'adresse de connexion de l'administrateur. Pour Google et la plateforme agréée, cette preuve reste à écrire avant d'ouvrir : sans elle, une entreprise publierait ou facturerait avec le compte d'une autre.
 
@@ -419,10 +420,19 @@ L'envoi direct à une plateforme est écrit et essayé, puis fermé, comme les a
 
 ## Le site des entreprises
 
-Le site (`/s/adresse`) et la carte de visite (`/c/adresse`) sortent de `worker/index.ts`, sans passer par l'application : aucun script, aucun cookie. L'artisan prépare, regarde l'aperçu, puis publie. Deux réglages de `wrangler.jsonc` restent éteints :
+Le site (`/s/adresse`) et la carte de visite (`/c/adresse`) sortent de `worker/index.ts`, sans passer par l'application : aucun script, aucun cookie. L'artisan prépare, regarde l'aperçu, puis publie. `REFERENCEMENT` à `ouvert`, dans `wrangler.jsonc`, laisse les moteurs de recherche lire les sites, et ouvre `/sitemap.xml`. Ne le mets que pour la vraie adresse, jamais pour l'essai : un site d'essai n'a rien à faire dans Google.
 
-- `REFERENCEMENT` à `ouvert` laisse les moteurs de recherche lire les sites, et ouvre `/sitemap.xml`. Ne le mets que pour la vraie adresse, jamais pour l'essai : un site d'essai n'a rien à faire dans Google.
-- `DOMAINES` à `ouverts` répond aux adresses que les entreprises possèdent. La commande qui les relie à Cloudflare n'est pas encore écrite.
+**Le nom de domaine d'une entreprise** (D-149) est écrit et fermé. L'artisan garde son nom chez son vendeur et y pose une ligne CNAME, vers une cible qui n'est qu'à lui. « Vérifier » regarde cette ligne, puis demande le certificat à Cloudflare. Sous ce nom, seul son site répond : tout le reste est renvoyé à l'adresse de l'application. Pour l'ouvrir :
+
+1. L'application a sa vraie adresse, sur un domaine géré dans ton compte Cloudflare.
+2. Dans ce domaine, « SSL/TLS », « Custom Hostnames », active l'option. Cloudflare demande un moyen de paiement. Le nombre de noms compris et le prix des suivants sont sur sa [page des formules](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/).
+3. Dans « DNS », ajoute deux lignes avec le nuage orange : `AAAA` `sites` vers `100::`, et `CNAME` `*.sites` vers `sites.ton-domaine.fr`. Choisis `sites.ton-domaine.fr` comme « Fallback Origin ».
+4. Ajoute au Worker la route `*/*` de ce domaine : les noms des entreprises y arrivent.
+5. Crée un jeton qui n'a que le droit « SSL and Certificates », sur ce seul domaine, et pose-le avec `npx wrangler secret put DOMAINE_JETON`.
+6. Écris `DOMAINES` (l'adresse de l'application, comme `https://app.ton-domaine.fr`), `DOMAINE_ZONE` et `DOMAINE_CIBLE` (`sites.ton-domaine.fr`) dans `wrangler.jsonc`, puis ajoute `domaine` à `declared`, dans `app/services.ts`.
+7. Essaie avec un vrai nom, du début à la fin, avant d'en parler à un artisan.
+
+Un nom seul, sans « www. », ne peut pas se relier : il faudrait une formule Cloudflare pour grandes entreprises. L'écran demande donc « www. ». Chaque nuit, un nom qu'aucun site ne porte plus se retire de Cloudflare.
 
 Le formulaire de demande a besoin des clés de Turnstile, comme la connexion. Sans elles, il affiche le téléphone de l'entreprise.
 
