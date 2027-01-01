@@ -42,10 +42,10 @@ const load=()=>coming??=import('./HelpView').then(kit=>loaded=kit,problem=>{comi
 const nothing:Facts={},safe=()=>false;
 // Une panne de l'aide reste dans l'aide : l'écran et ce que l'artisan y a écrit ne bougent pas.
 class Apart extends Component<{fail:()=>void;children:ReactNode},{broken:boolean}>{
- state={broken:false};
+ override state={broken:false};
  static getDerivedStateFromError(){return {broken:true}}
- componentDidCatch(){this.props.fail()}
- render(){return this.state.broken?null:this.props.children}
+ override componentDidCatch(){this.props.fail()}
+ override render(){return this.state.broken?null:this.props.children}
 }
 
 type Props={scene:Omit<Scene,'facts'|'work'>;guide?:string;training?:boolean;train?:(on:boolean)=>void;own?:()=>void;again?:()=>void;children:ReactNode};

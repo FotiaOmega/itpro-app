@@ -8,8 +8,8 @@ import {EntryLine,ModeField,method} from './PaymentsView';
 import {activeModules,type Company} from './company';
 import {depositBill,depositCommand,depositDue,depositOpen} from './deposits';
 import {held,kept,nextEntry,paymentNumber,paymentsOf} from './payments';
-import {depositOf,firstPayment,jobOf,quoteTotal} from './quotes';
-import {currentBills,emptyBook,nextSeq,quoteOperation,reference,type Book} from './invoicing';
+import {priceText,depositOf,firstPayment,jobOf,quoteTotal} from './quotes';
+import {currentBills,emptyBook,nextSeq,publicBuyer,quoteOperation,reference,type Book} from './invoicing';
 import {euros,parseMoney,pretty,type Quote} from './model';
 
 // La facture d'acompte porte l'identité légale de l'entreprise : elle est demandée avant, si elle manque.
@@ -32,7 +32,7 @@ export function DepositForm({id}:{id:string}){
  const got=kept(rows,id),most=quoteTotal(q)-got,due=depositDue(rows,q),from=firstPayment(q),issuer=has('billing')?book.issuer:null;
  // Le client de la dernière facture d'acompte, ou celui qui a signé le devis.
  const buyer=book.docs.find(b=>b.deposit&&b.draft.visitId===id)?.draft??{buyer:q.buyer,address:q.buyerAddress||[p.street,p.city].filter(Boolean).join('\n'),
-  business:p.plan==='Professionnel',buyerSiren:'',buyerVat:'',purchase:'',operation:quoteOperation(q)};
+  business:p.plan==='Professionnel',buyerSiren:p.siret?.slice(0,9)??'',buyerVat:'',purchase:q.po??'',operation:quoteOperation(q),...publicBuyer(p)};
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const f=new FormData(e.currentTarget),amount=parseMoney(String(f.get('amount'))),right=amount>0&&amount<=most;
@@ -43,8 +43,8 @@ export function DepositForm({id}:{id:string}){
   if(out)show(out.item?{type:'document',bill:out.item}:{type:'quote',id});
  }
  return <Sheet title="Encaisser un acompte" back={()=>show({type:'quote',id})}><form className="form" onSubmit={submit}>
-  <div className="billtotal"><span>{p.name}</span><b>{euros(quoteTotal(q))}</b></div>
-  {got>0&&<div className="info">{'Déjà reçu\u00a0: '+euros(got)+' sur '+euros(quoteTotal(q))+'.'}</div>}
+  <div className="billtotal"><span>{p.name}</span><b>{priceText(q)}</b></div>
+  {got>0&&<div className="info">{'Déjà reçu\u00a0: '+euros(got)+' sur '+priceText(q)+'.'}</div>}
   {day<from&&<p className="warning">{'Ton client a encore le droit de changer d’avis. N’encaisse rien avant le '+pretty(from)+', sauf pour une réparation urgente qu’il t’a demandée.'}</p>}
   <div className="pair"><label data-help="deposit.amount">Montant reçu (€)<input name="amount" required inputMode="decimal" defaultValue={due?centsText(due):''}/></label>
   <label data-help="deposit.day">Reçu le<input name="day" type="date" required min={q.accepted} max={day} defaultValue={day}/></label></div>

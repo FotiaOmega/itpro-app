@@ -9,6 +9,7 @@ import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
 import {may} from '../app/roles';
 import {error,notAllowed,reply,spaceFor} from './requests';
+import {emptyAlbum,type Album} from './photo-service';
 import {oldTraces,trace} from './trace';
 
 const oneDay=86_400_000,perDay=3;
@@ -82,24 +83,37 @@ export function closingRequest(request:Request,identity:Identity<Account>,db:Db,
 }
 
 // La tâche de nuit : une entreprise fermée depuis plus de trente jours disparaît de toutes les tables, en une seule fois.
-export async function eraseClosed({db,post,now=Date.now()}:{db:Db;post:Post|null;now?:number}){
+export async function eraseClosed({db,store,post,now=Date.now()}:{db:Db;store?:Album|null;post:Post|null;now?:number}){
   // Le dernier jour annoncé est fini à Paris, et trente jours pleins sont passés : le verrou de la base compte en jours pleins.
   const limit=Math.min(parisStart({date:shift(today(new Date(now)),-keptDays),time:'00:00'}),now-keptDays*oneDay);
   const gone='(SELECT id FROM companies WHERE closed<?)',theirs='(SELECT account FROM members WHERE company IN '+gone+')';
   const run=(sql:string,...values:number[])=>db.prepare(sql).bind(...values);
   let erased:string[];
   try{
+    // Les images d'abord : si leur rangement ne répond pas, rien ne s'efface, et aucun e-mail ne dit le contraire.
+    if(store)for(const {id} of (await run('SELECT id FROM companies WHERE closed<?',limit).all<{id:string}>()).results)await emptyAlbum(store,id);
     const [found]=await db.batch<{email:string}>([
       run('SELECT email FROM accounts WHERE id IN '+theirs,limit),
       run('DELETE FROM login_codes WHERE expires<=? OR email IN (SELECT email FROM accounts WHERE id IN '+theirs+')',now,limit),
       run('DELETE FROM sessions WHERE expires<=? OR account IN '+theirs,now,limit),
       run('DELETE FROM limits WHERE expires<=?',now),
       run('DELETE FROM events WHERE at<=? OR company IN '+gone,oldTraces(now),limit),
+      run('DELETE FROM changes WHERE at<=? OR company IN '+gone,oldTraces(now),limit),
+      run('DELETE FROM invites WHERE expires<=? OR company IN '+gone,now,limit),
+      // Les accès des clients : ceux qui sont périmés, et ceux d'une entreprise qui s'efface.
+      run('DELETE FROM passes WHERE expires<=? OR company IN '+gone,now,limit),
+      run('DELETE FROM guests WHERE expires<=? OR company IN '+gone,now,limit),
+      // Le nom d'une personne partie s'efface au bout de cinq ans, comme le recommande la CNIL. Ce qu'elle a noté reste, sans son nom.
+      run('DELETE FROM alumni WHERE gone<=? OR company IN '+gone,now-5*365.25*86_400_000,limit),
       run('DELETE FROM factors WHERE account IN '+theirs,limit),
       run('DELETE FROM records WHERE owner IN '+gone,limit),
       run('DELETE FROM members WHERE company IN '+gone,limit),
       run('DELETE FROM agreements WHERE company IN '+gone,limit),
       run('DELETE FROM versions WHERE company IN '+gone,limit),
+      run('DELETE FROM subscriptions WHERE company IN '+gone,limit),
+      run('DELETE FROM usage WHERE company IN '+gone,limit),
+      run('DELETE FROM sites WHERE company IN '+gone,limit),
+      run('DELETE FROM links WHERE company IN '+gone,limit),run('DELETE FROM flows WHERE company IN '+gone,limit),run('DELETE FROM keys WHERE company IN '+gone,limit),
       run('DELETE FROM companies WHERE closed<?',limit),
       // Un compte sans entreprise ni connexion : il vient de tout perdre, ou il n'a jamais rien créé.
       run('DELETE FROM factors WHERE account NOT IN (SELECT account FROM members) AND account NOT IN (SELECT account FROM sessions)'),

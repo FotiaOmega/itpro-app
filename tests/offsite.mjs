@@ -85,6 +85,9 @@ const all=(sqlite,table)=>sqlite.prepare('SELECT * FROM '+table).all();
 test('chaque table de la base est copiée, ou écartée exprès',()=>{
   const real=openBase().prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
   assert.deepEqual([...tables,...left,...remade].sort(),real.sort());
+  // Le document d'architecture dit à quoi sert chacune.
+  const told=readFileSync('ARCHITECTURE.md','utf8').match(/^## Les données\n[^]*?\n\n[A-ZÀ-Ý]/m)[0];
+  assert.deepEqual([...tables,...left].filter(name=>!told.includes('`'+name+'`')),[],'absentes d’ARCHITECTURE.md');
 });
 test('la copie recrée toute la base, avec ses verrous, et rien pour se connecter',async()=>{
   const real=await filled(),text=archive(real),copy=open(text);
@@ -298,12 +301,12 @@ async function copied(t,bases={DB:emptyBase()},options){
   return {...here,file,...cloud,bases,restore:more=>restore({wrangler:cloud.wrangler,file,identity:here.identity,project:here.project,...more})};
 }
 // Les trois verrous des écritures comptables, et les repères de version que la base change elle-même.
-const guards=['kept_delete','kept_insert','kept_update','version_agreement','version_company','version_delete','version_insert','version_member','version_profile','version_update'];
+const guards=['kept_delete','kept_insert','kept_update','version_agreement','version_company','version_delete','version_insert','version_joined','version_left','version_member','version_plan','version_profile','version_replan','version_update'];
 const locks=sqlite=>sqlite.prepare("SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name").all().map(row=>row.name);
 
 test('relire une copie recrée toute la base dans une base jetable',async t=>{
   const here=await copied(t),done=await here.restore();
-  assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:''});
+  assert.deepEqual(done,{at,counts:{companies:2,records:20,bills:4,payments:4},problems:[],id:'',photos:0});
   assert.equal(rows(here.bases.DB),rows(here.base));
   assert.deepEqual(locks(here.bases.DB),guards);
   assert.equal(all(here.bases.DB,'sessions').length,0);
@@ -367,7 +370,7 @@ test('une vieille copie revient avec ses migrations à elle',async t=>{
 test('une copie d’avant l’ajout d’une table se relit encore, et une base en retard se copie',async t=>{
   // La table des accords est arrivée avec la migration 0003. Une copie de la semaine d'avant ne la connaît pas.
   const before=await filled();
-  before.exec("DROP TRIGGER version_member;DROP TABLE events;DROP TABLE factors;ALTER TABLE members DROP COLUMN role;ALTER TABLE login_codes DROP COLUMN passed;DROP TRIGGER version_company;DROP TRIGGER version_profile;DROP TRIGGER version_insert;DROP TRIGGER version_update;DROP TRIGGER version_delete;DROP TABLE versions;DROP INDEX by_kind;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
+  before.exec("DROP TABLE bells;DROP TABLE keys;DROP TABLE prices;DROP TABLE flows;DROP TABLE links;DROP TABLE sites;DROP TABLE passes;DROP TABLE guests;DROP TABLE invites;DROP TABLE alumni;DROP TABLE changes;DROP TRIGGER version_joined;DROP TRIGGER version_left;DROP INDEX members_by_company;DROP TABLE subscriptions;DROP TABLE usage;DROP TABLE promos;DROP TRIGGER version_member;DROP TABLE events;DROP TABLE factors;ALTER TABLE members DROP COLUMN role;ALTER TABLE members DROP COLUMN rights;ALTER TABLE members DROP COLUMN name;ALTER TABLE members DROP COLUMN branch;ALTER TABLE members DROP COLUMN hourly;ALTER TABLE members DROP COLUMN since;ALTER TABLE members DROP COLUMN prefs;ALTER TABLE login_codes DROP COLUMN passed;DROP TRIGGER version_company;DROP TRIGGER version_profile;DROP TRIGGER version_insert;DROP TRIGGER version_update;DROP TRIGGER version_delete;DROP TABLE versions;DROP INDEX by_kind;DROP TABLE agreements;DELETE FROM d1_migrations WHERE name>='0003'");
   const here=await ready(t,before),{file,counts,problems}=await here.save(),target={DB:emptyBase()};
   assert.deepEqual(problems,[]);
   assert.ok(!here.calls.some(call=>call.includes('agreements')));
@@ -475,7 +478,7 @@ test('la commande de la clé dit où elle est, sans jamais l’afficher',async t
 });
 test('une commande mal tapée donne la bonne, et ne fait rien',async t=>{
   const {project,copies}=place(t),{scripts}=JSON.parse(readFileSync('package.json','utf8'));
-  for(const [args,expected] of [[[],/npm run copie </],[['faire',copies,'encore'],/npm run copie </],[['locale'],/npm run copie:locale </],[['cle'],/npm run copie:cle </],
+  for(const [args,expected] of [[[],/npm run copie </],[['faire',copies,'encore'],/npm run copie </],[['locale'],/npm run copie:locale </],[['planifier'],/npm run copie:planifier </],[['cle'],/npm run copie:cle </],
     [['relire','x.sql.age'],/npm run copie:relire <.*> </],[['restaurer','x.sql.age','y'],/npm run copie:restaurer <.*> <.*> </]]){
     const {code,out}=await command(project,...args);
     assert.equal(code,1,args.join());
@@ -490,11 +493,76 @@ test('un fichier de clé introuvable est dit en français, avant de commencer',a
   assert.equal(code,1);
   assert.match(out,/^Le fichier de la clé .*absente\.txt n’existe pas\.\s*$/);
 });
+// Deux photos rangées comme en ligne : l'image dans R2, sa fiche dans la base.
+async function pictured(t,options){
+  const base=await filled(),owner=base.prepare('SELECT id FROM companies ORDER BY id').get().id,photos=new Map(),ids=['11111111-0000-4000-8000-000000000001','22222222-0000-4000-8000-000000000002'];
+  for(const id of ids){
+    const bytes=Buffer.from('image '+id);photos.set(`photos-test/${owner}/${id}`,bytes);
+    base.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,'photo',NULL,1,?)").run(owner,'photo:'+id,JSON.stringify({kind:'photo',id:'photo:'+id,visit:id,when:'before',at,size:bytes.length,hash:createHash('sha256').update(bytes).digest('hex')}));
+  }
+  const here=await ready(t,base,{photos,...options});
+  writeFileSync(join(here.project,'wrangler.jsonc'),'{ "r2_buckets": [\n    { "binding": "PHOTOS", "bucket_name": "photos-test", "jurisdiction": "eu" }\n  ] }');
+  return {...here,owner,names:ids.map(id=>owner+'.'+id+'.jpg.age'),album:join(here.copies,'photos')};
+}
+test('chaque photo est copiée une seule fois, fermée, puis remise en ligne',async t=>{
+  const here=await pictured(t),{photos,problems,file}=await here.save();
+  assert.deepEqual([photos,problems],[{kept:2,added:2},[]]);
+  assert.deepEqual(readdirSync(here.album).sort(),here.names);
+  assert.ok(!readFileSync(join(here.album,here.names[0])).includes('image'));
+  assert.deepEqual((await here.save()).photos,{kept:2,added:0});
+  assert.equal(here.calls.filter(call=>call.startsWith('r2 object get')).length,2);assert.ok(here.calls.every(call=>!call.startsWith('r2')||call.endsWith('--remote --jurisdiction eu')));
+  const read=online({DB:emptyBase()}),back={identity:here.identity,project:here.project,file};
+  assert.equal((await restore({wrangler:read.wrangler,...back})).photos,2);assert.equal(read.photos.size,0,'relire ne touche à rien en ligne');
+  const cloud=online({neuve:emptyBase()}),done=await restore({wrangler:cloud.wrangler,...back,base:'neuve'});
+  assert.deepEqual(done.problems,[]);assert.deepEqual([...cloud.photos].sort(),[...here.photos].sort());
+  // Le rangement n'est plus dans le projet : les fiches reviennent, et la commande dit que les images manquent.
+  writeFileSync(join(here.project,'wrangler.jsonc'),'{}');
+  assert.match((await restore({wrangler:online({neuve:emptyBase()}).wrangler,...back,base:'neuve'})).problems.join(),/photos ne sont pas remises/);
+});
+test('un document déposé est copié, fermé et remis comme une photo, avec son format',async t=>{
+  const here=await pictured(t),bytes=Buffer.from('%PDF-1.7 attestation'),hash=createHash('sha256').update(bytes).digest('hex'),id='33333333-0000-4000-8000-000000000003',path=`photos-test/${here.owner}/${id}-${hash}`;
+  const row=(id,more)=>here.base.prepare("INSERT INTO records (owner,id,kind,client,revision,payload) VALUES (?,?,'doc',NULL,1,?)").run(here.owner,id,JSON.stringify({kind:'doc',id,rev:1,label:'Décennale',size:bytes.length,type:'pdf',hash,...more}));
+  row(id);row('44444444-0000-4000-8000-000000000004',{size:0,type:'',hash:''});here.photos.set(path,bytes);
+  const {photos,problems,file}=await here.save();
+  assert.deepEqual([photos,problems],[{kept:3,added:3},[]],'un document sans fichier ne manque à personne');
+  assert.ok(existsSync(join(here.album,here.owner+'.'+id+'-'+hash+'.pdf.age')));
+  const cloud=online({neuve:emptyBase()}),done=await restore({wrangler:cloud.wrangler,project:here.project,file,identity:here.identity,base:'neuve'});
+  assert.deepEqual([done.photos,done.problems],[3,[]]);assert.deepEqual(cloud.photos.get(path),bytes);
+  assert.ok(cloud.calls.some(call=>/ put .*application\/pdf/.test(call)));
+});
+test('une photo absente ou abîmée se voit, à la copie comme à la relecture',async t=>{
+  const here=await pictured(t),[first,second]=[...here.photos.keys()].sort();
+  here.photos.set(second,Buffer.from('autre chose'));
+  const {photos,problems,file}=await here.save();
+  assert.deepEqual(photos,{kept:1,added:1});assert.match(problems.join(),/absents de leur rangement, ou abîmés : 1/);
+  rmSync(join(here.album,here.names.find(name=>first.includes(name.slice(37,73)))));
+  const {problems:again}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
+  assert.match(again.join(),/absents de la copie, ou abîmés : 2/);
+});
+test('deux photos échangées dans le dossier des copies ne passent pas l’une pour l’autre',async t=>{
+  const here=await pictured(t),{file}=await here.save(),[one,two]=here.names.map(name=>join(here.album,name)),kept=readFileSync(one);
+  writeFileSync(one,readFileSync(two));writeFileSync(two,kept);
+  const {problems}=await restore({wrangler:online({DB:emptyBase()}).wrangler,file,identity:here.identity,project:here.project});
+  assert.match(problems.join(),/absents de la copie, ou abîmés : 2/);
+});
+test('une photo effacée quitte aussi les copies, 90 jours plus tard',async t=>{
+  const here=await pictured(t);await here.save();
+  here.base.prepare('DELETE FROM records WHERE id=?').run('photo:'+here.names[0].slice(37,73));
+  assert.deepEqual((await here.save()).erased,[]);
+  const later=online({DB:here.base},{now:'2027-04-01T10:00:00Z',photos:here.photos}),{erased}=await here.save({wrangler:later.wrangler});
+  assert.ok(erased.includes(here.names[0])&&!erased.includes(here.names[1]));
+  assert.deepEqual(readdirSync(here.album),[here.names[1]]);
+});
+
 test('tant que la base en ligne n’existe pas, la commande le dit',async t=>{
   const {project,copies}=await keys(t);
   cpSync('wrangler.jsonc',join(project,'wrangler.jsonc'));
-  const {code,out}=await command(project,'faire',copies);
-  assert.equal(code,1);
-  assert.match(out,/base en ligne n’existe pas encore/);
+  // Rien ne se planifie non plus tant qu'une première copie n'a pas réussi.
+  for(const action of ['faire','planifier']){
+    const {code,out}=await command(project,action,copies);
+    assert.equal(code,1);
+    assert.match(out,/base en ligne n’existe pas encore/);
+    assert.doesNotMatch(out,/crontab|C’est réglé/);
+  }
   assert.deepEqual(readdirSync(copies),[]);
 });

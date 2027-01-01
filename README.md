@@ -11,38 +11,78 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - connexion par un code envoyé par e-mail, sans mot de passe, sur invitation, avec une protection contre les robots et les demandes en rafale ;
 - une entreprise par compte, avec son profil. Aucune entreprise ne voit les données d'une autre ;
 - choix du métier, parmi 73 rangés en neuf familles (liste plus bas). Une recherche le trouve par son nom, son activité ou une prestation ;
-- choix des modules : devis, catalogue, rappels, matériel, finances, facturation. Un module désactivé est masqué, ses fiches restent enregistrées ;
+- choix des modules : devis, catalogue, rappels, matériel, finances, facturation, et ceux de la phase 2, éteints au départ. Un module désactivé est masqué, ses fiches restent enregistrées ;
 - catalogue de prestations propre à chaque entreprise. Le métier propose des noms, l'artisan fixe ses prix, tous sur un seul écran ;
 - accueil : le prochain travail d'abord, avec Appeler, Itinéraire et Démarrer, puis ce qui est à traiter. Le planning, l'argent à encaisser et le graphique viennent ensuite ;
 - aide : un bouton « Aide » sur chaque écran. Il répond aux questions de cet écran, montre le bon bouton, lit l'explication à voix haute ou guide un geste à la fois. Sa recherche accepte les mots de l'artisan et ses fautes. L'exercice « Je fais mon premier devis » s'essaie sans rien enregistrer. Aucun volontaire ne l'a encore essayée (`docs/aide.md`) ;
 - fiches clients, rappels et suivi du matériel, avec les mots du métier : appareil, véhicule, élément ou animal. Un métier qui n'a rien à suivre n'a pas ce module ;
+- cases propres à chaque métier : une voiture a son kilométrage et son numéro de châssis, une chaudière ses relevés de combustion, un ordinateur son processeur, un chien sa race et son poids. Le travail et le devis se rattachent à cette fiche. Son carnet se donne en PDF, sans prix ;
+- prise en charge signée, pour les métiers qui reçoivent un objet ou un animal : ce que le client demande, les marques déjà là, ce qu'il laisse avec, le jour prévu. Un garage y lit « ordre de réparation », un toiletteur « fiche d'accueil ». Le papier signé ne change plus, la restitution s'y ajoute ;
+- SAV, si l'artisan allume ce module : un problème signalé devient un ticket, avec son urgence et sa date promise. Il devient un travail d'un geste, et se ferme avec ce qui a marché, à retrouver la prochaine fois ;
+- prospects, si l'artisan allume ce module : une demande avance d'étape en étape, avec un montant espéré et une date de relance rappelée à l'accueil. Le devis reprend le client et sa demande. Les étapes portent ses mots. La page donne la part d'affaires gagnées et d'où viennent les clients ;
+- stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à imprimer. Un code se scanne avec l'appareil photo, iPhone compris, même sans réseau. Les articles d'un tableau CSV s'ajoutent d'un coup, avec leur quantité de départ ;
+- chargement du matin : ce qu'il faut emporter pour chaque travail du jour, d'après la liste prévue ou le devis signé, à cocher. Une pièce du stock est réservée, puis sort une seule fois quand elle est posée ;
+- outillage, si l'artisan allume ce module : numéro de série, facture, qui l'a, vérification à venir. En cas de vol, un dossier PDF avec la liste des outils, les faits et les pièces à joindre ;
+- carnet de bord, si l'artisan allume ce module : contrôle technique, contrôle pollution, assurance et entretien annoncés trente jours avant, tickets de carburant et de péage, coût au kilomètre et consommation ;
+- rentabilité, si l'artisan allume ce module : chrono, ce que laisse chaque travail, chaque client et chaque prestation, vrai salaire net estimé, charges fixes et prévision sur trois mois ;
+- contrats, si l'artisan allume ce module : passages à planifier, facture sans passage, renouvellement à annoncer à temps ;
+- dans les finances : relevé de banque comparé aux fiches sans être enregistré, et dossier du comptable pour un mois, un trimestre ou une année ;
+- équipe, si l'artisan allume ce module : invitations, cinq rôles et des permissions par personne, travaux confiés, absences, heures avec export, messages, agences et historique de chaque fiche. Un technicien ne reçoit que ses travaux, sans aucun prix ;
+- espace client, si l'artisan allume ce module : un lien secret et un code par e-mail, sans compte. Le client y lit ses devis, ses factures, ses garanties et les nouvelles du chantier, signe un devis à distance, demande un rendez-vous et écrit. Il peut renoncer à son contrat en ligne, dans le délai de la loi. L'artisan voit la même page que lui, et coupe l'accès quand il veut ;
+- site internet et carte de visite, si l'artisan allume ces modules : une page publique avec ses prestations, ses prix, ses horaires et ses avis, et un QR code à scanner. Un visiteur demande un devis ou réserve un créneau libre, et sa demande arrive sur l'accueil. Rien n'est en ligne avant « Publier » ;
+- avis des clients, par un lien après un travail terminé : publiés tels quels, avec la réponse de l'artisan. Parrainage au choix ;
+- absence : le site, la carte et l'espace client disent la date du retour, et les demandes vont sur une liste d'attente ;
+- entraide, si l'artisan allume ce module : passer un chantier à un confrère, avec l'accord du client, ou lui confier un travail avec un ordre de mission sans aucun prix. Le confrère répond, envoie ses photos et son compte rendu, sans compte ;
+- « En route » : le client reçoit un lien avec l'heure d'arrivée prévue. La position s'y ajoute si l'entreprise l'a ouvert et si la personne au volant coche la case à ce trajet. Rien n'en est gardé, et le lien s'éteint quand le travail démarre ;
+- dépannage urgent : la panne, l'heure et le prix s'écrivent pendant l'appel. La majoration du soir, du week-end ou d'un jour férié s'ajoute sur sa ligne, d'après les taux de l'artisan. Le client accepte par un lien avant le départ ;
+- garantie : couvert ou non, sur chaque travail et chaque matériel, avec une étiquette à scanner ;
+- travaux en plus : un imprévu devient un petit devis rattaché au travail. Le client l'accepte avec un lien envoyé par SMS, et la facture suit ;
+- syndics, agences et mairies, si l'artisan allume ce module : le client qui paie, ses lieux, la personne sur place, et son bon de commande sans lequel la facture attend. Les factures d'une mairie se suivent jusqu'à leur dépôt sur Chorus Pro, que l'artisan fait lui-même ;
+- allemand et anglais, si l'entreprise coche ces langues : le devis se traduit d'un geste, avec le vocabulaire des 73 métiers, et l'artisan écrit ce que l'application ne connaît pas. Le PDF garde le français entier, qui fait seul foi, puis la traduction. Les messages, les e-mails et l'espace du client suivent sa langue. Aucun traducteur ne l'a encore relu ;
+- litiges, si l'artisan allume ce module : ce qui est dû aux taux officiels, la suite des faits, une mise en demeure à relire et un dossier PDF pour l'avocat. L'application réunit des faits, elle ne donne aucun avis ;
+- montage avant et après : l'image se fait sur l'appareil, qui repère et cache les visages de face et les plaques ; l'artisan vérifie et complète au doigt ;
+- échanges notés sur la fiche du client, recherche de clients à plusieurs critères, fiches en double, et anciens clients à recontacter avec un message prêt, un à la fois ;
 - import des clients : un tableau CSV ou un fichier de contacts (vCard), lu sur l'appareil. L'aperçu montre les nouveaux, les doublons et ce qui n'est pas repris. Rien ne s'enregistre avant « Ajouter ». Essayé avec des fichiers fabriqués, pas encore avec ceux d'un vrai téléphone ;
 - planning et interventions, avec compte rendu et signature du client. Un coiffeur y lit « rendez-vous », un graphiste « mission » ;
 - trois lieux : sur place, à distance, et à l'atelier (« dans mes locaux » hors de l'artisanat) ;
 - devis : le client se retrouve en quelques lettres, ou sa fiche s'écrit sur place. Des lignes avec quantité, unité et prix, qui se suivent sans bouton, et un taux de TVA pour toutes ou un par ligne ;
-- sur le devis : un numéro, une date de validité, l'acompte demandé et les mentions obligatoires. PDF à envoyer, impression sur deux pages ;
+- sur le devis : un numéro, une date de validité, l'acompte demandé et les mentions obligatoires. PDF à envoyer, avec les noms d'Europe de l'Est et les signes comme « ≤ », impression sur deux pages ;
 - en haut des devis, des factures et des rapports : le nom de l'entreprise, et son logo si l'artisan en choisit un. Le nom légal reste écrit dans son bloc. Un devis accepté et une facture émise gardent le nom et le logo de leur jour ;
 - relances : un devis sans réponse revient dans « À traiter » une semaine après sa date, puis dans ses trois derniers jours. Le message est prêt. L'artisan l'envoie ou appelle lui-même, puis touche « Relance faite » ;
 - accord du client : signature sur l'écran, ou accord déjà donné par écrit. Le devis accepté ne change plus. Le serveur garde l'heure, l'empreinte du contenu, l'appareil et l'adresse IP ;
-- droit de rétractation d'un particulier : l'information et le formulaire à détacher sont joints au devis, et l'application donne les dates à respecter ;
+- droit de rétractation d'un particulier, ou d'une petite entreprise que l'artisan signale : l'information et le formulaire à détacher sont joints au devis, et l'application donne le dernier jour exact, week-ends et jours fériés compris ;
+- TVA réduite : l'attestation que le client signe, sur le devis, ou sur la facture quand il n'a pas signé de devis ;
+- sous-traitance du bâtiment, pour un artisan à la TVA : devis, acompte, facture et avoir hors taxes, avec la mention « Autoliquidation ». Un expert-comptable ne l'a pas encore relue ;
 - du devis au travail, puis à la facture : les lignes acceptées passent seules, sans rien retaper ;
 - acompte : noté sur le devis signé, avec sa propre facture, puis déduit de la facture finale. Il se corrige ou se rend en entier, et l'avoir part tout seul ;
-- factures et avoirs numérotés, avec PDF ;
+- factures et avoirs numérotés, avec PDF. Pour un client professionnel, la facture se télécharge aussi au format Factur-X : le même PDF, avec ses données dedans. Ce n'est pas un envoi à l'administration ;
 - remise après une facture : un avoir enlève une somme, et la facture ne change pas. Le reste à payer suit. L'application rappelle l'argent à rendre au client, ou l'avoir qui manque ;
 - règlements, en une ou plusieurs fois. Une correction ou un remboursement est une nouvelle ligne : rien ne se modifie ni ne s'efface, et la base le refuse aussi ;
 - journal des règlements : totaux du jour, du mois et de l'année, vérification à chaque ouverture, archive annuelle à télécharger, avec un rappel à l'accueil ;
 - dépenses et bilan annuel ;
-- export et import d'agenda, sauvegarde chiffrée de l'entreprise, à télécharger ;
+- export et import d'agenda. Un rappel se met aussi dans l'agenda du téléphone, qui sonne ce jour-là ;
+- sauvegarde chiffrée de l'entreprise, à télécharger ;
 - « Emporter mes fiches » : un seul dossier ZIP, préparé sur l'appareil, qui s'ouvre sans Arwetowa. Toutes les fiches dans des tableaux et dans un fichier pour un autre logiciel, les devis et les factures en PDF, les signatures, le logo et l'archive des règlements. Il n'est pas chiffré, et l'écran le dit ;
 - « Fermer mon compte », dans les réglages : le compte se ferme tout de suite, l'artisan a 30 jours pour emporter ses fiches ou le rouvrir, puis tout est effacé la nuit suivante. S'il a noté des règlements, leur archive se télécharge d'abord ;
-- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Essayée sur une base locale, pas encore en ligne ;
+- copie de secours chiffrée de toute la base, à ranger hors de Cloudflare, et son retour dans une base neuve. Elle peut partir chaque nuit de ton ordinateur. Essayée sur une base locale, pas encore en ligne ;
 - sécurité du compte : l'activité des douze derniers mois (connexions, gestes sensibles, type d'appareil), et une double vérification facultative avec une application de codes. Elle ne s'affiche que si sa clé est posée (« Mise en ligne ») ;
 - installation sur iPhone, iPad, Android, Mac et Windows, depuis le navigateur. L'icône donne le nombre de choses à traiter, là où l'appareil le permet ;
 - thème clair ou sombre, qui suit celui de l'appareil. Un devis, une facture et une signature restent sur fond clair ;
 - sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan ;
 - toutes les fiches sans réseau, au choix, appareil par appareil : lire ses clients, son planning, ses devis et ses factures, ajouter ou corriger un client, un travail, un devis, un rappel, un matériel ou une dépense. Les changements partent tout seuls, une seule fois. Si une fiche a changé des deux côtés, l'artisan compare et choisit. Un accord signé, une facture et un règlement demandent toujours du réseau. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
-- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord ;
+- facture électronique : où en est l'obligation, les totaux par jour que demandera l'administration, et une facture reçue (Factur-X ou XML) lue sur l'appareil, avec ses articles qui entrent en stock ;
+- autres logiciels : un accès pour lire les fiches, déposer une demande ou suivre le planning dans un agenda, coupé d'un geste ([docs/api.md](docs/api.md)) ;
+- « Écrire à l'assistance » : un message prêt dans la messagerie de l'artisan, avec l'écran où il s'est arrêté.
+
+**Prêt, mais fermé** :
+
+- treize services extérieurs : notifications sur le téléphone, SMS, texte proposé, ticket lu en photo, lignes d'un devis proposées, lettre recommandée électronique, publication sur la fiche Google, envoi des factures électroniques, trajet raccourci, prix d'achat comparés, secrétaire téléphonique, diagnostic en vidéo et nom de domaine. Chacun est essayé avec un prestataire simulé (« Les services extérieurs », plus bas) ;
+- documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Une vidéo lourde est allégée sur l'appareil avant de partir. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
+- le paiement en ligne des clients : acompte, devis ou facture, par carte, en une ou plusieurs fois, et une somme bloquée avant un dépannage urgent. Essayé avec une caisse simulée : aucun argent n'a jamais bougé (« Le paiement en ligne », plus bas) ;
+- les trois formules payantes : tout reste ouvert et gratuit (« Les abonnements », plus bas) ;
+- les photos de chantier, avant et après, dans la fiche du travail et dans le rapport si l'artisan le veut. Prises sans réseau, elles attendent sur l'appareil, chiffrées, puis partent toutes seules. Le lieu et l'appareil inscrits dans le fichier sont enlevés. Rien ne s'affiche tant que leur rangement chez Cloudflare (R2) n'existe pas : c'est à Guillaume de l'ouvrir (« Ouvrir les photos », plus bas).
 
 **En cours** :
 
@@ -50,15 +90,8 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 
 **Prévu**, pas encore commencé :
 
-- la copie de secours qui part toute seule. Aujourd'hui, c'est une commande à taper ;
-- plusieurs personnes dans la même entreprise. Les rôles (gérant, bureau, terrain) existent et le serveur les vérifie, mais aucun écran n'invite encore quelqu'un ;
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
-- l'estimation des cotisations ;
-- les photos de chantier, y compris prises sans réseau. Elles demandent un espace de stockage chez Cloudflare (R2), donc l'accord de Guillaume ;
-- la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
-
-Trois lots sont préparés dans `docs/prochains-lots.md` et attendent l'accord de Guillaume : photos de chantier, devis signé à distance, cotisations.
 
 > **La vraie version n'est pas encore en ligne.** Depuis le 28 décembre 2026, une version d'essai l'est, à l'adresse essai.itpro68.com : de fausses fiches, et Guillaume comme seul invité (« La version d'essai », plus bas).
 
@@ -145,13 +178,17 @@ Pour essayer l'application dans un vrai navigateur, sur ordinateur et sur télé
 npm run essai
 ```
 
-L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de chaque texte, active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
+L'essai ouvre chaque écran en clair et en sombre et y mesure le contraste de chaque texte, active la double vérification et se reconnecte avec elle, lit les textes juridiques sans compte, ouvre une entreprise, importe des clients d'un tableau et d'un carnet de téléphone, démarre un travail depuis l'accueil, écrit un devis et un rendez-vous pour un nouveau client sans changer d'écran, accepte les textes puis leur nouvelle version, met un logo en haut d'un devis, mène un devis jusqu'à la facture avec son acompte, relance un devis sans réponse, encaisse et corrige un règlement, baisse une facture par des avoirs, ferme un compte jusqu'à son effacement, fait travailler deux entreprises en même temps, rejoue un agenda piégé, un nom polonais dans un PDF et un client effacé avec son brouillon, installe l'application, puis coupe le réseau en pleine journée, avec un onglet, puis avec deux. Il prend aussi des photos de chantier, avec un rangement créé pour lui, met un rappel dans l'agenda et passe chaque écran à un outil d'accessibilité indépendant. Il finit par l'aide : il suit chaque guide avec ses seules consignes, joue les moments où l'on hésite, puis ouvre l'explication de chaque commande, écran par écran. Il crée sa propre base et l'efface à la fin. Les captures restent dans `outputs/navigateur`. Il faut Playwright et Chromium sur la machine.
 
 La connexion s'essaie à part, avec `npm run essai:connexion` : le code reçu, vingt demandes d'affilée, puis la case de Cloudflare cochée, bloquée ou refusée. Cet essai utilise ta base locale et les clés de test publiques de Cloudflare. Il lui faut internet.
 
-Ces deux essais notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
+Le moteur de Safari s'essaie avec `npm run essai:safari`, sous Linux, après `npm run build` et `sudo apt install webkit2gtk-driver xvfb openssl` : connexion, ouverture, fiches, PDF, signature au doigt, photo, puis tout sans réseau. Ce n'est pas un iPhone : l'installation, le clavier et l'appareil photo s'essaient sur un vrai téléphone.
+
+`npm run essai` et `npm run essai:connexion` notent ce que l'aide a montré. Après un changement de l'aide, `node --import tsx tests/support/tableau.mjs` refait les tableaux de `docs/aide.md`.
 
 Pour mesurer la vitesse avec beaucoup de fiches : `node --import tsx tests/support/mesures.mjs` pour la base, et `node tests/navigateur/poids.mjs` après `npx vinext build` pour l'écran. Les résultats sont dans `PROGRESS.md` et `TEST_REPORT.md`.
+
+Les factures Factur-X se contrôlent avec `npm run essai:facture`, après `pip install factur-x saxonche pikepdf` : douze factures passent les règles européennes (EN 16931) et françaises, puis quatre factures fausses exprès doivent être refusées. La conformité du PDF à l'archivage (PDF/A-3) ne se vérifie qu'avec un autre outil, veraPDF.
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 
@@ -257,6 +294,189 @@ Tout ce qui reste à faire avant les premiers artisans, puis avant l'ouverture a
 
 Le dossier `docs/juridique` contient ce qui reste interne : le registre, la marche à suivre en cas de fuite, les questions pour l'avocat et l'expert-comptable, et la base des conditions payantes.
 
+## Ouvrir les photos
+
+Le même rangement sert aux photos et aux documents : PDF, vidéos, rapports et dossiers de litige. Tout est écrit et essayé sur l'ordinateur (`npm run essai`, `photos`, `preuves` et `videos`). Il manque un service, R2, le stockage de fichiers de Cloudflare. Il se prend sur le compte Cloudflare, avec un moyen de paiement : [10 Go sont gratuits](https://developers.cloudflare.com/r2/pricing/), puis il se paie au volume. Commence par la version d'essai, en deux temps si tu veux.
+
+1. Crée un rangement pour chaque version, dans l'Union européenne :
+
+   ```sh
+   npx wrangler r2 bucket create burodepoche-photos --jurisdiction eu
+   npx wrangler r2 bucket create burodepoche-essai-photos --jurisdiction eu
+   ```
+
+2. Dans `wrangler.jsonc`, ajoute `r2_buckets` en haut, puis dans `env.essai` avec l'autre nom :
+
+   ```jsonc
+   "r2_buckets": [
+     { "binding": "PHOTOS", "bucket_name": "burodepoche-photos", "jurisdiction": "eu" }
+   ],
+   ```
+
+3. Dans `app/photos.ts`, passe `announced` à `true`. Les quatre textes juridiques parlent alors des photos. Un test refuse l'un sans l'autre.
+4. Les conditions et le contrat changent : suis « Changer les conditions ou le contrat », juste en dessous. Change aussi la date de la page « Confidentialité », dans `app/legal.ts`.
+5. Dans `docs/juridique/registre.md`, ajoute aux données de tes artisans : « photos des travaux, sans le lieu ni l'appareil », et à la durée : « l'image d'une photo effacée disparaît la nuit suivante au plus tard ».
+6. Enlève la ligne `PHOTOS` de `app/env.d.ts`, puis lance `npm run types` : le rangement n'est plus facultatif.
+7. Lance `npm test`, puis `npm run essai`. Une fois en ligne, ajoute une photo et efface-la, puis lance `npm run copie` : les photos vont dans un dossier `photos`, à côté des copies, chacune dans son fichier fermé. La première fois peut être longue.
+
+Une fois des photos rangées, n'enlève plus `PHOTOS` : elles deviendraient invisibles, et la nuit ne les effacerait plus.
+
+## Les abonnements
+
+Les prix, les limites et le contenu des trois formules sont dans `app/plans.ts`. Tout y est fermé par `open:false` : chacun a tout, et rien ne se paie.
+
+Pour les voir sans rien encaisser, ajoute ces lignes dans `.dev.vars`, à la racine du projet, puis lance `npm run dev`. Le terminal répond « Réglages facultatifs pris dans .dev.vars » avec leurs noms :
+
+```
+ABONNEMENTS=ouverts
+PAIEMENT=simulation
+EXTENSIONS=user=900,storage=500
+```
+
+Une entreprise créée ensuite commence par un essai. « Mon abonnement », dans les réglages, permet de choisir, changer, arrêter et reprendre une formule. Aucun argent ne bouge.
+
+`EXTENSIONS` donne le prix d'un mois de chaque extension, en centimes hors taxes : `user` (une personne), `storage` (10 Go), `ai` (100 textes), `sms` (100 SMS), `phone` (60 minutes). Les prix de cet exemple sont inventés pour l'essai. Une extension se vend seulement si elle a un prix, si sa fonction marche et si la formule la contient (D-150). Le jour où les vrais prix sont choisis, ils s'écrivent dans `extras`, dans `app/plans.ts`.
+
+Pour essayer la page de paiement de Stripe, remplace `PAIEMENT` par `STRIPE_CLE` (une clé qui commence par `sk_test_`) et `STRIPE_SIGNATURE` (le secret du message, `whsec_…`). Dans Stripe, en mode test, le message part vers `/api/plan/hook` pour les trois événements `customer.subscription.created`, `.updated` et `.deleted`. Une clé de production est refusée par le code (D-098).
+
+Un code promotionnel s'ajoute dans la base. Celui-ci enlève 20 % pendant trois mois, pour cinquante entreprises, jusqu'au 1er juillet 2027 :
+
+```
+npx wrangler d1 execute DB --local --command "INSERT INTO promos (code,percent,months,until,most) VALUES ('PRINTEMPS',20,3,1814400000000,50)"
+```
+
+Avant d'ouvrir la vraie vente : les prix des extensions, les quotas, les conditions de vente et la page « Confidentialité », qui doit alors nommer Stripe.
+
+## Le paiement en ligne
+
+Un client peut payer un acompte, un devis ou une facture par carte, en une, trois ou quatre fois, et laisser bloquer une somme avant un dépannage urgent. Tout est écrit et essayé, et fermé : aucun bouton ne s'affiche sans caisse branchée (D-136).
+
+Pour l'essayer sur ton ordinateur, sans aucun argent, ajoute cette ligne dans `.dev.vars`, puis lance `npm run dev` :
+
+```
+CAISSE=simulation
+```
+
+Ouvre un devis accepté : « Faire payer » prépare le lien. La page dit « Version d'essai : aucun argent ne bouge », et te laisse répondre « accepté » ou « refusé » à la place de la banque. Une caisse simulée ne répond que sur ton ordinateur et sur la version d'essai, faite pour de fausses fiches. Ailleurs, le serveur la refuse.
+
+Pour essayer la vraie page de Stripe, toujours sans argent, remplace cette ligne par `CAISSE_STRIPE_CLE` (une clé qui commence par `sk_test_`) et `CAISSE_STRIPE_SIGNATURE` (`whsec_…`). Dans Stripe, en mode test, le message part vers `/api/checkout/hook`. Une clé de production est refusée par le code.
+
+Avant de l'ouvrir pour de vrai :
+
+1. Chaque artisan doit avoir son propre compte chez le prestataire : l'argent va chez lui, jamais chez Arwetowa. Le code ne connaît aujourd'hui qu'une seule clé. Il faut ajouter la connexion du compte de chaque entreprise.
+2. Une réponse de l'avocat aux questions 29 et 30 (`docs/juridique/questions.md`) : somme bloquée avant un dépannage, et paiement en trois ou quatre fois.
+3. La page « Confidentialité », l'annexe du contrat et les conditions nomment le prestataire, puis `ready` devient vrai pour `online` dans `app/plans.ts`.
+
+## Les services extérieurs
+
+Treize services sont écrits et essayés avec un prestataire simulé, puis fermés : prévenir un téléphone, envoyer un SMS, proposer un texte, lire un ticket en photo, proposer les lignes d'un devis, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée, comparer ses prix d'achat, répondre au téléphone, voir un problème en vidéo, relier un nom de domaine au site. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+
+Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
+
+```
+SIMULATIONS=alerte,sms,lettre,texte,lecture,devis,google,facture,carte,prix,appel,visio,domaine
+QUOTAS=sms=50,ai=100/400,phone=60
+```
+
+« Réglages », « Services reliés » montre alors ce qui est branché. Les prestataires simulés ne répondent que sur ton ordinateur : ailleurs, ce réglage ne fait rien. Sans relais, la vidéo ne passe qu'entre deux pages du même ordinateur ou du même réseau. `QUOTAS` dit ce qu'une formule contient par mois. Avec une barre, le second nombre est celui de la formule Entreprise : `ai=100/400` donne 100 textes à Pro et 400 à Entreprise. Un quota qui n'est pas écrit vaut zéro, et la fonction reste fermée.
+
+| Service | Prestataire prévu | Réglages | Ce qu'il faut avant |
+| --- | --- | --- | --- |
+| Notifications | Apple, Google, Microsoft ou Mozilla, selon l'appareil. Gratuit, sans compte à ouvrir | `NOTIFICATIONS_CLE`, créée et posée par la commande ci-dessous | Dire dans les textes juridiques que l'adresse de l'appareil et l'heure d'une notification passent chez eux. Le texte, lui, est chiffré |
+| SMS | Brevo, le même que pour les e-mails | `SMS_OUVERT=oui`, avec la clé Brevo déjà posée | Acheter des SMS, et déclarer le nom d'expéditeur si Brevo le demande |
+| Texte proposé | Anthropic | `ANTHROPIC_CLE`, `ANTHROPIC_MODELE` si besoin | Un compte et un plafond de dépense par mois |
+| Ticket lu en photo | Anthropic | Les mêmes que pour le texte proposé. Chaque photo compte pour un texte du mois | Dire dans les textes juridiques que la photo d'un ticket y passe, sans le lieu où elle a été prise. Un ticket peut porter le nom d'une personne |
+| Lignes d'un devis proposées, formule Entreprise | Anthropic | Les mêmes que pour le texte proposé. Chaque recherche compte pour un texte du mois | Dire dans les textes juridiques que la description d'un travail et les noms du catalogue y passent, sans les prix |
+| Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan, avec son adresse de connexion à Arwetowa |
+| Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
+| Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |
+| Trajet de la journée | IGN, par la Géoplateforme, service public | `CARTE=oui`, sans clé | Dire dans les textes juridiques que les adresses des clients y passent, sans leur nom |
+| Prix d'achat comparés | Aucun : Arwetowa calcule, avec les entreprises qui ont dit oui | `INDICE_PRIX=ouvert` | La réponse de l'avocat (question 33), puis assez d'entreprises : rien ne se montre sous cinq pour un même article |
+| Secrétaire téléphonique | Un service de réponse automatique, au choix. Il suit [docs/api.md](docs/api.md), « Répondre au téléphone » | `APPELS=ouvert` | Choisir le service et son prix à la minute, la réponse de l'avocat (question 34), et un quota |
+| Diagnostic en vidéo | Cloudflare Realtime, pour relayer l'image | `VISIO_CLE`, `VISIO_JETON` | Créer une clé TURN dans Cloudflare, « Realtime », « TURN Server ». Le relais coûte 0,05 $ par gigaoctet. La réponse de l'avocat (question 35). Sans le rangement des photos, l'artisan télécharge celles qu'il veut garder |
+| Nom de domaine du site | Cloudflare, « Cloudflare for SaaS » | `DOMAINES`, `DOMAINE_ZONE`, `DOMAINE_CIBLE`, et le secret `DOMAINE_JETON` | Les étapes sont dans « Le site des entreprises » |
+
+**La clé des notifications.** Elle se crée et part chez Cloudflare sans s'afficher :
+
+```
+node scripts/cle-notifications.mjs | npx wrangler secret put NOTIFICATIONS_CLE
+```
+
+La changer fait taire tous les appareils inscrits : chacun devra toucher de nouveau « Prévenir cet appareil ».
+
+**Le compte d'un autre.** Un numéro tapé à la main ne prouve rien. Pour AR24, Arwetowa vérifie que le compte a l'adresse de connexion de l'administrateur. Pour Google et la plateforme agréée, cette preuve reste à écrire avant d'ouvrir : sans elle, une entreprise publierait ou facturerait avec le compte d'une autre.
+
+Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
+
+1. La page « Confidentialité », l'annexe du contrat et `docs/juridique/registre.md` nomment le prestataire, ce qu'il reçoit et où (README, « Changer les conditions ou le contrat »).
+2. Son nom s'ajoute à `declared`, dans `app/services.ts`. Un test compare cette liste aux textes.
+3. Son quota s'écrit dans `QUOTAS`, et `ready` devient vrai pour sa fonction dans `app/plans.ts`.
+4. La clé se pose avec `npx wrangler secret put`, jamais dans un fichier.
+
+## Relier un autre logiciel
+
+L'administrateur d'une entreprise crée un accès dans « Réglages », « Autres logiciels et agendas » (D-146). Le mode d'emploi pour la personne qui s'en sert est dans [docs/api.md](docs/api.md). Rien n'est à régler chez Cloudflare, sauf la limite de 60 demandes par minute, déjà écrite dans `wrangler.jsonc` (`LIMITE_ACCES`).
+
+## La facture électronique
+
+Les dates et les règles sont dans `app/einvoice.ts`, avec leurs sources : réception obligatoire depuis le 1er septembre 2026, envoi à partir du 1er septembre 2027 pour une petite entreprise. Arwetowa n'est pas une plateforme agréée. Aujourd'hui :
+
+- chaque facture émise se télécharge au format Factur-X ;
+- « Facture électronique », sur la page « Facturation », garde le nom de la plateforme choisie, montre les clients professionnels sans SIRET, et donne les totaux par jour des ventes aux particuliers et de l'argent reçu, sans aucun nom ;
+- « Noter une facture reçue » lit sur l'appareil un PDF Factur-X ou un fichier XML (CII ou UBL), et prépare la dépense.
+
+Une règle qui change se relit sur impots.gouv.fr, le BOFiP et Légifrance, se corrige dans `app/einvoice.ts`, puis dans `tests/einvoice.mjs`.
+
+L'envoi direct à une plateforme est écrit et essayé, puis fermé, comme les autres services extérieurs. Il couvre l'envoi, l'accusé et les factures reçues. Restent à écrire, avec le bac à sable de la plateforme choisie : les statuts suivants (refusée, encaissée) et la réponse à une facture reçue.
+
+## Les taux des retards de paiement
+
+`app/penalties.ts` garde les deux taux de chaque semestre : l'intérêt légal et celui de la Banque centrale européenne. Ils changent le 1er janvier et le 1er juillet. Un semestre absent ne se calcule pas, et l'écran le dit.
+
+1. Relève l'intérêt légal, colonne « autres cas », sur [service-public.gouv.fr](https://www.service-public.gouv.fr/particuliers/vosdroits/F783), et le taux de refinancement en vigueur ce jour-là à la [Banque de France](https://www.banque-france.fr/fr/les-taux-monetaires-directeurs).
+2. Ajoute une ligne à `semesters`, en centièmes de point : 333 pour 3,33 %. Change `checkedOn`.
+3. Lance `node --import tsx --test tests/disputes.mjs` : le test refuse un trou entre deux semestres.
+
+## Le site des entreprises
+
+Le site (`/s/adresse`) et la carte de visite (`/c/adresse`) sortent de `worker/index.ts`, sans passer par l'application : aucun script, aucun cookie. L'artisan prépare, regarde l'aperçu, puis publie. `REFERENCEMENT` à `ouvert`, dans `wrangler.jsonc`, laisse les moteurs de recherche lire les sites, et ouvre `/sitemap.xml`. Ne le mets que pour la vraie adresse, jamais pour l'essai : un site d'essai n'a rien à faire dans Google.
+
+**Le nom de domaine d'une entreprise** (D-149) est écrit et fermé. L'artisan garde son nom chez son vendeur et y pose une ligne CNAME, vers une cible qui n'est qu'à lui. « Vérifier » regarde cette ligne, puis demande le certificat à Cloudflare. Sous ce nom, seul son site répond : tout le reste est renvoyé à l'adresse de l'application. Pour l'ouvrir :
+
+1. L'application a sa vraie adresse, sur un domaine géré dans ton compte Cloudflare.
+2. Dans ce domaine, « SSL/TLS », « Custom Hostnames », active l'option. Cloudflare demande un moyen de paiement. Le nombre de noms compris et le prix des suivants sont sur sa [page des formules](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/).
+3. Dans « DNS », ajoute deux lignes avec le nuage orange : `AAAA` `sites` vers `100::`, et `CNAME` `*.sites` vers `sites.ton-domaine.fr`. Choisis `sites.ton-domaine.fr` comme « Fallback Origin ».
+4. Ajoute au Worker la route `*/*` de ce domaine : les noms des entreprises y arrivent.
+5. Crée un jeton qui n'a que le droit « SSL and Certificates », sur ce seul domaine, et pose-le avec `npx wrangler secret put DOMAINE_JETON`.
+6. Écris `DOMAINES` (l'adresse de l'application, comme `https://app.ton-domaine.fr`), `DOMAINE_ZONE` et `DOMAINE_CIBLE` (`sites.ton-domaine.fr`) dans `wrangler.jsonc`, puis ajoute `domaine` à `declared`, dans `app/services.ts`.
+7. Essaie avec un vrai nom, du début à la fin, avant d'en parler à un artisan.
+
+Un nom seul, sans « www. », ne peut pas se relier : il faudrait une formule Cloudflare pour grandes entreprises. L'écran demande donc « www. ». Chaque nuit, un nom qu'aucun site ne porte plus se retire de Cloudflare.
+
+Le formulaire de demande a besoin des clés de Turnstile, comme la connexion. Sans elles, il affiche le téléphone de l'entreprise.
+
+## Retirer une page ou un avis signalé
+
+Quelqu'un peut écrire à contact@itpro68.com pour signaler un contenu (page « Mentions légales »). Le règlement européen sur les services numériques demande de lui répondre, et de dire pourquoi à l'entreprise.
+
+1. Réponds le jour même que tu as reçu le signalement, puis lis la page en cause.
+2. Garde une copie de la page en PDF.
+3. Pour retirer le site et la carte d'une entreprise, remplace `ADRESSE` par ce qui suit « /s/ » :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "UPDATE sites SET site=0,card=0 WHERE slug='ADRESSE'"
+   ```
+
+   Pour retirer un seul avis, remplace aussi `NOM_AFFICHE` par le nom écrit au-dessus de cet avis. Le motif est « propos injurieux ou menaçants » :
+
+   ```sh
+   npx wrangler d1 execute DB --remote --command "UPDATE records SET payload=json_set(payload,'$.motive','injure','$.removed',date('now'),'$.rev',revision+1),revision=revision+1 WHERE kind='review' AND json_extract(payload,'$.motive')='' AND json_extract(payload,'$.name')='NOM_AFFICHE' AND owner=(SELECT company FROM sites WHERE slug='ADRESSE')"
+   ```
+
+4. Écris le jour même à l'entreprise : ce qui est retiré, pourquoi, et qu'elle peut répondre. Écris aussi ta décision à la personne qui a signalé.
+
+L'entreprise peut publier de nouveau. Si elle remet le même contenu, retire son adresse de la liste des invités (« Fermer un compte »). Si un contenu met quelqu'un en danger, préviens la police.
+
 ## Changer les conditions ou le contrat
 
 L'artisan accepte ces deux textes ensemble, en ouvrant son espace. Les conditions lui promettent 30 jours pour réagir quand ils changent.
@@ -317,7 +537,7 @@ Ajoute `--env essai` pour la version d'essai.
 
 Avec l'offre payante, Cloudflare sait remettre la base comme elle était à n'importe quelle minute des 30 derniers jours ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). Cela ne protège ni d'une erreur plus ancienne, ni de la perte du compte. La copie de secours sert à ces deux cas : un fichier fermé, rangé ailleurs, qui recrée toute la base.
 
-Elle contient les entreprises et toutes leurs fiches. Elle ne contient rien pour se connecter : ni session, ni code.
+Elle contient les entreprises et toutes leurs fiches. Le jour où les photos s'ouvrent, elles sont dans un dossier à côté. Elle ne contient rien pour se connecter : ni session, ni code.
 
 La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases locales. Rien n'est encore essayé en ligne. Mets des guillemets autour d'un chemin qui contient une espace.
 
@@ -333,7 +553,15 @@ La copie et la relecture sont essayées avec le vrai Wrangler, sur des bases loc
 3. Range la clé privée à deux endroits sûrs, jamais avec les copies. Si tu la perds, aucune copie ne s'ouvrira plus. Ne la colle dans aucun message ni aucune conversation.
 4. Envoie `cle-publique-copies.txt` sur GitHub, avec le projet.
 
-**Une fois par semaine**, à une heure calme, car l'application attend pendant la copie :
+**Chaque nuit, toute seule**, depuis ton ordinateur sous Windows :
+
+```sh
+npm run copie:planifier [DOSSIER DES COPIES]
+```
+
+La commande fait une première copie devant toi. Si tout va bien, elle crée une tâche dans le Planificateur de tâches de Windows, « Arwetowa - copie de secours » : chaque nuit à 3 h 40, ou dès que l'ordinateur s'allume, si ta session est ouverte. Le détail s'écrit dans `journal.txt`, à côté des copies. Une copie ratée met un fichier sur ton bureau, et il y reste jusqu'à la prochaine réussite. Pour l'arrêter, désactive la tâche. Sur Mac ou Linux, la commande donne la ligne à ajouter à `crontab`. Le script est essayé avec PowerShell sous Linux, pas encore sous Windows.
+
+**Quand tu veux**, à une heure calme, car l'application attend pendant la copie :
 
 ```sh
 npm run copie [DOSSIER DES COPIES]

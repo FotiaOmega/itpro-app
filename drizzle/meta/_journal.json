@@ -43,6 +43,76 @@
       "when": 1798653572064,
       "tag": "0005_securite",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798700811826,
+      "tag": "0006_abonnements",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798706544213,
+      "tag": "0007_equipe",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798711890049,
+      "tag": "0008_acces_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798720151996,
+      "tag": "0009_sites",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798760221329,
+      "tag": "0010_services",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798762516594,
+      "tag": "0011_factures",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798764256024,
+      "tag": "0012_prix",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798765184430,
+      "tag": "0013_acces_logiciels",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798769495511,
+      "tag": "0014_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798777733111,
+      "tag": "0015_cloches",
+      "breakpoints": true
     }
   ]
 }

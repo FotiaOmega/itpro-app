@@ -1,6 +1,20 @@
 import type {Scene,Topic} from './help';
+import {fieldTopics} from './helpField';
+import {estateTopics} from './helpEstates';
+import {followedTopics} from './helpFollowed';
+import {ticketTopics} from './helpTicket';
+import {outsideTopics} from './helpOutside';
+import {invoiceTopics} from './helpInvoice';
+import {tongueTopics} from './helpTongues';
+import {kindTopics} from './helpKinds';
 import {moneyTopics} from './helpMoney';
+import {recordTopics,salesTopics} from './helpSales';
 import {settingsTopics} from './helpSettings';
+import {portalTopics} from './helpPortal';
+import {paperTopics} from './helpPapers';
+import {proofTopics} from './helpProof';
+import {siteTopics} from './helpSite';
+import {teamTopics} from './helpTeam';
 import {workTopics} from './helpWork';
 import {quoteState} from './quotes';
 
@@ -21,8 +35,8 @@ const everywhere={
   how:'Touche « Ajouter », puis choisis.',then:'Rien n’est créé tant que tu n’as pas enregistré la fiche.',
   at:{page:'home'},point:'Touche ce bouton, puis choisis ce que tu veux créer.'},
  'nav.search':{title:'Rechercher',ask:'Comment retrouver une fiche ?',says:['retrouver un client','je ne trouve plus une fiche','j’ai perdu une fiche','où est passé mon client','chercher un nom'],
-  short:'Écris un nom, une ville ou un mot. Arwetowa cherche dans toutes tes fiches à la fois.',
-  example:'« Muller » montre la fiche de Mme Muller, ses devis et ses {many}.',
+  short:'Écris un nom, une ville, un numéro ou un mot. Arwetowa cherche dans toutes tes fiches et tes factures à la fois.',
+  example:'« Muller » montre la fiche de Mme Muller, ses devis, ses {many} et ses factures.',
   at:{page:'home'},point:'Touche la loupe, puis écris un nom.'},
  'nav.more':{title:'Menu',says:['où sont les autres pages','plus d’options','les trois traits','raccourcis'],
   short:'Les pages qui ne tiennent pas en bas de l’écran sont ici, avec tes réglages. Un point rouge signale un rappel à faire.',
@@ -79,7 +93,7 @@ const adding={
   later:'Oui. Tu peux le modifier tant que ton client ne l’a pas accepté.',trail:['quote.new','nav.add'],at:{page:'home'},point:'Touche ici pour commencer le devis.'},
  'new.task':{title:'Rappel',ask:'Comment noter une chose à ne pas oublier ?',says:['mettre un rappel','ne pas oublier','penser à rappeler un client','pense-bête'],module:'tasks',guide:'task',
   short:'Note une chose à faire et le jour. Ce jour-là, elle apparaît sur l’accueil, dans « À traiter ».',
-  fix:'Arwetowa n’envoie pas de notification : ouvre l’accueil pour voir tes rappels du jour.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour écrire le rappel.'},
+  fix:'Arwetowa ne fait pas sonner ton téléphone. Ton agenda le peut : une fois le rappel ouvert, regarde « Faire sonner mon téléphone ».',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour écrire le rappel.'},
  'new.device':{title:'{Thing}',ask:'Comment ajouter {athing} ?',says:['ajouter du matériel','suivre un appareil','noter un véhicule'],module:'devices',
   short:'Crée une fiche pour {athing} d’un client, avec son historique et la prochaine date à retenir.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour remplir la fiche.'},
  'new.expense':{title:'Dépense',ask:'Comment noter une dépense ?',says:['noter un achat','j’ai payé des fournitures','ticket de caisse','frais','mes charges','justificatif','garder les tickets'],module:'finance',guide:'expense',
@@ -155,6 +169,11 @@ const quotes={
   how:'Regarde les trois onglets, et vide la case de recherche. « Refusés » garde aussi les devis abandonnés.',at:{page:'estimates'},point:'Touche un autre onglet.'},
  'quote.line':{title:'Un devis de la liste',says:['ouvrir un devis','voir un devis'],module:'estimates',short:'Touche la ligne pour ouvrir le devis. À droite, sous le prix, tu lis ce qui reste à faire.',
   example:'« À relancer » : ton client n’a pas répondu. « À planifier » : il a dit oui, il reste à fixer une date.',at:{page:'estimates'},point:'Touche ton devis pour l’ouvrir.'},
+ 'quote.reverse':{title:'Sous-traitance du bâtiment',ask:'Quand faire un devis sans TVA à une autre entreprise ?',says:['autoliquidation','sous-traitant','sous-traitance btp','c’est mon client qui paie la tva'],
+  short:'Une entreprise du bâtiment te confie une partie de son chantier, et elle est à la TVA, comme toi. Ton devis est alors hors taxes, et c’est elle qui déclare la TVA. Coche la case : la mention « Autoliquidation » s’écrit toute seule.',
+  how:'Vérifie que ton client est bien l’entreprise qui a le contrat avec le propriétaire. Une étude, une location de matériel ou une livraison, sans travaux, ne suivent pas cette règle.',
+  example:'Une ligne à 120 € TTC, avec 20 % de TVA, devient 100 € hors taxes.',then:'La facture reprend la mention, et demande le numéro de TVA de ton client.',later:'Tu peux décocher la case tant que le devis n’est pas accepté. Tes prix reprennent leur TVA. En cas de doute, demande à ton comptable.',
+  when:'Avec un métier du bâtiment, si tu factures la TVA et si ton client est un professionnel.',trail:['quote.edit']},
  'quote.housing':{title:'Logement de plus de deux ans',says:['attestation tva','tva travaux logement'],short:'Avec un taux de TVA réduit, ton client doit certifier l’âge de son logement. Coche la case : le devis porte alors le texte qu’il signe.',
   later:'Laisse la case vide si le logement est plus récent. Le taux réduit ne convient alors sans doute pas.',trail:['quote.edit']},
  'quote.label':{title:'Objet du devis',says:['titre du devis','nom du devis'],short:'Le titre du devis, pour toi et pour ton client. Tu peux laisser la case vide : elle prend le nom de la première ligne.',
@@ -164,11 +183,13 @@ const quotes={
  'quote.waste':{title:'Déchets du chantier',says:['gravats','évacuer les déchets','déchetterie'],short:'Pour des travaux du bâtiment ou de jardinage, la loi demande d’écrire ce que deviennent les déchets.',
   how:'Écris la quantité que tu prévois, qui les enlève, où ils vont et combien cela coûte.',example:'« Environ 200 kg de gravats, enlevés par mes soins, déchetterie de Colmar, coût compris. »',
   later:'Arwetowa reprend ton texte sur le devis suivant. Vérifie-le à chaque fois.',trail:['quote.edit','quote.new'],at:{page:'estimates'}},
+ 'quote.small':{title:'Petite entreprise cliente',ask:'Un client professionnel peut-il changer d’avis ?',says:['rétractation entreprise','client professionnel rétractation'],short:'Oui, s’il signe chez lui, s’il a cinq salariés au plus, et si ces travaux ne sont pas son métier. Coche la case : le devis porte alors le formulaire, comme pour un particulier.',
+  example:'Un salon de coiffure fait réparer son évier.',how:'Tu ne sais pas ? Demande-lui son nombre de salariés.',then:'Arwetowa te donne les dates après la signature : jusqu’à quand il peut renoncer, et quand tu peux encaisser.',when:'Pour un client professionnel, quand tu travailles chez lui.',see:['quote.withdrawal'],trail:['quote.edit']},
  'quote.withdrawal':{title:'Droit de rétractation',ask:'C’est quoi le droit de rétractation ?',says:['rétractation','changer d’avis','14 jours','le client annule après avoir signé','formulaire de rétractation'],
   short:'Un particulier qui signe chez lui ou à distance a 14 jours pour changer d’avis. Le devis doit alors porter un formulaire. Arwetowa le joint tout seul.',
   how:'Il signe dans tes locaux, ou il t’a demandé une réparation urgente : choisis « Pas de formulaire ». Tu fournis du matériel : choisis « avec du matériel fourni ». Sinon, ne change rien.',
   then:'Pendant les 7 premiers jours, tu ne peux rien encaisser. Arwetowa te donne les dates après la signature.',
-  later:'Tu peux changer ce choix tant que le devis n’est pas accepté. Un professionnel n’a pas cette case.',trail:['quote.edit','quote.new'],at:{page:'estimates'}},
+  later:'Tu peux changer ce choix tant que le devis n’est pas accepté. Un client professionnel n’a pas ce choix, sauf une petite entreprise dont tu coches la case.',trail:['quote.edit','quote.new'],at:{page:'estimates'}},
  'quote.fold':{title:'Lieu, dates, acompte, note',ask:'Où sont l’acompte et la date de validité ?',says:['partie cachée du devis','je ne trouve pas l’acompte'],short:'Touche cette ligne pour ouvrir la suite du devis. Tout y est facultatif ou déjà rempli.',
   how:'Sous le titre, tu lis ce qui est déjà choisi : le lieu et la date de fin.',trail:['quote.edit','quote.new'],at:{page:'estimates'},point:'Touche cette ligne pour l’ouvrir.'},
  'quote.place':{title:'Lieu',ask:'Où se fera le travail de ce devis ?',says:['travail chez le client','à l’atelier','à distance'],short:'Où se fait le travail : chez ton client, dans tes locaux ou à distance.',
@@ -260,7 +281,7 @@ const saves={
  'visit.save':{title:'Enregistrer {the}',short:'Garde {the} dans ton planning.',then:'Ton client n’est pas prévenu : c’est à toi de le faire.',later:'Oui, tant que rien n’est signé, réglé ou facturé.',target:'new.visit',trail:['nav.add'],at:{page:'home'}},
  'report.save':{title:'Terminer {the}',short:'Garde ce que tu as fait, avec la signature si ton client a signé.',then:'La fiche passe en « Terminé{e} ». Aucun message ne part.',later:'Un compte rendu signé ne se modifie plus. Sans signature, tu peux le compléter tant que rien n’est payé ni facturé.',fix:'Sans réseau, le compte rendu est gardé sur cet appareil. Il part tout seul quand Arwetowa est ouvert avec du réseau.',when:'Quand c’est déjà terminé, le bouton s’appelle « Enregistrer le rapport ».',target:''},
  'expense.save':{title:'Enregistrer la dépense',module:'finance',short:'Garde la dépense. Elle compte dans tes finances du mois, à la date que tu as choisie.',then:'Elle s’ajoute aux dépenses de ce mois et au bilan de l’année. Aucun paiement ne part.',later:'Oui. Tu peux la modifier ou la supprimer.',target:'new.expense',trail:['nav.add'],at:{page:'home'}},
- 'task.save':{title:'Enregistrer le rappel',module:'tasks',short:'Garde le rappel. Il apparaît sur l’accueil le jour choisi.',then:'Personne n’est prévenu, et ton téléphone ne sonne pas.',later:'Oui. Tu peux changer la date, le texte, ou le cocher quand c’est fait.',target:'new.task',trail:['nav.add'],at:{page:'home'}},
+ 'task.save':{title:'Enregistrer le rappel',module:'tasks',short:'Garde le rappel. Il apparaît sur l’accueil le jour choisi.',then:'Personne n’est prévenu. Ton téléphone ne sonne que si tu mets aussi le rappel dans ton agenda.',later:'Oui. Tu peux changer la date, le texte, ou le cocher quand c’est fait.',target:'new.task',trail:['nav.add'],at:{page:'home'}},
  'device.save':{title:'Enregistrer la fiche',module:'devices',short:'Garde la fiche de {thething}, rangée avec son client.',then:'La date que tu as notée est signalée 30 jours avant. Ton client n’est pas prévenu.',later:'Oui. Tu peux la modifier quand tu veux.',target:'new.device',trail:['nav.add'],at:{page:'home'}}
 } satisfies Record<string,Topic>;
 
@@ -284,6 +305,7 @@ const identity={
  'issuer.legal':{title:'Nom officiel',says:['raison sociale','dénomination sociale'],short:'Pour une entreprise individuelle, ton prénom et ton nom. Pour une société, le nom écrit sur son Kbis.',
   later:'Le nom que tes clients connaissent se change dans « Réglages ».',lack:'Il manque ton nom officiel.',at:{panel:'issuer'}},
  'issuer.company':{title:'Forme juridique et capital',short:'Les deux sont sur les papiers de ta société. La loi les demande sur ses documents.',example:'« SARL » et « 5 000 € »',when:'Ces cases apparaissent quand tu choisis « Société ».',lack:'Il manque la forme juridique ou le capital.',target:'issuer.form',at:{panel:'issuer'}},
+ 'issuer.siret':{title:'SIRET, pour les factures électroniques',short:'Tes 14 chiffres. Ils ne s’écrivent pas sur la facture : ils entrent dans le fichier Factur-X, pour les logiciels de tes clients.',fix:'Laisse vide si tu ne les as pas. Les 9 premiers doivent être ceux de ton SIREN.',at:{panel:'issuer'}},
  'issuer.siren':{title:'SIREN',ask:'C’est quoi le SIREN ? Où le trouver ?',says:['numéro siret','siret','kbis','numéro d’entreprise','mon numéro siren'],short:'Le numéro de ton entreprise, en 9 chiffres. Ce sont aussi les 9 premiers chiffres de ton SIRET.',
   how:'Il est sur tes papiers de l’Urssaf, de l’Insee ou de la chambre des métiers. Tu peux aussi chercher ton nom sur annuaire-entreprises.data.gouv.fr.',
   fix:'Écris 9 chiffres, sans lettre. Arwetowa vérifie qu’ils vont ensemble : relis-les un par un.',lack:'Il manque ton numéro SIREN.',at:{panel:'issuer'},
@@ -312,8 +334,10 @@ const identity={
   later:'Corrige-les dans « Réglages » ou « Facturation ». Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-export const topics={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics};
-export type TopicId=keyof typeof topics;
+const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...estateTopics,...followedTopics,...ticketTopics,...outsideTopics,...invoiceTopics,...tongueTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
+export type TopicId=keyof typeof written;
+// Les cases des fiches simples ont leur aide dans « helpKinds.ts ». Une explication écrite à la main passe avant celle qui sort de la description.
+export const topics:typeof written&Record<string,Topic>={...kindTopics,...written};
 // Les moments de doute se cherchent aussi : ils ouvrent leur page, qui regarde l'écran avant de répondre.
 export const moments={
  lost:{title:'Je suis perdu',says:['où j’en suis','je ne comprends rien','je ne sais plus quoi faire','je comprends rien à cet écran']},

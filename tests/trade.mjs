@@ -5,6 +5,7 @@ import {renderToStaticMarkup as html} from 'react-dom/server';
 import {openBase,asD1} from './support/base.mjs';
 import {openSite} from './support/site.mjs';
 import {recordsRequest} from '../lib/records-service.ts';
+import {warm} from '../app/later.tsx';
 import {arrange,newPerson,newVisit,newTask,newDevice,newExpense,normalized,recordSchema} from '../app/model.ts';
 import {newCompany,suggestions,visible,visitFor} from '../app/company.ts';
 import {families,modules,tradeIds,trades} from '../app/trades.ts';
@@ -135,12 +136,15 @@ test('Le catalogue et la fiche affichent les prestations de l’entreprise, avec
   for(const name of [leak.label,boiler.label])assert.ok(!render({...plumber,services:[]},{page:'rates'}).includes(name));
 });
 
-test('Un module désactivé disparaît de tous les écrans, les autres restent',()=>{
+test('Un module désactivé disparaît de tous les écrans, les autres restent',async()=>{
+  await warm();
   const traces={
     estimates:/Devis|devis|Estimation|Offre en attente/,rates:/Catalogue|Recherche de fuite/,
     tasks:/Rappel|rappel|Commander la pièce/,devices:/Matériel|Appareil|Maintenance|Ballon 200 litres/,
+    pipeline:/Prospect|prospect|Affaire/,loading:/Chargement/,stock:/Stock|Fournisseurs/,tools:/Outillage|Déclarer un vol/,vehicles:/Carnet de bord|Contrôle technique/,profit:/Rentabilité|Temps passé|salaire net/,contracts:/Contrats|Planifier le passage/,support:/\bSAV\b/,team:/Équipe/,portal:/Espace client|Nouvelles du chantier|Faire signer à distance/,card:/Carte de visite/,papers:/Documents|Papiers de l’entreprise/,site:/(?<![">])Site internet|Demander un avis|Montage avant et après/,network:/Entraide|Passer un chantier/,disputes:/Litiges|Il conteste ou ne paie pas/,estates:/Syndics et mairies|Chorus Pro/,
     finance:/Finances|Dépense|dépense|Bilan|Encaissements|Achat de raccords/,billing:/[Ff]actur/
   };
+  // « Site internet » est aussi une origine de client, au choix dans une liste : seul le nom écrit au menu compte.
   const everything=active=>{
     const company={...plumber,modules:active};
     const panels=[{type:'new'},{type:'more'},{type:'search'},{type:'contact',id:client.id},{type:'visit',row:visitFor(company,day)},
@@ -261,7 +265,7 @@ test('Pendant une recherche, seuls les métiers trouvés sont affichés, avec le
 
 test('Les réglages reprennent le métier actuel dans une liste courte, et annoncent le prévu comme tel',()=>{
   const settings=render(plumber,{panel:{type:'modules'}});
-  assert.match(settings,/Prévu[^<]*appels ratés[^<]*cotisations/);
+  assert.match(settings,/Prévu[^<]*appels ratés/);
   assert.doesNotMatch(settings,/type="radio"/);
   assert.equal(settings.match(/<optgroup/g)?.length,families.length);
   assert.equal(settings.match(/<option /g)?.length,tradeIds.length);

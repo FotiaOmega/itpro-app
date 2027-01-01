@@ -1,4 +1,5 @@
 // Importer ses clients : le fichier se lit sur l'appareil, l'aperçu montre les doublons, et rien ne s'enregistre avant la validation.
+import {warm} from '../app/later.tsx';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as el} from 'react';
@@ -316,7 +317,8 @@ test('Quoi que contienne le fichier, chaque fiche proposée est acceptée par le
   }
 });
 
-test('L’import se propose là où il sert : au premier client et sur la page Clients',()=>{
+test('L’import se propose là où il sert : au premier client et sur la page Clients',async()=>{
+  await warm();
   assert.match(text(render({page:'home'})),/Ton premier client .*Ajouter un client .*Importer mes clients/);
   assert.match(text(render({page:'clients'})),/Aucun client pour l’instant .*Importer mes clients/);
   assert.match(text(render({page:'clients',entries:[client]})),/Cliente de contrôle .*Importer des clients/);

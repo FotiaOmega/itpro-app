@@ -1,12 +1,12 @@
 # Lots 6 à 9, préparés le 26 décembre 2026
 
-Le lot 8 est fait depuis le 29 décembre 2026. Les trois autres ne sont pas commencés : chacun attend l'accord de Guillaume.
+Le lot 8 est fait depuis le 29 décembre 2026, les lots 7 et 9 depuis le 31 décembre. Le lot 6 est écrit depuis le même jour, mais fermé : il attend l'accord de Guillaume pour son rangement. Ces pages gardent l'étude d'origine.
 
 Les pages de Cloudflare ont été lues directement. Les autres ont été lues à travers un moteur de recherche, car elles ne s'ouvraient pas depuis la session de travail. Revois un prix sur sa page le jour où tu le choisis.
 
-Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la mise en ligne et l'avis d'un avocat. Le lot 9 serait remplacé par un rappel, plus petit.
-
 ## 6. Photos de chantier, avant et après
+
+**Écrit le 31 décembre 2026, pas encore ouvert** (D-092 à D-094). Les photos se prennent aussi sans réseau. Pour les ouvrir : README, « Ouvrir les photos ». Les risques et les prix ci-dessous datent de la préparation. Depuis, les copies de secours, la fermeture d'un compte et « Emporter mes fiches » les prennent en compte.
 
 **Ce que l'artisan verra.** Dans la fiche d'un travail, deux boutons : « Photo avant » et « Photo après ». L'appareil photo s'ouvre, et la photo se range dans la fiche. Dans le rapport remis au client, l'avant et l'après sont côte à côte, si l'artisan le demande.
 
@@ -25,6 +25,8 @@ Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la m
 **Recommandation.** Oui, dès que l'hébergeur est choisi, car c'est lui qui gardera les photos. La base ne convient pas : [elle s'arrête à 10 Go](https://developers.cloudflare.com/d1/platform/limits/) pour tous les artisans ensemble. Commencer par deux boutons, sans album ni retouche.
 
 ## 7. Devis signé à distance
+
+**Écrit le 31 décembre 2026**, au lot 19 (D-113 à D-116), avec la rétractation en ligne. L'avis d'un avocat reste demandé avant d'inviter des artisans : `docs/juridique/questions.md`, n° 18 à 20.
 
 **Ce que l'artisan verra.** Sur le devis, « Faire signer à distance ». Le message est prêt, avec un lien, et l'artisan l'envoie lui-même, comme une relance. Le client ouvre le devis, tape le code reçu par e-mail et signe du doigt. L'accord s'affiche sur l'accueil de l'artisan, et le client garde sa copie.
 
@@ -58,6 +60,8 @@ Ordre proposé : le lot 6 dès que l'hébergeur est choisi, le lot 7 après la m
 **Coût par mois.** 0 € : rien n'est loué, tout reste sur le téléphone.
 
 ## 9. Estimation des cotisations
+
+> Faite au lot 17, à la demande de Guillaume (phase 2) : `app/pay.ts`, D-105. La suite de cette page garde l'étude d'origine.
 
 **Ce que l'artisan verra.** Dans Finances, sous l'argent encaissé du mois, la somme à mettre de côté pour l'Urssaf, avec le mot « estimation » et la date des taux.
 

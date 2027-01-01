@@ -2,20 +2,28 @@ import {activeModules,type Company} from './company';
 import {cap} from './model';
 import {device,trades,type ModuleId,type Trade} from './trades';
 import {jobFor,spaced} from './words';
+import {may,mayOpen,mayWrite} from './roles';
+import {alone} from './scope';
+import type {KindScreen} from './helpKinds';
 import type {Confirmed,Page,Panel,Plain,Work} from './ui';
+import type {ServiceId} from './services';
 
 // Les règles de l'aide, sans aucun affichage. Les textes sont dans « helpTexts », les guides dans « guides ».
 // L'aide regarde l'application et ne fait rien à sa place : elle n'enregistre, n'envoie et ne supprime rien.
 
-export type Access='unavailable'|'email'|'code'|'company'|'ready';
+type Access='unavailable'|'email'|'code'|'company'|'ready';
 // Ce qu'un formulaire dit de lui-même pendant qu'il se remplit. L'aide ne refait aucun calcul.
 export type Facts=Record<string,string|number|boolean>;
 // L'écran ouvert. « work » est vide tant que l'artisan n'est pas entré dans son espace. « trade » : le métier de la journée gardée sur l'appareil, quand elle s'affiche faute de réseau.
 export type Scene={access:Access;panel:Panel|null;work:Work|null;asked:boolean;facts:Facts;trade?:Trade};
-export type ScreenId=Page|Panel['type']|'login'|'code'|'welcome'|'offline'|'pocket'|'closed'|'asked';
+export type ScreenId=Page|Exclude<Panel['type'],'record'|'card'>|KindScreen|'login'|'code'|'welcome'|'offline'|'pocket'|'closed'|'asked'|'extra';
 export function screenOf({access,panel,work,asked,trade}:Pick<Scene,'access'|'panel'|'work'|'asked'|'trade'>):ScreenId{
  if(access==='unavailable'&&trade)return 'pocket';
  if(access!=='ready'||!work)return ({unavailable:'offline',email:'login',code:'code',company:'welcome',ready:'offline'} as const)[access];
+ if(panel?.type==='record')return `form.${panel.row.kind}`;
+ if(panel?.type==='card')return `card.${panel.kind}`;
+ // Un devis qui ajoute à un travail en cours : ni client à choisir, ni acompte.
+ if(panel?.type==='estimate'&&panel.row.job)return 'extra';
  return panel?.type??(work.closed?'closed':asked?'asked':work.page);
 }
 // Où aller : une page du menu, avec son onglet, ou une fenêtre qui s'ouvre sans fiche.
@@ -38,6 +46,14 @@ export type Topic={
  // Ce que l'état du dossier change, dit en premier.
  now?:(scene:Scene)=>string;
  module?:ModuleId;
+ // Vrai : seulement quand les photos existent dans cet espace. Faux : seulement tant qu'elles n'y sont pas.
+ photos?:boolean;
+ // De même pour la caisse des artisans : le paiement en ligne ne s'explique que là où il existe.
+ cashier?:boolean;
+ // Un service extérieur (« app/services.ts ») : l'aide n'en parle que s'il est branché.
+ service?:ServiceId;
+ // Vrai : seulement quand au moins un service extérieur est branché.
+ serviced?:true;
  // « Montre-moi » : quel élément entourer s'il ne porte pas le même nom (aucun s'il est vide), et la phrase à côté.
  // Ailleurs, « at » ouvre la page, ou la première de la liste que l'entreprise n'a pas masquée. « trail » nomme les gestes qui mènent à la commande, du plus près au plus loin.
  target?:string;point?:string;at?:Move|Move[];trail?:string[];
@@ -46,8 +62,9 @@ export type Topic={
  see?:string[];choices?:{label:string;topic:string}[];
 };
 // Ce que l'aide dit d'un écran : sa tâche, ses questions, ses gestes importants et comment corriger une erreur.
-export type Kind='form'|'record'|'final'|'list'|'choice';
-export type ScreenHelp={title:Said;about:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
+type Kind='form'|'record'|'final'|'list'|'choice';
+// « staff » : la même phrase pour une personne qui ne voit pas l'argent.
+export type ScreenHelp={title:Said;about:string;staff?:string;asks:string[];guide?:string;acts?:string[];kind:Kind|((scene:Scene)=>Kind);fix?:Said;fixes?:string[];next?:Said};
 // Un texte, ou celui que l'état du dossier demande.
 export type Said=string|((scene:Scene)=>string);
 export const told=(text:Said,scene:Scene)=>typeof text==='string'?text:text(scene);
@@ -68,11 +85,33 @@ export function fill(text:string,trade:Trade){
  }));
 }
 // Le module d'une explication, quand l'entreprise l'a masqué ou que son métier ne l'a pas. « gone » : ce métier ne l'a jamais.
-export function moduleState(topic:Pick<Topic,'module'>,company?:Company):'on'|'off'|'gone'{
+// « photos » : cet espace a des photos. L'aide n'en promet pas tant que leur rangement n'est pas ouvert.
+// « closed » : le module est là, mais pas pour ce rôle.
+// Ce qui dépend d'un service branché ou non. Vrai tout seul veut dire « avec des photos ».
+export type Opened=boolean|{photos?:boolean;cashier?:boolean;services?:readonly string[]};
+export function moduleState(topic:Pick<Topic,'module'|'photos'|'cashier'|'service'|'serviced'>,company?:Company,opened:Opened=false,role=alone.role):'on'|'off'|'gone'|'closed'{
+ const {photos=false,cashier=false,services=[]}=typeof opened==='object'?opened:{photos:opened};
+ if(topic.service&&!services.includes(topic.service)||topic.serviced&&!services.length)return 'gone';
+ if(topic.photos!==undefined&&topic.photos!==photos||topic.cashier!==undefined&&topic.cashier!==cashier)return 'gone';
  if(!topic.module||!company)return 'on';
  if(topic.module==='devices'&&!trades[company.trade].follow)return 'gone';
- return activeModules(company).includes(topic.module)?'on':'off';
+ return !activeModules(company).includes(topic.module)?'off':mayOpen(role,topic.module)?'on':'closed';
 }
+// Les gestes qu'un rôle ne fait pas, d'après le nom de leur explication ou de leur guide. L'aide ne les propose pas, et dit pourquoi à qui les cherche.
+const locks:[RegExp,(role:string)=>boolean][]=[
+ [/^(settings\.(company|modules)|company\.|logo\.|modules\.|trade\.|rate\.(new|prices|save|remove|suggested|label|price|minutes|place)|prices|travel\.|stages\.|take\.|branches\.)/,role=>may(role,'profile')],
+ [/^(issuer|draft\.|issue\.|bill(\.(prepare|rebate|credit|chase|copy|reason|check|reverse))?$|buyer\.|rebate|pay(\.|$)|collect|deposit\.|correct|undo\.|archive\.save|entry\.correct|quote\.collect)/,role=>may(role,'money')],
+ [/^(backup|restore\.|handover\.|closing\.)/,role=>may(role,'backup')],[/^plan\./,role=>may(role,'plan')],[/^team\.(invite|line|cancel|role|rights|name|mail|branch|cost|save|send|remove)/,role=>may(role,'team')],
+ [/^(leave\.(who|yes|no)|job\.(who|branch)|task\.who|history\.)/,role=>may(role,'everything')],
+ [/^(new\.person|person|import|clients\.import|client\.(new|save|follow|prospect|origin|tags|quiet)|contact\.edit)/,role=>mayWrite(role,'person')],
+ [/^(new\.quote|quote$|send$|agree|quote\.(new|edit|agree|send|copy|refused|dropped|remove|reopen|plan)|line\.|training)/,role=>mayWrite(role,'quote')],
+ [/^(new\.expense|expense$)/,role=>mayWrite(role,'expense')],[/^(new\.visit|visit|finish|job\.(plan|start|finish|edit|copy))/,role=>mayWrite(role,'visit')],[/^(new\.task|task$)/,role=>mayWrite(role,'task')]
+];
+export const shut=(id:string,role=alone.role)=>locks.some(([name,open])=>name.test(id)&&!open(role));
+
+// Cet espace a des photos. Sans réseau, c'est la journée gardée qui le dit.
+const pictured=({work,facts}:Pick<Scene,'work'|'facts'>)=>!!work?.photos||facts.camera===true;
+export const openedIn=(scene:Pick<Scene,'work'|'facts'>):Opened=>({photos:pictured(scene),cashier:!!scene.work?.cashier,services:Object.keys(scene.work?.services??{})});
 
 // La recherche. Elle part des mots de l'artisan : sans accents, avec des fautes, l'apostrophe oubliée ou le pluriel de travers.
 const plain=(text:string)=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
@@ -109,14 +148,14 @@ function near(typed:string,known:string){
  return bare!==typed&&bare.length>3?(bare===known?.95:bare.length>4&&mistakes(bare,known,1)<=1?.7:0):0;
 }
 // Ce qui se cherche : les explications, et les moments de doute.
-export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'>>;
+export type Library=Record<string,Pick<Topic,'title'|'ask'|'says'|'module'|'photos'|'cashier'|'service'|'serviced'>>;
 export function searcher(topics:Library,trade:Trade){
  const list=Object.entries(topics).map(([id,{title,ask,says=[]}])=>({id,lines:[title,ask??'',...says].map((line,i)=>{const text=fill(line,trade),whole=plain(text);return {own:i<2,whole,roots:[...new Set(rootsOf(text))],words:new Set(whole.split(' '))}}).filter(({whole})=>whole)}));
  const seen=new Map<string,number>();
  for(const {lines} of list)for(const word of new Set(lines.flatMap(line=>line.roots)))seen.set(word,(seen.get(word)??0)+1);
  const weight=(word:string)=>Math.log(1+list.length/(seen.get(word)??list.length));
  // Les réponses les plus proches d'abord. Aucune ne sort quand rien ne ressemble vraiment : l'aide n'invente pas.
- return (query:string,company?:Company,most=4)=>{
+ return (query:string,company?:Company,opened:Opened=false,most=4)=>{
   const typed=[...new Set(rootsOf(query))],said=plain(query),whole=said.split(' ');
   if(typed.join('').length<2)return [];
   const known=[...seen.keys()],best=typed.map(word=>{
@@ -132,7 +171,7 @@ export function searcher(topics:Library,trade:Trade){
     return met/asked*.7+Math.min(1,met/line.reduce((n,word)=>n+weight(word),0))*.3+whole.filter(word=>words.has(word)).length/whole.length*.03+(name===said?own?.05:.04:i?0:.005);
    }));
    return {id,score};
-  }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company)!=='gone')
+  }).filter(({id,score})=>score>=.5&&moduleState(topics[id],company,opened)!=='gone')
    .sort((a,b)=>b.score-a.score).slice(0,most).map(({id})=>id);
  };
 }

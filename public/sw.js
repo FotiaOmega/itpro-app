@@ -31,3 +31,12 @@ self.addEventListener('fetch',event=>{
   else if(pathname.startsWith('/_next/static/')||pathname==='/favicon.svg'&&request.cache!=='no-store')
     event.respondWith(copy(pathname).then(kept=>kept||fetch(request)));
 });
+// Une notification : une phrase écrite par le serveur, sans nom ni fiche. La toucher ramène à l'application, déjà ouverte ou non.
+self.addEventListener('push',event=>{
+  const said=event.data?.text()||'Quelque chose t’attend.';
+  event.waitUntil(self.registration.showNotification('Arwetowa',{body:said,tag:said,lang:'fr',icon:'/icon-192.png'}));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(([open])=>open?open.focus():self.clients.openWindow('/')));
+});

@@ -6,7 +6,7 @@ La version payante reprend les conditions de la bêta. Voici ce qui s'ajoute.
 
 ## Prix et paiement
 
-- Prix : [À COMPLÉTER : montant par mois. La fourchette envisagée est de 29 à 99 €]. « TVA non applicable, article 293 B du code général des impôts », tant que c'est vrai.
+- Prix : [À COMPLÉTER : montant par mois. La fourchette envisagée est de 29 à 99 €]. « TVA non applicable, art. L. 233-3 du CIBS », tant que c'est vrai. C'est l'ancien article 293 B du CGI, admis jusqu'au 30 juin 2028.
 - Paiement : [À COMPLÉTER : moyen, et date du prélèvement]. Sans accord différent, une facture entre professionnels se paie en 30 jours.
 - Retard : les pénalités sont dues sans rappel, dès le lendemain de la date écrite sur la facture. Leur taux est à écrire : au moins trois fois l'intérêt légal, soit 8,25 %. Le code de commerce conseille celui de la Banque centrale européenne plus 10 points, soit 12,40 % au second semestre 2026.
 - Une indemnité de 40 € pour frais de recouvrement s'ajoute. Elle s'écrit dans les conditions et sur chaque facture.

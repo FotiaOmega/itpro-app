@@ -257,13 +257,31 @@ export type Trade=keyof typeof trades;
 export const tradeIds=Object.keys(trades) as [Trade,...Trade[]];
 
 // Modules au choix. « id » est aussi la page du menu. Planning, clients et fiches de travail sont toujours là.
+// « first » : allumé dans une entreprise neuve. Les autres s'allument dans les réglages, pour que l'application s'ouvre avec le nécessaire.
 export const modules=[
- {id:'estimates',name:'Devis',text:'Prépare un devis, fais-le signer, puis planifie le travail.'},
- {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.'},
- {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.'},
- {id:'devices',name:'Matériel',text:device.about},
- {id:'finance',name:'Finances',text:'Tes encaissements, tes dépenses et ton bilan.'},
- {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.'}
+ {id:'estimates',name:'Devis',text:'Prépare un devis, fais-le signer, puis planifie le travail.',first:true},
+ {id:'rates',name:'Catalogue',text:'Tes prestations et tes prix, repris dans tes fiches.',first:true},
+ {id:'tasks',name:'Rappels',text:'Les choses à faire, avec une échéance.',first:true},
+ {id:'devices',name:'Matériel',text:device.about,first:true},
+ {id:'finance',name:'Finances',text:'Tes encaissements, tes dépenses et ton bilan.',first:true},
+ {id:'billing',name:'Facturation',text:'Tes factures et tes avoirs numérotés, en PDF.',first:true},
+ {id:'pipeline',name:'Prospects',text:'Les demandes en cours, les relances et les clients à recontacter.',first:false},
+ {id:'loading',name:'Chargement',text:'Ce qu’il faut mettre dans le camion chaque matin, à cocher.',first:false},
+ {id:'stock',name:'Stock',text:'Tes articles, leurs entrées et sorties, et les commandes à tes fournisseurs.',first:false},
+ {id:'tools',name:'Outillage',text:'Tes outils et leurs preuves d’achat, avec un dossier prêt en cas de vol.',first:false},
+ {id:'vehicles',name:'Carnet de bord',text:'Les contrôles, l’assurance et l’entretien de ta camionnette, avec ce que coûte vraiment un kilomètre.',first:false},
+ {id:'profit',name:'Rentabilité',text:'Le temps passé et ce que rapporte chaque travail, et ce qu’il te reste vraiment à la fin du mois.',first:false},
+ {id:'contracts',name:'Contrats',text:'Les entretiens qui reviennent, à planifier en un geste, et le renouvellement à annoncer à temps.',first:false},
+ {id:'support',name:'SAV',text:'Les problèmes signalés par tes clients, suivis comme des tickets jusqu’à ce qu’ils soient réglés.',first:false},
+ {id:'portal',name:'Espace client',text:'Tes clients lisent leurs devis, les signent à distance, suivent le chantier et t’écrivent.',first:false},
+ {id:'card',name:'Carte de visite',text:'Un QR code à montrer ou à imprimer : on enregistre ton contact, ou on te laisse son besoin.',first:false},
+ {id:'site',name:'Site internet',text:'Ta page, avec tes prestations, tes avis et tes créneaux. Les demandes arrivent sur ton accueil.',first:false},
+ {id:'network',name:'Entraide',text:'Passer un chantier à un confrère, ou lui confier un travail sans montrer tes prix.',first:false},
+ {id:'papers',name:'Documents',text:'Tes attestations avec leur échéance, et les documents de tes clients.',first:false},
+ {id:'disputes',name:'Litiges',text:'Un client qui conteste ou ne paie pas\u00a0: les preuves réunies dans un dossier, et la mise en demeure prête.',first:false},
+ {id:'estates',name:'Syndics et mairies',text:'Un client qui paie pour d’autres adresses\u00a0: ses résidences, son bon de commande, et le fichier pour Chorus Pro.',first:false},
+ {id:'team',name:'Équipe',text:'Inviter des collègues, leur confier des travaux, suivre les absences et les heures.',first:false}
 ] as const;
+export type Module={id:ModuleId;name:string;text:string;first:boolean};
 export type ModuleId=typeof modules[number]['id'];
-export const planned='Prévu\u00a0: appels ratés et demandes, estimation des cotisations.';
+export const planned='Prévu\u00a0: appels ratés.';

@@ -2,24 +2,21 @@
 import {useEffect,useState} from 'react';
 import {Download,Share2,SquarePen,Trash2} from 'lucide-react';
 import {PrintButton} from './PrintButton';
-import {LogoImage,Notice,holdStill,useAim,useWork} from './ui';
-import {addLine,blank,complete,emptyLine,nextSpot,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
+import {Notice,holdStill,useAim,useWork} from './ui';
+import {toNet,addLine,blank,complete,emptyLine,nextSpot,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {amounts,measures,quantity,rateText,rates,sums,unitPrice} from './lines';
 import {euros} from './model';
-import {headName,type Seller} from './seller';
 import {worksite} from './trades';
 import type {Service} from './company';
 
 // Ce que les devis et les factures partagent : un en-tête, des lignes à remplir et un PDF à envoyer.
-// L'en-tête dit le nom que les clients connaissent, avec le logo s'il y en a un. Le nom légal est dans le bloc de l'entreprise.
-export function PaperHead({issuer,image,title}:{issuer:Seller;image:string;title:string}){
- return <div className="section-title"><div className="letterhead">{image&&<LogoImage image={image}/>}<strong>{headName(issuer)}</strong></div><h2>{title}</h2></div>
-}
 // Ce qu'un taux réduit veut dire dans le bâtiment et les espaces verts.
 const reasons:Record<number,string>={1000:', logement de plus de 2 ans',550:', rénovation énergétique'};
 const highFirst=rates.filter(r=>r>0).reverse();
 // Les lignes à remplir. Une ligne finie tient sur une rangée, qui se rouvre d'une touche. La suivante s'écrit tout de suite, sans bouton.
-export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];edit:(next:EditLine[])=>void;taxed:boolean;
+export function LineEditor({lines,edit,taxed,net=false,catalogue,rated}:{lines:EditLine[];edit:(next:EditLine[])=>void;taxed:boolean;
+ // Une sous-traitance sans TVA : les prix s'écrivent hors taxes, et ceux du catalogue perdent la leur.
+ net?:boolean;
  // Les prestations de l'entreprise, et ce qu'il faut faire quand l'une d'elles est choisie.
  catalogue?:{services:Service[];pick:(s:Service,next:EditLine[])=>void};
  // Un taux vient d'être choisi pour toutes les lignes.
@@ -38,7 +35,7 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
  }
  function pick(id:string){
   const s=catalogue?.services.find(s=>s.id===id);if(!s)return;
-  const line=typedLine({label:s.label,qty:1,unit:s.price??0,rate},taxed),hole=lines.find(blank);
+  const line=net?toNet(typedLine({label:s.label,qty:1,unit:s.price??0,rate:2000},true)):typedLine({label:s.label,qty:1,unit:s.price??0,rate},taxed),hole=lines.find(blank);
   // La case vide où l'artisan vient de choisir sert à la ligne suivante.
   if(hole)renew({...emptyLine(rate),id:hole.id});
   // Sans prix au catalogue, le clavier s'ouvre sur la case du prix.
@@ -54,11 +51,11 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
    // Seule une case à écrire replie la ligne d'avant : sous un bouton ou une liste, l'écran bougerait pendant la touche.
    return <div className="bill-edit" key={l.id} id={'line-'+l.id} role="group" aria-label={n?'Ligne '+n:'Ligne suivante'} tabIndex={-1} onFocus={({target:field})=>{if(field instanceof HTMLInputElement&&open!==l.id)holdStill(field,()=>setOpen(l.id))}}>
     <div className="line-name"><label data-help="line.label">{n?'Désignation '+n:'Ajouter une ligne'}<input required={needed} maxLength={160} enterKeyHint="next" value={l.label} onChange={e=>set(l,{label:e.target.value})}/></label>
-     {blank(l)&&!!catalogue?.services.length&&<select data-help="line.catalogue" aria-label="Ajouter depuis le catalogue" value="" onChange={e=>pick(e.target.value)}><option value="">Catalogue</option>{catalogue.services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price))}</option>)}</select>}</div>
+     {blank(l)&&!!catalogue?.services.length&&<select data-help="line.catalogue" aria-label="Ajouter depuis le catalogue" value="" onChange={e=>pick(e.target.value)}><option value="">Catalogue</option>{catalogue.services.map(s=><option key={s.id} value={s.id}>{s.label+(s.price===null?'':' · '+euros(s.price)+(net?' TTC':''))}</option>)}</select>}</div>
     {n>0&&<div className="bill-qty">
      <label data-help="line.qty">Quantité<input required={needed} inputMode="decimal" enterKeyHint="next" maxLength={7} value={l.qty} onChange={e=>set(l,{qty:e.target.value})}/></label>
      <label data-help="line.unit">Unité<select value={l.measure??''} onChange={e=>set(l,{measure:measures.find(m=>m===e.target.value)})}><option value="">unité</option>{measures.map(m=><option key={m} value={m}>{m}</option>)}</select></label>
-     <label data-help="line.price">{taxed?'Prix TTC (€)':'Prix (€)'}<input data-price required={needed} inputMode="decimal" enterKeyHint="next" maxLength={9} value={l.unit} onChange={e=>set(l,{unit:e.target.value})}/></label>
+     <label data-help="line.price">{taxed?'Prix TTC (€)':net?'Prix HT (€)':'Prix (€)'}<input data-price required={needed} inputMode="decimal" enterKeyHint="next" maxLength={9} value={l.unit} onChange={e=>set(l,{unit:e.target.value})}/></label>
      <button type="button" className="iconbtn danger" data-help="line.remove" aria-label={'Supprimer la ligne '+n} disabled={lines.length===1} onClick={()=>{aim('#bill-lines');edit(lines.filter(o=>o!==l))}}><Trash2/></button>
     </div>}
     {n>0&&(each||done&&line.qty!==1)&&<div className="line-foot">
@@ -73,7 +70,7 @@ export function LineEditor({lines,edit,taxed,catalogue,rated}:{lines:EditLine[];
     const next=Number(e.target.value);split(!next);
     if(next){edit(lines.map(l=>({...l,rate:next})));rated?.(next)}
    }}>{highFirst.map(r=><option value={r} key={r}>{rateText(r)+(site?reasons[r]??'':'')}</option>)}<option value="">Un taux par ligne</option></select></label>}
-   <div className="billtotal" data-help="line.total">{taxed?<><b>{euros(t.gross)} TTC</b><small>{euros(t.net)} HT</small><small>TVA {euros(t.tax)}</small></>:<><span>Total</span><b>{euros(t.gross)}</b></>}</div>
+   <div className="billtotal" data-help="line.total">{taxed?<><b>{euros(t.gross)} TTC</b><small>{euros(t.net)} HT</small><small>TVA {euros(t.tax)}</small></>:<><span>{net?'Total HT':'Total'}</span><b>{euros(t.gross)}</b></>}</div>
   </div>
  </div>
 }
@@ -99,7 +96,7 @@ export function PDFButtons({name,title,build,print=true}:{name:string;title:stri
  return <div className="not-paper pdf-buttons">
   {file?<><a className="btn primary full" data-help="pdf.download" download={file.file.name} href={file.url}><Download/>Télécharger le PDF</a>
     {navigator.canShare?.({files:[file.file]})&&<button type="button" className="btn outline full" data-help="pdf.share" onClick={share}><Share2/>Partager le PDF</button>}</>:
-    failed?<Notice message={{text:'PDF direct indisponible pour ce texte. Utilise l’impression.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
+    failed?<Notice message={{text:print?'PDF direct indisponible pour ce texte. Utilise l’impression.':'Le PDF ne peut pas se faire avec ce texte. Enlève les signes inhabituels, comme un émoji, puis réessaie.',error:true}}/>:<p role="status">Préparation du PDF…</p>}
   <Notice message={message?{text:message,error:true}:null}/>
   {print&&<PrintButton full/>}
  </div>

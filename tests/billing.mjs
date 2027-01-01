@@ -79,19 +79,16 @@ test('Avoir lié, série continue, réémission après nouveau brouillon, archiv
  const archive=await openBackup(await sealBackup(snap,pass),pass);
  assert.deepEqual(archive.book,book);
 });
-const cgi='TVA non applicable, art. 293 B du CGI';
-test('Franchise en base : les factures et les avoirs portent la mention de l’article 293 B du CGI',()=>{
- const issuer={...seller,tax:'franchise',vatId:''},lines=[{...draft.lines[0],rate:0}];
- const b=invoicing.makeInvoice(issuer,{...draft,lines},day,day,43);
- assert.equal(terms(b)[0],cgi);
- assert.equal(terms(invoicing.makeCredit(b,day,44,'Rectification'))[0],cgi);
- assert.ok(terms({...b,issuer:seller}).every(t=>!t.includes('TVA non applicable')));
-});
-test('Franchise en base : quand la mention change, une facture déjà émise garde la sienne',()=>{
- const changed=[...invoicing.franchise,{from:'2027-01-01',text:'Mention suivante'}];
- assert.equal(invoicing.franchiseText('2026-12-31',changed),cgi);
- assert.equal(invoicing.franchiseText('2027-01-01',changed),'Mention suivante');
- assert.equal(invoicing.franchise.length,1);
+// La TVA quitte le code général des impôts le 1er janvier 2027. Une facture déjà émise garde la mention de son jour, et son avoir prend celle du sien.
+const cgi='TVA non applicable, art. 293 B du CGI',cibs='TVA non applicable, art. L. 233-3 du CIBS';
+test('Franchise en base : la mention suit la date du document, CGI en 2026 puis CIBS dès le 1er janvier 2027',()=>{
+ const issuer={...seller,tax:'franchise',vatId:''},lines=[{...draft.lines[0],rate:0}],made=on=>invoicing.makeInvoice(issuer,{...draft,lines},on,on,43);
+ const old=made('2026-12-31');
+ assert.equal(terms(old)[0],cgi);
+ assert.equal(terms(made('2027-01-01'))[0],cibs);
+ assert.equal(terms(invoicing.makeCredit(old,'2026-12-31',44,'Rectification'))[0],cgi);
+ assert.equal(terms(invoicing.makeCredit(old,'2027-01-04',44,'Rectification'))[0],cibs);
+ assert.ok(terms({...old,issuer:seller}).every(t=>!t.includes('TVA non applicable')));
 });
 test('Aucune émission avec confirmation manquante, date, brouillon ou profil périmé',async()=>{
  const {bill,read}=await setup();
@@ -189,4 +186,24 @@ test('Rendu de la facturation, de la connexion des agendas et des aperçus sans 
  assert.match(view({type:'document',bill:invoice}),/F-000043/);
  assert.doesNotMatch(view({type:'document',bill:invoice}),/Arwetowa/);
  assert.match(view(),/F-000043/);
+});
+test('Une facture se retrouve par son numéro, son client, son bon de commande ou son SIREN',()=>{
+ const {filterBills}=invoicing,make=(seq,more)=>invoicing.makeInvoice(seller,{...draft,...more},day,day,seq);
+ const docs=[make(43,{buyer:'Boulangerie Roth',purchase:'BC-2027/12',buyerSiren:'552100554'}),make(44,{buyer:'Inès Keller',purchase:'',buyerSiren:''})];
+ const found=q=>filterBills(docs,q).map(b=>b.number);
+ assert.deepEqual(found(''),['F-000043','F-000044']);
+ for(const q of ['F-000043','f000043','roth','bc 2027/12','552 100 554'])assert.deepEqual(found(q),['F-000043'],q);
+ assert.deepEqual(found('ines'),['F-000044']);
+ assert.deepEqual(found('personne'),[]);
+});
+test('La recherche de l’en-tête montre aussi les factures, sauf si le module est masqué',async()=>{
+ const {createElement:el}=await import('react');
+ const {renderToStaticMarkup}=await import('react-dom/server');
+ const {Workspace}=await import('../app/ui.tsx');
+ const {Dialogs}=await import('../app/dialogs.tsx');
+ const {newCompany}=await import('../app/company.ts');
+ const b=invoicing.makeInvoice(seller,draft,day,day,43),book={issuer:seller,drafts:[],docs:[b]},company=newCompany();
+ const view=company=>renderToStaticMarkup(el(Workspace.Provider,{value:{day,date:day,company,book,rows:arrange([p,visit]),getPerson:()=>p}},el(Dialogs,{panel:{type:'search'}})));
+ assert.match(view(company),/<h3>Factures<\/h3>[\s\S]*F-000043/);
+ assert.doesNotMatch(view({...company,modules:company.modules.filter(id=>id!=='billing')}),/F-000043/);
 });

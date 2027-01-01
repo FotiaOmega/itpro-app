@@ -7,7 +7,7 @@ export const fileLimit=32_000_000,contactLimit=5000;
 // Son message dit à l'artisan quoi faire.
 export class FileError extends Error {}
 // « twin » : la raison de croire à un doublon, vide pour un nouveau client.
-export type Found={person:Person;twin:string};
+type Found={person:Person;twin:string};
 // « unsure » : les contacts dont le fichier ne dit pas s'ils sont professionnels. « ignored » : ce que le fichier contient et que la fiche client n'a pas.
 export type Reading={kind:'csv'|'vcard';found:Found[];unnamed:number;erased:number;unsure:number;ignored:string[]};
 type Place={street:string;city:string};
@@ -16,7 +16,7 @@ type Raw={names:string[];firms:string[];pro:boolean|null;phones:string[];emails:
 
 // --- Du fichier au texte ---
 
-function decode(bytes:Uint8Array){
+export function decode(bytes:Uint8Array){
  const begins=(...signs:number[])=>signs.every((n,i)=>bytes[i]===n);
  // Un classeur récent est un dossier compressé. Un ancien classeur Excel a sa propre marque.
  if(begins(0x50,0x4b,3,4)||begins(0xd0,0xcf,0x11,0xe0))throw new FileError('C’est un classeur ou un dossier compressé. Ouvre-le, enregistre le tableau au format CSV, puis choisis ce nouveau fichier.');
@@ -98,7 +98,7 @@ function personOf(raw:Raw,pro:boolean):{person:Person;keys:string[]}{
 
 // --- Un tableau CSV ---
 
-function cells(text:string,sign:string){
+export function cells(text:string,sign:string){
  const rows:string[][]=[];
  let row:string[]=[],cell='',quoted=false;
  for(let i=0;i<text.length;i++){
@@ -122,7 +122,7 @@ function cells(text:string,sign:string){
 }
 type Kind='id'|'skip'|'email'|'phone'|'siret'|'vat'|'street'|'more'|'full'|'zip'|'city'|'country'|'civil'|'name'|'first'|'last'|'legal'|'company'|'type'|'note'|'';
 // « CodePostal », « code_postal » et « Tel1 » se lisent comme « code postal » et « tel 1 ».
-const plain=(s:string)=>s.slice(0,80).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2').replace(/(\p{L})(\d)/gu,'$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+export const plain=(s:string)=>s.slice(0,80).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2').replace(/(\p{L})(\d)/gu,'$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 // Les titres de colonnes d'un tableur français, de Google Contacts et d'Outlook. L'ordre compte : « Adresse e-mail » est un e-mail.
 // Vide : une colonne que la fiche n'a pas, et que l'aperçu nomme. « skip » : un titre technique, qui n'apprend rien.
 const columns:[Kind,RegExp][]=[

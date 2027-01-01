@@ -18,6 +18,7 @@ import {chaseReason,depositOf,firstPayment,lastWithdrawal,newQuote,quoteTotal} f
 import {lowered,makeRebate} from '../app/rebate.ts';
 import {backupDays} from '../app/retention.ts';
 import {sellerSchema} from '../app/seller.ts';
+import {serviceIds} from '../app/services.ts';
 import {client,company,day,offers,planned} from './support/everything.mjs';
 
 // Un écran inventé, pour suivre un guide sans navigateur.
@@ -217,9 +218,10 @@ const asked={
   'relance':'ask.chase','relancer un client':'ask.chase','il ma pas repondu':'ask.chase','relancer mon devis':'focus.chase',
   'le client a dit oui':'quote.agree','le client a refusé':'quote.refused','faire signer':'quote.agree','facture sans devis':'bill.prepare','prix horaire':'line.unit','main doeuvre':'line.unit',
   'rdv':'new.visit','deplacer un rdv':'job.edit','annuler un rdv':'job.state','client absent':'job.state','durée du chantier':'job.minutes','bon dintervention':'job.print',
-  'rappel':'new.task','notification':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
+  'rappel':'new.task','notification':'task.ring','mon téléphone doit sonner':'task.ring','me prévenir avant un rendez-vous':'diary.lead','appeler un client':'contact.call','gps':'contact.route','doublon':'client.same','importer mes contacts':'clients.import',
   'code expirer':'login.again','mot de passe oublié':'login.send','installer':'install.open','iphone':'install.open','pas de reseau':'nav.offline','supprimer mes données':'closing.open','qui voit mes fiches':'nav.private',
   'siret':'issuer.siren','kbis':'issuer.siren','rib':'issuer.instructions','retractation':'quote.withdrawal','mes charges':'new.expense','logo':'logo.pick','écrit trop petit':'ask.small',
+  'autoliquidation':'quote.reverse','sous traitant btp':'quote.reverse','facture sous-traitant':'draft.reverse','retractation entreprise':'quote.small','tva réduite sans devis':'draft.housing',
   // Les cas rares, avec les mots de quelqu'un qui n'a pas l'habitude.
   'code reçu par e-mail':'login.code','je ne reçois pas le code':'login.code','message introuvable':'login.code','session expirée':'ask.session','je suis deconnecter':'ask.session','accès refusé':'ask.session','mon téléphone est en panne':'ask.phone',
   'raccourcis':'nav.more','graphique':'chart.value','montant du mois':'home.month','total du mois':'home.month','la liste est vide':'ask.empty','a traiter':'focus.all','qui peut voir mes données':'nav.private',
@@ -233,8 +235,8 @@ const asked={
   'impossible d’enregistrer':'stuck','ca enregistre pas':'stuck','le champ est rouge':'stuck','je me suis trompé de montant':'mistake','mauvais prix':'mistake',
   'je suis perdu':'lost','je comprend rien':'lost','ca marche pas':'stuck','ça bloque':'stuck','le bouton est gris':'stuck','message derreur':'stuck','je me suis tromper':'mistake','jai fait une erreur':'mistake',
   // Ce qui n'existe pas encore se dit, au lieu d'une réponse à côté.
-  'photo du chantier':'ask.absent','urssaf':'ask.absent','facture électronique':'ask.absent','appel manqué':'ask.absent','stock':'ask.absent','ajouter un salarié':'ask.absent',
-  'photos avant après':'ask.absent','signer à distance':'ask.absent','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'ask.absent','cotisations':'ask.absent'
+  'photo du chantier':'ask.photos','urssaf':'take.open','facture électronique':'einvoice.open','appel manqué':'ask.absent','stock':'page.stock','ajouter un salarié':'team.invite',
+  'photos avant après':'ask.photos','signer à distance':'quote.remote','assistant vocal':'ask.absent','commande vocale':'ask.absent','portefeuille de cartes':'ask.absent','travail en équipe':'page.team','cotisations':'take.open'
 };
 test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   const find=searcher(library,'plombier'),wrong=Object.entries(asked).filter(([query,id])=>find(query)[0]!==id);
@@ -242,11 +244,34 @@ test('La recherche part des mots de l’artisan, avec ses fautes',()=>{
   assert.equal(mistakes('acompte','accompte',2),1);
   assert.equal(mistakes('devis','xylophone',2)>2,true);
 });
+test('Le paiement en ligne ne s’explique que là où une caisse est branchée',()=>{
+  const find=searcher(library,'plombier'),firm=company('plombier');
+  for(const query of ['faire payer par carte','paiement en ligne','payer en trois fois']){
+    assert.equal(find(query,firm)[0],'ask.card',query);assert.ok(!find(query,firm).some(id=>id.startsWith('online.')||id==='rush.card'),query);
+    assert.ok(find(query,firm,{cashier:true})[0].startsWith('online.'),query);assert.ok(!find(query,firm,{cashier:true}).includes('ask.card'),query);
+  }
+});
+test('Un service extérieur ne s’explique que là où il est branché',()=>{
+  const find=searcher(library,'plombier'),firm=company('plombier'),told=(query,opened)=>find(query,firm,opened).filter(id=>topics[id]?.service||topics[id]?.serviced);
+  for(const [query,service,first] of [['envoyer un texto','sms','message.post'],['intelligence artificielle','texte','suggest.box'],['recommandé électronique','lettre','lre.box'],['google business','google','google.post']]){
+    assert.deepEqual(told(query),[],query);assert.equal(find(query,firm,{services:[service]})[0],first,query);
+    assert.ok(told(query,{services:serviceIds.filter(id=>id!==service)}).every(id=>topics[id].service!==service),query);
+  }
+  assert.deepEqual([moduleState(topics['services.open'],firm),moduleState(topics['services.open'],firm,{services:['sms']})],['gone','on']);
+});
+test('Les photos ne se promettent que là où elles existent',()=>{
+  const find=searcher(library,'plombier'),firm=company('plombier');
+  for(const query of ['photo du chantier','mettre une photo','photos avant après','prendre une photo']){
+    assert.equal(find(query,firm)[0],'ask.photos',query);assert.equal(find(query,firm,true)[0],'photo.box',query);
+    assert.ok(!find(query,firm).some(id=>id.startsWith('photo.')),query);assert.ok(!find(query,firm,true).includes('ask.photos'),query);
+  }
+  assert.deepEqual([moduleState(topics['photo.box'],firm),moduleState(topics['photo.box'],firm,true),moduleState(topics['ask.photos'],firm,true)],['gone','on','gone']);
+});
 test('Ce qui est écrit à l’écran se trouve du premier coup, mot pour mot',()=>{
   for(const trade of ['plombier','coiffeur','graphiste']){
     const find=searcher(library,trade),lost=[];
-    for(const {title,ask} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
-      const text=fill(line,trade),[first]=find(text),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
+    for(const {title,ask,photos,cashier,service,serviced} of Object.values(topics))for(const line of [title,ask].filter(Boolean)){
+      const text=fill(line,trade),[first]=find(text,undefined,{photos,cashier,services:service||serviced?serviceIds:[]}),names=first?[library[first].title,library[first].ask??''].map(t=>fill(t,trade)):[];
       if(!names.includes(text))lost.push(text+' → '+(names[0]??'rien'));
     }
     assert.deepEqual(lost,[],trade);
@@ -259,7 +284,7 @@ test('La recherche connaît les mots de chaque métier et le vocabulaire du comp
   assert.equal(answers('plombier','où sont mes interventions')[0],'page.calendar');
   // Le matériel suivi n'existe pas pour un graphiste : aucune réponse n'en parle.
   for(const query of ['numéro de série','garantie','entretien'])assert.deepEqual(answers('graphiste',query).filter(id=>topics[id]?.module==='devices'),[],query);
-  assert.equal(answers('plombier','garantie')[0],'device.warranty');
+  assert.deepEqual(['garantie','fin de garantie'].map(q=>answers('plombier',q)[0]),['cover.state','device.warranty']);
 });
 test('Sans réponse sûre, la recherche se tait. En cas de doute, elle pose une question',()=>{
   const find=searcher(library,'plombier');

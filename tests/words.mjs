@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readdirSync,readFileSync} from 'node:fs';
+import ts from 'typescript';
 import {createElement as el} from 'react';
 import {renderToStaticMarkup as html} from 'react-dom/server';
 import {arrange,newPerson,total} from '../app/model.ts';
@@ -48,6 +50,17 @@ test('La phrase s’accorde avec le mot du métier',()=>{
   assert.match(render(company('plombier'),{panel:{type:'detail',id:paid.id}}),/Réglée le 24 décembre 2026/);
 });
 
+test('Une ligne de liste ne dit pas deux fois la même chose, comme le nom d’un client',()=>{
+  // « Essai … » : une fiche d'essai porte le même texte dans toutes ses cases.
+  const twice=new Set();
+  for(const trade of ['plombier','coiffeur','graphiste'])
+    for(const screen of everything(trade))for(const [,line] of screen.matchAll(/<small class="clip">(.*?)<\/small>/g)){
+      const parts=line.replace(/<[^>]+>/g,'·').split('·').map(part=>part.trim()).filter(Boolean),again=parts.find((part,i)=>parts.indexOf(part)!==i&&!part.startsWith('Essai '));
+      if(again)twice.add(again);
+    }
+  assert.deepEqual([...twice],[]);
+});
+
 test('Aucun signe ne passe seul à la ligne : « deux-points », point d’interrogation, guillemets, pourcentage',()=>{
   // Ce que l'œil lit : les textes, et les exemples écrits dans les champs vides.
   const read=screen=>[...screen.matchAll(/ placeholder="([^"]*)"/g)].map(m=>m[1]).concat(screen.replace(/<(style|script)[\s\S]*?<\/\1>/g,'').split(/<[^>]*>/));
@@ -58,6 +71,12 @@ test('Aucun signe ne passe seul à la ligne : « deux-points », point d’inter
       if(found)alone.add(found[0]);
     }
   assert.deepEqual([...alone],[]);
+});
+test('Aucune phrase ne finit par deux points : « 31 déc. » en porte déjà un',()=>{
+  const twice=new Set();
+  for(const trade of ['plombier','mecanicien','graphiste'])
+    for(const screen of everything(trade))for(const text of screen.replace(/<(style|script|textarea)[\s\S]*?<\/\1>/g,'').split(/<[^>]*>/)){const found=text.match(/.{0,30}(?<!\.)\.\.(?!\.)/);if(found)twice.add(found[0])}
+  assert.deepEqual([...twice],[]);
 });
 test('Aucun « 0 » perdu dans une page',()=>{
   // React écrit « 0 » quand une condition vaut zéro. Un vrai compte est seul dans son élément.
@@ -165,14 +184,14 @@ test('Un animal n’a ni garantie ni passage à l’atelier : il a une date pour
     assert.match(render(firm,{panel:{type:'more'}}),/lucide-paw-print/);
     assert.match(render(firm,{entries}),/Animaux à revoir/);
     assert.match(render(firm,{page:'tasks',entries:[client]}),/Aucun animal à revoir/);
-    assert.deepEqual(deviceTable([pet],[client],trades[trade].follow),[['Client','Animal','Catégorie','Numéro de puce ou de tatouage','À revoir'],['Cliente de contrôle','Rex','Chien','250 268 500 000 000',day]]);
+    assert.deepEqual(deviceTable([pet],[client],trades[trade].follow),[['Client','Animal','Catégorie','Numéro de puce ou de tatouage','À revoir','Rythme en mois','Caractéristiques','Relevé le'],['Cliente de contrôle','Rex','Chien','250 268 500 000 000',day,'','','']]);
   }
   // Une fiche créée sous un autre métier peut avoir une situation : elle ne s'affiche pas sur un animal.
   assert.doesNotMatch(render(company('toiletteur'),{page:'devices',entries:[client,{...pet,status:'En attente de pièce'}]}),/pièce/);
   // Une voiture garde tout son suivi.
   const garage=render(company('mecanicien'),{panel:{type:'device',row:followed}});
   for(const text of ['Situation','Fin de garantie','Maintenance'])assert.ok(garage.includes(text),text);
-  assert.deepEqual(deviceTable([followed],[client],trades.mecanicien.follow),[['Client','Véhicule','Catégorie','Immatriculation ou n° de série','Situation','Fin de garantie','Maintenance'],['Cliente de contrôle','Rex','Autre','AB-123','Chez le client',day,day]]);
+  assert.deepEqual(deviceTable([followed],[client],trades.mecanicien.follow),[['Client','Véhicule','Catégorie','Immatriculation ou n° de série','Situation','Fin de garantie','Maintenance','Rythme en mois','Caractéristiques','Relevé le'],['Cliente de contrôle','Rex','Autre','AB-123','Chez le client',day,day,'','','']]);
 });
 
 test('Les métiers à rendez-vous sont prévenus de ne noter aucune donnée de santé',()=>{
@@ -192,4 +211,18 @@ test('Les prestations proposées aux nouveaux métiers ont une majuscule et un s
     assert.equal(list.length,6,trade);
     assert.ok(list.every(s=>/^\p{Lu}/u.test(s.label)&&s.label.length<=60),trade);
   }
+});
+// Deux fichiers parlent quand l'application n'est pas là : aucune scène ne les montre.
+test('Les messages écrits hors de l’application gardent leurs signes avec le mot d’avant',()=>{
+  for(const file of ['app/rescue.js','public/sw.js'])for(const [text] of readFileSync(file,'utf8').replace(/^\s*\/\/.*$/gm,'').matchAll(/'[^'\n]*'/g))
+    assert.equal(text.match(/.{0,40}(?: [:;?!»%€]|« ).{0,20}/)?.[0],undefined,file);
+});
+test('Aucun signe d’échappement ne s’affiche tel quel : le texte d’un écran prend « &nbsp; »',()=>{
+  const wrong=[];
+  for(const file of readdirSync('app').filter(f=>f.endsWith('.tsx'))){
+    const src=ts.createSourceFile(file,readFileSync('app/'+file,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+    // Entre deux balises et dans un attribut entre guillemets, « \u00a0 » n'est pas compris : l'écran montrerait ces six signes.
+    (function walk(node){if((ts.isJsxText(node)||ts.isStringLiteral(node)&&ts.isJsxAttribute(node.parent))&&/\\u[0-9a-f]{4}/i.test(node.getText()))wrong.push(file+' : '+node.getText().trim().slice(0,80));ts.forEachChild(node,walk)})(src);
+  }
+  assert.deepEqual(wrong,[]);
 });

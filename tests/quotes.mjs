@@ -12,6 +12,7 @@ import {accept,depositOf,jobFrom,newQuote,quoteMessage,filterQuotes,quoteState,q
 import {makeQuotePDF} from '../app/quotePdf.ts';
 import {openPaper} from '../app/pdfKit.ts';
 import {emptyBook,issueProblem,makeInvoice,newDraft,terms} from '../app/invoicing.ts';
+import {franchiseText} from '../app/seller.ts';
 import {visible} from '../app/company.ts';
 import {withdrawalForm,withdrawalNotice} from '../app/withdrawal.ts';
 import {Workspace} from '../app/ui.tsx';
@@ -463,7 +464,7 @@ test('Chaque état du devis propose les bonnes actions',()=>{
 test('Le devis affiché porte l’entreprise, le client, les lignes, les montants et les mentions',()=>{
   const paper=(q,more)=>shown({panel:{type:'quote',id:q.id},rows:[q],...more});
   const free=paper(one);
-  for(const text of ['Devis D-000001','Martin Plomberie EI','SIREN 123456782','12 rue du Test','Cliente de contrôle','3 rue des Lilas','Pose de carrelage','12,5 m² × 45,00 €','562,50 €','1 unité × 25,00 €','587,50 €','Devis gratuit','TVA non applicable, art. 293 B du CGI'])
+  for(const text of ['Devis D-000001','Martin Plomberie EI','SIREN 123456782','12 rue du Test','Cliente de contrôle','3 rue des Lilas','Pose de carrelage','12,5 m² × 45,00 €','562,50 €','1 unité × 25,00 €','587,50 €','Devis gratuit',franchiseText(day)])
     assert.ok(free.includes(text),text);
   // Sans TVA, ni « HT » ni « TTC » : le total est le prix à payer.
   assert.doesNotMatch(free,/ HT| TTC|Total TVA/);
@@ -541,7 +542,7 @@ test('L’accord du client : signature ou accord écrit, avec les règles d’un
 // Le client peut se rétracter quatorze jours, l'artisan ne peut rien encaisser pendant sept jours (code de la consommation, L221-18 et L221-10).
 test('Après l’accord d’un particulier, l’artisan lit les vraies dates : jusqu’à quand attendre, à partir de quand encaisser',()=>{
   const on=(more,today='2026-12-24',job)=>flat(withdrawalAdvice({...pending({withdrawal:'services'}),...signed,accepted:'2026-12-24',...more},today,job));
-  assert.match(on({}),/jusqu’au 7 janvier 2027 au moins/);
+  assert.match(on({}),/jusqu’au 7 janvier 2027\./);
   assert.match(on({}),/N’encaisse rien avant le 1er janvier 2027/);
   assert.match(on({}),/sauf pour une réparation urgente/);
   // Le premier jour où un paiement est permis, puis le dernier jour du délai, puis plus rien.

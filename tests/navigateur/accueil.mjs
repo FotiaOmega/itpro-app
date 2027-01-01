@@ -1,6 +1,7 @@
 // L'accueil au réveil : le prochain travail d'abord, avec Appeler, Itinéraire et Démarrer, puis ce qui est à traiter.
 // Un métier du bâtiment, un métier à rendez-vous et un indépendant, sur téléphone et sur ordinateur.
 import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {journey,startCompany} from './outils.mjs';
 
 const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -77,8 +78,13 @@ await journey({accounts},async site=>{
     check(states(email)==='fini plan'&&/Deuxième travail/.test(await card.innerText())&&!await card.getByRole('button',{name:'Démarrer'}).count(),about+'le travail du lendemain prend la place, sans bouton « Démarrer »');
     await capture('apres',{fullPage:true});
 
-    // Connexion lente : un rappel coché ne s'ouvre qu'une fois enregistré, sinon ce qu'on y écrirait serait refusé.
     const reminder=main.locator('.task-line').filter({hasText:task.label});
+    // Le téléphone sonne grâce à son agenda : un lien pour Google, un fichier pour les autres, avec ce qui est écrit à l'instant.
+    await reminder.locator('.task-open').click();await dialog.getByLabel('À faire').fill('Rappeler avant midi');
+    const [alert]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Apple ou autre'}).click()]),link=new URL(await dialog.getByRole('link',{name:'Google Agenda'}).getAttribute('href'));
+    check(/SUMMARY:Rappeler avant midi\r\nBEGIN:VALARM/.test(readFileSync(await alert.path(),'utf8'))&&link.searchParams.get('text')==='Rappeler avant midi',about+'un rappel se met dans l’agenda, avec une alerte');
+    await dialog.locator('[data-help="sheet.close"]').click();await dialog.getByRole('button',{name:'Abandonner'}).click();
+    // Connexion lente : un rappel coché ne s'ouvre qu'une fois enregistré, sinon ce qu'on y écrirait serait refusé.
     await page.route('**/api/records',async route=>{if(route.request().method()!=='POST')return route.continue();const answer=await route.fetch();await page.waitForTimeout(800);await route.fulfill({response:answer})});
     await reminder.getByRole('button',{name:'Terminer '+task.label}).click();
     check(await reminder.locator('.task-open').isDisabled(),about+'un rappel coché ne s’ouvre pas pendant son enregistrement');

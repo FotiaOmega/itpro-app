@@ -32,4 +32,11 @@ try{
   await time('Page Clients',async()=>{await bar('Clients');await next.getByText('Client 000').first().waitFor()});
   await time('Page Finances',async()=>{await bar('Finances');await next.getByRole('heading',{name:'À encaisser'}).waitFor();await next.getByText('Client 0').first().waitFor()});
   await time('Page Planning',async()=>{await bar('Planning');await next.getByRole('heading',{name:'Interventions'}).waitFor()});
+  // La mémoire, une fois le ménage fait : après l'ouverture, puis après trente changements de page. Si elle monte sans arrêt, quelque chose reste.
+  await slow.send('Emulation.setCPUThrottlingRate',{rate:1});
+  const memory=async()=>{await slow.send('HeapProfiler.enable');await slow.send('HeapProfiler.collectGarbage');return Math.round((await slow.send('Runtime.getHeapUsage')).usedSize/1024/102.4)/10};
+  const tour=async()=>{for(const name of ['Clients','Finances','Planning'])await bar(name);await next.waitForTimeout(200)};
+  await next.reload();await next.getByRole('heading',{name:/Bonjour/}).waitFor();await next.waitForTimeout(1000);
+  const opened=await memory();for(let i=0;i<5;i++)await tour();const middle=await memory();for(let i=0;i<5;i++)await tour();
+  console.log('  Mémoire, 2 600 fiches      '+opened+' Mo à l’ouverture, '+middle+' Mo après 15 pages, '+await memory()+' Mo après 30');
 }finally{await site.close()}

@@ -27,7 +27,7 @@ test('Les anciens noms ne restent que là où un changement perdrait des donnée
     [join('app','backup.ts')]:/const magic=encoder\.encode\('BURODEPOCHE\\x01'\)/,
     // Quelqu'un peut encore taper l'ancien nom dans la recherche de l'aide.
     [join('app','help.ts')]:/arwetowa burodepoche/,
-    [join('scripts','offsite','save.ts')]:/family='burodepoche-'/,
+    [join('scripts','offsite','save.ts')]:/familyOf=\(online:boolean\)=>'burodepoche-'/,
     [join('scripts','offsite','base.ts')]:/tmpdir\(\),'burodepoche-'/,
     [join('scripts','offsite','archive.ts')]:/\(\?:d’Arwetowa\|de Burodepoche\)/
   };
@@ -46,7 +46,7 @@ test('Le logo, l’onglet, l’icône installée et l’e-mail disent le même n
   const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8')),layout=readFileSync('app/layout.tsx','utf8');
   assert.deepEqual([manifest.name,manifest.short_name],[name,name]);
   assert.ok(layout.includes('title: "'+name+'"')&&layout.includes("title:'"+name+"'"));
-  assert.ok(readFileSync('lib/mail.ts','utf8').includes("sender:{name:'"+name+"'"));
+  assert.ok(readFileSync('lib/mail.ts','utf8').includes("from:name='"+name+"'"));
 });
 
 test('Deux fichiers ne se distinguent jamais par une majuscule : Windows et Mac les confondent',()=>{

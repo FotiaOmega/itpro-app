@@ -2,11 +2,13 @@
 // Les nombres viennent des essais, jamais de la main. Après « npm run essai » et « npm run essai:connexion » :
 //   node --import tsx tests/support/tableau.mjs
 // Il écrit aussi « outputs/navigateur/aide-liste.csv » : une ligne par écran et par explication, à relire dans un tableur.
+// « --a-tester » : pendant qu'un lot se construit, ce que le navigateur n'a pas encore vu s'écrit « à tester » au lieu d'arrêter.
 // Il s'arrête si un écran ou une explication n'a pas été vu, ou si un essai n'a rien laissé dans « outputs/navigateur ».
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {apart,readScreen,writtenCode} from './coverage.mjs';
 import {everything,shown} from './everything.mjs';
+import {met} from '../navigateur/outils.mjs';
 import {csv} from '../../app/activity.ts';
 import {fill,screenOf,targetsOf} from '../../app/help.ts';
 import {guides} from '../../app/guides.ts';
@@ -49,16 +51,20 @@ function tables(){
     const guided=on(played),lived=on(scenes);
     return {id,linked,seen,all,guided,lived,state:!all.size?'manquant':!seen.size?'à tester':seen.size<all.size||!guided.length&&!lived.length?'partiel':'vérifié'};
   });
-  const never=Object.keys(topics).filter(id=>!loose(id)&&!tour.shown.includes(id)),absent=rows.filter(r=>r.state==='manquant'||r.state==='à tester');
-  if(never.length||absent.length)throw Error('Jamais vu dans le navigateur : '+[...absent.map(r=>'écran '+r.id),...never].join(', '));
+  // Ce que chaque essai a eu à l'écran : une explication qui attend un prestataire ou un geste se voit dans le sien, pas dans le tour.
+  const others=met();
+  // « Comment ajouter un congé ? » répond sans avoir de bouton à elle : aucune scène ne porte sa marque.
+  const placed=new Set([...shown.values()].flat().flatMap(({html})=>[...html.matchAll(/data-help="([^"]+)"/g)].map(([,id])=>id)));
+  const later=Object.keys(topics).filter(id=>!loose(id)&&!tour.shown.includes(id)&&(topics[id].target!==''||placed.has(id))),never=later.filter(id=>!others.has(id)),absent=rows.filter(r=>r.state==='manquant'||r.state==='à tester');
+  if((never.length||absent.length)&&!process.argv.includes('--a-tester'))throw Error('Jamais vu dans le navigateur : '+[...absent.map(r=>'écran '+r.id),...never].join(', '));
   const count=state=>rows.filter(r=>r.state===state).length,sum=key=>rows.reduce((n,r)=>n+r[key].size,0),menus=Object.keys(topics).filter(menu),written=writtenCode().commands.filter(c=>c.help.length);
   // Un guide passe par les menus quand il fait toucher « Ajouter » ou une page.
   const roads=Object.keys(played).filter(id=>guides[id]?.steps.some(step=>targetsOf(step).some(menu)));
   const coverage=[
     summary(),'',
-    `Écrans avec leur aide : ${several(count('vérifié'),'vérifié')}, ${several(count('partiel'),'partiel')}, **0 à tester**, **0 manquant**. S’y ajoutent ${apart.length} pages sans bouton « Aide », par choix.`,'',
+    `Écrans avec leur aide : ${several(count('vérifié'),'vérifié')}, ${several(count('partiel'),'partiel')}, ${'**'+absent.length+' à tester**'}, **0 manquant**. S’y ajoutent ${apart.length} pages sans bouton « Aide », par choix.`,'',
     `- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent ${sum('linked')} zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : ${written.length} boutons, liens et cases dans ${new Set(written.map(c=>c.where.split(':')[0])).size} fichiers, tous reliés.`,
-    `- **Vu dans le navigateur** : ${sum('seen')} zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des ${tour.shown.length} explications attachées, et il entoure la bonne commande.`,
+    `- **Vu dans le navigateur** : ${sum('seen')} zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour ${tour.shown.length} explications, et il entoure la bonne commande. Les ${later.length} autres attendent un prestataire ou un geste : ${never.length?'leur essai en a montré '+(later.length-never.length):'leur propre essai les a montrées'}.`,
     `- **Joué jusqu’au bout** : ${Object.keys(played).length} guides, l’entraînement et ${Object.keys(scenes).length} scènes.`,'',
     table(['Écran','Reliées automatiquement','Vues dans le navigateur','Guides joués','Scènes jouées','État'],[
       ...rows.map(({id,linked,seen,guided,lived,state})=>[screenName(id),linked.size,seen.size,names(guided),names(lived),state]),

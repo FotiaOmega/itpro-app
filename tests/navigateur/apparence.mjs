@@ -19,6 +19,11 @@ function survey(){
   const wide=document.scrollingElement.scrollWidth-innerWidth;
   return {faint:[...faint.keys()],wide,dark:light(parse(getComputedStyle(document.body).backgroundColor))<.2};
 }
+// Dans une même colonne de l'accueil, une carte suit l'autre sans trou. Rend celles qui en laissent un, et de combien.
+function holes(){
+  const gap=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--g')),cards=[...document.querySelectorAll('.dashboard .card,.dashboard .revenue')].map(el=>[el.querySelector('h2')?.textContent??el.className,el.getBoundingClientRect()]);
+  return cards.flatMap(([name,box])=>{const above=cards.filter(([,b])=>b.bottom<=box.top+1&&b.left<box.right-1&&b.right>box.left+1).map(([,b])=>b.bottom);const space=above.length?Math.round(box.top-Math.max(...above)):0;return space>gap+4?[name+' '+space+' px']:[]});
+}
 const pages=['Planning','Clients','Finances','Facturation','Rappels','Matériel','Devis','Catalogue','Réglages'];
 await journey({},async site=>{
   const {check}=site,first=await site.visitor('lea@exemple.fr',{size:'ordinateur',name:'apparence'});
@@ -34,13 +39,14 @@ await journey({},async site=>{
   const company=await first.page.evaluate(async()=>(await (await fetch('/api/records')).json()).company);
   await put(first.page,{...newQuote(company,shift(today(),-9),people[4].id,legal),label:'Rénovation de la salle de bain',lines:[{label:'Dépose de l’ancienne baignoire',qty:1,unit:28000,rate:0},{label:'Douche à l’italienne',qty:1,unit:245000,rate:0}]});
   await first.context.close();
-  await Promise.all(['light','dark'].flatMap(theme=>['ordinateur','telephone'].map(async size=>{
+  await Promise.all([['light','ordinateur'],['light','tablette'],['light','telephone'],['dark','ordinateur'],['dark','telephone']].map(async([theme,size])=>{
     const name='apparence-'+(theme==='dark'?'sombre':'clair'),{page,context,capture,open}=await site.visitor('lea@exemple.fr',{size,name,colorScheme:theme}),dialog=page.getByRole('dialog'),said=name+', '+size;
     let screens=0;const faint=[],wide=[];
     const look=async label=>{await page.waitForTimeout(350);const seen=await page.evaluate(survey);screens++;faint.push(...seen.faint.map(text=>label+' '+text));if(seen.wide>1)wide.push(label+' +'+seen.wide);if(seen.dark!==(theme==='dark'))wide.push(label+' : mauvais thème');await capture(label.toLowerCase().replace(/[^a-z]+/g,'-'),{fullPage:!await dialog.count()})};
     const shut=async()=>{await dialog.locator('[data-help="sheet.close"]').first().click();await dialog.first().waitFor({state:'detached'})};
     await page.addInitScript(()=>{window.said=[];navigator.setAppBadge=async n=>{window.said.push(n)};navigator.clearAppBadge=async()=>{window.said.push(0)}});
     await page.goto(site.base+'/');await page.getByRole('heading',{name:/^Bonjour/}).waitFor();await look('Accueil');
+    const gaps=await page.evaluate(holes);check(!gaps.length,said+' : l’accueil ne laisse pas de trou'+(gaps.length?' : '+gaps.join(', '):''));
     const todo=Number(await page.locator('.today-panel h2 .count').innerText()),icon=await page.evaluate(()=>window.said.at(-1));
     check(todo>0&&icon===todo,said+' : l’icône de l’application donne le même nombre que « À traiter » ('+icon+')');
     await page.getByRole('button',{name:'Ajouter'}).filter({visible:true}).first().click();await look('Ajouter');
@@ -55,7 +61,7 @@ await journey({},async site=>{
     check(!faint.length,said+' : chaque texte se lit, sur '+screens+' écrans'+(faint.length?'. Trop pâles : '+[...new Set(faint)].slice(0,12).join(', '):''));
     check(!wide.length,said+' : rien ne dépasse'+(wide.length?' : '+wide.join(', '):''));
     await context.close();
-  })));
+  }));
   // La connexion et l'impression : le papier reste blanc, même quand l'appareil est en sombre.
   const {page}=await site.visitor(undefined,{size:'telephone',name:'apparence-connexion',colorScheme:'dark'});
   await page.goto(site.base+'/');await page.getByLabel('Adresse e-mail').waitFor();

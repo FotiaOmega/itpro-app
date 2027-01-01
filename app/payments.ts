@@ -67,7 +67,7 @@ export function detail(v:Visit,issuer:Seller|null,{bill,quote,paid,rate}:{bill?:
  if(bill)return bill.draft.lines;
  const free=issuer?.tax==='franchise';
  // Le prix ou le régime de TVA a pu changer depuis.
- const fits=(lines?:Line[])=>!!lines&&sums(lines).gross===total(v)&&(!issuer||lines.every(l=>(l.rate===0)===free));
+ const fits=(lines?:Line[])=>!!lines&&sums(lines).gross===total(v)&&(!issuer||lines.every(l=>(l.rate===0)===(free||!!quote?.reverse)));
  const known=[sumOf(paid)>0?lastTake(paid)?.lines:undefined,quote?.lines].find(fits);
  if(known)return known;
  if(free)return visitLines(v,0);
@@ -117,8 +117,11 @@ export const paymentsOf=({payments}:Pick<Store,'payments'>,id:string)=>linesOf(p
 const sumOf=(list:Payment[])=>list.reduce((n,p)=>n+p.amount,0);
 // L'argent gardé pour une seule fiche, travail ou devis : ce qui est reçu, moins ce qui est annulé ou rendu.
 export const kept=(rows:Pick<Store,'payments'>,id:string)=>sumOf(paymentsOf(rows,id));
+// Un travail qui n'est ni signé, ni facturé, ni réglé, ni annulé : son prix peut encore changer.
+export const canGrow=(rows:Pick<Store,'payments'>,billed:Pick<Map<string,unknown>,'has'>,v:Visit|undefined)=>!!v&&v.state!=='annule'&&!v.signature&&!billed.has(v.id)&&!kept(rows,v.id);
 // Les acomptes d'un devis comptent pour le travail qui en vient. Un travail annulé les rend au devis.
-export const depositsOf=(rows:Pick<Store,'payments'>,v:Visit)=>v.quote&&v.state!=='annule'?held(paymentsOf(rows,v.quote)):[];
+export const quoteJournal=(rows:Pick<Store,'payments'>,v:Visit)=>v.quote&&v.state!=='annule'?paymentsOf(rows,v.quote):[];
+export const depositsOf=(rows:Pick<Store,'payments'>,v:Visit)=>held(quoteJournal(rows,v));
 // Où en est l'argent d'un travail. Ses règlements et ses avoirs se rejouent dans leur ordre : pris à part, une remise et
 // l'argent rendu pour elle compteraient deux fois. « docs » : toutes les factures et tous les avoirs de l'entreprise.
 export function balance(rows:Pick<Store,'payments'>,v:Visit,docs:Bill[]){

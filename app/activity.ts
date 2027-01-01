@@ -1,7 +1,9 @@
 import {cap,categories,csvCell,euros,monthStats,newVisit,normalized,pretty,quoteNumber,readable,shift,slide,total,week,type Device,type Person,type Quote,type Store,type Visit} from './model';
+import {outgoings} from './spending';
 import {parisStart} from './paris';
 import {live} from './payments';
 import {signature,type Company} from './company';
+import {specsText} from './followed';
 import {device,trades,type Trade} from './trades';
 import {jobFor,placeName} from './words';
 
@@ -41,10 +43,10 @@ export function nextVisit(visits:Visit[],day:string,now=Date.now()){
 export const dueTasks=(rows:Pick<Store,'tasks'>,day:string)=>rows.tasks.filter(t=>!t.completed&&t.date<=day);
 // Où se rendre, ligne par ligne : le chantier écrit sur le devis, sinon chez le client. Rien quand le client vient, ou à distance.
 export const siteOf=(v:Visit,quotes:Quote[],p?:Person)=>v.place!=='onsite'?[]:
- (v.quote&&quotes.find(q=>q.id===v.quote)?.address||[p?.street,p?.city].join('\n')).split('\n').map(line=>line.trim()).filter(Boolean);
+ (v.site||v.quote&&quotes.find(q=>q.id===v.quote)?.address||[p?.street,p?.city].join('\n')).split('\n').map(line=>line.trim()).filter(Boolean);
 export function duplicate(v:Visit,date:string):Visit{
  return {...newVisit(date,v.clientId),service:v.service,label:v.label,place:v.place,
-  minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts};
+  minutes:v.minutes,time:v.time,state:v.state==='devis'?'devis':'plan',price:v.price,travel:v.travel,parts:v.parts,...(v.who&&{who:v.who}),...(v.branch&&{branch:v.branch}),...(v.site&&{site:v.site}),...(v.estate&&{estate:v.estate})};
 }
 export function needsService(d:Device,day:string){return !!d.maintenance&&d.maintenance<=shift(day,30)}
 export function endingWarranty(d:Device,day:string){return !!d.warranty&&d.warranty>=day&&d.warranty<=shift(day,30)}
@@ -76,8 +78,8 @@ export function matchesDevice(d:Device,p:Person|undefined,q:string){
 // Lignes du fichier exporté. Un animal n'a ni situation, ni garantie.
 export function deviceTable(devices:Device[],people:Person[],words:typeof device){
  const names=new Map(people.map(p=>[p.id,p.name]));
- return [['Client',words.name,'Catégorie',words.serial,...(words.object?['Situation','Fin de garantie']:[]),words.care],
-  ...devices.map(d=>[names.get(d.clientId)||'',d.label,d.family,d.serial,...(words.object?[d.status,d.warranty]:[]),d.maintenance])];
+ return [['Client',words.name,'Catégorie',words.serial,...(words.object?['Situation','Fin de garantie']:[]),words.care,'Rythme en mois','Caractéristiques','Relevé le'],
+  ...devices.map(d=>[names.get(d.clientId)||'',d.label,d.family,d.serial,...(words.object?[d.status,d.warranty]:[]),d.maintenance,d.every?String(d.every):'',specsText(d.specs).join('\n'),d.seen??''])];
 }
 // « left » : ce que le client doit encore pour ce travail.
 export function messageFor(v:Visit,company:Company,left:number){
@@ -101,8 +103,8 @@ export function reportYear(db:Store,year:string) {
   const key=year+'-'+String(i+1).padStart(2,'0');
   return {key,label:cap(pretty(key+'-01',{month:'long'})),...monthStats(db,key)};
  });
- const summary=monthStats(db,year+'-');
- const costs=categories.map(label=>({label,amount:db.expenses.filter(e=>e.category===label&&e.date.startsWith(year+'-')).reduce((n,e)=>n+e.amount,0)})).filter(c=>c.amount>0).sort((a,b)=>b.amount-a.amount);
+ const summary=monthStats(db,year+'-'),spent=outgoings(db);
+ const costs=categories.map(label=>({label,amount:spent.filter(e=>e.category===label&&e.date.startsWith(year+'-')).reduce((n,e)=>n+e.amount,0)})).filter(c=>c.amount>0).sort((a,b)=>b.amount-a.amount);
  return {summary,months,costs};
 }
 export function csv(rows:string[][]){
@@ -117,16 +119,16 @@ export function movements(db:Store,period:string) {
    const v=visits.get(p.target),q=quotes.get(p.target);
    return [p.day,p.amount>0?'Recette':'Remboursement',people.get((v??q)?.clientId??'')??'',q?'Acompte '+quoteNumber(q)+' · '+q.label:v?.label??p.lines[0].label,p.method,amount(p.amount)];
   }),
-  ...db.expenses.filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
+  ...outgoings(db).filter(e=>e.date.startsWith(period+'-')).map(e=>[e.date,'Dépense','',e.label,e.category,amount(e.amount)])
  ];
  return csv([['Date','Mouvement','Client','Libellé','Mode ou catégorie','Montant EUR'],...data.sort((a,b)=>a[0].localeCompare(b[0]))]);
 }
-export function download(name:string,data:string,type:string) {
+export function download(name:string,data:string|Blob,type:string) {
  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
-const timestamp=(time:number)=>new Date(time).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-const quote=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
+export const timestamp=(time:number)=>new Date(time).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+export const quoted=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/[,;]/g,'\\$&');
 function fold(s:string){
  const result:string[]=[];let bytes=0,part='';
  const encoder=new TextEncoder();
@@ -137,12 +139,13 @@ function fold(s:string){
  }
  result.push(part);return result.join('\r\n');
 }
-// Marque nos propres rendez-vous : ils sont ignorés quand l'agenda est réimporté.
+export const calendarOf=(events:string[])=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arwetowa//Planning//FR','CALSCALE:GREGORIAN',...events,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+// Marque nos propres rendez-vous et nos rappels : ils sont ignorés quand l'agenda est réimporté.
 export const calendarMark='@burodepoche';
 export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now(),details=true,lead=30,quotes:Quote[]=[]){
  const title=cap(jobFor(trade).name);
  const clients=new Map(people.map(p=>[p.id,p]));
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arwetowa//Planning//FR','CALSCALE:GREGORIAN'];
+ const lines:string[]=[];
  const planned=items.filter(openVisit);
  if(!planned.length)throw Error('Aucun rendez-vous à exporter.');
  for(const v of planned){
@@ -151,12 +154,11 @@ export function eventFile(items:Visit[],people:Person[],trade:Trade,now=Date.now
   const location=v.place==='onsite'?siteOf(v,quotes,p).join(', '):placeName(v.place,trade);
   lines.push('BEGIN:VEVENT','UID:'+v.id+calendarMark,'SEQUENCE:'+v.rev,'DTSTAMP:'+timestamp(now),
    'DTSTART:'+timestamp(start),'DTEND:'+timestamp(start+v.minutes*60000),'CLASS:PRIVATE',
-   'SUMMARY:'+quote(details?(p?.name||'Client')+' · '+v.label:title));
-  if(details&&location)lines.push('LOCATION:'+quote(location));
+   'SUMMARY:'+quoted(details?(p?.name||'Client')+' · '+v.label:title));
+  if(details&&location)lines.push('LOCATION:'+quoted(location));
   if(lead>0)lines.push('BEGIN:VALARM','TRIGGER:-PT'+lead+'M','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM');
   lines.push('END:VEVENT');
  }
- lines.push('END:VCALENDAR');
- return lines.map(fold).join('\r\n')+'\r\n';
+ return calendarOf(lines);
 }
 

@@ -32,6 +32,8 @@ const access={
   fix:'Une fiche que tu étais en train de remplir est à refaire : elle n’était pas enregistrée. Un compte rendu gardé sur cet appareil, lui, part après ta reconnexion.',target:'',see:['login.code']},
  'offline.retry':{title:'Réessayer',ask:'Mon espace ne s’ouvre pas. Que faire ?',says:['connexion indisponible','ça ne s’ouvre pas','page blanche'],
   short:'Arwetowa n’arrive pas à lire tes fiches. Vérifie ton réseau, puis touche « Réessayer ».',how:'Change d’endroit, ou passe du wifi au réseau de ton téléphone.',then:'La page réessaie aussi toute seule. Tes fiches enregistrées ne sont pas perdues : elles reviennent avec le réseau.',point:'Touche ici quand tu as du réseau.'},
+ 'offline.reopen':{title:'Rouvrir l’application',ask:'Un écran ne s’ouvre pas. Que faire ?',says:['écran indisponible','écran vide','une fenêtre ne s’ouvre pas'],
+  short:'Recharge l’application avec tous ses écrans, et te ramène à l’accueil.',when:'Quand « Réessayer » n’a pas suffi : ton téléphone garde l’échec en mémoire, ou une nouvelle version vient d’arriver.',then:'Tes fiches enregistrées restent. Ce qui n’était pas encore enregistré est à refaire.',target:''},
  'settings.signout':{title:'Se déconnecter',ask:'Comment me déconnecter ?',says:['fermer ma session','prêter mon téléphone','quitter l’application'],
   short:'Ferme ton espace sur cet appareil. Il faudra un nouveau code pour revenir.',how:'Fais-le sur un appareil que d’autres utilisent. Sur ton téléphone à toi, ce n’est pas nécessaire.',then:'Tes fiches t’attendent dans ton espace. Ce que cet appareil gardait pour travailler sans réseau s’efface.',fix:'Un compte rendu attend encore ? Arwetowa te prévient avant de l’effacer.',...settings},
  'settings.everywhere':{title:'Déconnecter tous mes appareils',ask:'J’ai perdu mon téléphone. Que faire ?',says:['téléphone volé','téléphone perdu','déconnecter un autre appareil'],
@@ -191,6 +193,8 @@ const rare={
  'outbox.open':{title:'Ce qui attend le réseau',ask:'Mon changement est-il bien enregistré ?',says:['changement en attente','pas encore envoyé','est-ce que c’est parti','synchronisation en attente'],
   short:'Ce que tu as écrit sans réseau est gardé sur cet appareil. Cette liste montre ce qui n’est pas encore parti.',how:'Garde Arwetowa ouvert avec du réseau : tout part en quelques secondes.',then:'La liste disparaît quand tout est enregistré.',target:''},
  'outbox.line':{title:'Un changement en attente',short:'Une ligne par fiche, avec ce qui va se passer : ajouter, modifier ou supprimer.',then:'Si la fiche a changé ailleurs pendant ce temps, les deux versions s’affichent côte à côte.',target:''},
+ 'photo.drop':{title:'Abandonner une photo',short:'La photo s’efface de cet appareil et ne partira pas.',fix:'Tu veux la garder ? Laisse-la attendre : elle part toute seule avec du réseau.',photos:true,target:''},
+ 'photo.retry':{title:'Réessayer l’envoi',ask:'Pourquoi ma photo n’est pas partie ?',says:['photo refusée','photo retenue','photo bloquée'],short:'La raison est écrite au-dessus : fiche pleine ou effacée, par exemple. Règle-la, puis touche ce bouton.',then:'La photo repart aussitôt.',lack:'Il faut du réseau pour envoyer une photo.',photos:true,target:''},
  'outbox.send':{title:'Garder ma version',ask:'La même fiche a changé sur deux appareils. Que faire ?',says:['conflit','deux versions','ma version','fiche changée des deux côtés'],
   short:'Ta version remplace l’autre, partout.',then:'Elle part aussitôt, et l’autre version n’est pas gardée.',how:'Compare d’abord les deux colonnes. Seules les cases différentes sont montrées.',fix:'L’autre version est meilleure ? Touche « Garder l’autre ». Tu peux aussi recopier une case, puis choisir.',lack:'Il faut du réseau pour envoyer ta version.',target:''},
  'outbox.drop':{title:'Abandonner un changement',short:'Ce que tu as écrit ici s’efface, et la fiche redevient celle de ton espace. « Garder l’autre » fait la même chose, quand la fiche a changé ailleurs.',fix:'Une fiche toute neuve, jamais envoyée, disparaît. Recopie d’abord ce que tu veux garder.',target:''},
@@ -198,11 +202,53 @@ const rare={
   short:'C’est gratuit pendant l’essai, aide comprise. Aucune carte ne t’est demandée. Une version payante est prévue, et tu verras son prix avant.',target:'legal.links',how:'Les conditions de l’essai sont dans « Textes juridiques ».',...settings},
  // À tenir à jour : une fonction qui arrive sort de cette liste, avec son aide à elle.
  'ask.absent':{title:'Pas encore dans Arwetowa',ask:'Qu’est-ce qu’Arwetowa ne fait pas encore ?',
-  says:['mettre une photo','photos du chantier','photos avant après','signer à distance','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','faire payer par carte','stock','mes cotisations','urssaf','déclaration d’impôts','facture électronique','ajouter un salarié','travailler à plusieurs','mon équipe','lien avec ma banque'],
-  short:'Pas de photo, de SMS automatique, de signature à distance, de paiement par carte, de commande à la voix, de stock, ni de calcul de cotisations. Arwetowa n’envoie pas non plus de facture électronique, et une seule personne se sert de chaque espace.',
-  how:'Garde tes photos dans ton téléphone et note l’essentiel sur la fiche. Pour un message, Arwetowa écrit le texte, et c’est toi qui l’envoies. Ton client est loin ? Son accord par écrit se note sur le devis.',target:''},
+  says:['portefeuille de cartes','commande vocale','assistant vocal','appel manqué','envoyer un sms tout seul','déclaration d’impôts'],
+  short:'Pas de SMS automatique, ni de commande à la voix. Arwetowa prépare une facture au format Factur-X, mais ne l’envoie pas à une plateforme de facturation électronique.',
+  how:'Pour un message, Arwetowa écrit le texte, et c’est toi qui l’envoies. Ton client est loin ? Son accord par écrit se note sur le devis.',target:'',see:['ask.photos','ask.card']},
+ 'ask.card':{title:'Pas encore de paiement par carte',ask:'Mes clients peuvent-ils payer par carte ?',says:['faire payer par carte','paiement en ligne','payer en trois fois','empreinte de carte'],
+  short:'Pas encore : Arwetowa n’encaisse aucune carte.',how:'Ton client paie comme d’habitude, et tu notes son règlement sur la fiche du travail.',cashier:false,target:''},
+ 'ask.photos':{title:'Pas encore de photos',ask:'Puis-je mettre des photos de mon travail ?',says:['mettre une photo','photo du chantier','photos avant après','prendre une photo'],
+  short:'Pas encore : Arwetowa ne garde aucune photo.',how:'Garde-les dans ton téléphone, et note l’essentiel sur la fiche.',photos:false,target:''},
  'ask.small':{title:'Agrandir le texte',ask:'C’est écrit trop petit. Que faire ?',says:['écrit trop petit','écrire plus gros','je ne vois pas bien','agrandir','zoomer'],
   short:'Pose deux doigts sur l’écran, puis écarte-les : tout grossit. Rapproche-les pour revenir.',how:'Une explication peut aussi être lue à voix haute : touche « Lis-moi l’explication ».',target:''}
 } satisfies Record<string,Topic>;
 
-export const settingsTopics={...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare};
+// L'abonnement. L'aide ne nomme aucun prix : la fenêtre le montre, et il peut changer.
+const inPlan={at:{panel:'plan'}} satisfies Partial<Topic>;
+const plan={
+ 'plan.open':{title:'Mon abonnement et les formules',ask:'Combien me coûte Arwetowa ?',says:['prix','tarif','formule','abonnement','payer arwetowa','gratuit'],
+  short:'Dit où en est ton abonnement et ce que tu utilises. Tant qu’Arwetowa est en version d’essai, il n’y a rien à payer.',at:{page:'settings'}},
+ 'plan.used':{title:'Ce que j’utilise',ask:'Est-ce que ma formule est assez grande ?',short:'Le nombre de personnes qui ont un accès, et la place que prennent tes fichiers, comparés à ce que ta formule prévoit.',
+  fix:'Rien ne s’efface tout seul quand c’est plein. Tu ne peux plus ajouter de fichier tant que tu n’as pas fait de place.',...inPlan},
+ 'plan.cycle':{title:'Payer au mois ou à l’année',short:'Montre le prix de chaque formule pour un mois, ou pour une année payée d’avance.',fix:'Une année payée va jusqu’à son dernier jour. Tu pourras passer au mois à cette date.',when:'Quand les formules se vendent et que tu n’en as pas encore.',target:''},
+ 'plan.choose':{title:'Choisir une formule',ask:'Comment changer de formule ?',says:['passer en pro','changer d’abonnement'],short:'Ouvre la suite, avec ce qui va se passer et la date. Rien n’est encore décidé.',
+  then:'Une formule plus grande s’ouvre tout de suite. Une plus petite commence à la fin de la période déjà payée.',when:'Quand les formules se vendent.',target:''},
+ 'plan.promo':{title:'Code promotionnel',short:'Tape le code que tu as reçu, puis vérifie-le : le nouveau prix s’affiche avant de payer.',fix:'Un code a une date de fin et un nombre d’entreprises. S’il est refusé, continue sans lui.',when:'Quand tu commences un abonnement.',target:''},
+ 'plan.start':{title:'Commencer, ou confirmer le changement',short:'Enregistre ton choix.',then:'Pour un premier abonnement, une page de paiement sécurisée s’ouvre. Ton numéro de carte ne passe jamais par Arwetowa.',when:'Une fois une formule choisie.',target:''},
+ 'plan.back':{title:'Ne rien changer',short:'Referme ce choix. Le bouton « Annuler » ne touche pas à ton abonnement.',when:'Une fois une formule choisie.',target:''},
+ 'plan.stop':{title:'Arrêter mon abonnement',ask:'Comment arrêter de payer ?',says:['résilier','résiliation','annuler mon abonnement'],short:'Aucun autre paiement ne part. Tu gardes tout jusqu’au dernier jour déjà payé.',
+  then:'Ensuite, tes fiches restent lisibles et tu peux les emporter. Tu ne peux plus en ajouter.',later:'Jusqu’à cette date, « Reprendre mon abonnement » remet tout comme avant.',when:'Quand un abonnement est en cours.',target:''},
+ 'plan.extras':{title:'Ajouter des personnes ou de la place',ask:'Comment ajouter une personne ou de la place ?',says:['extension','plus de stockage','un utilisateur de plus','agrandir ma formule'],short:'Choisis ce que tu veux en plus de ta formule. Le nouveau prix s’affiche avant de confirmer.',
+  then:'Ce que tu ajoutes s’ouvre tout de suite. Ce que tu enlèves reste jusqu’au dernier jour payé.',when:'Quand un abonnement est en cours et que des extensions se vendent.',target:''},
+ 'plan.extra':{title:'Confirmer les extensions',short:'Enregistre ton choix, au prix écrit juste au-dessus.',fix:'Une personne ou un fichier de trop ? Retire d’abord un accès ou des fichiers, puis recommence.',when:'Une fois une extension changée.',target:''},
+ 'plan.resume':{title:'Reprendre mon abonnement',short:'Annule l’arrêt. Le prochain paiement part à la date prévue.',when:'Quand tu as arrêté ton abonnement et que la période payée n’est pas finie.',target:''},
+ 'plan.retry':{title:'Relire mon abonnement',short:'Demande de nouveau les informations au serveur.',target:''}
+} satisfies Record<string,Topic>;
+
+// Les notifications, quand le serveur a sa clé.
+const bells={
+ 'bell.open':{title:'Notifications',ask:'Comment être prévenu sur mon téléphone ?',says:['notification','alerte','sonner','prévenir mon téléphone','push','être averti'],service:'alerte',short:'Ton téléphone ou ton ordinateur sonne quand quelque chose t’attend, même si Arwetowa est fermé.',how:'Sur iPhone et iPad, installe d’abord Arwetowa sur ton écran d’accueil.',at:{page:'settings'}},
+ 'bell.on':{title:'Prévenir cet appareil',ask:'Pourquoi mon navigateur demande-t-il une autorisation ?',service:'alerte',short:'Inscrit cet appareil, et lui seul. Ton navigateur te demande ton accord : réponds oui.',then:'L’appareil sonne jusqu’à ce que tu te déconnectes, ou que tu l’arrêtes ici.',later:'Oui, avec « Ne plus prévenir cet appareil ».',when:'Quand cet appareil n’est pas encore inscrit.',target:''},
+ 'bell.test':{title:'Envoyer un essai',service:'alerte',short:'Fait sonner tes appareils inscrits, pour vérifier.',fix:'Rien n’arrive ? Regarde si le téléphone est en silencieux, puis si Arwetowa est permis dans ses réglages.',when:'Quand cet appareil est inscrit.',target:''},
+ 'bell.off':{title:'Ne plus prévenir cet appareil',service:'alerte',short:'Cet appareil se tait tout de suite. Les autres continuent.',then:'Les e-mails arrivent toujours.',later:'Oui, avec « Prévenir cet appareil ».',when:'Quand cet appareil est inscrit.',target:''},
+ 'bell.list':{title:'Ce qui te prévient',ask:'Qu’est-ce qui fait sonner mon téléphone ?',service:'alerte',short:'Ce qu’un client fait dans son espace ou sur ton site, et ce que ton équipe te demande.',how:'La phrase ne nomme jamais le client : quelqu’un d’autre peut voir ton écran.',target:''}
+} satisfies Record<string,Topic>;
+// Écrire à l'éditeur. Le message part de la messagerie de l'artisan.
+const reach={
+ 'reach.open':{title:'Écrire à l’assistance',ask:'À qui poser une question sur Arwetowa ?',says:['contact','parler à quelqu’un','bug','signaler un problème','support','assistance','hotline'],short:'Prépare un message pour la personne qui fait Arwetowa. Il part de ta messagerie, et la réponse arrive dans ta boîte.',how:'Dans l’aide, touche « Je suis bloqué ou perdu » : le nom de l’écran s’ajoute alors tout seul.',at:{page:'settings'}},
+ 'reach.text':{title:'Ta question ou ton problème',ask:'Que faut-il écrire à l’assistance ?',short:'Ce que tu voulais faire, ce que tu as touché, et le message affiché.',example:'J’ai voulu envoyer un devis, et le PDF reste blanc.',fix:'N’écris ni le nom d’un client, ni un code, ni un mot de passe. Personne ne te les demandera.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.facts':{title:'Ajouté à ton message',ask:'Qu’est-ce qui part avec mon message ?',short:'Le nom de ton entreprise, ta formule, l’écran où tu étais et le genre d’appareil. Aucune fiche, et aucun client.',how:'Tu peux enlever ces lignes dans ta messagerie, avant l’envoi.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.mail':{title:'Ouvrir ma messagerie',short:'Prépare l’e-mail, avec l’adresse et l’objet déjà écrits. Tu l’envoies toi-même.',then:'La réponse arrive dans ta boîte, comme un autre e-mail.',fix:'Rien ne s’ouvre ? Touche « Copier le message », puis colle-le dans un nouvel e-mail.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.copy':{title:'Copier le message',short:'Copie l’objet et le texte, pour les coller dans une messagerie ouverte ailleurs.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']}
+} satisfies Record<string,Topic>;
+export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare,...bells,...reach};

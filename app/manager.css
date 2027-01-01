@@ -4,7 +4,7 @@
 .nav-count{margin-left:auto}
 .menu-toggle,.shortcuts .tile{position:relative}
 .menu-toggle i{position:absolute;background:var(--bad-fill);width:12px;height:12px;border:2px solid var(--surface);right:0;top:0;border-radius:50%}
-.shortcuts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;padding:9px}
+.shortcuts{container-type:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;padding:9px}
 .shortcuts button{display:flex;align-items:center;justify-content:center;min-height:54px;font-size:.98rem;font-weight:600;gap:14px;min-width:0;border-radius:14px;position:relative}
 .shortcuts button+button:before{content:'';position:absolute;left:0;top:16%;bottom:16%;width:1px;background:var(--stroke)}
 .shortcuts .tile{width:37px;height:37px}
@@ -13,6 +13,8 @@
 .today-panel .clientline{gap:9px}
 .subsection{border-top:1px solid var(--stroke);margin:16px 0 0;padding-top:10px}
 .subsection h3{margin:0}
+.subsection+.actionrows{margin-top:16px}
+.sheet-body>.subsection:first-child{border-top:0;margin-top:0;padding-top:0}
 .sheet-body .link.full{min-height:44px}
 [aria-label="Navigation principale"] button:active,.btn:active,.shortcuts button:active,.check-button:active{transform:scale(.97)}
 .annual-link,.task-line,.task-open,.check-button,.choices,.inline-reminders button,.month-jump,.calendar-key,.calendar-key>span,.report-facts,.breakdown{display:flex;align-items:center}
@@ -31,7 +33,7 @@
 .tracker-tabs button{font-size:.875rem}
 .choices{gap:8px;flex-wrap:wrap}
 .choices button{text-align:center;padding:9px 13px;border-radius:12px;background:var(--quiet-tint);font-size:.875rem;font-weight:560;min-height:42px;color:var(--ink)}
-.choices button.selected{background:var(--primary);color:var(--on-primary)}
+.choices button.selected,.choices button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
 .filter-chips{margin:16px 0 6px}
 .form .choices{margin-top:-6px}
 .form .choices button{flex:1;padding-inline:5px}
@@ -63,7 +65,7 @@
 .inline-reminders button{gap:10px;overflow-wrap:anywhere;background:var(--warn-tint);color:var(--warn);padding:10px 12px;border-radius:11px;min-height:44px;font-size:.95rem;font-weight:550;min-width:0}
 .agenda .export-cal{margin:8px 0 13px}
 .export-cal .btn{width:100%}
-:is(.tools,.stack)+.info{margin-top:12px}
+:is(.tools,.stack)+.info,:is(.info,.warning)+.tools.split{margin-top:12px}
 .visit-extras{display:grid;gap:10px;min-width:0}
 .visit-extras>.btn,.export-cal button{white-space:normal;text-align:center;padding-block:9px}
 /* Suivi financier */
@@ -72,6 +74,8 @@
 .year-key{padding:5px 0 8px}
 .year-key i{width:11px;height:7px;border-radius:2px}
 .month-bars button{display:grid;grid-template-columns:6rem minmax(0,1fr) minmax(4rem,auto);width:100%;min-height:45px;border-top:1px solid var(--stroke);align-items:center;gap:8px;font-size:.896rem;letter-spacing:-.01em}
+/* Lu à voix haute, jamais affiché. */
+.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .month-bars b{text-align:right;font-variant-numeric:tabular-nums;min-width:5rem}
 .month-bars .this-month span:first-child{font-weight:650;color:var(--primary)}
 .bars{display:grid;gap:3px;border-left:1px solid var(--stroke);min-width:0}
@@ -81,12 +85,15 @@
 .breakdown small{margin-left:auto}
 @media(min-width:856px) and (max-width:1070px){.nav-count{display:none}.side .navbtn{min-height:44px}}
 @media(max-height:820px) and (min-width:856px){.wordmark{margin-bottom:22px}.navbottom{padding-top:12px}.navgroup{gap:2px}.navbtn{min-height:44px}}
-@media(max-width:740px){
- .shortcuts{padding:6px 1px}
+/* Étroits, les raccourcis passent l'icône au-dessus du mot : au téléphone, et dans une colonne de tablette. */
+@container (max-width:620px){
  .shortcuts button{flex-direction:column;gap:5px;font-size:.845rem;padding:6px 0;letter-spacing:-.016em}
  .shortcuts .tile{height:34px;width:34px;border-radius:10px}
  .shortcuts button+button:before{display:none}
  .shortcuts .tile b{font-size:.75rem;min-width:19px;padding:3px 5px}
+}
+@media(max-width:740px){
+ .shortcuts{padding:6px 1px}
  .dashboard .monthly{margin-top:0}
  .calendar-key+.daybar{font-size:.9rem}
  .device-line>span.tile,.annual-link>span.tile{width:36px;height:36px}
@@ -136,7 +143,7 @@ dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left
 .pocket .next-job+.next-job{border-top:1px solid var(--stroke);margin-top:16px}
 .pocket .next-job>.info{margin-top:10px}
 /* Sur ordinateur aussi, les trois gestes tiennent sur une ligne */
-.pocket .contacts .btn{flex:1;flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
+.pocket .contacts .btn{flex:1 1 72px;flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
 .pocket .form{margin-top:12px}
 /* « Hors ligne » est plus long que « Privé » : sur un téléphone, il laisse sa place au nom, puis au seul dessin. */
 .mode.off{color:var(--warn);background:var(--warn-tint)}
@@ -248,6 +255,12 @@ dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left
 .bill-line{padding-block:10px;break-inside:avoid}
 .bill-terms{font-size:.875rem;color:var(--ink)}
 .bill-terms p{margin-block:9px}
+/* La traduction : le français en repère au-dessus de sa case, sous chaque nom d'une facture, puis un résumé à la fin. */
+.form label .told-from{display:block;margin:3px 0 0;color:var(--ink);font-weight:450;white-space:pre-line;overflow-wrap:anywhere}
+.told-line{display:block;margin-top:2px;color:var(--ink)}
+.told-bill{margin-top:18px;padding-top:10px;border-top:1px solid var(--stroke)}
+.paper-note{margin-block:0 14px;color:var(--ink);font-size:.875rem}
+.fold>.bill-paper{padding:4px 14px 16px}
 .bill-paper+.not-paper,.not-paper+.bill-paper,.not-paper.form{margin-top:20px}
 .pdf-buttons+.not-paper>.info:first-child{margin-top:12px}
 .bill-paper .billtotal{margin-top:13px}
@@ -294,7 +307,7 @@ dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left
 details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .withdrawal p{margin-block:9px}
 .bill-paper~.stack .link{min-height:44px}
-.quote-line .timecell{min-width:72px;white-space:nowrap}
+.quote-line .timecell{min-width:4.5rem;white-space:nowrap}
 .tear-off{margin-top:20px;padding-top:16px;border-top:1.5px dashed var(--field)}
 .attachment{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--stroke)}
 .attachment small{display:block;margin-top:10px}
@@ -306,6 +319,7 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .fold summary svg{flex-shrink:0;color:var(--muted)}
 .fold[open] summary svg{transform:rotate(180deg)}
 .fold>.form{padding:4px 14px 16px}
+.fold>.plain-list{margin:0;padding:0 14px 14px 34px}
 @media print{
  .only-paper{display:block}
  .sign-here{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;break-inside:avoid}
@@ -376,14 +390,15 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .news strong{display:block}
 .rate small{display:block;margin-top:3px}
 /* L'accueil : le prochain travail et ce qui est à traiter, côte à côte sur un grand écran, l'un sous l'autre au téléphone */
-.now{display:contents}
-.now>*{align-self:stretch}
-.now>:only-child,.first-client,.agenda:not(:has(+.pending)){grid-column:1/-1}
-/* « À traiter » est souvent plus haut que le prochain travail : les raccourcis remplissent la place sous celui-ci. */
+/* Deux colonnes sur un grand écran, qui se remplissent chacune de leur côté : une carte haute à droite ne laisse pas de trou à gauche. */
+.dashboard,.lane{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--g);min-width:0}
+.lane:empty{display:none}
 @media (min-width:741px){
- .now>:nth-child(2){grid-column:2;grid-row:1/span 2}
- .now:has(>:nth-child(2))+.shortcuts{grid-column:1}
+ .dashboard:has(>.lane+.lane:not(:empty)){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .first-client{grid-column:1/-1}
+ .dashboard .graph{min-height:120px}
 }
+@media (min-width:741px) and (max-width:1210px){.dashboard:has(>.lane+.lane:not(:empty)){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .next-job .section-title{margin-bottom:0}
 .next-job .section-title>span{color:var(--muted);font-size:.93rem;white-space:nowrap}
 .next-job .stripe{height:auto;align-self:stretch}
@@ -392,6 +407,8 @@ details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 @media (max-width:540px){
  .next-job .btn{flex-direction:column;gap:5px;min-height:60px;padding:8px 4px}
 }
+/* Quatre boutons ne tiennent pas sur une ligne : le geste principal passe devant, seul. En dessous, « Aide » le couvrirait. */
+@media (max-width:21.3em){.next-job .contacts:has(>:nth-child(4))>.primary{order:-1;flex-basis:100%}}
 
 /* L'aide : le bouton en bas à droite, sous le pouce. Sur un grand écran, il est dans le menu de gauche. */
 .help-dock{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;pointer-events:none}
@@ -464,6 +481,10 @@ dialog.help-panel::backdrop{opacity:.6}
 /* L'entraînement se rappelle en haut de chaque écran, avec sa sortie. */
 .practice{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 18px;color:var(--warn);background:var(--warn-tint)}
 .practice small{color:inherit}
+/* Une position part : l'écran le dit en haut de chaque page, avec de quoi l'arrêter. */
+.sharing-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 18px;color:var(--on-primary);background:var(--primary)}
+.sharing-bar svg{flex:none;width:20px;height:20px}
+.sharing-bar .btn{min-height:44px}
 .practice .btn{min-height:44px}
 .sheet .practice{position:static}
 .sample{margin:0 0 12px;padding:8px;border:2px dashed var(--warn-fill);border-radius:10px;color:var(--warn);text-align:center;font-size:1.1rem;font-weight:750;letter-spacing:.14em}
@@ -483,13 +504,14 @@ dialog.help-panel::backdrop{opacity:.6}
  .shell:has(~.help-bar) .wrap,.access-page:has(~.help-bar){padding-bottom:calc(330px + env(safe-area-inset-bottom))}
 }
 @media (max-width:540px){dialog.help-panel{max-height:84dvh}}
-@media (max-width:370px){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
+@media (max-width:23.125em){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
 @media print{.help-dock,.help-bar,.help-glass,.practice,.help-panel{display:none!important}}
 
 /* Double vérification : le dessin reste noir sur blanc, même en thème sombre, sinon un téléphone ne le lit pas. */
 .scan{display:grid;justify-items:center;gap:10px;text-align:center}
 .scan [role=img]{width:208px;height:208px;border-radius:12px;background:center/contain no-repeat;border:1px solid var(--stroke)}
 .secret{font-family:ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere}
+.customer .secret{font-size:.875rem;letter-spacing:0}
 .spare-codes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-family:ui-monospace,monospace;font-size:1.05rem}
 .spare-codes li{padding:10px;border:1px solid var(--stroke);border-radius:10px;text-align:center}
 .trace>span{text-align:left!important}
@@ -510,3 +532,223 @@ dialog.help-panel::backdrop{opacity:.6}
 .versions{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:4px;font-size:.92rem}
 .versions :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--stroke)}
 .versions :is(th,td):first-child{padding-left:0;color:var(--muted)}
+
+/* Les photos d'un travail : deux boutons, puis l'avant et l'après. */
+.photo-box{display:grid;gap:12px;min-width:0;margin-top:18px}
+.photo-box :is(h3,h4,p){margin:0}
+.photo-box h4{margin-bottom:8px;font-size:.95rem}
+.photo-pick{position:relative;cursor:pointer}
+.photo-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:1rem;cursor:pointer}
+.photo-pick:focus-within{outline:3px solid var(--primary);outline-offset:3px}
+.photo-pick.off,.photo-pick.off input{cursor:default}
+.photo-pick.off{opacity:.55}
+.photo-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.photo-grid li>*{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border-radius:10px;overflow:hidden;background:var(--quiet-tint)}
+.photo-grid img{display:block;width:100%;height:100%;object-fit:cover}
+.photo-mark{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px;background:var(--toast);color:var(--on-toast);font-size:.8rem;font-weight:600}
+.photo-mark svg{flex:none;width:14px;height:14px}
+.photo-lost{display:grid;place-content:center;justify-items:center;gap:6px;width:100%;height:100%;min-height:96px;padding:8px;text-align:center;color:var(--quiet);background:var(--quiet-tint)}
+.photo-full{margin:0 0 16px}
+.photo-full img{display:block;width:100%;max-height:70dvh;object-fit:contain;border-radius:12px;background:var(--quiet-tint)}
+.photo-full figcaption{margin-top:8px;color:var(--muted)}
+.photo-full~:is(.btn,.unsaved){margin-top:12px}
+.photo-line{display:flex;align-items:center;gap:12px;min-width:0}
+.photo-line h3{margin:0}
+.stack>.photo-box{margin:6px 0}
+.photo-line>img{flex:none;width:56px;height:56px;object-fit:cover;border-radius:10px}
+.photo-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.photo-pages h3{margin:0 0 8px}
+.photo-pages img{display:block;width:100%;height:auto;margin-bottom:10px;border-radius:6px;break-inside:avoid}
+/* L'abonnement : ce qui est utilisé, puis chaque formule. */
+.meter{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:.92rem}
+.meter progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--primary)}
+.offer{padding:16px 0;border-top:1px solid var(--stroke)}
+.offer h4{font-size:1.05rem}
+.offer ul{margin:10px 0 14px;padding-left:19px;color:var(--muted);font-size:.92rem;line-height:1.5}
+.offer .confirm{display:grid;gap:12px}
+/* Les fiches des modules : une valeur par ligne, et ce qui est long prend toute la largeur. */
+.values{display:grid;gap:9px;margin:14px 0}
+.values div{display:flex;justify-content:space-between;gap:16px;font-size:.95rem}
+.values dt{color:var(--muted)}
+.values dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.values .wide{display:grid;gap:3px}
+/* Les cases d'un véhicule ou d'une chaudière : deux de front quand la place le permet, alignées par le bas quand un nom prend deux lignes. */
+.spec-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px;align-items:end}
+.spec-fields .check{grid-column:1/-1}
+.values .wide dd{text-align:left;white-space:pre-line}
+.clientline small.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tabs.scrolling{overflow-x:auto}
+.tabs.scrolling button{flex:0 0 auto;padding-inline:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.plain{width:100%;border-collapse:collapse;font-size:.92rem}
+.plain :is(th,td){padding:9px 0;text-align:right;border-bottom:1px solid var(--stroke)}
+.plain :is(th,td):first-child{text-align:left}
+.plain th{color:var(--muted);font-weight:550}
+.row-edit{display:flex;align-items:flex-end;gap:8px}
+.row-edit label{flex:1}
+.refine[open]{padding-bottom:14px}
+.tools.foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--stroke)}
+/* Le stock : des lignes à remplir, un inventaire et une planche d'étiquettes. */
+.lines{display:grid;gap:14px;border:0;padding:0;margin:0}
+.lines legend{font-weight:600;margin-bottom:8px}
+.lines .line{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--stroke)}
+.line-end{display:flex;align-items:flex-end;gap:10px}
+.line-end label{flex:1;min-width:0}
+.count-line{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:12px}
+.count-line small{display:block;color:var(--muted);font-weight:400}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;font-size:1rem}
+.totals.two{grid-template-columns:1fr 1fr}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.tag{display:grid;justify-items:center;gap:4px;text-align:center;font-size:.85rem;break-inside:avoid}
+.tag .logo{width:92px;height:92px;max-width:none;max-height:none}
+/* Des cases à cocher en liste, assez hautes pour un gant de travail. */
+.btn.full+.tools.split{margin-top:10px}
+/* Un groupe de cases ou de choix dans une fiche : le cadre du navigateur n'apporte rien. */
+:where(.form) fieldset{border:0;margin:0;padding:0;min-width:0}
+:where(.form) legend{padding:0;margin-bottom:8px;font-size:.905rem;font-weight:560}
+.form fieldset>.choices{margin-top:0}
+.sheet-body>h2+.form{margin-top:12px}
+.subsection>h3+.photo-grid{margin-top:10px}
+.rush-total{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:0;padding-top:14px;border-top:1px solid var(--stroke)}
+.rush-total b{font-size:1.32rem;letter-spacing:-.039em}
+.ticks{display:grid;margin-top:4px}
+.ticks .check{display:flex;align-items:center;gap:12px;min-height:46px;font-size:1rem;cursor:pointer}
+.ticks .check input{width:24px;height:24px;min-height:0;flex-shrink:0;accent-color:var(--primary)}
+.ticks:not(.picks) .check:has(:checked){color:var(--muted);text-decoration:line-through}
+.warning ul,.plain-list{margin:6px 0 0;padding-left:20px}
+.plain-list li{padding:3px 0}
+form.filters{margin-bottom:12px}
+/* La jauge du salaire net : une seule barre, découpée. La légende redit chaque part avec son montant. */
+.gauge{display:flex;gap:2px;height:14px;margin:12px 0 6px;border-radius:7px;overflow:hidden}
+.gauge>span{min-width:3px}
+.of-vat{background:var(--plan-fill)}.of-levies{background:var(--offer-fill)}.of-spent{background:var(--warn-fill)}.of-left{background:var(--ok-fill)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px}
+/* L'équipe : à qui un travail est confié, une semaine d'heures et les messages. */
+fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min-width:0}
+.crew-field{gap:8px}
+.crew-field legend{font-weight:600;margin-bottom:8px}
+.crew-field .choices{margin:0}
+.crew-field .choices button{flex:0 1 auto;padding-inline:14px}
+.field{display:grid;gap:6px;margin:12px 0;font-size:.875rem;font-weight:600}
+.team>.tabs{margin-bottom:18px}
+/* Quatre onglets ne tiennent pas côte à côte sur un petit téléphone : deux par ligne. */
+@media (max-width:23.125em){.team>.tabs{flex-wrap:wrap}.team>.tabs button{flex:1 1 40%}}
+.hours{padding:14px 0;border-bottom:1px solid var(--stroke)}
+.hours .section-title{margin:0 0 8px}
+.hours h3{margin:0}
+.week-hours{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.week-hours small{display:block;color:var(--muted)}
+.week-hours b{font-variant-numeric:tabular-nums}
+.talk{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.talk li{justify-self:start;max-width:min(88%,34rem);padding:10px 14px;border-radius:14px;background:var(--quiet-tint)}
+.talk li.mine{justify-self:end;background:var(--tint)}
+.talk p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.talk small{display:block;margin-top:4px;color:var(--muted)}
+.talk .tools{justify-content:space-between;margin-top:4px}
+.talk .link{min-height:36px}
+.invite{margin:18px 0 14px}
+/* L'espace client, du côté de l'artisan. */
+.talk li.fresh{background:var(--warn-tint)}
+.talk li>b{display:block;margin-bottom:2px}
+.talk .warning{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--surface);color:var(--bad)}
+.talk li>.tools{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-top:10px}
+.guest-preview{border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.guest-preview .guest-head{padding-top:16px}
+.tints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0;padding:0;border:0}
+.tints label{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--stroke);border-radius:12px}
+.tints label:has(:checked){border-color:var(--primary);background:var(--tint)}
+.tints input{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--primary)}
+.swatch{width:22px;height:22px;border-radius:50%;flex:none;background:var(--primary)}
+
+/* Le site, la carte de visite et le montage avant et après, du côté de l'artisan. */
+.site-preview{border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.week-form{display:grid;gap:10px}
+.week-form fieldset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;border:0;min-width:0}
+.week-form legend{padding:0 0 4px;font-weight:600;text-transform:capitalize}
+.week-form input{padding-inline:6px;min-width:0}
+/* Au téléphone, le matin puis l'après-midi : quatre heures sur une ligne seraient coupées. */
+@media (max-width:560px){.week-form fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.choices-list{display:grid;gap:4px;margin:0;padding:0;border:0;min-width:0}
+.choices-list legend{padding:0 0 6px;font-weight:650}
+.choices-list .check{align-items:flex-start}
+.choices-list .check small{display:block;color:var(--muted)}
+.card-code{display:grid;justify-items:center;gap:8px;padding:18px;border:1px solid var(--stroke);border-radius:16px}
+.card-code .logo{width:min(100%,260px);max-width:none;max-height:none;height:auto;margin:0;image-rendering:pixelated}
+.card-code small{overflow-wrap:anywhere;text-align:center}
+.card-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0}
+.card-paper{display:grid;grid-template-columns:minmax(0,1fr) 27mm;gap:4mm;align-items:center;min-height:55mm;padding:5mm;border:1px dashed var(--stroke);break-inside:avoid;overflow:hidden}
+.card-paper>div{display:grid;gap:1mm;align-content:center;min-width:0;overflow-wrap:anywhere}
+.card-paper .logo{max-width:30mm;max-height:11mm;margin:0 0 1mm}
+.card-paper>.logo{width:27mm;max-width:none;max-height:none;margin:0;image-rendering:pixelated}
+.card-paper b{font-size:1.05rem;line-height:1.2}
+.card-paper strong{font-family:var(--titles);font-size:1.15rem;letter-spacing:-.02em}
+.card-paper :is(span,small){font-size:.8rem;line-height:1.3}
+.lead-contact{white-space:pre-line;overflow-wrap:anywhere}
+.photo-grid.small{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+.promo-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.promo-pair>div{display:grid;gap:8px;align-content:start;min-width:0}
+.promo-shot{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:none;cursor:crosshair;touch-action:manipulation}
+.promo-shot img{display:block;width:100%;height:auto}
+.promo-shot i{position:absolute;border-radius:50%;translate:-50% -50%;background:var(--veil);box-shadow:0 0 0 2px var(--on-deck);backdrop-filter:blur(7px);pointer-events:none}
+.promo-shot i.wide{border-radius:6px}
+.promo-board{display:block;width:100%;height:auto;margin:12px 0;border-radius:8px}
+@media print{.card-sheet{grid-template-columns:85mm 85mm;justify-content:center}.card-paper{width:85mm;height:55mm;min-height:0}}
+
+/* La garantie : encore couvert, ou plus. L'icône et les mots le disent, la couleur ne fait que l'appuyer. */
+.cover{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0;padding:10px 12px;border:1px solid var(--stroke);border-radius:12px}
+.cover>svg{flex:none;width:20px}
+.cover.on>svg{color:var(--ok)}
+.cover.off>svg{color:var(--muted)}
+.cover>.grow{min-width:150px}
+.cover button.grow{display:grid;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.cover small{color:var(--muted)}
+.block{display:block}
+.photo-full video{display:block;width:100%;max-height:70dvh;border-radius:12px;background:var(--quiet-tint)}
+/* L'étiquette à coller : le QR code à gauche, de quoi appeler à droite. */
+.device-tag{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;max-width:340px;margin:14px 0;padding:14px}
+.device-tag .logo{width:112px;height:112px;max-width:none;max-height:none;margin:0;image-rendering:pixelated}
+.device-tag>div{display:grid;gap:4px}
+/* La suite des faits d'un litige : un trait relie les jours, du devis à la lettre. */
+.facts{list-style:none;margin:8px 0 0;padding:0 0 0 16px;border-left:2px solid var(--stroke);display:grid;gap:16px}
+.facts li{position:relative;display:grid;gap:3px;justify-items:start}
+.facts li::before{content:'';position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--primary)}
+.facts time{color:var(--muted);font-size:.85rem}
+.facts p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:.95rem}
+/* Une proposition de texte : le texte d'abord, puis le choix. Elle reste à part de la case de l'artisan. */
+.suggest{display:grid;gap:10px}
+.suggestion{display:grid;gap:12px;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface)}
+.suggestion p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--ink)}
+/* Le trajet d'une journée : l'heure et le client à gauche, « garder cette heure » à droite. */
+.tour{list-style:none;margin:16px 0;padding:0;display:grid}
+.tour li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--stroke)}
+.tour small{display:block;color:var(--muted)}
+.tour .check{flex:0 0 auto;display:flex;align-items:center;gap:9px;min-height:44px;font-size:.92rem}
+.tour .check input{width:24px;height:24px;margin:0;accent-color:var(--primary)}
+/* Un texte agrandi de moitié, jusqu'au double, sur un téléphone : la limite suit la taille du texte. Un bouton passe à la ligne entre deux mots, jamais au milieu.
+   Les mots rangés dans une largeur fixe (barre du bas, jours, nom de l'application) s'arrêtent de grandir à ce que cette largeur permet. */
+@media(max-width:17em){
+ .btn,.iconbtn,.badge{white-space:normal;text-align:center;line-height:1.25}
+ .btn{flex-shrink:1;max-width:100%;padding-block:10px}
+ .btn.compact{padding-block:8px}
+ .tabs,.tools,.contacts,.vline,.clientline,.dueline,.rate,.device-actions,.values>div{flex-wrap:wrap}
+ :is(.vline,.clientline,.dueline,.rate)>.grow{min-width:min(100%,6.6em)}
+ .tabs button,.choices button,.form .choices button{flex:1 1 auto;padding-inline:8px}
+ .tools .btn,.tools .link,.contacts .btn{flex:1 1 auto;min-width:min-content}
+ .brand{font-size:min(1.11rem,5.6vw)}
+ .mobile-nav .slot button{font-size:min(.76rem,3.5vw)}
+ .day span{font-size:min(.775rem,3.6vw)}
+ .day b{font-size:min(1rem,5vw)}
+ .measures{flex-direction:column}
+ .measures button{flex-direction:row;justify-content:space-between;padding:10px 12px}
+ .measures button+button{border-left:0;border-top:1px solid var(--stroke)}
+ .shortcuts{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr))}
+ .slots-grid{grid-template-columns:repeat(auto-fit,minmax(3.6em,1fr))}
+ .bill-stats{grid-template-columns:minmax(0,1fr)}
+ .bill-stats button+button{border-left:0;border-top:1px solid var(--stroke)}
+ .mobile-top:has(.off) .brand>span{display:none}
+ .plain,.versions{font-size:min(.92rem,5vw)}
+ .week-hours small,.week-hours b{font-size:min(.8rem,3.6vw)}
+ .tints{grid-template-columns:minmax(0,1fr)}
+ .form label{overflow-wrap:anywhere}
+}

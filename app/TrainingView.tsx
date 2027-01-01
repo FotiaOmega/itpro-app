@@ -7,6 +7,8 @@ import {emptyBook} from './invoicing';
 import {emptySources} from './agenda';
 import {arrange,type Entry} from './model';
 import {holdSending} from './session';
+import {rightsOf} from './plans';
+import {alone} from './scope';
 import {Shell} from './Shell';
 import {keep,opened,practice,quiet} from './training';
 import type {Trade} from './trades';
@@ -42,7 +44,8 @@ function Exercise({trade,day,quit,own,again}:{trade:Trade;day:string;quit:()=>vo
    if(!kept)refuse();else if('issue' in kept)setIssue(kept.issue);else{setIssue('');setEntries(kept.entries);return kept.row}
    return null;
   },
-  keepLogo:nothing,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
+  saveAll:nothing,keepLogo:nothing,billAction:nothing,payAction:nothing,depositAction:nothing,signOut:async()=>refuse(),
+  me:alone,team:[],former:[],keepPrefs:async()=>quiet,rights:rightsOf(null,0),plan:{sub:null,open:false},act:async()=>{refuse();return {problem:quiet}},
   saveCompany:async()=>quiet,closeAccount:async()=>quiet,agree:async()=>quiet,recordBackup:async()=>false,snapshot:()=>Promise.reject(Error())
  };
  return <Workspace.Provider value={work}><Assist scene={{access:'ready',panel,asked:false}} guide="training" own={own} again={again}>

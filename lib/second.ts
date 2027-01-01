@@ -7,7 +7,7 @@ const life=24*60*60_000,most=10;
 export const counterOf=(account:string)=>'double:'+account;
 export const factorOf=(db:Db,account:string)=>db.prepare('SELECT secret,since,spares FROM factors WHERE account=?').bind(account).first<Factor>();
 // « 123 456 », « abcde-fghij » : l'artisan recopie comme il lit.
-export const cleaned=(value:unknown)=>typeof value==='string'&&value.length<=40?value.replace(/[\s-]/g,'').toUpperCase():'';
+const cleaned=(value:unknown)=>typeof value==='string'&&value.length<=40?value.replace(/[\s-]/g,'').toUpperCase():'';
 
 // Dix essais ratés par jour et par compte, comptés avant la comparaison : deux demandes en même temps n'en gagnent pas.
 // Un code juste est marqué comme servi dans la requête qui l'accepte : le même ne passe jamais deux fois.

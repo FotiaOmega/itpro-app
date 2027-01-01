@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {noMore} from '../app/kinds.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase} from './support/base.mjs';
@@ -21,6 +22,7 @@ test('Un règlement vaut une seule recette et aucune avance fictive',async()=>{
  assert.ok(recordSchema.safeParse(signed).success);
  assert.equal(recordSchema.safeParse({...signed,state:'devis'}).success,false);
  assert.equal(recordSchema.safeParse({...v,travel:-1}).success,false);
+ for(const typed of ['4 500','4\u00a0500','4\u202f500,00','4500 €'])assert.equal(parseMoney(typed),450000,typed);assert.ok(Number.isNaN(parseMoney('12 34')),'deux nombres côte à côte ne se devinent pas');
  assert.equal(parseMoney('7,25'),725);assert.ok(Number.isNaN(parseMoney('8,999')));
  assert.equal(csvCell('=2+2'),"\"'=2+2\"");
 });
@@ -47,7 +49,7 @@ test('Isolation des comptes, révision, doublons et contacts liés',()=>{
 });
 test('Un espace neuf ne contient aucune donnée et les indicateurs sont à zéro',()=>{
  const empty=arrange([]);
- assert.deepEqual(empty,{people:[],visits:[],quotes:[],expenses:[],devices:[],tasks:[],payments:[]});
+ assert.deepEqual(empty,{people:[],visits:[],quotes:[],expenses:[],devices:[],tasks:[],payments:[],more:noMore()});
  assert.deepEqual(monthStats(empty,'2026-12'),{income:0,spend:0,net:0,count:0});
 });
 test('Un rapport signé reste figé',()=>{

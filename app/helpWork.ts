@@ -15,7 +15,7 @@ const deviceList={module:'devices',at:{page:'devices'}} satisfies Partial<Topic>
 const rateList={module:'rates',at:{page:'rates'}} satisfies Partial<Topic>,rateForm={...rateList,trail:['rate.line','rate.new']} satisfies Partial<Topic>;
 
 const pages={
- 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois. Sur un ordinateur, elle s’appelle « Tableau de bord ».',...inMenu},
+ 'page.home':{title:'Accueil',short:'La première page : ton prochain travail, ce qui attend un geste, puis l’argent du mois.',...inMenu},
  'page.calendar':{title:'Planning',ask:'Où sont mes {many} ?',says:['voir mon agenda','mon emploi du temps','qu’est-ce que je fais demain','mes rendez-vous de la semaine','mon planning'],
   short:'Tes {many}, jour par jour. Tu peux voir la semaine ou le mois, trouver un créneau libre et retrouver ce qui est déjà fait.',...inMenu,point:'Touche « Planning ».'},
  'page.clients':{title:'Clients',ask:'Où sont mes clients ?',says:['mon répertoire','la liste de mes clients','mon carnet d’adresses'],
@@ -61,6 +61,7 @@ const today={
  'focus.care':{title:'{Due}',module:'devices',short:'Une date que tu as notée sur une fiche arrive ou est passée. Touche la ligne pour savoir quel client rappeler.',at:{page:'home'}},
  'focus.backup':{title:'Sauvegarde à faire',ask:'Pourquoi on me demande une sauvegarde ?',says:['à quoi sert la sauvegarde'],
   short:'Ta dernière sauvegarde a une semaine ou plus, tu n’en as pas, ou tu as supprimé un client depuis. Le fichier reste chez toi.',at:{page:'home'},see:['backup.open']},
+ 'focus.subscription':{title:'Ton abonnement change bientôt',ask:'Que se passe-t-il à la fin de mon essai ?',says:['fin de l’essai','paiement refusé','abonnement terminé'],short:'Ton essai finit, un paiement n’est pas passé, ou ton abonnement s’arrête.',then:'« Mon abonnement » s’ouvre. Tu y choisis une formule, ou tu reprends la tienne.',later:'Même terminé, tu lis toujours tes fiches et tu peux les emporter.',when:'Quand des abonnements se vendent, et seulement quand il y a quelque chose à faire.',at:{page:'home'}},
  'focus.archive':{title:'Archive à télécharger',short:'Une année est finie, et ses règlements ne sont pas encore archivés. La loi demande de les garder six ans.',at:{page:'home'},see:['archive.save']}
 } satisfies Record<string,Topic>;
 
@@ -82,7 +83,7 @@ const planning={
   short:'Ouvre une fenêtre pour gérer tes agendas : elle copie tes {many} dans celui de ton téléphone, ou compare avec ce qui y est déjà.',
   later:'C’est une copie. Si tu changes une date dans Arwetowa, ton agenda ne suit pas : change-la aussi là-bas.',...planned,point:'Touche ce bouton.'},
  'diary.google':{title:'Ouvrir dans Google Agenda',short:'Ouvre Google Agenda avec le jour et l’heure déjà remplis. Le nom de ton client n’y est pas écrit.',then:'Rien n’est ajouté tant que tu n’as pas enregistré dans Google.',target:'diary.file',at:{page:'calendar'},trail:['diary.open']},
- 'diary.lead':{title:'Rappel du fichier calendrier',says:['notification','me prévenir avant','faire sonner mon téléphone'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Arwetowa.',...inAgenda,target:'diary.file'},
+ 'diary.lead':{title:'Rappel du fichier calendrier',says:['me prévenir avant un rendez-vous','sonner avant un rendez-vous'],short:'Combien de temps avant ton agenda doit te prévenir. C’est ton agenda qui sonne, pas Arwetowa.',...inAgenda,target:'diary.file'},
  'diary.details':{title:'Inclure les noms et les adresses',short:'Coche pour lire le nom du client et l’adresse dans ton agenda. Sans la coche, le titre reste général.',
   later:'Si tu partages ton agenda avec quelqu’un, cette personne les verra aussi.',...inAgenda,target:'diary.file'},
  'diary.file':{title:'Apple ou Google · fichier .ics',ask:'Comment ouvrir ce fichier dans mon agenda ?',short:'Crée un fichier à ouvrir avec ton agenda. Il contient ce qui reste à faire dans le mois affiché, ou la fiche d’où tu viens.',
@@ -117,6 +118,19 @@ const people={
 const jobs={
  'job.line':{title:'La fiche {of}',ask:'Comment ouvrir {a} ?',says:['voir le détail d’un travail','ouvrir une fiche'],
   short:'Touche la ligne pour ouvrir la fiche : l’heure, l’adresse, le prix et ce qu’il reste à faire.',...planned,point:'Touche la ligne pour ouvrir la fiche.'},
+ // En route : l'heure d'arrivée, et la position si la personne le choisit.
+ 'arrival.open':{title:'En route',ask:'Comment prévenir mon client que j’arrive ?',says:['je suis en route','prévenir de mon arrivée','dire que je pars','suivre mon arrivée'],short:'Prépare un SMS avec l’heure de ton arrivée et un lien à suivre.',then:'Un retard ? Tu changes l’heure, et sa page change toute seule. Le lien s’éteint quand tu démarres {the}.',when:'Le jour même, avant de commencer, quand tu te déplaces.',target:'job.line',at:{page:'calendar'}},
+ 'arrival.delay':{title:'Dans combien de temps',short:'Le temps de route qu’il te reste. Ton client lit l’heure que cela donne.',fix:'Compte large : un client attend mieux une heure tenue.',target:''},
+ 'arrival.share':{title:'Montrer aussi ma position',ask:'Mon client peut-il voir où je suis ?',says:['gps','position en direct','géolocalisation'],short:'Seulement si tu coches cette case, pour ce trajet. Il voit l’endroit à cent mètres près, sur une carte.',how:'Arwetowa doit rester ouvert à l’écran. Si tu passes sur ton GPS, la position ne part plus, et l’heure reste affichée.',when:'Quand l’entreprise a ouvert ce partage.',target:''},
+ 'arrival.make':{title:'Préparer le message',short:'Fabrique le lien et écrit le texte. Rien ne part : tu envoies toi-même le SMS.',then:'Ton client voit l’heure avancer toute seule. Tu peux la changer, ou arrêter le suivi.',fix:'Pas de réseau ? Appelle ton client, le lien demande une connexion.',target:''},
+ 'arrival.late':{title:'Changer l’heure annoncée',ask:'Je suis en retard. Comment le dire à mon client ?',says:['bouchon','en retard'],short:'Choisis la durée qu’il te reste à partir de maintenant. La page de ton client se corrige toute seule.',when:'Quand ton arrivée est déjà annoncée.',target:''},
+ 'arrival.show':{title:'Montrer ma position',short:'Ajoute ta position au lien déjà envoyé, jusqu’à ton arrivée.',when:'Quand l’entreprise a ouvert ce partage, et que c’est toi qui es en route.',target:''},
+ 'arrival.hide':{title:'Ne plus montrer ma position',short:'Ta position disparaît tout de suite chez ton client. L’heure annoncée reste.',when:'Tant que ta position part.',target:''},
+ 'arrival.stop':{title:'Arrêter le suivi',short:'Le lien envoyé ne montre plus rien.',then:'Tu peux en préparer un autre.',when:'Quand ton arrivée est annoncée.',target:''},
+ 'sharing.bar':{title:'Ta position est visible',ask:'Qui voit ma position ?',short:'Le client chez qui tu vas, et personne d’autre : ni ton patron, ni ton équipe. Ce bandeau reste tant qu’elle part.',how:'Une position efface la précédente. Aucun trajet n’est gardé.',when:'Pendant un trajet partagé.',target:''},
+ 'sharing.stop':{title:'Arrêter de la montrer',short:'Coupe ta position tout de suite, sans toucher à l’heure annoncée.',when:'Pendant un trajet partagé.',target:''},
+ 'live.open':{title:'Arrivée en direct',ask:'Que voit mon client quand je suis en route ?',short:'Choisis entre l’heure seule, et l’heure avec la position.',when:'Pour qui peut changer l’entreprise.',at:{page:'settings'}},
+ 'live.on':{title:'Proposer de montrer sa position',ask:'Ai-je le droit de suivre mes salariés avec Arwetowa ?',says:['géolocaliser mes salariés','suivre mon équipe','cnil'],short:'Non, et cette case ne le permet pas : seul le client voit la position, si la personne l’accepte pour ce trajet.',how:'Préviens d’abord ton équipe par écrit. S’il y a un comité social et économique, consulte-le.',target:''},
  'job.start':{title:'Démarrer',ask:'À quoi sert « Démarrer » ?',says:['je suis arrivé chez le client','commencer le travail','début du travail'],
   short:'Note que tu as commencé. La fiche passe en « En cours » et reste en haut de l’accueil.',then:'Ton client n’est pas prévenu. Arwetowa ne compte pas tes heures.',
   later:'Oui. Touche « Modifier » et remets « Planifié{e} ».',fix:'Tu n’es pas obligé de démarrer : tu peux terminer directement.',when:'Le bouton apparaît tant que le travail n’a pas commencé. Sur l’accueil, c’est seulement le jour même, avec du réseau.',...inJob},
@@ -140,6 +154,17 @@ const jobs={
  'job.task':{title:'Rappel',ask:'Je veux me rappeler quelque chose pour ce client',module:'tasks',short:'Prépare un rappel pour demain, avec le nom de ce client et du travail déjà écrits.',...inJob},
  'job.service':{title:'Prestation',module:'rates',short:'Choisis un travail de ton catalogue : son nom, sa durée et son prix se remplissent tout seuls.',how:'« Prestation libre » te laisse tout écrire toi-même.',...jobForm},
  'job.label':{title:'Intitulé',short:'Le nom du travail. Tu le liras dans ton planning, et ton client sur le document de fin.',example:'« {service} »',lack:'Il manque le nom du travail.',...jobForm},
+ 'photo.box':{title:'Photos',ask:'Comment ajouter une photo ?',says:['mettre une photo','photo du chantier','photos avant après','prendre une photo','ajouter une image'],photos:true,
+  short:'Garde ici l’état des lieux avant et après ton travail : 12 photos au plus par fiche.',how:'Touche « Photo avant » ou « Photo après ». Ton téléphone te propose l’appareil photo ou une image déjà prise.',
+  then:'La photo est réduite, et le lieu caché dans le fichier est enlevé. Ton client ne reçoit rien.',later:'Touche une photo pour la voir en grand ou l’effacer.',
+  fix:'Pas de réseau ? La photo est gardée sur cet appareil, chiffrée, puis elle part toute seule.',when:'Les photos se trouvent sur la fiche, une fois {the} dans ton planning.',trail:['job.line'],at:{page:'calendar'},see:['photo.join']},
+ 'photo.before':{title:'Photo avant',photos:true,short:'L’état des lieux avant de commencer. En cas de désaccord, elle montre ce qui était déjà abîmé.',how:'Demande son accord à ton client, et évite d’y mettre un visage ou une plaque.',target:'photo.box',trail:['job.line'],at:{page:'calendar'}},
+ 'photo.after':{title:'Photo après',photos:true,short:'Le travail fini, tel que tu le laisses.',how:'Prends la même vue que la photo d’avant : la différence se voit mieux.',target:'photo.box',trail:['job.line'],at:{page:'calendar'}},
+ 'photo.open':{title:'Voir la photo',photos:true,short:'Montre la photo en grand, avec son jour et son heure.',then:'Tu peux aussi l’effacer.',later:'« Envoi… » : elle part. « En attente » : elle partira avec du réseau. « Retenue » : ouvre-la, la raison est écrite dessous.',fix:'Sans réseau, une photo déjà envoyée ne se voit pas. Celles qui attendent encore se voient.',when:'Il faut au moins une photo sur la fiche.',target:'photo.box',trail:['job.line'],at:{page:'calendar'}},
+ 'photo.remove':{title:'Effacer cette photo',photos:true,ask:'Comment effacer une photo ?',says:['supprimer une photo','enlever une photo'],short:'Efface la photo de ton espace. Une question te demande d’abord de confirmer.',then:'Elle ne revient pas, même avec une sauvegarde. La copie dans ton téléphone ne bouge pas.',
+  when:'Ouvre d’abord la photo.',target:'photo.box',trail:['job.line'],at:{page:'calendar'}},
+ 'photo.join':{title:'Ajouter les photos au rapport',photos:true,ask:'Comment montrer les photos à mon client ?',says:['envoyer les photos au client','photos dans le rapport'],short:'Coche cette case : les photos d’avant et d’après s’impriment sous le travail, l’une à côté de l’autre.',
+  how:'Enregistre ensuite le rapport en PDF, puis envoie-le à ton client.',when:'La case apparaît quand le travail est terminé et que ses photos sont envoyées.',target:'job.print',trail:['job.line'],at:{page:'calendar'}},
  'job.state':{title:'Statut',ask:'Comment annuler {a} ?',says:['annuler un travail','annuler un rendez-vous','annuler un rdv','le client annule','le client ne vient pas','client absent'],short:'Où en est le travail. Pour l’annuler, choisis « Annulé{e} », puis enregistre : la fiche est gardée.',
   how:'« Planifié{e} » : c’est prévu. « En cours » : tu as commencé. « Terminé{e} » : c’est fait, et ton client te doit le prix.',...jobForm},
  'job.place':{title:'Lieu',ask:'Où se passe {the} ?',says:['où se passe le travail','lieu du travail','chez le client ou chez moi'],short:'Où se fait le travail : chez ton client, dans tes locaux ou à distance. « Sur place » ajoute ton prix de trajet et le bouton « Itinéraire ».',...jobForm},
@@ -173,7 +198,8 @@ const away={
  'pocket.save':{title:'Terminer et garder ici',short:'Termine {the} et garde le compte rendu sur cet appareil, avec la signature si ton client a signé.',
   then:'Il part tout seul quand Arwetowa est ouvert avec du réseau, et la fiche passe en « Terminé{e} ». Si elle avait déjà un texte, il attend ton accord. Ton client ne reçoit aucun message.',
   later:'Un compte rendu signé ne se modifie plus. Sans signature, tu pourras le compléter depuis la fiche, une fois le réseau revenu.',fix:'L’écran dit qu’il n’a pas pu être gardé ? Laisse-le ouvert et réessaie : ton texte est encore là.'},
- 'pocket.back':{title:'Retour à ta journée',short:'Revient à ta journée sans terminer. Ce que tu as écrit reste sur cet appareil : touche « Reprendre » pour continuer.'},
+ 'pocket.back':{title:'Retour à ta journée',short:'Revient à ta journée sans terminer. Ce que tu as écrit reste sur cet appareil : touche « Reprendre » pour continuer. Tes photos restent aussi.'},
+ 'pocket.photos':{title:'Photos sans réseau',photos:true,ask:'Comment prendre une photo sans réseau ?',says:['photo dans une cave','photo hors ligne'],short:'Ajoute des photos à ce travail. Ton appareil les garde, chiffrées, même si tu fermes Arwetowa.',then:'Elles partent toutes seules quand Arwetowa est ouvert avec du réseau. Le nombre dit combien attendent.',later:'Pour en effacer une, ouvre la fiche au retour du réseau.',when:'Le bouton est sur chaque travail de ta journée gardée.'},
  'pocket.kept':{title:'Compte rendu gardé ici',ask:'Mon compte rendu est-il parti ?',says:['compte rendu pas envoyé','où est passé mon compte rendu','compte rendu en attente','gardé sur cet appareil'],
   short:'Pas encore : il est sur cet appareil seulement. S’il est terminé, il part tout seul quand Arwetowa est ouvert avec du réseau.',
   how:'Avec du réseau, attends quelques secondes ou touche « Envoyer maintenant ». Ne te déconnecte pas avant : ce texte serait effacé.',
@@ -195,6 +221,10 @@ const reminders={
  'task.soon':{title:'Aujourd’hui, Demain, Dans 7 jours',short:'Ces boutons remplissent le jour à ta place.',...taskForm},
  'task.important':{title:'Prioritaire',ask:'À quoi sert « Prioritaire » ?',short:'Ajoute un petit drapeau. Le rappel est aussi rangé dans l’onglet « Prioritaires ».',...taskForm},
  'task.notes':{title:'Notes internes',short:'Un détail pour t’en souvenir. Ton client ne le voit pas.',...taskForm},
+ 'task.ring':{title:'Faire sonner mon téléphone',ask:'Comment être prévenu le jour d’un rappel ?',says:['notification','alarme','alerte','me prévenir','le téléphone doit sonner','rappel qui sonne'],
+  short:'Met ce rappel dans l’agenda de ton téléphone, à 8 h le jour choisi. C’est ton agenda qui sonne, pas Arwetowa.',how:'Touche « Google Agenda », ou « Apple ou autre » pour ouvrir un fichier avec ton agenda, puis enregistre.',
+  then:'Le texte du rappel est écrit dans ton agenda. Tes notes internes n’y sont pas.',later:'Oui. Un changement fait ici ne suit pas : change-le aussi dans ton agenda.',
+  fix:'S’il est déjà plus de 8 h, l’alerte est à l’heure qui vient. Après 20 h, elle est pour demain matin.',when:'La zone apparaît quand le rappel a un texte et qu’il reste à faire.',...taskForm},
  'task.done':{title:'Marquer comme terminé',short:'Enregistre le rappel et le range dans « Terminés ». Le même bouton sert ensuite à le rouvrir.',target:'task.check',...taskList}
 } satisfies Record<string,Topic>;
 

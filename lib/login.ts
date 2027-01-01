@@ -1,6 +1,8 @@
+import type {Subscription} from '../app/plans';
 import {digest} from '../app/seal';
 import {failed} from './journal';
 import {error,fromApp,readBody,reply} from './requests';
+import {planColumns,planOf,type PlanRow} from './plan-service';
 import {factorOf,proves,tooMany} from './second';
 import {trace} from './trace';
 import type {Guard} from './turnstile';
@@ -19,31 +21,41 @@ type Pace={pace?:Pick<RateLimit,'limit'>};
 export type Send=(to:string,code:string)=>Promise<boolean>;
 // « closed » : l'instant de la fermeture du compte, vide quand il est ouvert.
 // « role » : ce que la personne peut faire dans cette entreprise (« app/roles.ts »).
-export type Account={account:string;email:string;company:string|null;closed:number|null;role:string};
+// « sub » : son abonnement, lu avec la session. Rien tant que les abonnements sont fermés.
+// « crew » : le nombre de personnes de l'entreprise. Seul, l'artisan n'a pas d'historique à garder.
+export type Account={account:string;email:string;company:string|null;closed:number|null;role:string;sub:Subscription|null;crew:number};
 
-const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
-function readCookie(request:Request,name:string){
+// Les mêmes outils servent à l'espace client (« lib/guest-service.ts ») : un jeton au hasard, une empreinte dans la base, un cookie que la page ne lit pas.
+export const cookie=(name:string,value:string,life:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+life/1000;
+export function readCookie(request:Request,name:string){
   return (request.headers.get('cookie')??'').match(new RegExp('(?:^|;\\s*)'+name+'=([0-9a-f]{64})(?:;|$)'))?.[1];
 }
-function secretToken(){
+export function secretToken(){
   return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 // Tirage sans biais : les valeurs au-delà du dernier multiple de cent millions sont retirées.
-function newCode(){
+export function newCode(){
   const n=new Uint32Array(1);
   do crypto.getRandomValues(n);while(n[0]>=4_200_000_000);
   return String(n[0]%100_000_000).padStart(8,'0');
 }
 // Durée identique quelle que soit la position de la première différence.
-function same(a:string,b:string){
+export function same(a:string,b:string){
   let difference=a.length^b.length;
   for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);
   return difference===0;
 }
-const cleanEmail=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():'';
-const validEmail=(email:string)=>email.length<=254&&/^[^\s@,;<>"]+@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email);
+export const cleanEmail=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():'';
+export const validEmail=(email:string)=>email.length<=254&&/^[^\s@,;<>"]+@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email);
 // Accès sur invitation. Liste vide ou absente : personne n'entre.
 const invited=(list:string|null|undefined,email:string)=>email!==''&&(list??'').split(/[\s,;]+/).some(entry=>cleanEmail(entry)===email);
+// Une personne invitée par une entreprise entre aussi, tant que l'administrateur de cette entreprise est sur la liste. Lui retirer l'accès ferme la porte à toute son équipe.
+// La même lecture se fait pour toute adresse : la durée de la réponse ne dit pas qui a un accès.
+const heads="SELECT o.email AS email FROM members g JOIN accounts o ON o.id=g.account WHERE g.role='gerant' AND g.company";
+async function welcomed(db:Pick<Db,'prepare'>,allowed:Access['allowed'],email:string,now:number){
+  const {results}=await db.prepare(heads+' IN (SELECT m.company FROM members m JOIN accounts a ON a.id=m.account WHERE a.email=?1 UNION SELECT company FROM invites WHERE email=?1 AND expires>?2)').bind(email,now).all<{email:string}>();
+  return invited(allowed,email)||results.some(row=>invited(allowed,row.email));
+}
 const field=(value:unknown,name:string)=>value&&typeof value==='object'?(value as Record<string,unknown>)[name]:undefined;
 // Sans clé ou en panne : la même phrase. La panne se note, l'adresse jamais.
 const unavailable=(cause?:unknown)=>{if(cause!==undefined)failed('login_failed',cause);return error('Connexion momentanément indisponible. Réessaie dans un instant.',503)};
@@ -55,9 +67,9 @@ function network(ip:string){
   const groups=end?[...start,...Array<string>(Math.max(0,8-start.length-end.length)).fill('0'),...end]:start;
   return groups.slice(0,4).map(group=>parseInt(group,16).toString(16)).join(':');
 }
-const placeOf=(request:Request)=>digest('ip:'+network(request.headers.get('cf-connecting-ip')??''));
+export const placeOf=(request:Request)=>digest('ip:'+network(request.headers.get('cf-connecting-ip')??''));
 // Si cette limite est en panne, la connexion continue : celles de la base restent.
-const tooFast=async(pace:Pace['pace'],place:string)=>!(await pace?.limit({key:place}).catch(()=>null)??{success:true}).success;
+export const tooFast=async(pace:Pace['pace'],place:string)=>!(await pace?.limit({key:place}).catch(()=>null)??{success:true}).success;
 const slowDown=()=>error('Trop de demandes. Attends une minute, puis réessaie.',429);
 const tooLong='Demande trop longue.';
 
@@ -77,7 +89,7 @@ export async function askCode(request:Request,{db,allowed,now=Date.now(),pace,gu
   if(!validEmail(email))return error('Vérifie l’adresse e-mail.',422);
   try{
     if(!await guard.human(field(data.value,'human'),request))return error('La vérification de sécurité n’a pas abouti. Réessaie.',403);
-    const secret=secretToken(),code=newCode(),welcome=invited(allowed,email);
+    const secret=secretToken(),code=newCode(),welcome=await welcomed(db,allowed,email,now);
     const [id,proof,who]=await Promise.all([digest(secret),digest(secret+':'+code),digest('email:'+email)]);
     const steps=[
       {id:'poste:'+place,life:window,max:maxPerPlace},
@@ -126,7 +138,7 @@ export async function checkCode(request:Request,{db,allowed,now=Date.now(),pace,
     // L'essai est décompté avant la comparaison : des demandes simultanées ne donnent pas d'essais en plus.
     const pending=await db.prepare('UPDATE login_codes SET tries=tries-1 WHERE id=? AND passed=0 AND tries>0 AND expires>? RETURNING email,proof')
       .bind(id,now).first<{email:string;proof:string}>();
-    if(!pending||!same(pending.proof,proof)||!invited(allowed,pending.email))return refused();
+    if(!pending||!same(pending.proof,proof)||!await welcomed(db,allowed,pending.email,now))return refused();
     const known=await memberOf(db,pending.email),factor=known&&await factorOf(db,known.account);
     if(factor?.since){
       const {meta}=await db.prepare('UPDATE login_codes SET passed=1,tries=? WHERE id=? AND passed=0').bind(attempts,id).run();
@@ -154,7 +166,7 @@ async function checkSecond(request:Request,second:unknown,{db,allowed,now,key}:{
   try{
     const id=await digest(secret);
     const pending=await db.prepare('UPDATE login_codes SET tries=tries-1 WHERE id=? AND passed=1 AND tries>0 AND expires>? RETURNING email').bind(id,now).first<{email:string}>();
-    const known=pending&&invited(allowed,pending.email)?await memberOf(db,pending.email):null,factor=known&&await factorOf(db,known.account);
+    const known=pending&&await welcomed(db,allowed,pending.email,now)?await memberOf(db,pending.email):null,factor=known&&await factorOf(db,known.account);
     if(!known||!factor?.since)return over();
     const answer=await proves(db,key,known.account,factor,second,now);
     if(answer==='locked')return error(tooMany,429);
@@ -182,14 +194,16 @@ export async function signOut(request:Request,{db}:Pick<Access,'db'>){
   }catch(cause){return unavailable(cause)}
 }
 
+// L'empreinte de la connexion, telle que la base la garde.
+export async function sessionOf(request:Request){const token=readCookie(request,sessionCookie);return token?digest(token):''}
 export const awaitingCode=(request:Request)=>!!readCookie(request,codeCookie);
 
 // Seule source d'identité de l'application. L'invitation est revérifiée à chaque demande.
 export async function currentAccount(request:Request,{db,allowed,now=Date.now()}:Access):Promise<Account|null>{
   const token=readCookie(request,sessionCookie);
   if(!token)return null;
-  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company,m.role AS role,c.closed AS closed FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id LEFT JOIN companies c ON c.id=m.company WHERE s.id=? AND s.expires>?')
-    .bind(await digest(token),now).first<Account>();
+  const row=await db.prepare('SELECT a.id AS account,a.email AS email,m.company AS company,m.role AS role,m.rights AS rights,c.closed AS closed,(SELECT COUNT(*) FROM members x WHERE x.company=m.company) AS crew,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM sessions s JOIN accounts a ON a.id=s.account LEFT JOIN members m ON m.account=a.id LEFT JOIN companies c ON c.id=m.company LEFT JOIN subscriptions p ON p.company=m.company WHERE s.id=? AND s.expires>?')
+    .bind(await digest(token),now).first<Omit<Account,'sub'>&{rights:string|null}&PlanRow>();
   // Sans entreprise, aucun rôle : la personne ne peut que créer la sienne.
-  return row&&invited(allowed,row.email)?{...row,role:row.role??''}:null;
+  return row&&(invited(allowed,row.email)||await welcomed(db,allowed,row.email,now))?{account:row.account,email:row.email,company:row.company,closed:row.closed,role:(row.role??'')+(row.rights??''),sub:planOf(row),crew:row.crew}:null;
 }

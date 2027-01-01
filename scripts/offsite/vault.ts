@@ -30,21 +30,22 @@ export async function createKey(file:string,project:string){
 const lines=(text:string)=>text.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'));
 
 // « open » : le texte de la clé publique. Il peut contenir plusieurs clés, une par ligne.
-export async function seal(text:string,open:string){
+export async function seal(content:string|Uint8Array,open:string){
   if(/AGE-SECRET-KEY/i.test(open))throw new Error(`Il y a une clé privée dans ${keyFile}. Enlève-la et change de clé : GitHub a pu la recevoir.`);
   const box=new Encrypter(),keys=lines(open);
   if(!keys.length)throw new Error('Aucune clé publique. Crée la paire de clés avec « npm run copie:cle ».');
   try{for(const key of keys)box.addRecipient(key)}
   catch{throw new Error(`Une clé publique de ${keyFile} est mal écrite.`)}
-  return box.encrypt(text);
+  return box.encrypt(content);
 }
-export async function unseal(file:Uint8Array,identity:string){
+export const unseal=async(file:Uint8Array,identity:string)=>new TextDecoder().decode(await unsealBytes(file,identity));
+export async function unsealBytes(file:Uint8Array,identity:string){
   const box=new Decrypter();
   try{
     const keys=lines(identity);
     if(!keys.length)throw Error();
     for(const key of keys)box.addIdentity(key);
   }catch{throw new Error('Ce fichier n’est pas une clé privée. Elle commence par AGE-SECRET-KEY.')}
-  try{return await box.decrypt(file,'text')}
+  try{return await box.decrypt(file,'uint8array')}
   catch(problem){throw new Error(/no identity matched/.test(String(problem))?'Cette clé n’ouvre pas cette copie : elle a été fermée avec une autre.':'Cette copie est abîmée ou incomplète : elle ne s’ouvre pas.')}
 }
