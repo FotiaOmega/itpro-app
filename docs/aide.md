@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**195 écrans**, **1160 explications** (1132 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**197 écrans**, **1185 explications** (1157 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **35 vérifiés**, **26 partiels**, **134 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **136 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1659 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1025 boutons, liens et cases dans 82 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1688 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1043 boutons, liens et cases dans 83 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -117,8 +117,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | L’accueil | 57 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
 | Ton planning | 14 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
-| Tes finances | 14 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
-| Tes factures | 11 | 11 | `bill`, `rebate`, `issuer` | `argent` | vérifié |
+| Tes finances | 15 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
+| Tes factures | 12 | 11 | `bill`, `rebate`, `issuer` | `argent` | partiel |
 | Tes rappels | 8 | 8 |  | `quotidien` | vérifié |
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
@@ -152,7 +152,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes informations légales | 16 | 18 | `bill`, `quote`, `issuer` | `corrections` | partiel |
 | Un brouillon de facture | 17 | 16 | `bill` | `argent` | partiel |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
-| Une facture émise | 17 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
+| Une facture émise | 20 | 17 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
 | Noter un règlement | 7 | 7 | `pay` | `argent` | vérifié |
 | Une ligne du journal | 5 | 5 | `correct` |  | vérifié |
@@ -244,6 +244,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Carnet de bord » | 4 | 0 |  |  | à tester |
 | La page « Rentabilité » | 9 | 0 |  |  | à tester |
 | Régler l’estimation | 8 | 0 |  |  | à tester |
+| La facture électronique | 17 | 0 |  |  | à tester |
+| Une facture reçue | 7 | 0 |  |  | à tester |
 | Les services reliés | 4 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
 | La page « SAV » | 3 | 0 |  |  | à tester |
@@ -506,6 +508,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La page « Carnet de bord »** | Comment suivre le véhicule de mon entreprise ?<br>Comment ajouter un ticket ?<br>Combien me coûte un kilomètre ? | Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un. |
 | **La page « Rentabilité »** | Comment est calculé mon vrai salaire net ?<br>Comment régler mes cotisations ?<br>Quel client me rapporte le plus ? | Touche un travail, s’il y en a, pour voir le détail. |
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
+| **La facture électronique** | Dois-je choisir une plateforme agréée ?<br>Quand devrai-je envoyer des factures électroniques ?<br>Que dois-je déclarer pour mes clients particuliers ? | Note ta plateforme agréée, puis complète les clients professionnels sans SIRET. |
+| **Une facture reçue** | Comment ajouter la facture d’un fournisseur ?<br>Quel fichier donner pour une facture reçue ? | Choisis le fichier, compare avec la facture, puis prépare la dépense. |
 | **Les services reliés** | Combien de SMS me reste-t-il ?<br>Où trouver mon numéro de compte ? | Regarde ce qui est branché, et recopie ton numéro de compte si une case le demande. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
 | **La page « SAV »** | Comment noter une panne signalée par un client ?<br>Comment fermer un ticket ?<br>Comment passer d’un ticket à une intervention ? | Touche un ticket pour t’en occuper, ou le bouton du haut pour en noter un. |

@@ -31,6 +31,11 @@ declare namespace Cloudflare {
     ANTHROPIC_CLE?: string
     ANTHROPIC_MODELE?: string
     GOOGLE_JETON?: string
+    // La plateforme agréée qui envoie et reçoit les factures électroniques : deux adresses, un identifiant et un secret.
+    PLATEFORME_URL?: string
+    PLATEFORME_CONNEXION?: string
+    PLATEFORME_CLIENT?: string
+    PLATEFORME_SECRET?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.

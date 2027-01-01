@@ -1,7 +1,8 @@
 'use client';
 import {useMemo,useState,type FormEvent} from 'react';
-import {Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
+import {FileCode2,Landmark,Building2,Check,ClipboardList,Copy,CreditCard,Download,FileText,Mail,ReceiptText} from 'lucide-react';
 import {TongueTabs} from './TongueTabs';
+import {FlowBox} from './OutsideView';
 import {useIssuer,useJob,useLogo,useModules,useMoney,useRole,useWork,useWords,Sheet,Empty,Long,Notice,SearchBox,type Message,type Panel} from './ui';
 import {useMessage,useReader} from './useMessage';
 import {needsKm,objectOf} from './followed';
@@ -41,7 +42,7 @@ export function BillLine({b,state}:{b:Bill;state?:string}){
  </button>
 }
 export function Billing(){
- const {book=emptyBook(),rows,day,show,getPerson}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
+ const {book=emptyBook(),rows,day,show,getPerson,company}=useWork(),{may}=useRole(),job=useJob(),money=useMoney();
  const [query,search]=useState(''),[filter,select]=useState('Toutes');
  const [period,choose]=useState('');
  const current=useMemo(()=>currentBills(book),[book]);
@@ -66,7 +67,8 @@ export function Billing(){
    <section className="card pad">
     <div className="section-title"><h2>Mes informations légales</h2>{may('money')&&<button className="link" data-help="issuer.open" onClick={()=>show({type:'issuer'})}><Building2/>{book.issuer?'Modifier':'Configurer'}</button>}</div>
     {book.issuer?<><p>{legalName(book.issuer)}<small>SIREN {book.issuer.siren}</small></p><div className="info"><ReceiptText/>Prochain numéro · {reference(book.issuer,nextSeq(book))}</div></>:<p className="hint">Configure ton identité, ta TVA et ta numérotation avant de préparer une facture.</p>}
-    <p className="hint">Vérifie la numérotation avant émission. Les PDF ne sont pas transmis à une plateforme de facturation électronique.</p>
+    <p className="hint">{'Vérifie la numérotation avant d’émettre.'+(company.einvoice.platform?'':' Il te manque une plateforme agréée\u00a0: depuis septembre 2026, elle est obligatoire pour recevoir les factures de tes fournisseurs.')}</p>
+    {may('money')&&<button type="button" className="btn outline full" data-help="einvoice.open" onClick={()=>show({type:'einvoice'})}><FileCode2/>Facture électronique</button>}
    </section>
    <section id="waiting-bills" className="card pad">
     <div className="section-title"><h2>À facturer</h2><span className="count">{open.length}</span></div>
@@ -246,6 +248,7 @@ export function BillDocument({bill:b,archive=false,logo}:{bill:Bill;archive?:boo
   <Paper bill={b} logo={logo}/><BillPDF bill={b} logo={logo} archive={archive}/>
   {!archive&&<div className="not-paper">
   {b.draft.business&&<><FacturxButton bill={b} image={image}/><p className="hint">Factur-X&nbsp;: le même PDF, avec ses données dedans. La plateforme ou le comptable de ton client le lit sans rien retaper.</p></>}
+  {may('money')&&<FlowBox b={b}/>}
   {v&&(live||b.left&&current?.number===b.original)&&<MoneyState v={v} e="e"/>}
   {b.draft.business&&has('estates')&&may('money')&&getPerson(b.draft.clientId)?.sector==='public'&&<button className="btn outline full" data-help="chorus.bill" onClick={()=>show({type:'chorus',id:b.number})}><Landmark/>Déposer sur Chorus Pro</button>}
   {live&&v&&may('money')&&<>{left>0&&<>

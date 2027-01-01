@@ -7,7 +7,7 @@ import {mobileOf,plainSms,senderOf,smsParts} from '../app/sms.ts';
 import {ar24Signature,registrarOf,servicesFor,texterOf,wallOf,writerOf} from '../lib/services.ts';
 
 const local='http://localhost:5173/api/outside',online='https://arwetowa.test/api/outside';
-const keys={BREVO_API_KEY:'cle',SMS_OUVERT:'oui',AR24_JETON:'jeton',AR24_CLE:'secret',ANTHROPIC_CLE:'cle',GOOGLE_JETON:'jeton'};
+const keys={BREVO_API_KEY:'cle',SMS_OUVERT:'oui',AR24_JETON:'jeton',AR24_CLE:'secret',ANTHROPIC_CLE:'cle',GOOGLE_JETON:'jeton',PLATEFORME_URL:'https://api.plateforme.test',PLATEFORME_CONNEXION:'https://auth.plateforme.test',PLATEFORME_CLIENT:'a',PLATEFORME_SECRET:'b'};
 // Un réseau de papier : il garde ce qui part, et rend la réponse choisie.
 function network(...answers){const sent=[];return {sent,call:async(url,init={})=>{sent.push({url:String(url),...init});const [status,body]=answers.shift()??[200,{}];return new Response(typeof body==='string'?body:JSON.stringify(body),{status})}}}
 
@@ -23,8 +23,8 @@ test('Un prestataire ouvert est nommé le même jour dans la page « Confidentia
 });
 
 test('Les prestataires simulés ne répondent que sur un ordinateur de développement, jamais à une vraie adresse',()=>{
-  const env={SIMULATIONS:'sms, lettre,texte,google,inconnu'};
-  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['google','lettre','sms','texte']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
+  const env={SIMULATIONS:'sms, lettre,texte,google,facture,inconnu'};
+  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['facture','google','lettre','sms','texte']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
   for(const service of Object.values(servicesFor(env,local)))assert.equal(service.by,'simulation');
 });
 

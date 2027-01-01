@@ -113,7 +113,7 @@ export async function eraseClosed({db,store,post,now=Date.now()}:{db:Db;store?:A
       run('DELETE FROM subscriptions WHERE company IN '+gone,limit),
       run('DELETE FROM usage WHERE company IN '+gone,limit),
       run('DELETE FROM sites WHERE company IN '+gone,limit),
-      run('DELETE FROM links WHERE company IN '+gone,limit),
+      run('DELETE FROM links WHERE company IN '+gone,limit),run('DELETE FROM flows WHERE company IN '+gone,limit),
       run('DELETE FROM companies WHERE closed<?',limit),
       // Un compte sans entreprise ni connexion : il vient de tout perdre, ou il n'a jamais rien créé.
       run('DELETE FROM factors WHERE account NOT IN (SELECT account FROM members) AND account NOT IN (SELECT account FROM sessions)'),

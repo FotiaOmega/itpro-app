@@ -6,7 +6,8 @@ export const services={
  sms:{name:'Envoi des SMS',by:'Brevo',feature:'sms',counter:'sms'},
  lettre:{name:'Lettre recommandée électronique',by:'AR24',feature:'registered',linked:'Ton numéro de compte AR24'},
  texte:{name:'Propositions de texte',by:'Anthropic',feature:'ai',counter:'ai'},
- google:{name:'Publication sur ta fiche Google',by:'Google',feature:'google',linked:'Le chemin de ta fiche Google, «\u00a0accounts/…/locations/…\u00a0»'}
+ google:{name:'Publication sur ta fiche Google',by:'Google',feature:'google',linked:'Le chemin de ta fiche Google, «\u00a0accounts/…/locations/…\u00a0»'},
+ facture:{name:'Envoi des factures électroniques',by:'ta plateforme agréée',feature:'einvoice',linked:'Ton numéro de compte chez elle'}
 } as const satisfies Record<string,{name:string;by:string;feature:FeatureId;counter?:Counter;linked?:string}>;
 export type ServiceId=keyof typeof services;
 // Ce que le serveur dit ouvert, avec le quota du mois de chacun. Absent aujourd'hui.

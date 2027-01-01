@@ -2,7 +2,9 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {Check,MailCheck,RefreshCw,Send,Sparkles} from 'lucide-react';
 import type {Row} from './kinds';
-import {pretty,type Person} from './model';
+import {channelOf,channels} from './einvoice';
+import type {Bill} from './invoicing';
+import {pretty,today,type Person} from './model';
 import {linkedIds,serviceIds,services,type ServiceId} from './services';
 import {mobileOf,mostParts,plainSms,smsParts} from './sms';
 import {Notice,Sheet,useService,useWork,type Message} from './ui';
@@ -79,6 +81,21 @@ export function GooglePost({text,ready}:{text:string;ready:boolean}){
  return <><button type="button" className="btn outline" data-help="google.post" disabled={!ready||working||text.trim().length<10} onClick={()=>void send()}><Send/>Publier le texte sur ma fiche Google</button><Notice message={info}/></>
 }
 
+// L'envoi d'une facture ou d'un avoir à la plateforme agréée. Le serveur envoie ce qu'il a émis lui-même : l'écran n'en donne que le numéro.
+type Flow={state:'envoi'|'doute'|'attente'|'ok'|'erreur';at:number;note:string};
+const flowed={envoi:'L’envoi est en cours.',doute:'Ta plateforme n’a pas confirmé. Vérifie avant de recommencer\u00a0: un double envoi serait une double facture.',attente:'C’est envoyé. Ta plateforme contrôle le document.',ok:'Ta plateforme a accepté ce document',erreur:'Ta plateforme a refusé ce document.'};
+export function FlowBox({b,first}:{b:Bill;first?:{flow:Flow|null}}){
+ const {act,rows}=useWork(),open=useService('facture'),[seen,see]=useState(first),[problem,warn]=useState(''),[working,wait]=useState(false),flow=seen?.flow,channel=channelOf(b,rows.people.find(p=>p.id===b.draft.clientId));
+ useEffect(()=>{if(!open||first)return;let here=true;void act<{flow:Flow|null}>('/api/outside',{do:'etat',bill:b.number},'flow').then(({data,problem})=>{if(!here)return;if(data)see(data);warn(problem)});return ()=>{here=false}},[act,open,first,b.number]);
+ if(!open)return null;
+ async function ask(order:'facture'|'etat'){wait(true);warn('');const {data,problem}=await act<{flow:Flow|null}>('/api/outside',{do:order,bill:b.number},'flow',60_000);if(data)see(data);else{warn(problem);const again=await act<{flow:Flow|null}>('/api/outside',{do:'etat',bill:b.number},'flow');if(again.data)see(again.data)}wait(false)}
+ return <div className="subsection" data-help="flow.box"><h3>Ta plateforme agréée</h3><p className="hint">{'Ce document va\u00a0: '+channels[channel].toLowerCase().replace('chorus pro','Chorus Pro')+'.'}</p>
+  {flow&&<p className={flow.state==='erreur'?'warning':'info'+(flow.state==='ok'?' ok':'')} role="status">{flowed[flow.state]+(flow.state==='ok'?' le '+pretty(today(new Date(flow.at)))+'.':'')+(flow.note?' '+flow.note:'')}</p>}
+  {problem&&<p className="errorblock" role="alert">{problem}</p>}
+  {seen&&(!flow||flow.state==='erreur')&&<button type="button" className="btn outline full" data-help="flow.send" disabled={working} onClick={()=>void ask('facture')}><Send/>{working?'Envoi en cours…':flow?'Envoyer de nouveau':'Envoyer à ma plateforme'}</button>}
+  {flow&&['envoi','doute','attente'].includes(flow.state)&&<button type="button" className="btn outline full" data-help="flow.state" disabled={working} onClick={()=>void ask('etat')}><RefreshCw/>Où en est l’envoi</button>}</div>
+}
+
 // « Services reliés » : ce qui est branché, ce qu'il en reste ce mois-ci, et le compte de l'artisan chez le prestataire.
 type Seen={links:Partial<Record<ServiceId,string>>;used:Record<string,number>};
 export function ServicesSheet({first=null}:{first?:Seen|null}){
@@ -93,6 +110,6 @@ export function ServicesSheet({first=null}:{first?:Seen|null}){
  return <Sheet title="Services reliés"><p className="hint">Ce qu’Arwetowa fait avec l’aide d’une autre entreprise. Rien ne part sans que tu appuies.</p>
   {!list.length&&<p className="info">Aucun service n’est branché pour l’instant.</p>}
   {list.map(id=>{const one=services[id],most=open[id]??0,counter='counter' in one?one.counter:'',field='linked' in one&&linkedIds.includes(id)?one.linked:'';return <section className="subsection" key={id} data-help="services.line"><h3>{one.name}</h3><p className="hint">{'Avec '+one.by+'.'+(most&&seen?' Ce mois-ci\u00a0: '+(seen.used[counter]??0)+' sur '+most+'.':'')}</p>
-   {field&&<form className="form" data-passing="" onSubmit={e=>void link(e,id)}><label data-help="services.account">{field}<input maxLength={120} autoComplete="off" autoCapitalize="none" value={typed[id]??''} onChange={e=>type({...typed,[id]:e.target.value})}/></label><button className="btn outline full" data-help="services.link" disabled={working||!seen||(typed[id]??'').trim()===(seen.links[id]??'')}><Check/>Enregistrer ce compte</button></form>}</section>})}
+   {field&&<form className="form" data-passing="" onSubmit={e=>void link(e,id)}><label data-help="services.account">{field}<input maxLength={120} autoComplete="off" autoCapitalize="none" disabled={!seen} value={typed[id]??''} onChange={e=>type({...typed,[id]:e.target.value})}/></label><button className="btn outline full" data-help="services.link" disabled={working||!seen||(typed[id]??'').trim()===(seen.links[id]??'')}><Check/>Enregistrer ce compte</button></form>}</section>})}
   <Notice message={info}/>{!seen&&info?.error&&<button type="button" className="btn outline full" data-help="services.retry" onClick={()=>{tell(null);retry(n=>n+1)}}><RefreshCw/>Réessayer</button>}</Sheet>
 }

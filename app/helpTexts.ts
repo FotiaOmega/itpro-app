@@ -4,6 +4,7 @@ import {estateTopics} from './helpEstates';
 import {followedTopics} from './helpFollowed';
 import {ticketTopics} from './helpTicket';
 import {outsideTopics} from './helpOutside';
+import {invoiceTopics} from './helpInvoice';
 import {tongueTopics} from './helpTongues';
 import {kindTopics} from './helpKinds';
 import {moneyTopics} from './helpMoney';
@@ -326,7 +327,7 @@ const identity={
   later:'Corrige-les dans « Réglages » ou « Facturation ». Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...estateTopics,...followedTopics,...ticketTopics,...outsideTopics,...tongueTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
+const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...estateTopics,...followedTopics,...ticketTopics,...outsideTopics,...invoiceTopics,...tongueTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
 export type TopicId=keyof typeof written;
 // Les cases des fiches simples ont leur aide dans « helpKinds.ts ». Une explication écrite à la main passe avant celle qui sort de la description.
 export const topics:typeof written&Record<string,Topic>={...kindTopics,...written};

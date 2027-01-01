@@ -206,6 +206,17 @@ export const links = sqliteTable('links', {
   at: integer('at').notNull()
 }, table => [primaryKey({columns: [table.company, table.service]})]);
 
+// L'envoi d'une facture ou d'un avoir à la plateforme agréée de l'entreprise (« lib/flows.ts »). Une ligne par document : il ne part jamais deux fois.
+// « flow » : son numéro chez elle. « envoi » et « doute » : sa réponse n'est pas encore connue.
+export const flows = sqliteTable('flows', {
+  company: text('company').notNull().references(() => companies.id),
+  bill: text('bill').notNull(),
+  flow: text('flow').notNull().default(''),
+  state: text('state').notNull(),
+  at: integer('at').notNull(),
+  note: text('note').notNull().default('')
+}, table => [primaryKey({columns: [table.company, table.bill]})]);
+
 // La page publique d'une entreprise : son site, sa carte de visite, ou les deux. « payload » est la photo de ce qu'elle a choisi de montrer (« app/site.ts »),
 // prise au moment de publier : la page en ligne ne lit jamais ses fiches. « slug » : la fin de son adresse. « domain » : son propre nom, si elle en a un.
 export const sites = sqliteTable('sites', {

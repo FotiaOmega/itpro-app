@@ -11,6 +11,8 @@ import {admit,guarded,moved,sameSpace,type Identity} from './gate';
 import {failed} from './journal';
 import type {Account} from './login';
 import {spend,unspend} from './plan-service';
+import {arrival,arrivals,billState,sendBill} from './flows';
+import {flowId} from './platform';
 import {closedAccount,error,hasty,notAllowed,reply,rushed} from './requests';
 import type {Services} from './services';
 import {countVolume} from './volume';
@@ -27,10 +29,14 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('texte'),task:z.enum(taskIds),facts:z.string().trim().min(3).max(3000)}).strict(),
  z.object({do:z.literal('google'),text:z.string().trim().min(10).max(1500)}).strict(),
  z.object({do:z.literal('lettre'),dispute:id,rev:z.number().int().min(1),first:z.string().trim().max(60),last:z.string().trim().max(60),company:z.string().trim().max(120),agreed:z.boolean(),file:z.string().max(4*Math.ceil(biggest/3)+8)}).strict(),
- z.object({do:z.literal('suivi'),dispute:id}).strict()
+ z.object({do:z.literal('suivi'),dispute:id}).strict(),
+ z.object({do:z.literal('facture'),bill:z.string().min(1).max(36)}).strict(),
+ z.object({do:z.literal('etat'),bill:z.string().min(1).max(36)}).strict(),
+ z.object({do:z.literal('recues')}).strict(),
+ z.object({do:z.literal('recue'),flow:z.string().regex(flowId)}).strict()
 ]);
-const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/};
-const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre'} as const;
+const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/,facture:/^[\w.:-]{1,64}$/};
+const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture'} as const;
 const closed=()=>error('Cette fonction n’est pas ouverte.',404);
 type Dispute=Row<'dispute'>;
 
@@ -57,7 +63,7 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   }
   const service=needs[order.do],rights=rightsOf(sub,now,offers),lock=lockOf(rights,known[service].feature);
   if(!services[service])return closed();
-  if(order.do==='sms'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:!office)return notAllowed();
+  if(order.do==='sms'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'?!may(role,'money'):!office)return notAllowed();
   if(lock)return error(lock,402);
   if(await rushed(pace,'outside:'+owner))return hasty();
   const linked=async()=>(await db.prepare('SELECT account FROM links WHERE company=? AND service=?').bind(owner,service).first<{account:string}>())?.account;
@@ -85,7 +91,12 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
    return counted('ai',1,rights.limits.ai,'textes',async()=>({text:(await services.texte!.write({role:said+' '+most+' signes au plus.',facts:factsOf(order.facts),most})).slice(0,most*2)}));
   }
   const own=await linked();
-  if(!own)return error('Relie d’abord ton compte '+known[service].by+', dans «\u00a0Réglages\u00a0», «\u00a0Services reliés\u00a0».',422);
+  if(!own)return error('Relie d’abord ton compte chez '+known[service].by+', dans «\u00a0Réglages\u00a0», «\u00a0Services reliés\u00a0».',422);
+  const at={db,owner,platform:services.facture!,account:own,now};
+  if(order.do==='facture')return sendBill(at,order.bill);
+  if(order.do==='etat')return billState(at,order.bill);
+  if(order.do==='recues')return arrivals(at);
+  if(order.do==='recue')return arrival(at,order.flow);
   if(order.do==='google'){await services.google!.publish({account:own,text:order.text});return reply({})}
   const found=await db.prepare("SELECT d.payload AS dispute,p.payload AS person FROM records d JOIN records p ON p.owner=d.owner AND p.id=json_extract(d.payload,'$.clientId') AND p.kind='person' WHERE d.owner=? AND d.id=? AND d.kind='dispute'").bind(owner,order.dispute).first<{dispute:string;person:string}>();
   if(!found)return error('Ce litige n’existe plus. Actualise les données.',404);

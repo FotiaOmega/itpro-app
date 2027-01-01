@@ -23,6 +23,7 @@ export const features={
  warranty:{name:'Garantie affichée sur la fiche du client, et étiquette à scanner',plan:'essentiel',ready:true},
  loading:{name:'Liste de chargement du matin',plan:'essentiel',ready:true},
  card:{name:'Carte de visite avec QR code',plan:'essentiel',ready:true},
+ einvoice:{name:'Envoi et réception des factures électroniques, par ta plateforme',plan:'essentiel',ready:false},
  crm:{name:'Prospects, relances et clients à recontacter',plan:'pro',ready:true},
  stock:{name:'Stock, fournisseurs et commandes',plan:'pro',ready:true},
  tools:{name:'Outillage et dossier en cas de vol',plan:'pro',ready:true},

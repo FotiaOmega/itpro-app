@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {FileDown,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -290,6 +290,7 @@ function Finance(){
  <p className="muted">Solde des mouvements saisis, avant cotisations et impôts.</p>
  <button className="annual-link" data-help="finance.year" onClick={()=>show({type:'year',year:m.slice(0,4)})}><span className="tile"><Wallet/></span><span className="grow">Bilan de {m.slice(0,4)}<small>Solde mensuel et répartition des dépenses</small></span><ChevronRight size={17}/></button>
  <div className="tools split">{can('expense')&&<button className="btn primary" data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><Plus/>Dépense</button>}<button className="btn outline" data-help="finance.csv" onClick={exportCSV}><Download/>Export CSV</button></div>
+ {has('billing')&&can('expense')&&<button className="btn outline full" data-help="received.open" onClick={()=>show({type:'received'})}><FileDown/>Noter une facture reçue</button>}
  {has('billing')&&<button className="btn outline full" data-help="page.billing" onClick={()=>go('billing')}><FileText/>Facturation et avoirs</button>}
  <button className="btn outline full" data-help="journal.open" onClick={()=>show({type:'journal'})}><ListOrdered/>Journal des règlements</button>
  <div className="tools split"><button className="btn outline" data-help="bank.open" onClick={()=>show({type:'bank'})}><Landmark/>Ma banque</button><button className="btn outline" data-help="accounts.open" onClick={()=>show({type:'accounts'})}><FolderDown/>Comptable</button></div>

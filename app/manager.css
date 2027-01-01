@@ -13,6 +13,7 @@
 .today-panel .clientline{gap:9px}
 .subsection{border-top:1px solid var(--stroke);margin:16px 0 0;padding-top:10px}
 .subsection h3{margin:0}
+.sheet-body>.subsection:first-child{border-top:0;margin-top:0;padding-top:0}
 .sheet-body .link.full{min-height:44px}
 [aria-label="Navigation principale"] button:active,.btn:active,.shortcuts button:active,.check-button:active{transform:scale(.97)}
 .annual-link,.task-line,.task-open,.check-button,.choices,.inline-reminders button,.month-jump,.calendar-key,.calendar-key>span,.report-facts,.breakdown{display:flex;align-items:center}

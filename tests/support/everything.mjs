@@ -41,7 +41,8 @@ import {MissionSheet} from '../../app/MissionView.tsx';
 import {AddonSheet} from '../../app/AddonView.tsx';
 import {DossierSheet} from '../../app/DisputeView.tsx';
 import {ShareBox} from '../../app/PapersView.tsx';
-import {LetterNews,Registered,ServicesSheet,Suggest} from '../../app/OutsideView.tsx';
+import {FlowBox,LetterNews,Registered,ServicesSheet,Suggest} from '../../app/OutsideView.tsx';
+import {ReceivedSheet} from '../../app/EinvoiceView.tsx';
 import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
@@ -393,7 +394,7 @@ function tickets(firm){
 }
 // Les services extérieurs, tous branchés. Partout ailleurs dans cette liste aucun ne l'est, et aucun écran ne doit en parler.
 function outside(firm){
-  const services={sms:50,lettre:0,texte:100,google:0},reach={...client,phone:'06 00 00 00 00'},old=shift(day,-90),issuer={...seller,phone:'0600000000'},pro={...reach,id:crypto.randomUUID(),name:'Société test',plan:'Professionnel'},book={...emptyBook(),issuer};
+  const services={sms:50,lettre:0,texte:100,google:0,facture:0},reach={...client,phone:'06 00 00 00 00'},old=shift(day,-90),issuer={...seller,phone:'0600000000'},pro={...reach,id:crypto.randomUUID(),name:'Société test',plan:'Professionnel'},book={...emptyBook(),issuer};
   const owed=who=>{const v={...done,id:crypto.randomUUID(),date:old,clientId:who.id};return {v,bill:{...makeInvoice(issuer,{...newDraft(v,who,issuer,old),rev:1,business:who.plan==='Professionnel'},old,old,1),id:'invoice:'+v.id+':1'}}},a=owed(reach),b=owed(pro),file=(x,more={})=>({...newRow('dispute',{clientId:x.v.clientId,visitId:x.v.id,date:day}),rev:1,...more});
   const list=[file(a),file(b),file(a,{state:'lettre',sent:day,tracking:'Électronique n° 4521',lre:'4521',consent:day})],q=offers(firm)[0],extra=offers(firm)[3],job={...jobFrom(extra,day),rev:1,id:crypto.randomUUID()},more={...moreWork(firm,day,job,seller,extra),rev:1,seq:30,label:'Tuyau percé',lines:[{label:'Tuyau percé',qty:1,unit:20000,rate:0}]};
   const all=[reach,pro,a.v,b.v,...rows.slice(1),...list,q,extra,job,more,...opinions],full={...book,docs:[a.bill,b.bill]},draw=(panel,options={})=>render(firm,{entries:all,book:full,services,photos:album([{...taken('avant','before')},{...taken('apres','after')}],[]),panel,...options}),beside=(panel,node)=>draw(panel,{view:()=>el('div',null,el(Dialogs,{panel}),node)});
@@ -403,6 +404,16 @@ function outside(firm){
     draw(report),beside(report,el(Suggest,{task:'rapport',facts:()=>'Robinet changé.',use(){},first:'Le robinet a été changé.'})),draw({type:'estimate',row:q}),draw({type:'promo',id:done.id}),draw({type:'card',kind:'review',id:opinions[0].id}),
     ...list.map(row=>draw({type:'card',kind:'dispute',id:row.id})),...list.slice(0,2).map(row=>beside({type:'notice',id:row.id},el(Registered,{d:row,p:row.clientId===pro.id?pro:reach,build}))),beside({type:'notice',id:list[0].id},el(Registered,{d:list[0],p:{...reach,email:''},build})),
     ...['attente','depose','accepte','refuse','ignore','echec'].map(state=>draw(card,{view:()=>el('div',null,el(RecordCard,{kind:'dispute',id:list[2].id}),el(LetterNews,{d:list[2],first:{state,at:day}}))}))];
+}
+// La facture électronique : sans plateforme ni identité, puis avec tout, en franchise et avec la TVA. Une facture reçue : lisible, en double, et un avoir.
+function invoices(plain){
+  const chosen={...plain,einvoice:{platform:'Plateforme Test',pace:'mois'}},quarter={...plain,einvoice:{platform:'Plateforme Test',pace:'trimestre'}},[free,taxed,debits]=[seller,{...seller,tax:'tva',vatId:'FR00123456782'},{...seller,tax:'tva',vatId:'FR00123456782',debits:true}].map(issuer=>({...emptyBook(),issuer,docs:[makeInvoice(issuer,{...newDraft(done,client,issuer,day),rev:1},day,day,1)]}));
+  const pro={...client,id:crypto.randomUUID(),name:'Société test',plan:'Professionnel',email:'pro@exemple.fr'},pros=Array.from({length:10},(_,i)=>({...pro,id:crypto.randomUUID(),name:'Zed '+i})),jobs=[pro,...pros].map(p=>({...planned,id:crypto.randomUUID(),clientId:p.id,label:'Visite chez '+p.name})),draw=(firm,book,more={})=>render(firm,{book,panel:{type:'einvoice'},...more});
+  const read={number:'FA-77',day,due:shift(day,30),credit:false,currency:'EUR',seller:{name:'Comptoir test',siren:'552081317',vatId:''},buyer:{name:'Entreprise fictive',siren:'123456782'},net:10000,tax:2000,gross:12000,lines:[{ref:'ROB-12',code:'',label:'Robinet',qty:4,unit:'C62',price:2500,rate:2000},{ref:'',code:'',label:'Port',qty:1,unit:'C62',price:0,rate:2000}]};
+  const shows=(first,more={})=>render(plain,{book:free,panel:{type:'received'},view:()=>el(ReceivedSheet,{first}),...more}),noted={...newExpense(day),rev:1,label:'Comptoir test',amount:12000,notes:'Facture FA-77, SIREN 552081317'};
+  return [draw(plain,emptyBook()),draw(plain,free),draw(chosen,free),draw(chosen,taxed),draw(quarter,taxed),draw(chosen,debits),draw(chosen,free,{entries:[...rows,pro,jobs[0]]}),draw(chosen,free,{entries:[...rows,pro,...pros,...jobs]}),render(chosen,{book:free,page:'billing'}),render(chosen,{panel:{type:'received'}}),
+    ...[null,'envoi','doute','attente','ok','erreur'].map(state=>render(chosen,{book:free,services:{facture:0},panel:{type:'document',bill:free.docs[0]},view:()=>el('div',null,el(Dialogs,{panel:{type:'document',bill:free.docs[0]}}),el(FlowBox,{b:free.docs[0],first:{flow:state&&{state,at:Date.parse(day),note:state==='erreur'?'Le format du fichier est refusé.':''}}}))})),...[[],[{id:'in-1',name:'FA-77.pdf',at:day+'T08:00:00Z'},{id:'in-2',name:'',at:''}]].map(arrived=>render(chosen,{book:free,services:{facture:0},panel:{type:'received'},view:()=>el(ReceivedSheet,{arrived})})),
+    shows(read),shows({...read,due:'',tax:0,net:12000,lines:[]}),shows(read,{entries:[...rows,noted]}),shows({...read,buyer:{name:'Une autre',siren:'999999999'}}),shows({...read,credit:true}),shows({...read,currency:'CHF'})];
 }
 export const extras=[...pacts,...charges,...stints,purchase,former,twin,old,...Object.values(samples),...deals,...closedDeals,...orders,low,...kits,...tools,theft,...vans,...drives];
 function added(firm){
@@ -440,7 +451,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

@@ -361,12 +361,12 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Quatre services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Cinq services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google
+SIMULATIONS=sms,lettre,texte,google,facture
 QUOTAS=sms=50,ai=100
 ```
 
@@ -379,12 +379,26 @@ QUOTAS=sms=50,ai=100
 | Lettre recommandée électronique | AR24 | `AR24_JETON`, `AR24_CLE` | Un accès au service d'AR24, et un compte par artisan |
 | Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
 
+| Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |
+
 Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
 
 1. La page « Confidentialité », l'annexe du contrat et `docs/juridique/registre.md` nomment le prestataire, ce qu'il reçoit et où (README, « Changer les conditions ou le contrat »).
 2. Son nom s'ajoute à `declared`, dans `app/services.ts`. Un test compare cette liste aux textes.
 3. Son quota s'écrit dans `QUOTAS`, et `ready` devient vrai pour sa fonction dans `app/plans.ts`.
 4. La clé se pose avec `npx wrangler secret put`, jamais dans un fichier.
+
+## La facture électronique
+
+Les dates et les règles sont dans `app/einvoice.ts`, avec leurs sources : réception obligatoire depuis le 1er septembre 2026, envoi à partir du 1er septembre 2027 pour une petite entreprise. Arwetowa n'est pas une plateforme agréée. Aujourd'hui :
+
+- chaque facture émise se télécharge au format Factur-X ;
+- « Facture électronique », sur la page « Facturation », garde le nom de la plateforme choisie, montre les clients professionnels sans SIRET, et donne les totaux par jour des ventes aux particuliers et de l'argent reçu, sans aucun nom ;
+- « Noter une facture reçue » lit sur l'appareil un PDF Factur-X ou un fichier XML (CII ou UBL), et prépare la dépense.
+
+Une règle qui change se relit sur impots.gouv.fr, le BOFiP et Légifrance, se corrige dans `app/einvoice.ts`, puis dans `tests/einvoice.mjs`.
+
+L'envoi direct à une plateforme est écrit et essayé, puis fermé, comme les autres services extérieurs. Il couvre l'envoi, l'accusé et les factures reçues. Restent à écrire, avec le bac à sable de la plateforme choisie : les statuts suivants (refusée, encaissée) et la réponse à une facture reçue.
 
 ## Les taux des retards de paiement
 
