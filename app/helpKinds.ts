@@ -34,6 +34,13 @@ export const kindHelp:{[K in KindId]:Help<K>}={
  kit:{about:'« Prévoir ce qu’il faut emporter » ouvre une liste pour ce travail. Tu la retrouves le matin dans « Chargement ».',says:['préparer les pièces','réserver des pièces'],fields:{
   visitId:'Le travail pour lequel tu prépares cette liste.',lines:'Une ligne par chose à prendre. Un article de ton stock est alors réservé pour ce travail.'}},
  load:{about:'Ce qui a été coché dans le camion pour un jour donné.',fields:{date:'Le jour de ce chargement.'}},
+ template:{about:'Ta propre fiche à remplir : ce que tu notes à chaque fois, une ligne par case. Remplie, elle s’imprime ou passe dans le compte rendu d’un travail.',page:true,says:['créer une fiche','questionnaire','fiche de réception'],fields:{
+  label:'Le nom que tu chercheras dans la liste. Il devient l’intitulé du travail préparé avec ce modèle.',asks:'Une chose par ligne. « Cocher : » donne une case à cocher, « Photo : » une photo. Une simple phrase avec des virgules marche aussi.',
+  minutes:'Elle est reprise quand tu prépares un travail avec ce modèle.',place:'Il est repris quand tu prépares un travail avec ce modèle.'}},
+ precheck:{about:'Ce que tu ne veux plus oublier. La consigne s’affiche sur l’accueil et sur la fiche des travaux concernés, jusqu’à ce qu’ils soient terminés.',ask:'Comment ne plus oublier quelque chose avant de partir ?',page:true,says:['éviter un oubli','pense-bête','consigne'],fields:{
+  label:'Ce que tu liras avant de commencer. Reste court.',topic:'La consigne ne s’affiche que pour les travaux dont l’intitulé contient ce mot. Laisse vide pour tous.',place:'Par exemple, seulement quand tu te déplaces.'}},
+ fixing:{about:'Une pièce que tu retrouves par l’écart entre ses deux fixations : une poignée, une charnière, un support.',page:true,says:['noter un entraxe','référence de poignée'],fields:{
+  label:'Son nom, sa référence, ou l’endroit où elle est rangée.',gap:'En millimètres, du centre d’une fixation au centre de l’autre. Les fabricants parlent d’entraxe.',notes:'Le diamètre, la profondeur, le fournisseur.'}},
  tool:{about:'Un outil de ton entreprise, avec de quoi prouver qu’il est à toi : numéro de série, facture et prix payé.',page:true,says:['matériel de chantier','perceuse','ajouter un outil'],fields:{
   label:'Le nom que tu reconnais dans une liste.',brand:'Ce qui est écrit dessus. L’assureur s’en sert pour estimer sa valeur.',serial:'Il est gravé ou collé sur l’outil. C’est la meilleure preuve après un vol.',
   bought:'La date de la facture. Elle sert à calculer l’âge de l’outil.',price:'Ce que tu as payé, taxes comprises. Seuls ceux qui voient l’argent le lisent.',shop:'Là où tu peux redemander une facture perdue.',bill:'Le numéro écrit sur la facture d’achat.',

@@ -8,7 +8,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À décider.**
 
-- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-159.
+- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-162.
 - Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
 - Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
 
@@ -35,7 +35,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 ## À finir pour la version d'essai
 
-Les lots 1 à 30 sont sur `main` depuis le 1er janvier 2027, et un envoi sur `main` met la version d'essai en ligne. Les migrations, jusqu'à `0015_cloches`, sont passées sur sa base avec l'accord de Guillaume. Il reste, dans l'ordre :
+Les lots 1 à 31 sont sur `main` depuis le 1er janvier 2027, et un envoi sur `main` met la version d'essai en ligne. Les migrations, jusqu'à `0015_cloches`, sont passées sur sa base avec l'accord de Guillaume. Il reste, dans l'ordre :
 
 1. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
 2. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. Sa base ne contient encore aucune entreprise. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
@@ -56,7 +56,7 @@ Les lots 1 à 30 sont sur `main` depuis le 1er janvier 2027, et un envoi sur `ma
 | Devis signé à distance | Écrit au lot 19. Il manque l'avis d'un avocat sur la rétractation en ligne et sur la preuve |
 | Sites des entreprises | Écrits au lot 20. Avant de les ouvrir aux moteurs de recherche : l'avis d'un avocat sur les avis en ligne et l'entraide, puis le réglage `REFERENCEMENT` sur la vraie adresse. Le nom de domaine à l'entreprise est écrit et fermé (D-149) : il attend la vraie adresse de l'application et une option de Cloudflare |
 | Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
-| SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
+| SMS qui part tout seul après un appel raté | Un opérateur payant qui suit la ligne, et les règles sur la prospection. Le message prêt, que l'artisan envoie lui-même, existe depuis le lot 31 (D-161) |
 | Estimation des cotisations | Faite au lot 17, avec les taux officiels de 2026 (D-105). Ceux de 2027 sont à relire sur une page officielle, puis un expert-comptable doit voir le calcul |
 | Paiement en ligne des clients | Écrit et fermé (D-136). Il manque le prestataire, un compte par artisan, et l'avis d'un avocat sur la somme bloquée et sur le paiement en trois ou quatre fois |
 | Offre payante | Écrite et fermée, extensions comprises (D-097, D-098, D-150). Il manque la remise à l'année, le prix des extensions, les quotas, les conditions de vente, l'assurance et un compte Stripe |

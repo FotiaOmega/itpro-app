@@ -1,7 +1,9 @@
 import {z} from './zod';
 import {check,choice,date,hidden,lines,long,link,mail,money,number,phone,text,time,type Field} from './shapes';
+import {mm} from './fixings';
 import type {FeatureId} from './plans';
 import {specsSchema} from './specs';
+import {asksProblem,plainWords} from './templates';
 import type {ModuleId} from './trades';
 
 // Les fiches simples des modules. Les fiches d'origine (client, travail, devis, dépense, matériel, rappel) sont dans « model.ts ».
@@ -115,6 +117,31 @@ const load=kind('load',{
  one:'chargement',the:'le chargement',of:'du chargement',many:'chargements',e:'',module:'loading',feature:'loading',access:'all',apart:true,
  fields:{date:date('Jour',{must:true}),done:hidden('Déjà dans le camion',z.array(z.string().max(120)).max(400),[])},
  title:r=>r.date,order:(a,b)=>b.date.localeCompare(a.date)
+});
+
+// Les fiches que l'artisan s'invente (« templates.ts »), ce qu'il veut vérifier avant un travail, et ses pièces repérées par leur entraxe (« fixings.ts »).
+// Aucune ne parle d'un client : toute l'équipe s'en sert, le bureau les écrit.
+const spots={onsite:'Sur place',remote:'À distance',workshop:'Dans tes locaux'} as const;
+const template=kind('template',{
+ one:'modèle',the:'le modèle',of:'du modèle',many:'modèles',e:'',module:'templates',feature:'templates',access:'shown',apart:true,
+ fields:{
+  label:text('Nom du modèle',60,{must:true,hint:'Ex. Réception de matériel'}),asks:long('Ce que tu veux noter, une ligne par case',900,{must:true,drawn:true,hint:'Ex. État\nAccessoires\nCocher\u00a0: bon de dépôt remis\nPhoto\u00a0: les dégâts'}),
+  minutes:number('Durée prévue',5,1440,{half:true,drawn:true,unit:'minutes'}),place:choice('Lieu',spots,{half:true,drawn:true})
+ },
+ title:r=>r.label,order:named,check:r=>asksProblem(r.asks)
+});
+const precheck=kind('precheck',{
+ one:'vérification',the:'la vérification',of:'de la vérification',many:'vérifications',e:'e',module:'templates',feature:'templates',access:'shown',apart:true,
+ fields:{
+  label:text('Consigne',150,{must:true,hint:'Ex. Prendre le bon connecteur'}),topic:text('Mot de l’intitulé',60,{half:true,hint:'Ex. chaudière'}),place:choice('Lieu',{'':'Partout',...spots},{half:true})
+ },
+ title:r=>r.label,sub:r=>[r.topic&&'«\u00a0'+r.topic+'\u00a0»',r.place&&spots[r.place]].filter(Boolean).join(' · ')||'Avant chaque travail',order:named,
+ check:r=>r.topic&&!plainWords(r.topic)?'Écris au moins un mot de l’intitulé, ou laisse la case vide.':''
+});
+const fixing=kind('fixing',{
+ one:'pièce repérée',the:'la pièce repérée',of:'de la pièce repérée',many:'pièces repérées',e:'e',module:'templates',feature:'templates',access:'shown',apart:true,
+ fields:{label:text('Nom ou référence',80,{must:true,hint:'Ex. Poignée 128, casier 12'}),gap:number('Écart entre les fixations',0,10000,{unit:'mm'}),notes:long('Notes',500)},
+ title:r=>r.label,sub:r=>mm(r.gap),order:named,check:r=>r.gap?'':'Écris l’écart en millimètres, du centre d’une fixation au centre de l’autre.'
 });
 
 // L'outillage, et la déclaration d'un vol. Les outils volés sont dans « tools » : leur état change en même temps (« tools.ts »).
@@ -399,7 +426,7 @@ const filing=kind('filing',{
  },
  title:r=>r.bill,sub:r=>filingStates[r.state],order:byDate
 });
-export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,intake,ticket,online,estate,filing} as const;
+export const kinds={deal,exchange,supplier,spot,item,move,order,kit,load,template,precheck,fixing,tool,theft,vehicle,drive,stint,contract,charge,leave,post,ask,feed,review,mate,relay,doc,counsel,dispute,errand,intake,ticket,online,estate,filing} as const;
 export type KindId=keyof typeof kinds;
 export const kindIds=Object.keys(kinds) as KindId[];
 export type Row<K extends KindId>=z.infer<typeof kinds[K]['schema']>;

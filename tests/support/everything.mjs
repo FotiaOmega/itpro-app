@@ -45,6 +45,8 @@ import {ShareBox} from '../../app/PapersView.tsx';
 import {FlowBox,LetterNews,Registered,ServicesSheet,Suggest} from '../../app/OutsideView.tsx';
 import {ReceivedSheet} from '../../app/EinvoiceView.tsx';
 import {TourSheet} from '../../app/TourView.tsx';
+import {FixingsSheet} from '../../app/FixingsView.tsx';
+import {Reply} from '../../app/MissedView.tsx';
 import {CompareSheet} from '../../app/PricesView.tsx';
 import {KeysSheet} from '../../app/KeysView.tsx';
 import {VisioSheet} from '../../app/VisioView.tsx';
@@ -498,6 +500,19 @@ function compared(firm){
   return [render(firm,{entries,services,page:'stock'}),draw(firm),draw(firm,undefined,{me:crew[2],team:crew}),draw(joined),draw(joined,{joined:true,list:[]}),draw(joined,seen(1250)),draw(joined,seen(1000)),shop(read),shop({...read,lines:[read.lines[0],{...read.lines[0],code:'x'}]})];
 }
 // Le trajet d'une journée : trop court, à calculer, déjà bon, puis un meilleur ordre, avec une heure gardée et des adresses mal trouvées.
+// Les modèles, les vérifications et les pièces repérées : chaque sorte de case, une consigne sur l'accueil et sur la fiche, et une mesure déjà faite.
+function templated(firm){
+  const one=(kind,more)=>({...newRow(kind,more),rev:1}),sheet=one('template',{label:'Fiche test',asks:'État\nCocher : Bon remis\nPhoto : Les dégâts',minutes:45,place:'workshop'}),checks=[one('precheck',{label:'Prendre le bon raccord'}),one('precheck',{label:'Une autre consigne',topic:'visite',place:'onsite'}),one('precheck',{label:'Jamais vue',topic:'absent'})];
+  const parts=[one('fixing',{label:'Poignée test',gap:96,notes:'Casier 12'}),one('fixing',{label:'Charnière test',gap:128.5})],often=[1,2,3].map(n=>({...done,id:crypto.randomUUID(),label:'Visite habituelle',date:shift(day,-n*30),work:'Pression : 2 bars'})),here={...planned,place:'onsite'},all=[client,here,...often,sheet,...checks,...parts];
+  const draw=(panel,more={})=>render(firm,{entries:all,panel,...more}),measured=first=>draw({type:'fixings'},{view:()=>el(FixingsSheet,{first})}),points=[{x:0,y:0},{x:300,y:0},{x:0,y:90},{x:288,y:90}];
+  return [render(firm,{entries:all,page:'templates'}),render(firm,{entries:[client,sheet],page:'templates'}),render(firm,{entries:all}),draw({type:'detail',id:here.id}),draw({type:'visit',row:here}),...[sheet,...checks,...parts].map(({kind,id})=>draw({type:'card',kind,id})),draw({type:'card',kind:'precheck',id:checks[0].id},{entries:[client,...checks]}),
+    draw({type:'fixings'}),render(firm,{entries:[client],panel:{type:'fixings'}}),measured({typed:'96,5'}),measured({typed:'abc'}),measured({typed:'96',range:''}),measured({typed:'300'}),...[points.slice(0,1),points].map(list=>measured({url:'blob:essai',known:'100',points:list})),measured({url:'blob:essai',points})];
+}
+// Un appel raté : sans numéro, d'un client connu, d'un inconnu, et avec une page en ligne.
+function calls(firm){
+  const online={slug:'martin',site:true,card:false,published:1,mark:'a'},shown=more=>render(firm,{panel:{type:'missed'},view:()=>el(Sheet,{title:'Appel raté'},el(Reply,{at:online,...more}))});
+  return [render(firm,{panel:{type:'missed'}}),render({...firm,modules:[]},{panel:{type:'missed'}}),shown({first:client.phone}),shown({first:'06 00 00 00 99',at:null}),shown({first:'06 12'})];
+}
 function tours(firm){
   const services={carte:0},visits=['08:00','10:00','14:00','16:00'].map((time,i)=>({...planned,id:crypto.randomUUID(),label:'Visite '+(i+1),time,place:'onsite'})),[a,b,c,d]=visits,all=[client,...visits],place=more=>({at:[48,7.3],rough:false,...more}),found={home:place(),places:{[a.id]:place(),[b.id]:place(),[c.id]:place({rough:true}),[d.id]:null}},now={km:61.2,minutes:92};
   const draw=(first,entries=all,view=()=>el(TourSheet,{date:day,first}))=>render(firm,{entries,services,panel:{type:'tour',date:day,who:''},view});
@@ -541,7 +556,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...subcontracts(firm),...articles(firm),...rights(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...subcontracts(firm),...articles(firm),...rights(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...templated(firm),...calls(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...seenLive(firm),...domains(firm),...readTickets(firm),...reaching(firm),...proposing(firm),...bells(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

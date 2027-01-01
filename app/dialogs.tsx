@@ -16,6 +16,7 @@ import {DepositForm,UndoForm} from './DepositsView';
 import {depositsOf,kept,paymentsOf} from './payments';
 import {OutboxSheet} from './OfflineView';
 import {later} from './later';
+import {Prechecks} from './Prechecks';
 import {albumOf} from './photos';
 import {JobPhotos,PhotoPages,PhotoSheet,SpotForm,useShown} from './PhotosView';
 import {Agreement,QuoteDetail,QuoteForm,QuoteLine,useNewQuote,useRush} from './QuotesView';
@@ -25,7 +26,7 @@ import {deviceFor,visitFor} from './company';
 import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
-import {Video,AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
+import {Video,AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images,PhoneMissed} from 'lucide-react';
 import {Unframed,useService,Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,nameOf,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
@@ -56,6 +57,8 @@ const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
+const MissedSheet=later(()=>import('./MissedView').then(m=>m.MissedSheet));
+const FixingsSheet=later(()=>import('./FixingsView').then(m=>m.FixingsSheet));
 const ReadingSheet=later(()=>import('./ReadingView').then(m=>m.ReadingSheet));
 const BellSheet=later(()=>import('./BellView').then(m=>m.BellSheet));
 const SupportSheet=later(()=>import('./SupportView').then(m=>m.SupportSheet));
@@ -136,6 +139,8 @@ function Chosen({panel}:{panel:Panel}){
   case 'bells':return <BellSheet/>;
   case 'reach':return <SupportSheet about={panel.about}/>;
   case 'scan':return <ReadingSheet vehicleId={panel.vehicleId}/>;
+  case 'missed':return <MissedSheet/>;
+  case 'fixings':return <FixingsSheet/>;
   case 'tour':return <TourSheet key={panel.date+panel.who} date={panel.date} who={panel.who}/>;
   case 'received':return <ReceivedSheet/>;
   case 'take':return <PaySheet/>;
@@ -193,6 +198,7 @@ function Chosen({panel}:{panel:Panel}){
     {has('tasks')&&can('task')&&<button data-help="new.task" onClick={()=>show({type:'task',row:newTask(chosen)})}><span className="tile"><AlarmClock/></span>Rappel</button>}
     {has('devices')&&can('device')&&<button data-help="new.device" onClick={()=>show({type:'device',row:deviceFor(company)})}><span className="tile"><FollowIcon/></span>{words.name}</button>}
     {has('finance')&&can('expense')&&<button data-help="new.expense" onClick={()=>show({type:'expense',row:newExpense(day)})}><span className="tile warm"><Receipt/></span>Dépense</button>}
+    {can('person')&&<button data-help="new.missed" onClick={()=>show({type:'missed'})}><span className="tile warm"><PhoneMissed/></span>Appel raté</button>}
   </div></Sheet>;
   case 'more':return <Sheet title="Menu"><div className="actionrows">
    {menuFor(company,me.role).slice(4).map(({icon:Icon,name,id})=><button key={id} data-help={'page.'+id} onClick={()=>go(id)}><Icon/>{name}</button>)}
@@ -296,6 +302,7 @@ function VisitDetail({id}:{id:string}){
  <p className="metainfo"><CalendarDays/>{pretty(v.date)} à {v.time}<em>·</em>{readable(v.minutes)}</p>
  <button className="customer clickable" data-help="client.line" onClick={()=>show({type:'contact',id:p.id})}><Avatar name={p.name}/><div className="grow"><b>{p.name}</b><small>{site||placeName(v.place,company.trade)}</small></div><ChevronRight size={17}/></button>
  <Contacts p={p} to={site}/>
+ <Prechecks v={v}/>
  {(v.estate||v.po||p.ordered)&&<JobPlace v={v} p={p}/>}
  {has('devices')&&v.device&&rows.devices.some(d=>d.id===v.device&&d.clientId===p.id)&&<><JobThing v={v} editable={editable}/><JobIntake v={v}/></>}
  {has('support')&&<JobTicket v={v}/>}

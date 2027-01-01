@@ -200,6 +200,16 @@ L'administrateur d'une entreprise relie un tableau de bord, un formulaire ou l'a
 | Durée | Comme les fiches de l'entreprise. Le papier s'efface avec son travail ou son client |
 | Qui les reçoit | L'entreprise, et le client à qui elle donne le PDF. Cloudflare (hébergement) |
 
+### Les modèles et l'appel raté
+
+| Point | Réponse |
+| --- | --- |
+| Modèles, vérifications, pièces repérées | Des fiches de l'artisan, sans case pour un client. Aucune donnée personnelle n'y est demandée |
+| Fiche remplie | Les réponses et la photo restent à l'écran : rien n'est envoyé ni gardé. L'artisan peut les imprimer, ou les reprendre dans un compte rendu, qui suit alors les règles de ses autres fiches |
+| Modèle proposé | L'application relit les intitulés des travaux terminés et les mots écrits avant « : » dans leurs comptes rendus. Un intitulé avec une adresse, un téléphone ou un e-mail est écarté. Le calcul se fait sur l'appareil |
+| Pièce mesurée sur une photo | La photo est lue sur l'appareil. Elle n'est ni envoyée, ni gardée |
+| Appel raté | Le numéro tapé sert à écrire le SMS, que l'artisan envoie avec son téléphone. Arwetowa ne le garde pas et ne lit pas le journal d'appels. Si c'est un client connu, l'artisan peut noter l'échange sur sa fiche, sans le numéro |
+
 ### Les documents, les liens et les photos
 
 Les fichiers demandent un rangement qui n'est pas encore ouvert (D-092). Le lien des travaux en plus et l'étiquette, eux, marchent déjà.

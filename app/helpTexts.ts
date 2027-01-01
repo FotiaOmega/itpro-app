@@ -1,6 +1,7 @@
 import type {Scene,Topic} from './help';
 import {fieldTopics} from './helpField';
 import {estateTopics} from './helpEstates';
+import {templateTopics} from './helpTemplates';
 import {followedTopics} from './helpFollowed';
 import {ticketTopics} from './helpTicket';
 import {outsideTopics} from './helpOutside';
@@ -96,6 +97,11 @@ const adding={
   fix:'Arwetowa ne fait pas sonner ton téléphone. Ton agenda le peut : une fois le rappel ouvert, regarde « Faire sonner mon téléphone ».',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour écrire le rappel.'},
  'new.device':{title:'{Thing}',ask:'Comment ajouter {athing} ?',says:['ajouter du matériel','suivre un appareil','noter un véhicule'],module:'devices',
   short:'Crée une fiche pour {athing} d’un client, avec son historique et la prochaine date à retenir.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour remplir la fiche.'},
+ 'new.missed':{title:'Appel raté',ask:'J’ai raté un appel. Que faire ?',says:['appel manqué','je n’ai pas pu décrocher','envoyer un sms à celui qui a appelé'],
+  short:'Prépare un SMS pour celui qui t’a appelé : tu n’as pas pu répondre, et tu le rappelles.',how:'Copie son numéro depuis les appels récents de ton téléphone. Si ton site ou ta carte est en ligne, le message donne aussi la page où laisser une demande.',
+  then:'Le SMS s’ouvre dans ta messagerie, et c’est toi qui l’envoies.',trail:['nav.add'],at:{page:'home'},point:'Touche « Appel raté ».'},
+ 'missed.phone':{title:'Numéro qui t’a appelé',ask:'Où trouver le numéro qui m’a appelé ?',short:'Le numéro à qui répondre. Arwetowa ne lit pas ton journal d’appels : copie-le depuis ton téléphone.',example:'« 06 12 34 56 78 »',
+  fix:'Le message s’affiche quand le numéro est entier. Un numéro masqué ou un téléphone fixe ne reçoit pas de SMS.',lack:'Il manque le numéro.',target:'new.missed',trail:['nav.add'],at:{page:'home'}},
  'new.expense':{title:'Dépense',ask:'Comment noter une dépense ?',says:['noter un achat','j’ai payé des fournitures','ticket de caisse','frais','mes charges','justificatif','garder les tickets'],module:'finance',guide:'expense',
   short:'Note ce que tu as payé pour ton travail : le montant, le jour et la catégorie.',
   fix:'Arwetowa ne range pas la photo du ticket ni la facture du fournisseur. Garde-les de ton côté.',trail:['nav.add'],at:{page:'home'},point:'Touche ici pour noter la dépense.'}
@@ -334,7 +340,7 @@ const identity={
   later:'Corrige-les dans « Réglages » ou « Facturation ». Un document déjà signé ou déjà émis garde celles de son jour.',fix:'Une case obligatoire est vide ou mal écrite. Le SIREN et la TVA sont vérifiés.',at:{panel:'issuer'}}
 } satisfies Record<string,Topic>;
 
-const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...estateTopics,...followedTopics,...ticketTopics,...outsideTopics,...invoiceTopics,...tongueTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
+const written={...everywhere,...home,...adding,...clients,...lines,...quotes,...saves,...messages,...identity,...workTopics,...moneyTopics,...settingsTopics,...salesTopics,...estateTopics,...templateTopics,...followedTopics,...ticketTopics,...outsideTopics,...invoiceTopics,...tongueTopics,...fieldTopics,...teamTopics,...portalTopics,...siteTopics,...paperTopics,...proofTopics,...recordTopics};
 export type TopicId=keyof typeof written;
 // Les cases des fiches simples ont leur aide dans « helpKinds.ts ». Une explication écrite à la main passe avant celle qui sort de la description.
 export const topics:typeof written&Record<string,Topic>={...kindTopics,...written};

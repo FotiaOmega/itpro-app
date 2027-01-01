@@ -15,7 +15,7 @@ import type {Post} from './mail';
 import {countUp} from './pass';
 import {planColumns,planOf,type PlanRow} from './plan-service';
 import {privacyHeaders} from './private-response';
-import {error,readBody,reply,rushed,spaceFor} from './requests';
+import {error,readBody,reply,rushed,slowly,spaceFor} from './requests';
 import type {Services} from './services';
 import {mark} from './version';
 
@@ -28,13 +28,13 @@ const shape=/^arw_[A-Za-z0-9_-]{32}$/,oneDay=86_400_000;
 
 async function openWith(request:Request,db:Db,key:string,scope:Scope,{offers=usual,now=Date.now(),pace}:Options):Promise<Opened|Response>{
   const unknown=async()=>{
-    if(await tooFast(pace,await placeOf(request)))return error('Trop de demandes. Attends une minute, puis réessaie.',429);
+    if(await tooFast(pace,await placeOf(request)))return slowly('Trop de demandes. Attends une minute, puis réessaie.');
     const refused=error('Accès inconnu. Vérifie-le, ou demande-en un nouveau à l’entreprise.',401);refused.headers.set('WWW-Authenticate','Bearer realm="Arwetowa"');return refused;
   };
   if(!shape.test(key))return unknown();
   const id=await digest(key),row=await db.prepare('SELECT k.id AS id,k.company AS company,k.scope AS scope,k.who AS who,k.whole AS whole,k.used AS used,c.closed AS closed,c.payload AS payload,'+planColumns.map(name=>'p.'+name+' AS '+name).join()+' FROM keys k JOIN companies c ON c.id=k.company LEFT JOIN subscriptions p ON p.company=c.id WHERE k.id=?').bind(id).first<Omit<Opened,'firm'|'rights'>&PlanRow&{used:number;closed:number|null;payload:string}>();
   if(!row)return unknown();
-  if(await rushed(pace,'key:'+id))return error('Trop de demandes. Soixante par minute au plus\u00a0: attends une minute, puis réessaie.',429);
+  if(await rushed(pace,'key:'+id))return slowly('Trop de demandes. Soixante par minute au plus\u00a0: attends une minute, puis réessaie.');
   if(row.closed)return error('Le compte de cette entreprise est fermé.',403);
   const rights=rightsOf(planOf(row),now,offers),lock=lockOf(rights,featureOf(scope));
   if(lock)return error(lock,402);

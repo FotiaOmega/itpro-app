@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {newCompany,type Company} from '../app/company';
 import {offers as usual,lockOf,rightsOf,type Offers} from '../app/plans';
-import {may} from '../app/roles';
+import {may,mayWrite} from '../app/roles';
 import type {Seller} from '../app/seller';
 import {faceOf,markOf,missing,reserved,type Published} from '../app/site';
 import {today} from '../app/model';
@@ -24,7 +24,8 @@ export function siteRequest(request:Request,identity:Identity<Account>,db:Db,{of
     const {user}=asked,parsed=orders.safeParse(asked.value),company=user.company;
     if(!parsed.success)return error('Vérifie les champs du formulaire.',422);
     if(!company||!await sameSpace(request,company))return moved();
-    if(!may(user.role,'profile'))return notAllowed();
+    // Celle qui répond au téléphone donne la page en ligne à qui a raté l'entreprise : elle lit où elle est. Publier et fermer restent à qui tient le profil.
+    if(!may(user.role,'profile')&&!(parsed.data.action==='see'&&mayWrite(user.role,'person')))return notAllowed();
     const see=async()=>{
       const row=await db.prepare('SELECT slug,site,card,published,payload,domain FROM sites WHERE company=?').bind(company).first<{slug:string;site:number;card:number;published:number;payload:string;domain:string|null}>();
       return reply((row?{slug:row.slug,site:!!row.site,card:!!row.card,published:row.published,mark:await markOf(JSON.parse(row.payload)),...(row.domain&&{domain:row.domain})}:{slug:'',site:false,card:false,published:0,mark:''}) satisfies Published);

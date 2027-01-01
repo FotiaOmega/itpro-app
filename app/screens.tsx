@@ -26,6 +26,7 @@ import {trades} from './trades';
 import {placeName} from './words';
 import {InstallGuide} from './Install';
 import {later} from './later';
+import {Prechecks} from './Prechecks';
 import {origins,pick,tagsOf,type Filters} from './deals';
 import {outgoings} from './spending';
 import {LegalLinks} from './legal-links';
@@ -38,6 +39,7 @@ const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(
 const DayTour=later(()=>import('./TourView').then(m=>m.DayTour));
 const DisputesPanel=later(()=>import('./DisputeView').then(m=>m.DisputesPanel)),EstatesPanel=later(()=>import('./EstatesView').then(m=>m.EstatesPanel));
 const SitePanel=later(()=>import('./SiteView').then(m=>m.SitePanel)),CardPanel=later(()=>import('./CardView').then(m=>m.CardPanel)),NetworkPanel=later(()=>import('./NetworkView').then(m=>m.NetworkPanel)),PapersPanel=later(()=>import('./PapersView').then(m=>m.PapersPanel));
+const TemplatesPanel=later(()=>import('./TemplatesView').then(m=>m.TemplatesPanel));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
 const Profit=later(()=>import('./ProfitView').then(m=>m.Profit)),KeepCard=later(()=>import('./ProfitView').then(m=>m.KeepCard)),Contracts=later(()=>import('./ContractsView').then(m=>m.Contracts)),Support=later(()=>import('./TicketView').then(m=>m.Support)),Team=later(()=>import('./TeamView').then(m=>m.Team)),Portal=later(()=>import('./PortalView').then(m=>m.Portal));
 const monthName=(month:string)=>cap(pretty(month+'-01',{month:'long',year:'numeric'}));
@@ -60,6 +62,7 @@ export function Screens(){
   case 'pipeline':return <Pipeline/>;
   case 'stock':return <Stock/>;
   case 'loading':return <Loading/>;
+  case 'templates':return <TemplatesPanel/>;
   case 'tools':return <Tools/>;
   case 'vehicles':return <Fleet/>;
   case 'profit':return <Profit/>;
@@ -129,6 +132,8 @@ function NextJob({v}:{v:Visit}){
    {!can('visit')?null:running||!online&&v.date===day?<button className="btn primary" data-help="job.finish" disabled={busy} onClick={async()=>{if(clock.running)await clock.stop();show({type:'report',row:v})}}><PenLine/>Terminer</button>
     :v.date===day&&<><LeaveButton v={v} plain/><button className="btn primary" data-help="job.start" disabled={busy} onClick={()=>clock.start()}><Play/>Démarrer</button></>}
   </Contacts>
+  {/* Après les boutons : plusieurs consignes les pousseraient sous « Aide » sur un petit téléphone. */}
+  <Prechecks v={v}/>
  </section>
 }
 function Revenue(){

@@ -95,7 +95,7 @@ L'accès « Suivre mon planning » est un lien, `/api/agenda/arw_….ics`, à aj
 | 403 | Cet accès ne permet pas ce geste, ou le compte est fermé |
 | 404 | L'adresse n'existe pas |
 | 422 | Un champ ou un paramètre ne va pas : le message dit lequel |
-| 429 | Plus de 60 demandes en une minute : attends, puis recommence |
+| 429 | Plus de 60 demandes en une minute : attends, puis recommence. `Retry-After` donne le nombre de secondes |
 | 503 | Arwetowa ne répond pas : recommence plus tard |
 
 Chaque erreur porte une phrase dans `message`.

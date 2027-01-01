@@ -22,6 +22,7 @@ export const features={
  papers:{name:'Documents, avec un rappel avant l’échéance de tes attestations',plan:'essentiel',ready:true},
  warranty:{name:'Garantie affichée sur la fiche du client, et étiquette à scanner',plan:'essentiel',ready:true},
  loading:{name:'Liste de chargement du matin',plan:'essentiel',ready:true},
+ templates:{name:'Modèles de fiches, vérifications avant un travail et pièces retrouvées par leurs fixations',plan:'essentiel',ready:true},
  card:{name:'Carte de visite avec QR code',plan:'essentiel',ready:true},
  einvoice:{name:'Envoi et réception des factures électroniques, par ta plateforme',plan:'essentiel',ready:false},
  crm:{name:'Prospects, relances et clients à recontacter',plan:'pro',ready:true},

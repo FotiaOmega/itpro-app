@@ -125,6 +125,8 @@ test('Seul l’administrateur donne un accès, dans la formule qui le contient. 
 test('La dernière utilisation se note une fois par jour, et un accès trop pressé attend',async()=>{
   const me=await shop(),{make,read,keys}=await desk(me),{key}=await make('read');await read('/api/v1/clients',key);const [{used}]=(await keys({action:'see'})).list;assert.ok(used>0);await read('/api/v1/clients',key);assert.equal((await keys({action:'see'})).list[0].used,used);
   me.site.pace={limit:async()=>({success:false})};const hurried=await read('/api/v1/clients',key);assert.equal(hurried.status,429);assert.match(hurried.message,/minute/);
+  // Un programme lit le délai sans comprendre la phrase, même quand son accès est faux.
+  const waits=async given=>(await me.site.browser()('/api/v1/clients',{headers:{'Sec-Fetch-Site':'none',Authorization:'Bearer '+given}})).headers.get('Retry-After');assert.deepEqual([await waits(key),await waits('arw_'+'x'.repeat(32))],['60','60']);
 });
 
 test('Le mode d’emploi à copier donne la vraie adresse et un exemple, sans l’accès lui-même',()=>{

@@ -92,5 +92,5 @@ export const mayGive=(role:string,given:string)=>powerOf(given).rights.every(rig
 
 // Les modules qu'un rôle peut ouvrir. Un module absent de cette liste se montre à toute l'équipe.
 const doors:Partial<Record<ModuleId,(role:string)=>boolean>>={estimates:r=>mayRead(r,'quote'),rates:r=>may(r,'books'),tasks:r=>mayRead(r,'task'),devices:r=>mayRead(r,'device'),finance:r=>may(r,'books'),billing:r=>may(r,'books'),
- pipeline:r=>mayRead(r,'deal'),loading:r=>mayWrite(r,'load'),profit:r=>may(r,'books'),contracts:r=>mayRead(r,'contract'),support:r=>mayRead(r,'ticket'),portal:r=>mayRead(r,'ask')};
+ pipeline:r=>mayRead(r,'deal'),loading:r=>mayWrite(r,'load'),templates:r=>mayRead(r,'template'),profit:r=>may(r,'books'),contracts:r=>mayRead(r,'contract'),support:r=>mayRead(r,'ticket'),portal:r=>mayRead(r,'ask')};
 export const mayOpen=(role:string,id:ModuleId)=>doors[id]?.(role)??baseOf(role)!=='';

@@ -103,12 +103,12 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
     if(await rushed(pace,account.account))return hasty();
     const data=await readBody(request,maxBytes,'La fiche dépasse 48 ko. Raccourcis le texte ou le tracé.');
     if(data instanceof Response) return data;
-    // Compte fermé : seule la trace d'une archive entre encore, car emporter ses fiches reste possible.
-    if(account.closed && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
+    // Compte fermé : seules la trace d'une archive et celle d'un dossier emporté entrent encore, car emporter ses fiches reste possible.
+    if(account.closed && !only(data.value,'taken') && !(only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive')) return closedAccount();
     // Effacer reste toujours possible : cela fait de la place.
     const erasing=!!data.value && typeof data.value==='object' && 'remove' in data.value && data.value.remove===true;
     // La formule se vérifie ici, à chaque écriture. Emporter ses fiches et les effacer reste toujours possible.
-    const rights=rightsOf(account.sub,now,offers),leaving=erasing || only(data.value,'backup') || only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive';
+    const rights=rightsOf(account.sub,now,offers),leaving=erasing || only(data.value,'backup') || only(data.value,'taken') || only(data.value,'payment') && (data.value.payment as {action?:unknown}|null)?.action==='archive';
     if(!leaving && lockOf(rights))return error(lockOf(rights),402);
     if(!erasing && !await countVolume(db,owner,JSON.stringify(data.value).length)) return heavyDay();
     // Une facture, un règlement, un acompte ou un logo. L'acompte d'un devis rend sa ligne du journal et sa facture, écrites ensemble.
@@ -124,6 +124,12 @@ export function recordsRequest(request:Request,identity:Identity<User>,db:Db,{pa
       if(!may(role,'backup'))return notAllowed();
       const {sql,params}=markBackup(owner,at);
       await db.batch([db.prepare(sql).bind(...params),trace(db,request,account,'backup')]);
+      return reply({at});
+    }
+    // Le dossier de toutes les fiches se prépare sur l'appareil. Il n'est pas chiffré : l'artisan voit dans l'activité de son compte que quelqu'un l'a emporté.
+    if(only(data.value,'taken') && data.value.taken===true){
+      if(!may(role,'backup'))return notAllowed();
+      await trace(db,request,account,'taken',Date.now(),true).run();
       return reply({at});
     }
     // Ce que ce rôle et cette formule empêchent d'écrire. Une réponse, ou rien.

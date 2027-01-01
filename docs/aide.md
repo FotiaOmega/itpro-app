@@ -83,7 +83,7 @@ Rien de tout cela n'existe dans l'application, et l'aide le dit dans « Qu'est-c
 
 | Fonction | Ce que son aide doit dire en plus |
 | --- | --- |
-| Appels manqués | Quel numéro est suivi. Si un message part à celui qui appelle, son texte exact et comment le couper |
+| SMS qui part tout seul après un appel raté | Quel numéro est suivi. Si un message part à celui qui appelle, son texte exact et comment le couper |
 | Portefeuille de cartes | Quelles cartes, qui peut les voir, comment en retirer une. Montrer une carte n'est pas payer |
 | Crédits | Ce qui en consomme, le solde avant et après, ce qui arrive à zéro. Un exemple ne compte jamais |
 | Assistant vocal | Quand le micro écoute, où va la voix, ce qui est gardé. Il propose, l'artisan confirme |
@@ -104,17 +104,17 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**206 écrans**, **1262 explications** (1233 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**215 écrans**, **1295 explications** (1266 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **50 vérifiés**, **156 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **48 vérifiés**, **167 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1794 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1121 boutons, liens et cases dans 94 fichiers, tous reliés.
-- **Vu dans le navigateur** : 1785 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1091 explications, et il entoure la bonne commande. Les 89 autres attendent un prestataire ou un geste : leur propre essai les a montrées.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1857 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1139 boutons, liens et cases dans 98 fichiers, tous reliés.
+- **Vu dans le navigateur** : 1839 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1117 explications, et il entoure la bonne commande. Les 95 autres attendent un prestataire ou un geste : leur propre essai les a montrées.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 17 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
-| L’accueil | 58 | 61 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
+| L’accueil | 59 | 62 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | vérifié |
 | Ton planning | 16 | 18 | `diary` |  | vérifié |
 | Tes clients | 6 | 6 | `import` |  | vérifié |
 | Tes finances | 16 | 16 | `due`, `pay`, `expense`, `task` | `argent` | vérifié |
@@ -124,16 +124,16 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 8 | 8 | `prices` |  | vérifié |
 | Tes réglages | 25 | 25 | `backup`, `install` | `masque` | vérifié |
-| Ajouter une fiche | 8 | 8 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
+| Ajouter une fiche | 9 | 9 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | vérifié |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
-| Ton menu | 25 | 25 |  | `quotidien` | vérifié |
+| Ton menu | 26 | 26 |  | `quotidien` | vérifié |
 | Installer Arwetowa | 3 | 4 |  | `quotidien` | vérifié |
 | La fiche de ton client | 33 | 28 | `person` | `clavier` | partiel |
 | Ajouter un client | 22 | 22 | `person` | `saisie`, `voix`, `clavier`, `panne` | partiel |
 | Importer des clients | 3 | 12 | `import` |  | vérifié |
 | Ajouter un appareil | 26 | 25 |  | `quotidien` | partiel |
-| Planifier une intervention | 25 | 25 | `visit`, `move` |  | vérifié |
-| La fiche de l’intervention | 72 | 72 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | vérifié |
+| Planifier une intervention | 26 | 25 | `visit`, `move` |  | partiel |
+| La fiche de l’intervention | 73 | 72 | `visit`, `move`, `finish`, `due`, et 2 autres | `saisie`, `corrections`, `double` | partiel |
 | La prise en charge | 15 | 15 |  |  | partiel |
 | Les relevés du jour | 4 | 4 |  |  | partiel |
 | Le compte rendu | 11 | 9 | `finish` |  | partiel |
@@ -188,6 +188,12 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Liste à emporter | 3 | 3 |  |  | partiel |
 | Nouveau chargement | 4 | 3 |  |  | partiel |
 | Chargement | 3 | 3 |  |  | partiel |
+| Nouveau modèle | 7 | 6 |  |  | partiel |
+| Modèle | 8 | 8 |  |  | partiel |
+| Nouvelle vérification | 6 | 5 |  |  | partiel |
+| Vérification | 4 | 3 |  |  | partiel |
+| Nouvelle pièce repérée | 6 | 5 |  |  | partiel |
+| Pièce repérée | 3 | 3 |  |  | partiel |
 | Nouvel outil | 15 | 14 |  |  | partiel |
 | Outil | 5 | 4 |  |  | partiel |
 | Nouveau vol | 12 | 11 |  |  | partiel |
@@ -217,7 +223,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Nouveau chantier transmis | 7 | 5 |  |  | partiel |
 | Chantier transmis | 4 | 4 |  |  | partiel |
 | Nouveau document | 11 | 11 |  |  | partiel |
-| Document | 16 | 9 |  |  | partiel |
+| Document | 15 | 9 |  |  | partiel |
 | Nouveau contact juridique | 10 | 9 |  |  | partiel |
 | Contact juridique | 3 | 3 |  |  | partiel |
 | Nouveau litige | 10 | 10 |  |  | partiel |
@@ -240,6 +246,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes fiches en double | 2 | 2 |  |  | partiel |
 | La page « Stock » | 12 | 21 |  |  | partiel |
 | La page « Chargement » | 3 | 12 |  |  | partiel |
+| La page « Modèles » | 6 | 15 |  |  | partiel |
+| Retrouver une pièce | 12 | 4 |  |  | partiel |
 | La page « Outillage » | 5 | 14 |  |  | partiel |
 | La page « Carnet de bord » | 4 | 13 |  |  | partiel |
 | La page « Rentabilité » | 9 | 18 |  |  | partiel |
@@ -266,7 +274,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Syndics et mairies » | 5 | 14 |  |  | partiel |
 | La page « Litiges » | 5 | 14 |  |  | partiel |
 | La mise en demeure | 10 | 5 |  |  | partiel |
-| Le dossier de litige | 10 | 3 |  |  | partiel |
+| Le dossier de litige | 9 | 3 |  |  | partiel |
 | Le lieu des photos | 3 | 3 |  |  | partiel |
 | Faire accepter des travaux en plus | 11 | 3 |  |  | partiel |
 | Une étiquette à coller | 4 | 3 |  |  | partiel |
@@ -276,6 +284,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes cartes à imprimer | 2 | 2 |  |  | partiel |
 | Ton absence | 6 | 6 |  |  | partiel |
 | Demander un avis | 11 | 3 |  |  | partiel |
+| Répondre à un appel raté | 10 | 2 |  |  | partiel |
 | Dépannage urgent | 15 | 13 |  |  | partiel |
 | Tes majorations | 7 | 7 |  |  | partiel |
 | Faire payer en ligne | 3 | 3 |  |  | partiel |
@@ -285,8 +294,8 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes langues | 4 | 3 |  |  | partiel |
 | La traduction du devis | 5 | 5 |  |  | partiel |
 | Arrivée en direct | 3 | 3 |  |  | partiel |
-| Confier une intervention | 13 | 9 |  |  | partiel |
-| Passer un chantier | 12 | 6 |  |  | partiel |
+| Confier une intervention | 12 | 9 |  |  | partiel |
+| Passer un chantier | 11 | 6 |  |  | partiel |
 | Le montage avant et après | 3 | 3 |  |  | partiel |
 | La page « Équipe » | 5 | 15 |  |  | partiel |
 | L’accès d’un client | 15 | 5 |  |  | partiel |
@@ -320,7 +329,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ta journée sans réseau | 15 | 15 |  | `reglages` | vérifié |
 | Ton compte fermé | 0 | 3 |  | `reglages` | vérifié |
 | Deux textes à accepter | 0 | 6 |  | `reglages` | vérifié |
-| Les menus, sur toutes les pages | 34 | 34 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
+| Les menus, sur toutes les pages | 35 | 35 | `person`, `visit`, `quote`, `expense`, `task` |  | vérifié |
 | `app/AddonDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/ArrivalDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
 | `app/AskDoor.tsx` | 0 | 0 |  |  | manquant, par choix |
@@ -462,6 +471,12 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Liste à emporter** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau chargement** | Que mettre dans « Jour », pour un chargement ?<br>Est-ce que ma fiche est enregistrée ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Chargement** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouveau modèle** | Que mettre dans « Nom du modèle », pour un modèle ?<br>Que mettre dans « Ce que tu veux noter, une ligne par case », pour un modèle ?<br>Que mettre dans « Durée prévue », pour un modèle ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Modèle** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouvelle vérification** | Que mettre dans « Consigne », pour une vérification ?<br>Que mettre dans « Mot de l’intitulé », pour une vérification ?<br>Que mettre dans « Lieu », pour une vérification ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Vérification** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
+| **Nouvelle pièce repérée** | Que mettre dans « Nom ou référence », pour une pièce repérée ?<br>Que mettre dans « Écart entre les fixations », pour une pièce repérée ?<br>Que mettre dans « Notes », pour une pièce repérée ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
+| **Pièce repérée** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouvel outil** | Que mettre dans « Nom », pour un outil ?<br>Que mettre dans « Marque et modèle », pour un outil ?<br>Que mettre dans « Numéro de série », pour un outil ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
 | **Outil** | Comment corriger cette fiche ?<br>Que se passe-t-il si je supprime ? | Lis la fiche, ou touche « Modifier » pour la corriger. |
 | **Nouveau vol** | Que mettre dans « Jour où tu l’as découvert », pour un vol ?<br>Que mettre dans « Heure », pour un vol ?<br>Que mettre dans « Lieu », pour un vol ? | Remplis ce que tu sais, puis touche « Enregistrer ». Tu pourras compléter plus tard. |
@@ -514,6 +529,8 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes fiches en double** | J’ai deux fiches pour le même client<br>Que se passe-t-il si je supprime ? | Ouvre les fiches qui se ressemblent, s’il y en a, et compare-les. |
 | **La page « Stock »** | Comment ajouter un article ?<br>Comment commander tout ce qui manque ?<br>Mon stock est faux, comment le corriger ? | Touche un article pour l’ouvrir, ou le bouton du haut pour en ajouter un. |
 | **La page « Chargement »** | D’où vient la liste du chargement ?<br>Comment ajouter une liste à emporter ? | Coche ce qui est chargé, ou choisis « Demain » pour préparer la suite. |
+| **La page « Modèles »** | Comment ajouter un modèle ?<br>Comment ne plus oublier quelque chose avant de partir ?<br>Comment retrouver une poignée ou une charnière ? | Touche un modèle pour le remplir, ou un bouton du haut pour en ajouter un. |
+| **Retrouver une pièce** | Vaut-il mieux une photo ou un mètre ?<br>Comment prendre la photo ?<br>Quelle longueur écrire ? | Choisis une photo avec une règle, ou « Au mètre » pour écrire ta mesure. |
 | **La page « Outillage »** | Comment ajouter un outil ?<br>Comment ajouter un vol ?<br>Quels papiers demande l’assurance après un vol ? | Touche un outil pour l’ouvrir, ou le bouton du haut pour en ajouter un. |
 | **La page « Carnet de bord »** | Comment suivre le véhicule de mon entreprise ?<br>Comment ajouter un ticket ?<br>Combien me coûte un kilomètre ? | Touche un véhicule pour voir ses échéances, ou le bouton du haut pour en ajouter un. |
 | **La page « Rentabilité »** | Comment est calculé mon vrai salaire net ?<br>Comment régler mes cotisations ?<br>Quel client me rapporte le plus ? | Touche un travail, s’il y en a, pour voir le détail. |
@@ -550,6 +567,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes cartes à imprimer** | Comment imprimer mes cartes de visite ?<br>Comment un client scanne-t-il ma carte ? | Imprime d’abord une feuille ordinaire, et scanne-la avant d’acheter du beau papier. |
 | **Ton absence** | Que faire de mes demandes pendant mes congés ?<br>Comment mes clients choisissent-ils un créneau ? | Choisis le dernier jour, puis annonce ton absence. |
 | **Demander un avis** | Comment avoir l’avis d’un client ?<br>Puis-je offrir quelque chose contre un avis ?<br>Puis-je enlever un avis de mon site ? | Choisis le travail dont tu veux l’avis.<br>Prépare le lien, relis le message, puis envoie-le. |
+| **Répondre à un appel raté** | J’ai raté un appel. Que faire ?<br>Où trouver le numéro qui m’a appelé ?<br>Je peux changer le message ? | Copie le numéro depuis tes appels récents, puis ouvre le SMS. |
 | **Dépannage urgent** | Comment faire accepter un prix avant de partir ?<br>Comment est calculée la majoration ?<br>Mon client peut-il changer d’avis après une urgence ? | Choisis le client, écris la panne et le prix, puis prépare le SMS. |
 | **Tes majorations** | Comment majorer mes prix le soir et le week-end ?<br>Les jours fériés d’Alsace comptent-ils ?<br>Comment est calculée la majoration ? | Écris tes pourcentages, puis enregistre. |
 | **Faire payer en ligne** | Comment faire payer mon client par carte ?<br>Comment envoyer un lien de paiement ? | Prépare le lien, relis le message, puis envoie-le. |

@@ -26,7 +26,7 @@ export function Compose({person,subject:first,body:text,note='',other,direct=fal
  }
  return <div className="form" data-draft="">
   <TongueTabs tongue={tongue} choices={choices} speak={speak} lost={lost}/>
-  <label data-help="message.subject">Objet de l’e-mail<input value={subject} lang={tongue||undefined} maxLength={120} onChange={e=>write({subject:e.target.value})}/></label>
+  {person?.email&&<label data-help="message.subject">Objet de l’e-mail<input value={subject} lang={tongue||undefined} maxLength={120} onChange={e=>write({subject:e.target.value})}/></label>}
   <label data-help="message.body">Message<textarea rows={9} value={body} lang={tongue||undefined} maxLength={4000} onChange={e=>{write({body:e.target.value});tell(null)}}/></label>
   {direct&&<SendText person={person} text={body} sent={note&&has('pipeline')&&!noted?()=>void keep('sms'):undefined}/>}
   <div className="tools split">{phone&&<a href={'sms:'+phone+'?&body='+encodeURIComponent(body)} className={'btn '+(sends?'outline':'primary')} data-help="message.sms"><MessageSquareText/>Ouvrir un SMS</a>}
