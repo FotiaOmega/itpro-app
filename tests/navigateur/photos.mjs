@@ -121,7 +121,9 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
       await context.setOffline(false);await until(()=>kept('cave').length===2,'les deux photos sont parties',40_000);
       const visits=kept('cave','visit'),there=visits.find(v=>v.label==='Fuite trouvée sur place');
       check(visits.length===2&&kept('cave').some(p=>p.visit===there?.id),'le travail écrit sur place part avant sa photo');
-      await until(async()=>!/attendent? le réseau/.test(await says(main)),'plus rien n’attend');check(!(await vaulted(page)).names.some(n=>/^(photo|image):/.test(n)),'aucune photo ne reste sur l’appareil');
+      await until(async()=>!/attendent? le réseau/.test(await says(main)),'plus rien n’attend');
+      // L'écran le dit dès que le serveur a répondu, et l'appareil efface sa copie juste après.
+      await until(async()=>!(await vaulted(page)).names.some(n=>/^(photo|image):/.test(n)),'photos effacées de l’appareil');check(true,'aucune photo ne reste sur l’appareil');
     }
     // Rouverte sans réseau, sans la copie des fiches : il ne reste que la journée, et l'appareil photo marche quand même.
     {

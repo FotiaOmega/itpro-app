@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import rescue from "./rescue.js?raw";
+import { Started } from "./Started";
 import "./tokens.css";
 import "./tints.css";
 import "./globals.css";
@@ -24,5 +26,5 @@ export const viewport: Viewport = {
   themeColor:[{media:'(prefers-color-scheme:light)',color:'#f1f5f4'},{media:'(prefers-color-scheme:dark)',color:'#0d1413'}]
 };
 export default function RootLayout({children}: Readonly<{children:React.ReactNode}>) {
-  return <html lang="fr"><body>{children}</body></html>;
+  return <html lang="fr"><body><script dangerouslySetInnerHTML={{__html:rescue}}/>{children}<Started/></body></html>;
 }

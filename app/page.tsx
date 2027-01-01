@@ -46,7 +46,7 @@ import {keptDays,vault,wished,wishFor} from './vault';
 const onlyRead=new Set<NonNullable<Panel>['type']>(['detail','contact','quote','photo','outbox','bank','forecast','accounts']);
 const waits='Un compte rendu attend encore sur cet appareil. ',queued='Des changements attendent encore sur cet appareil. ',undeveloped='Des photos attendent encore sur cet appareil. ',needsNetwork='Ce geste demande du réseau. Rien n’a été enregistré. Réessaie quand la connexion est revenue.';
 
-const Opening=()=><div className="loading"><Brand/><span>Ouverture de ton espace…</span></div>;
+const Opening=()=><main className="loading"><Brand/><span>Ouverture de ton espace…</span></main>;
 
 export default function App(){
  // « picked » : le jour choisi dans le planning, vide quand c'est aujourd'hui. Il suit alors le jour, même après minuit.

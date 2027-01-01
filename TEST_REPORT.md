@@ -79,7 +79,7 @@ Les tests appellent les vrais services du serveur, avec une base en mémoire con
 | Sujet | Tests | Essais |
 | --- | --- | --- |
 | Une entreprise n'atteint jamais les fiches d'une autre | `security`, `protection`, `session` | `voisins` |
-| Rôles et droits vérifiés par le serveur | `roles` | |
+| Rôles, permissions et droits vérifiés par le serveur | `roles`, `team`, `crew` | `equipe` |
 | Connexion, double vérification, activité du compte | `login`, `turnstile`, `security` | `securite` |
 | Programmes étrangers refusés par la page | `responses` | `securite` |
 | Calculs : devis, factures, acomptes, avoirs, règlements | `quotes`, `lines`, `billing`, `deposits`, `rebate`, `payments` | `devis`, `reglements`, `avoir` |
@@ -88,11 +88,23 @@ Les tests appellent les vrais services du serveur, avec une base en mémoire con
 | Rappel dans l'agenda du téléphone, copie de nuit | `reminder`, `schedule` | `accueil` |
 | Deux appareils en même temps, relecture sans rien relire | `versions`, `operations` | `deux-ecrans`, `relecture` |
 | Sauvegarde, copie de secours, restauration, effacement | `offsite`, `retention`, `closing`, `handover` | `fermeture`, `essai:copie` |
-| Accessibilité : contrastes, clavier, taille des champs, titres | `design`, `ergonomics` | `accessibilite`, `apparence`, `aide`, `import` |
+| Accessibilité : contrastes, clavier, taille des champs, titres | `design`, `ergonomics` | `accessibilite`, `etroit`, `apparence`, `aide`, `import` |
 | Aide et textes : aucun bouton sans explication, mots du métier | `help`, `coverage`, `words`, `training` | `aide`, `guides`, `textes`, `tour` |
 | Installation sur chaque appareil | `install` | `installation` |
+| Formules, quotas, essai, codes et extensions | `plans`, `services` | `abonnement` |
+| Prospects, stock, outillage, véhicules | `deals`, `stock`, `fleet` | `prospects`, `stock`, `parc` |
+| Rentabilité, prévision, banque, contrats | `profit`, `bank`, `recurring` | `gain`, `argent` |
+| Espace client, signature à distance, rétractation | `portal`, `share`, `addons` | `client`, `preuves` |
+| Site, carte, demandes, réservation, avis, entraide | `site`, `leads` | `site` |
+| Documents, garantie, litiges | `papers`, `warranty`, `disputes` | `preuves` |
+| Ordre de mission sans prix, position, urgence, paiement simulé | `missions`, `arrival`, `rush`, `checkout` | `terrain` |
+| Syndics et mairies, langues, cases des métiers | `estates`, `facturx`, `tongues`, `specs`, `intake`, `ticket` | `lieux`, `langues`, `metiers`, `essai:facture` |
+| Services extérieurs, avec des prestataires simulés | `outside`, `platform`, `calls`, `visio`, `domains`, `bells`, `push`, `reading`, `proposal`, `prices` | `services`, `electronique`, `tournee`, `prix`, `visio`, `domaine`, `notifications`, `lecture`, `lignes` |
+| Accès d'un autre logiciel | `keys` | `acces` |
+| Codes-barres, visages et plaques lus sur l'appareil | `barcode`, `spotting` | `codes`, `reperage` |
+| Ce qui part dès l'ouverture | `load` | `ouverture` |
 
-## Ce que les contrôles ont trouvé pendant la phase
+## Ce que les contrôles ont trouvé pendant la phase 1
 
 Tout est corrigé, et un test ou un essai garde chaque cas.
 

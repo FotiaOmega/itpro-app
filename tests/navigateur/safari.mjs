@@ -51,6 +51,20 @@ await journey({photos:true},async site=>{
     await (await page.spot(()=>[...document.querySelectorAll('label')].find(el=>/J’accepte les conditions/.test(el.innerText))?.querySelector('input'),'accord')).click();await press('Ouvrir mon espace');await text('Bonjour Léa');
     check(true,'l’espace s’ouvre, du métier à l’accueil');
 
+    // Le réseau tombe avant que les écrans soient arrivés. Ce moteur ne redemande jamais un fichier qui a échoué, même quand le réseau revient : il faut rouvrir l'application.
+    const settings=async()=>{await press('Plus d’options','.mobile-top');await press('Réglages');await page.spot(()=>document.querySelector('[data-help="backup.open"]'),'réglages')},backup=()=>press('Sauvegarde chiffrée'),title=words=>page.until(words=>document.querySelector('dialog[open] #modal-heading')?.innerText.includes(words),'fenêtre « '+words+' »',words);
+    await open();door.cut();await settings();await backup();await title('Écran indisponible');door.restore();await press('Réessayer');await text('Toujours impossible');await shot('ecran-manque');
+    await press('Rouvrir l’application');await text('Bonjour Léa');await settings();await backup();await title('auvegarde');check(true,'un écran qui n’est pas arrivé s’ouvre une fois l’application rouverte');await shut();await press('Accueil','.mobile-nav');
+
+    // Le réseau tombe pendant l'ouverture elle-même : ici, une page rechargée retrouve l'échec en mémoire. Sans la copie de l'application sur l'appareil, comme à une première visite.
+    await page.later(async()=>{for(const one of await navigator.serviceWorker.getRegistrations())await one.unregister();for(const one of await caches.keys())await caches.delete(one)});
+    door.lose(/_next\/static\/chunks/);await page.go(door.base+'/');await text('pas arrivée en entier');door.restore();await page.go(door.base+'/');await text('pas arrivée en entier');await shot('ouverture-manquee');
+    await press('Réessayer');await text('Bonjour Léa');check(true,'une ouverture manquée se rattrape avec « Réessayer »');
+    // Un seul fichier perdu : l'application démarre à moitié, et c'est son écran d'erreur qui s'affiche.
+    const last=await page.run(()=>new URL([...document.querySelectorAll('link[rel=modulepreload]')].at(-1).href).pathname);
+    door.lose(new RegExp(last.replace(/[.]/g,'\\.')));await page.go(door.base+'/');await page.until(()=>/pas arrivée en entier|Affichage interrompu/.test(document.body.innerText),'message');door.restore();
+    await press('Réessayer');await text('Bonjour Léa');check(true,'un seul fichier perdu aussi');
+
     // Une cliente, son travail du jour et un devis.
     const client=customer(),visit=job(client,'Contrôle de la chaudière',{time:'23:00',state:'actif'});
     check(await send({row:client,remove:false})===200&&await send({row:visit,remove:false})===200&&await send({billing:{action:'seller',value:legal}})===200,'les fiches s’enregistrent');

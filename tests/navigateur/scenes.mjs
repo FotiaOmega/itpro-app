@@ -40,7 +40,9 @@ export async function stage(page){
   return async one=>{
     ({scene}=one);await page.reload();await page.locator('.shell').waitFor();
     if(scene.work.page!=='home'||scene.work.view)await command(page,'go',scene.work.page,scene.work.view);
-    if(scene.panel)await command(page,'show',scene.panel);
+    // Le fichier d'un écran arrive à sa première ouverture : la scène commence quand il est là.
+    if(scene.panel){await command(page,'show',scene.panel);await page.locator('dialog[open]').first().waitFor()}
+    await page.waitForFunction(()=>![...document.querySelectorAll('.waiting')].some(one=>one.checkVisibility()&&one.textContent.includes('Ouverture…')));
   };
 }
 // Le nom d'une scène, pour un message d'erreur.

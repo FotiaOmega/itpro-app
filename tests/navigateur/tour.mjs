@@ -116,12 +116,12 @@ await journey({photos:true,accounts:[...seats.map(([id])=>id+'@exemple.fr'),'rar
     await seat.context.addInitScript('window.look='+inSight+';('+robot+')()');
     return seat;
   }
-  // Un écran se lit quand plus rien ne bouge : aucune fiche demandée ou envoyée, aucun PDF en préparation, et deux lectures de suite identiques.
+  // Un écran se lit quand plus rien ne bouge : aucune fiche demandée ou envoyée, aucun PDF en préparation, aucun écran qui arrive, et deux lectures de suite identiques.
   function watch(page){
     const waiting=new Set();page.on('request',one=>{if(new URL(one.url()).pathname.startsWith('/api/'))waiting.add(one)});for(const event of ['requestfinished','requestfailed'])page.on(event,one=>waiting.delete(one));
     return async()=>{
       let before;
-      for(const end=Date.now()+8000;Date.now()<end;){await page.waitForTimeout(60);const now=await page.locator('body').innerText();if(!waiting.size&&now===before&&!now.includes('Préparation du PDF'))return;before=now}
+      for(const end=Date.now()+8000;Date.now()<end;){await page.waitForTimeout(60);const now=await page.locator('body').innerText();if(!waiting.size&&now===before&&!/Préparation du PDF|Ouverture…/.test(now))return;before=now}
       throw Error('l’écran change sans arrêt'+[...waiting].map(one=>' ; en attente : '+one.method()+' '+one.url()).join(''));
     };
   }

@@ -58,7 +58,7 @@ import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
 import {InviteChoice} from '../../app/InviteChoice.tsx';
-import {warm} from '../../app/later.tsx';
+import {Missing,warm} from '../../app/later.tsx';
 import {giga,offers as selling,rightsOf} from '../../app/plans.ts';
 import {MonthCalendar} from '../../app/operations.tsx';
 import {ModuleChoice} from '../../app/Setup.tsx';
@@ -512,7 +512,7 @@ export function everything(trade){
   const estimates={entries:[client,...quotes,job],book:{...emptyBook(),issuer:seller}};
   return [
     ...menuFor(firm).map(m=>render(firm,{page:m.id,book})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[]})),...menuFor(firm).map(m=>render(firm,{page:m.id,entries:[client]})),
-    render(firm,{view:MonthCalendar}),...[[],[kept(planned)]].map(reports=>render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z'),reports})),render(firm,{view:Welcome}),
+    ...[1,2].map(missed=>render(firm,{panel:{type:'security'},view:()=>el(Sheet,{title:'Écran indisponible'},el(Missing,{missed,again(){}}))})),render(firm,{view:MonthCalendar}),...[[],[kept(planned)]].map(reports=>render(firm,{view:ClosedAccount,closed:Date.parse(day+'T12:00:00Z'),reports})),render(firm,{view:Welcome}),
     ...[true,false].map(later=>render(firm,{view:()=>el(AgreementAsked,{asked:{missing:[{version:day,from:later?shift(day,30):day,changes:'Un délai plus court.'}],later},wait(){}})})),...panels.map(panel=>render(firm,{panel})),render(firm,{panel:{type:'contact',id:client.id},entries:[client]}),
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),

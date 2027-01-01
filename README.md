@@ -186,7 +186,7 @@ Le moteur de Safari s'essaie avec `npm run essai:safari`, sous Linux, après `np
 
 Pour mesurer la vitesse avec beaucoup de fiches : `node --import tsx tests/support/mesures.mjs` pour la base, et `node tests/navigateur/poids.mjs` après `npx vinext build` pour l'écran. Les résultats sont dans `PROGRESS.md` et `TEST_REPORT.md`.
 
-Les factures Factur-X se contrôlent avec `npm run essai:facture`, après `pip install factur-x saxonche pikepdf` : onze factures passent les règles européennes (EN 16931) et françaises, puis quatre factures fausses exprès doivent être refusées. La conformité du PDF à l'archivage (PDF/A-3) ne se vérifie qu'avec un autre outil, veraPDF.
+Les factures Factur-X se contrôlent avec `npm run essai:facture`, après `pip install factur-x saxonche pikepdf` : douze factures passent les règles européennes (EN 16931) et françaises, puis quatre factures fausses exprès doivent être refusées. La conformité du PDF à l'archivage (PDF/A-3) ne se vérifie qu'avec un autre outil, veraPDF.
 
 La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler remplit une base jetable, la copie, puis la recrée à l'identique.
 

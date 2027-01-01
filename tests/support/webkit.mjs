@@ -12,20 +12,20 @@ const has=name=>{try{execFileSync('which',[name],{stdio:'ignore'});return true}c
 export const missing=()=>['WebKitWebDriver','Xvfb','openssl'].filter(name=>!has(name));
 
 // Safari refuse un cookie protégé sur « http://localhost », là où Chromium l'accepte. Une porte en HTTPS se met donc devant le serveur d'essai.
-// Son certificat ne vit que le temps de l'essai. « cut » coupe le réseau pour de vrai : les demandes en cours tombent aussi.
+// Son certificat ne vit que le temps de l'essai. « cut » coupe le réseau pour de vrai : les demandes en cours tombent aussi. « lose » ne perd que les adresses choisies.
 export async function secureDoor(inner){
-  const folder=mkdtempSync(join(tmpdir(),'arwetowa-porte-')),key=join(folder,'cle.pem'),cert=join(folder,'certificat.pem'),sockets=new Set();let open=true;
+  const folder=mkdtempSync(join(tmpdir(),'arwetowa-porte-')),key=join(folder,'cle.pem'),cert=join(folder,'certificat.pem'),sockets=new Set();let open=true,lost;
   try{
     execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',key,'-out',cert],{stdio:'ignore'});
     const door=createServer({key:readFileSync(key),cert:readFileSync(cert)},(ask,answer)=>{
-      if(!open)return void ask.socket.destroy();
+      if(!open||lost?.test(ask.url))return void ask.socket.destroy();
       const relay=request({host:'127.0.0.1',port:inner,method:ask.method,path:ask.url,headers:ask.headers},from=>{answer.writeHead(from.statusCode,from.headers);from.pipe(answer)});
       relay.on('error',()=>answer.destroy());ask.pipe(relay);
     });
     door.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket))});
     await new Promise(ready=>door.listen(0,'127.0.0.1',ready));
     const drop=()=>{for(const socket of sockets)socket.destroy()};
-    return {base:'https://localhost:'+door.address().port,cut(){open=false;drop()},restore(){open=true},close(){drop();door.close()}};
+    return {base:'https://localhost:'+door.address().port,cut(){open=false;drop()},restore(){open=true;lost=undefined},lose(which){lost=which},close(){drop();door.close()}};
   }finally{rmSync(folder,{recursive:true,force:true})}
 }
 

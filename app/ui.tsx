@@ -265,6 +265,8 @@ function Doubtful(){
  const {doubt,reload,show,go}=useWork();
  return doubt&&<button type="button" className="btn outline full" data-help={'doubt.'+doubt} onClick={()=>{reload();if(doubt==='journal')show({type:'journal'});else if(doubt==='ledger')go('billing')}}>{checks[doubt]}</button>
 }
+// Une fenêtre est demandée et rien n'est encore à l'écran : ce qui arrive plus tard doit ouvrir un cadre (« later.tsx »). Dans une fenêtre déjà ouverte, il attend à sa place.
+export const Unframed=createContext(false);
 export function Sheet({title,children,back,wide=false,blocked=false}:{title:string;children:ReactNode;back?:()=>void;wide?:boolean;blocked?:boolean}){
  const {show,busy,issue}=useWork(),help=useHelp(),exploring=!!help?.aid.exploring;const ref=useRef<HTMLDialogElement>(null);
  const changed=useRef(false),watch=help?.watch;
@@ -287,6 +289,6 @@ export function Sheet({title,children,back,wide=false,blocked=false}:{title:stri
     <strong>Quitter sans garder tes modifications&nbsp;?</strong>
     <div className="tools split"><button className="btn outline" onClick={()=>setLeaving(null)}>Continuer</button><button className="btn delete" onClick={()=>leave(leaving,true)}>Abandonner</button></div>
    </div>}</div>
-  <div className="sheet-body" inert={exploring} onInputCapture={()=>setLeaving(null)}>{children}</div><HelpGlass at="sheet"/><div className="sheet-foot">{issue&&<div className="errorblock" role="alert" inert={exploring}>{issue}<Doubtful/></div>}<HelpDock at="sheet"/></div>{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>
+  <div className="sheet-body" inert={exploring} onInputCapture={()=>setLeaving(null)}><Unframed.Provider value={false}>{children}</Unframed.Provider></div><HelpGlass at="sheet"/><div className="sheet-foot">{issue&&<div className="errorblock" role="alert" inert={exploring}>{issue}<Doubtful/></div>}<HelpDock at="sheet"/></div>{busy&&<div className="saving" role="status">Enregistrement…</div>}</section>
  </dialog>
 }

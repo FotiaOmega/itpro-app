@@ -146,7 +146,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
       return {
         context,page,
         async capture(label,options={}){
-          await page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options});
+          await still(page);await page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options});
           await note(page);
         },
         // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone. « Rappels » dit aussi combien il en reste à faire.
@@ -220,20 +220,21 @@ export async function spill(page,widths=[390,360,320]){
   for(const width of widths){
     await page.setViewportSize({width,height:844});
     wrong.push(...await page.evaluate(width=>{
-      const root=document.querySelector('dialog[open] .sheet')??document.querySelector('main'),seen=el=>el.getClientRects().length&&!el.closest('details:not([open])>:not(summary),[data-help^="help."]');
+      const root=document.querySelector('dialog[open] .sheet')??document.querySelector('main')??document.body,seen=el=>el.getClientRects().length&&!el.closest('details:not([open])>:not(summary),[data-help^="help."]');
       return [document.documentElement.scrollWidth>innerWidth+1&&width+' px : la page déborde',root.scrollWidth>root.clientWidth+1&&width+' px : la fenêtre déborde',
         ...[...root.querySelectorAll('button,a.btn,input:not([type=checkbox],[type=radio],[type=file]),select,textarea')].filter(el=>seen(el)&&el.getBoundingClientRect().height<(el.matches('.link,.iconbtn')?24:36)).map(el=>width+' px : trop petit, '+(el.getAttribute('aria-label')||el.innerText||el.name||el.tagName).slice(0,30))].filter(Boolean);
     },width));
   }
   return [...new Set(wrong)];
 }
+// Une fenêtre qui s'ouvre est à moitié transparente : une image ou un contrôle attend qu'elle soit immobile.
+const still=page=>page.evaluate(()=>Promise.all(document.getAnimations().filter(one=>one.effect?.getComputedTiming().endTime<1e4).map(one=>one.finished.catch(()=>{}))));
 // Ce qui est à l'écran, contrôlé par axe-core : la règle manquée et la commande en cause.
 let tool='';
 // « rules » : quelques règles seulement, au lieu de toutes.
 export async function audit(page,faults,label,rules){
   tool||=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
-  // Pendant qu'une fenêtre s'ouvre, ses couleurs sont à moitié transparentes : le contrôle attend qu'elle soit immobile.
-  await page.waitForTimeout(300);await page.evaluate(()=>Promise.all(document.getAnimations().filter(one=>one.effect?.getComputedTiming().endTime<1e4).map(one=>one.finished.catch(()=>{}))));await page.evaluate(tool);
+  await page.waitForTimeout(300);await still(page);await page.evaluate(tool);
   const {violations}=await page.evaluate(rules=>axe.run(document,{resultTypes:['violations'],runOnly:rules?{type:'rule',values:rules}:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}),rules);
   for(const {id,nodes} of violations)faults.push(label+' : '+id+', '+nodes[0].html.slice(0,140)+(nodes.length>1?' et '+(nodes.length-1)+' autres':''));
 }

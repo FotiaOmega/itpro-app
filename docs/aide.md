@@ -104,12 +104,12 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**205 écrans**, **1249 explications** (1220 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**205 écrans**, **1250 explications** (1221 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **51 vérifiés**, **154 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **50 vérifiés**, **155 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1777 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1107 boutons, liens et cases dans 93 fichiers, tous reliés.
-- **Vu dans le navigateur** : 1778 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1085 explications, et il entoure la bonne commande. Les 83 autres attendent un prestataire ou un geste : leur essai en a montré 65.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1779 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1108 boutons, liens et cases dans 93 fichiers, tous reliés.
+- **Vu dans le navigateur** : 1805 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1082 explications, et il entoure la bonne commande. Les 87 autres attendent un prestataire ou un geste : leur essai en a montré 21.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
@@ -295,7 +295,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Donner des nouvelles du chantier | 7 | 7 |  |  | partiel |
 | Ta couleur | 3 | 3 |  |  | partiel |
 | Inviter une personne | 12 | 7 |  |  | partiel |
-| Une personne de l’équipe | 8 | 8 |  |  | partiel |
+| Une personne de l’équipe | 8 | 35 |  |  | partiel |
 | Tes agences | 5 | 5 |  |  | partiel |
 | L’historique d’une fiche | 2 | 1 |  |  | partiel |
 | Ton accueil | 3 | 3 |  |  | partiel |
@@ -311,7 +311,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Changer un article de lieu | 6 | 6 |  |  | partiel |
 | Tes étapes | 5 | 5 |  |  | partiel |
 | Ton abonnement | 9 | 2 |  |  | partiel |
-| La sécurité de ton compte | 11 | 15 |  | `securite` | vérifié |
+| La sécurité de ton compte | 13 | 15 |  | `securite` | partiel |
 | La connexion | 0 | 7 |  | `masque`, `entree` | vérifié |
 | Ton code de connexion | 0 | 4 |  | `connexion`, `securite` | vérifié |
 | Tes premiers réglages | 0 | 15 |  | `entree` | vérifié |

@@ -26,7 +26,7 @@ import {coverUntil} from './warranty';
 import {useState} from 'react';
 import {mateName} from './crew';
 import {Video,AlarmClock,Siren,CalendarPlus,History,Plus,UsersRound,Receipt,FileText,CalendarDays,Download,Printer,PenLine,Send,Trash2,Play,SquarePen,CreditCard,RefreshCw,ChevronRight,SearchX,Handshake,MessageSquareQuote,Images} from 'lucide-react';
-import {useService,Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
+import {Unframed,useService,Sheet,Avatar,Contacts,Empty,FollowIcon,LogoImage,Long,useJob,useKept,useLogo,useModules,useMoney,useRole,useWords,useWork,menuFor,Badge,SearchBox,type Panel} from './ui';
 import {cap,nameOf,newTask,euros,total,readable,newPerson,newExpense,pretty,normalized,quoteNumber,type Visit,type Entry} from './model';
 import {snag,type Report as Kept} from './pocket';
 import {placeName} from './words';
@@ -73,7 +73,8 @@ const SitePartSheet=later(()=>import('./SiteView').then(m=>m.SitePartSheet)),Sit
 const PaperSheet=later(()=>import('./PapersView').then(m=>m.PaperSheet)),DocsOf=later(()=>import('./PapersView').then(m=>m.DocsOf));
 const ClientCovers=later(()=>import('./WarrantyView').then(m=>m.ClientCovers)),CoverNote=later(()=>import('./WarrantyView').then(m=>m.CoverNote)),CoverForm=later(()=>import('./WarrantyView').then(m=>m.CoverForm)),TagSheet=later(()=>import('./WarrantyView').then(m=>m.TagSheet));
 const CardPreview=later(()=>import('./CardView').then(m=>m.CardPreview)),CardPrint=later(()=>import('./CardView').then(m=>m.CardPrint)),RelaySheet=later(()=>import('./NetworkView').then(m=>m.RelaySheet)),PromoSheet=later(()=>import('./PromoView').then(m=>m.PromoSheet));
-export function Dialogs({panel}:{panel:Panel}){
+export const Dialogs=({panel}:{panel:Panel})=><Unframed.Provider value><Chosen panel={panel}/></Unframed.Provider>;
+function Chosen({panel}:{panel:Panel}){
  const {show,go,day,date,page,reload,company}=useWork(),has=useModules(),{can,me,plans}=useRole(),words=useWords(),job=useJob(),draft=useNewQuote(),rush=useRush(),{installed}=useInstall();
  const chosen=page==='calendar'?date:day;
  switch(panel.type){
