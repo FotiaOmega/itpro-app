@@ -20,7 +20,7 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - prise en charge signée, pour les métiers qui reçoivent un objet ou un animal : ce que le client demande, les marques déjà là, ce qu'il laisse avec, le jour prévu. Un garage y lit « ordre de réparation », un toiletteur « fiche d'accueil ». Le papier signé ne change plus, la restitution s'y ajoute ;
 - SAV, si l'artisan allume ce module : un problème signalé devient un ticket, avec son urgence et sa date promise. Il devient un travail d'un geste, et se ferme avec ce qui a marché, à retrouver la prochaine fois ;
 - prospects, si l'artisan allume ce module : une demande avance d'étape en étape, avec un montant espéré et une date de relance rappelée à l'accueil. Le devis reprend le client et sa demande. Les étapes portent ses mots. La page donne la part d'affaires gagnées et d'où viennent les clients ;
-- stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à scanner ;
+- stock, si l'artisan allume ce module : articles, références et codes-barres, prix moyen payé, marge et valeur du stock. Ce qui passe sous son seuil se commande en un geste, une commande par fournisseur. À la réception, les pièces entrent au prix payé, en une ou plusieurs fois. Plusieurs lieux, dont le camion, inventaire qui n'écrit que les écarts, et étiquettes à imprimer. Un code se scanne avec l'appareil photo, iPhone compris, même sans réseau ;
 - chargement du matin : ce qu'il faut emporter pour chaque travail du jour, d'après la liste prévue ou le devis signé, à cocher. Une pièce du stock est réservée, puis sort une seule fois quand elle est posée ;
 - outillage, si l'artisan allume ce module : numéro de série, facture, qui l'a, vérification à venir. En cas de vol, un dossier PDF avec la liste des outils, les faits et les pièces à joindre ;
 - carnet de bord, si l'artisan allume ce module : contrôle technique, contrôle pollution, assurance et entretien annoncés trente jours avant, tickets de carburant et de péage, coût au kilomètre et consommation ;
@@ -69,10 +69,14 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 - sans réseau : l'application s'ouvre sur les travaux en cours, d'aujourd'hui et de demain, avec Appeler et Itinéraire. Un travail s'y termine et se fait signer, puis le compte rendu part tout seul au retour du réseau. Si la fiche a changé entre-temps, il attend l'accord de l'artisan ;
 - toutes les fiches sans réseau, au choix, appareil par appareil : lire ses clients, son planning, ses devis et ses factures, ajouter ou corriger un client, un travail, un devis, un rappel, un matériel ou une dépense. Les changements partent tout seuls, une seule fois. Si une fiche a changé des deux côtés, l'artisan compare et choisit. Un accord signé, une facture et un règlement demandent toujours du réseau. Essayé dans Chromium, réseau coupé, pas encore sur un vrai téléphone ;
 - quatre pages lisibles sans compte, à imprimer ou à enregistrer : mentions légales, confidentialité, conditions de la bêta et contrat de sous-traitance. Ce sont des brouillons : aucun avocat ne les a relus ;
-- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord.
+- l'accord de l'artisan : une case à cocher pour ouvrir son espace. Arwetowa garde la date, l'heure et la version des textes, et le montre dans les réglages. Si les textes changent, il redemande l'accord ;
+- facture électronique : où en est l'obligation, les totaux par jour que demandera l'administration, et une facture reçue (Factur-X ou XML) lue sur l'appareil, avec ses articles qui entrent en stock ;
+- autres logiciels : un accès pour lire les fiches, déposer une demande ou suivre le planning dans un agenda, coupé d'un geste ([docs/api.md](docs/api.md)) ;
+- « Écrire à l'assistance » : un message prêt dans la messagerie de l'artisan, avec l'écran où il s'est arrêté.
 
 **Prêt, mais fermé** :
 
+- treize services extérieurs : notifications sur le téléphone, SMS, texte proposé, ticket lu en photo, lignes d'un devis proposées, lettre recommandée électronique, publication sur la fiche Google, envoi des factures électroniques, trajet raccourci, prix d'achat comparés, secrétaire téléphonique, diagnostic en vidéo et nom de domaine. Chacun est essayé avec un prestataire simulé (« Les services extérieurs », plus bas) ;
 - documents, si l'artisan allume ce module : ses attestations avec leur date de fin, jointes à ses devis, et les papiers de ses clients et de ses chantiers. Le rapport d'un travail s'y range en PDF, sans aucun prix. Un document se transmet par un lien, qui se coupe ;
 - le paiement en ligne des clients : acompte, devis ou facture, par carte, en une ou plusieurs fois, et une somme bloquée avant un dépannage urgent. Essayé avec une caisse simulée : aucun argent n'a jamais bougé (« Le paiement en ligne », plus bas) ;
 - les trois formules payantes : tout reste ouvert et gratuit (« Les abonnements », plus bas) ;
@@ -85,7 +89,6 @@ Ce dépôt part du code d'**ITPRO68 Manager**, l'outil de gestion personnel d'IT
 **Prévu**, pas encore commencé :
 
 - l'appel raté qui envoie un SMS avec un lien vers l'agenda ;
-- la facture électronique, par une plateforme agréée ;
 - l'App Store, Google Play et le Microsoft Store.
 
 > **La vraie version n'est pas encore en ligne.** Depuis le 28 décembre 2026, une version d'essai l'est, à l'adresse essai.itpro68.com : de fausses fiches, et Guillaume comme seul invité (« La version d'essai », plus bas).

@@ -75,7 +75,7 @@ import {perJob} from '../../app/photos.ts';
 export const day='2026-12-24',onSite='Services sur place',appointments='Métiers à rendez-vous',desk='Freelances de bureau';
 export const inFamily=name=>tradeIds.filter(id=>trades[id].family===name);
 export const company=trade=>({...newCompany(),modules:modules.map(m=>m.id),rev:1,name:'Studio Martin',contact:'Léa Martin',trade,address:'12 rue du Test\n68000 Colmar',travel:2500});
-export const client={...newPerson(),rev:1,name:'Cliente de contrôle',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
+export const client={...newPerson(),rev:1,name:'Cliente de contrôle',phone:'06 00 00 00 01',street:'3 rue des Lilas',city:'68100 Mulhouse',email:'cliente@exemple.fr'};
 const visit=(label,state,more={})=>({...newVisit(day,client.id),rev:1,label,state,price:9000,...more});
 export const quote=visit('Offre en attente','devis'),planned=visit('Visite prévue','plan',{parts:1500}),started=visit('Visite en cours','actif'),
   late=visit('Visite oubliée','plan',{date:shift(day,-3)}),done=visit('Visite finie','fini',{date:shift(day,-40),work:'Fait'}),

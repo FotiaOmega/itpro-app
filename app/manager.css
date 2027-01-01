@@ -13,6 +13,7 @@
 .today-panel .clientline{gap:9px}
 .subsection{border-top:1px solid var(--stroke);margin:16px 0 0;padding-top:10px}
 .subsection h3{margin:0}
+.subsection+.actionrows{margin-top:16px}
 .sheet-body>.subsection:first-child{border-top:0;margin-top:0;padding-top:0}
 .sheet-body .link.full{min-height:44px}
 [aria-label="Navigation principale"] button:active,.btn:active,.shortcuts button:active,.check-button:active{transform:scale(.97)}
@@ -499,7 +500,7 @@ dialog.help-panel::backdrop{opacity:.6}
  .shell:has(~.help-bar) .wrap,.access-page:has(~.help-bar){padding-bottom:calc(330px + env(safe-area-inset-bottom))}
 }
 @media (max-width:540px){dialog.help-panel{max-height:84dvh}}
-@media (max-width:370px){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
+@media (max-width:23.125em){.help-tools.minor{gap:0 4px}.help-tools.minor .link{padding-inline:0;font-size:.84rem}}
 @media print{.help-dock,.help-bar,.help-glass,.practice,.help-panel{display:none!important}}
 
 /* Double vérification : le dessin reste noir sur blanc, même en thème sombre, sinon un téléphone ne le lit pas. */
@@ -627,6 +628,8 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .crew-field .choices button{flex:0 1 auto;padding-inline:14px}
 .field{display:grid;gap:6px;margin:12px 0;font-size:.875rem;font-weight:600}
 .team>.tabs{margin-bottom:18px}
+/* Quatre onglets ne tiennent pas côte à côte sur un petit téléphone : deux par ligne. */
+@media (max-width:23.125em){.team>.tabs{flex-wrap:wrap}.team>.tabs button{flex:1 1 40%}}
 .hours{padding:14px 0;border-bottom:1px solid var(--stroke)}
 .hours .section-title{margin:0 0 8px}
 .hours h3{margin:0}
