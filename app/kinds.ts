@@ -410,6 +410,8 @@ export const isKind=(kind:string):kind is KindId=>Object.hasOwn(kinds,kind);
 export type Kind=Omit<Info<Fields>,'title'|'sub'|'order'|'check'|'parent'|'settles'>&{settles?:string[];id:KindId;schema:z.ZodType;title:(row:never)=>string;sub?:(row:never)=>string;order:(a:never,b:never)=>number;check?:(row:never)=>string;parent?:[string,string]};
 export const kindOf=(id:KindId)=>kinds[id] as unknown as Kind;
 export const titleOf=(row:Extra)=>kindOf(row.kind).title(row as never);
+// La seconde ligne d'une fiche. Ici, et pas dans « Records.tsx » : un formulaire de l'ouverture s'en sert, et tirerait avec lui tous les écrans des modules.
+export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 export const noMore=()=>Object.fromEntries(kindIds.map(id=>[id,[]])) as unknown as More;
 // La fiche dont celle-ci dépend : son client, son article, son véhicule.
 export function parentOf(row:{kind:string}):{id:string;kind:string}|null{

@@ -1,3 +1,4 @@
+import {warm} from '../app/later.tsx';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openBase,asD1} from './support/base.mjs';
@@ -183,7 +184,8 @@ test('La session côté navigateur exige le même espace et ne met pas de donné
   hook.mock.mockImplementation(async()=>new Response(null,{status:503}));
   await assert.rejects(readSpace(snapshot.space,false),e=>!(e instanceof SessionChanged));
 });
-test('Réglages et confidentialité, sauvegarde chiffrée uniquement',()=>{
+test('Réglages et confidentialité, sauvegarde chiffrée uniquement',async()=>{
+  await warm();
   const value={page:'settings',day:date,rows:snapshot.rows,company:newCompany(),agreements:[],online:true};
   const render=child=>renderToStaticMarkup(el(Workspace.Provider,{value},child));
   const html=render(el(Screens));

@@ -1,7 +1,7 @@
 'use client';
 import {estateText,estatesOf} from './estates';
 import type {TopicId} from './helpTexts';
-import {subOf} from './Records';
+import {subOf} from './kinds';
 import {useJob,useModules,useWork} from './ui';
 
 // L'adresse du travail, quand ce n'est pas celle du client qui paie. Un lieu enregistré la remplit ; l'écrire à la main l'en détache.

@@ -58,7 +58,8 @@ test('Le lien donne l’adresse, le jour, le matériel et les pièces. Aucun pri
   const seen=await me.say(made.token,'open');assert.equal(seen.status,200,seen.message);
   assert.deepEqual([seen.from.name,seen.from.phone,seen.label,seen.date,seen.time,seen.minutes,seen.where,seen.state,seen.photos,seen.papers.map(p=>p.label)],['Martin Plomberie','0600000000','Salle de bain',shift(day,2),'08:00',240,['2 rue du Port','68300 Saint-Louis'],'envoye',1,['Plan']]);
   assert.deepEqual(seen.things,[{label:'Receveur à [prix caché]',qty:1,unit:'u'},{label:'Silicone',qty:2,unit:'u'}]);assert.match(seen.what,/\[prix caché\]/);
-  assert.doesNotMatch(JSON.stringify(seen),/1234|1 234|123400|3000|5000|400|€|SECRET|0611111111|price|travel|parts/,'ni prix, ni nom, ni téléphone du client');
+  // Un identifiant tiré au sort peut contenir « 400 » : il ne compte pas.
+  assert.doesNotMatch(JSON.stringify(seen).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g,'id'),/1234|1 234|123400|3000|5000|400|€|SECRET|0611111111|price|travel|parts/,'ni prix, ni nom, ni téléphone du client');
   const image=await me.guest('/api/mission',post({action:'photo',token:made.token,n:0}));assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/jpeg');assert.equal((await me.guest('/api/mission',post({action:'photo',token:made.token,n:1}))).status,404);
   const paper=await me.guest('/api/mission',post({action:'paper',token:made.token,id:plan.id}));assert.equal(paper.status,200);assert.match(await paper.text(),/^%PDF/);assert.equal((await me.guest('/api/mission',post({action:'paper',token:made.token,id:crypto.randomUUID()}))).status,404);
 });

@@ -39,7 +39,8 @@ test('Un accès « lire » rend les clients, les travaux, les devis et les factu
   assert.deepEqual(quotes.rows,[{id:q.id,number:'D-000001',client:client.id,title:'Chaudière',date:day,until:q.until,state:'waiting',total:10000,lines:[{label:'Pose',qty:2,price:5000,rate:0}]}]);
   assert.equal(invoices.rows.length,1);const [bill]=invoices.rows;assert.deepEqual(Object.keys(bill),['number','kind','date','client','name','net','tax','total','cancels']);assert.deepEqual([bill.kind,bill.client,bill.name,bill.net,bill.tax,bill.total,bill.cancels],['invoice',client.id,client.name,7500,0,7500,null]);
   // Ni note, ni code de porte, ni signature, ni compte rendu.
-  assert.doesNotMatch(JSON.stringify([clients,visits,quotes,invoices]),/NOTE|4512|M1 1|Compte rendu/);
+  // Un identifiant tiré au sort peut contenir « 4512 » : il ne compte pas.
+  assert.doesNotMatch(JSON.stringify([clients,visits,quotes,invoices]).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g,'id'),/NOTE|4512|M1 1|Compte rendu/);
   // Le mode d'emploi annonce exactement ces champs, ni plus ni moins.
   const guide=readFileSync('docs/api.md','utf8');for(const [name,{rows:[row]}] of Object.entries({clients,visits,quotes,invoices})){const told=guide.match(new RegExp('\\| `GET /api/v1/'+name+'` \\| (.*) \\|'))[1];assert.deepEqual([...told.matchAll(/`(\w+)`/g)].map(m=>m[1]),Object.keys(row).flatMap(key=>key==='lines'?[key,...Object.keys(row.lines[0])]:[key]),name)}
 });

@@ -6,11 +6,8 @@ import {Diary} from './Diary';
 import {BillDocument,BillLine,BillLink,DraftForm,Issue,IssuerForm} from './Billing';
 import {currentBills,emptyBook,filterBills} from './invoicing';
 import {RebateForm} from './RebateView';
-import {BackupExport,BackupRestore} from './Backups';
 import {HandoverSheet} from './HandoverView';
 import {ClosingSheet} from './ClosingView';
-import {SecuritySheet} from './SecurityView';
-import {ImportSheet} from './ImportView';
 import {ServiceForm,PriceList,TravelForm} from './Catalogue';
 import {CompanyForm} from './CompanyForm';
 import {LogoField} from './LogoField';
@@ -42,6 +39,7 @@ import {VisitLine,ClientLine,ExpenseLine,filterPeople,filterVisits} from './scre
 import {ExpenseForm,PersonForm,VisitForm,Report} from './forms';
 
 const ReportFile=later(()=>import('./ReportView').then(m=>m.ReportFile));
+const BackupExport=later(()=>import('./Backups').then(m=>m.BackupExport)),BackupRestore=later(()=>import('./Backups').then(m=>m.BackupRestore)),SecuritySheet=later(()=>import('./SecurityView').then(m=>m.SecuritySheet)),ImportSheet=later(()=>import('./ImportView').then(m=>m.ImportSheet));
 const NoticeSheet=later(()=>import('./DisputeView').then(m=>m.NoticeSheet)),DossierSheet=later(()=>import('./DisputeView').then(m=>m.DossierSheet)),JobDispute=later(()=>import('./DisputeView').then(m=>m.JobDispute));
 const PayLinkSheet=later(()=>import('./CheckoutView').then(m=>m.PayLinkSheet)),OnlinesSheet=later(()=>import('./CheckoutView').then(m=>m.OnlinesSheet)),OnlineBox=later(()=>import('./CheckoutView').then(m=>m.OnlineBox));
 const RushForm=later(()=>import('./RushView').then(m=>m.RushForm)),SurchargeForm=later(()=>import('./RushView').then(m=>m.SurchargeForm));

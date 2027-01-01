@@ -3,7 +3,7 @@ import {useState,type FormEvent,type ReactNode} from 'react';
 import {Building2,CreditCard,Landmark,ArrowLeftRight,Check,ChevronRight,ClipboardList,ClipboardCheck,ClipboardPen,Handshake,LifeBuoy,MapPinned,MessageSquareText,Package,Plus,ShoppingCart,SquarePen,Store as Shop,Trash2,Truck,type LucideIcon,Drill,ShieldAlert,Car,Fuel,Timer,FileSignature,Repeat,CalendarOff,MessageSquare,MailQuestion,HardHat,MessageSquareQuote,UsersRound,ArrowRightLeft,FileText,Gavel,Scale} from 'lucide-react';
 import {ClientField,useClient} from './ClientField';
 import {centsText,nextField} from './forms';
-import {erasable,isKind,kindOf,newRow,titleOf,type Extra,type KindId,type Row} from './kinds';
+import {erasable,isKind,kindOf,newRow,subOf,titleOf,type Extra,type KindId,type Row} from './kinds';
 import {cards} from './cards';
 import {cap,normalized,parseMoney,recordSchema,shortDate} from './model';
 import type {Field,Item} from './shapes';
@@ -13,7 +13,6 @@ import {Avatar,Empty,Long,SearchBox,Sheet,useModules,useRole,useWork,useWords} f
 // Les fiches simples des modules : une ligne, une liste, une fiche et un formulaire, dessinés d'après leur description (« kinds.ts »).
 export const icons:Record<KindId,LucideIcon>={deal:Handshake,estate:Building2,filing:Landmark,exchange:MessageSquareText,supplier:Shop,spot:MapPinned,item:Package,move:ArrowLeftRight,order:ShoppingCart,kit:ClipboardList,load:Truck,tool:Drill,theft:ShieldAlert,vehicle:Car,drive:Fuel,stint:Timer,contract:FileSignature,charge:Repeat,leave:CalendarOff,post:MessageSquare,ask:MailQuestion,feed:HardHat,review:MessageSquareQuote,mate:UsersRound,relay:ArrowRightLeft,doc:FileText,counsel:Gavel,dispute:Scale,errand:ClipboardPen,intake:ClipboardCheck,ticket:LifeBuoy,online:CreditCard};
 const loose=(row:Extra)=>row as unknown as Record<string,unknown>;
-export const subOf=(row:Extra)=>kindOf(row.kind).sub?.(row as never)??'';
 
 export function RecordLine({row,end,sub,client=false}:{row:Extra;end?:ReactNode;sub?:ReactNode;client?:boolean}){
  const {show,getPerson}=useWork(),Icon=icons[row.kind],person='clientId' in row&&row.clientId?getPerson(row.clientId)?.name??'Client':'';

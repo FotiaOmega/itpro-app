@@ -34,6 +34,8 @@ export async function until(read,what,ms=20_000){
 // Une personne ne lit pas une réponse en moins d'une demi-seconde : quand l'aide est à l'écran, le robot attend aussi.
 // Sans cela, son appui suivant compterait comme un double appui, que l'application écarte.
 const lastPress=new WeakMap();
+// Les zones expliquées qui passent à l'écran, notées à chaque appui et à chaque capture : « tableau.mjs » vérifie ensuite qu'aucune explication n'a échappé à tous les essais.
+const sights=new Set(),note=async page=>{for(const id of await page.evaluate(()=>[...document.querySelectorAll('[data-help]')].filter(el=>el.checkVisibility()).map(el=>el.dataset.help)).catch(()=>[]))sights.add(id)};
 function humanPace(page){
   const locator=Object.getPrototypeOf(page.locator('body')),click=locator.click;
   if(click.paced)return;
@@ -41,7 +43,7 @@ function humanPace(page){
     const page=this.page(),left=(lastPress.get(page)??0)+450-Date.now();
     if(left>0)await page.waitForTimeout(left);
     const helped=await page.locator('.help-panel,.help-bar').count();
-    await click.apply(this,options);
+    await note(page);await click.apply(this,options);
     if(helped)lastPress.set(page,Date.now());
   };
   locator.click.paced=true;
@@ -119,7 +121,7 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
     sqlite.prepare('INSERT INTO sessions (id,account,expires) SELECT ?,id,? FROM accounts WHERE email=?').run(digest(token),Date.now()+3_600_000,email);
     await context.addCookies([{name:'__Host-session',value:token,url:base.replace('http:','https:'),httpOnly:true,secure:true,sameSite:'Strict'}]);
   }
-  const pages=[],sights=new Set();
+  const pages=[];
   return {
     base,problems,sqlite,signIn,pages,
     journal:()=>journal,
@@ -143,10 +145,9 @@ export async function launch({dev=false,vars={},photos=false,cameras=false,whole
       let shots=0;
       return {
         context,page,
-        // Une capture note aussi les zones expliquées qui sont à l'écran : « tableau.mjs » vérifie ensuite qu'aucune explication n'a échappé à tous les essais.
         async capture(label,options={}){
           await page.screenshot({path:join(captures,[name,size,String(++shots).padStart(2,'0'),label].join('-')+'.png'),...options});
-          for(const id of await page.evaluate(()=>[...document.querySelectorAll('[data-help]')].filter(el=>el.checkVisibility()).map(el=>el.dataset.help)).catch(()=>[]))sights.add(id);
+          await note(page);
         },
         // Menu latéral sur ordinateur, barre du bas puis « Plus d’options » sur téléphone. « Rappels » dit aussi combien il en reste à faire.
         async open(label){
@@ -327,7 +328,7 @@ export async function nextGesture(page){
   const shown=await page.evaluate(()=>{const frame=[...document.querySelectorAll('[data-frame]')].at(-1);return [frame.innerText,...[...frame.querySelectorAll('[aria-label]')].map(el=>el.getAttribute('aria-label'))].join(' | ').replace(/\s+/g,' ')});
   return {screen,words,absent:[...words.matchAll(/« (.*?) »/g)].map(([,name])=>name).filter(name=>!shown.includes(name))};
 }
-// Les zones expliquées que les essais ont eues à l'écran, d'après leurs captures.
+// Les zones expliquées que les essais ont eues à l'écran.
 export const met=()=>new Set(readdirSync(captures).filter(file=>file.startsWith('vues-')).flatMap(file=>JSON.parse(readFileSync(join(captures,file),'utf8'))));
 // Ce qu'un parcours de l'aide a observé : « tests/support/tableau.mjs » en fait le tableau de « docs/aide.md ».
 export const observe=(name,facts)=>writeFileSync(join(captures,'aide-'+name+'.json'),JSON.stringify(facts,null,1));
