@@ -85,6 +85,9 @@ const all=(sqlite,table)=>sqlite.prepare('SELECT * FROM '+table).all();
 test('chaque table de la base est copiée, ou écartée exprès',()=>{
   const real=openBase().prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row=>row.name);
   assert.deepEqual([...tables,...left,...remade].sort(),real.sort());
+  // Le document d'architecture dit à quoi sert chacune.
+  const told=readFileSync('ARCHITECTURE.md','utf8').match(/^## Les données\n[^]*?\n\n[A-ZÀ-Ý]/m)[0];
+  assert.deepEqual([...tables,...left].filter(name=>!told.includes('`'+name+'`')),[],'absentes d’ARCHITECTURE.md');
 });
 test('la copie recrée toute la base, avec ses verrous, et rien pour se connecter',async()=>{
   const real=await filled(),text=archive(real),copy=open(text);

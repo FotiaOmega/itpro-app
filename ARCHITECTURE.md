@@ -26,6 +26,8 @@ flowchart LR
   worker -- "codes, copies et réponses" --> brevo["Brevo"]
   client["Page d'un client, sans compte"] -- "lien secret, puis code" --> worker
   public["Site et carte d'une entreprise"] -- "demande, créneau, avis" --> worker
+  logiciel["Autre logiciel, agenda"] -- "accès à une seule chose" --> worker
+  worker -. "fermés tant qu'il n'y a pas de clé" .-> dehors["Services extérieurs"]
   page -- "contrôle anti-robot" --> turnstile["Turnstile"]
 ```
 
@@ -54,7 +56,7 @@ flowchart LR
 
 Un client n'a pas de compte. Son entreprise et sa fiche viennent alors du lien secret (`lib/pass.ts`), et `guestView()` nomme un par un les champs qui sortent.
 
-Six autres liens suivent la même règle : accepter des travaux en plus ou un dépannage urgent (`/accord`), lire un document transmis (`/document`), scanner l'étiquette d'un matériel (`/materiel`), lire et rendre un travail confié (`/confie`), suivre une arrivée (`/suivi`) et payer (`/payer`). Chacun n'ouvre qu'une seule fiche.
+Sept autres liens suivent la même règle : accepter des travaux en plus ou un dépannage urgent (`/accord`), lire un document transmis (`/document`), scanner l'étiquette d'un matériel (`/materiel`), lire et rendre un travail confié (`/confie`), suivre une arrivée (`/suivi`), montrer un problème en vidéo (`/video`) et payer (`/payer`). Chacun n'ouvre qu'une seule fiche.
 
 Le paiement en ligne est écrit et fermé. `lib/cashier.ts` dit ce qu'une caisse sait faire, `lib/checkout-service.ts` écrit la ligne du journal et l'état du paiement dans la même suite d'écritures. Une nouvelle caisse n'a que cette forme à remplir.
 
@@ -73,6 +75,11 @@ Un site ou une carte ne passe pas par l'application : `worker/index.ts` les écr
 | `subscriptions`, `usage`, `promos` | L'abonnement d'une entreprise, ce qu'elle consomme dans le mois, les codes promotionnels. Vides tant que les formules sont fermées |
 | `passes`, `guests` | Les liens secrets donnés à quelqu'un qui n'a pas de compte, et les navigateurs reconnus. Seules des empreintes y sont écrites |
 | `sites` | Le site et la carte publiés : leur adresse, et la copie du profil prise au moment de publier |
+| `invites`, `alumni` | Les personnes invitées, quatorze jours au plus, et le nom de celles qui sont parties |
+| `changes` | Qui a changé quelles cases d'une fiche, et quand, pendant douze mois. Jamais une valeur, et rien pour une personne seule |
+| `links`, `flows` | Le compte d'une entreprise chez un prestataire, et l'envoi de chaque facture à sa plateforme. Jamais un mot de passe ni une clé |
+| `keys` | Les accès donnés à un autre logiciel : leur empreinte, et la seule chose que chacun ouvre |
+| `prices` | L'indice des prix d'achat du mois, par zone et par article. Aucune entreprise n'y est nommée |
 | `limits` | Les compteurs qui freinent les abus |
 
 L'« organization_id » de la demande de départ existe : c'est `owner` dans `records`, et `company` dans les autres tables.
@@ -87,6 +94,8 @@ Ce que la base refuse elle-même, avec des verrous SQL : modifier ou effacer un 
 | `app/vault.ts`, au choix | Toutes les fiches, et les changements qui attendent | Oui, AES-GCM | Sept jours sans réseau |
 | `app/vault.ts`, quand les photos sont ouvertes | Les photos pas encore parties | Oui, AES-GCM | Jusqu'à leur envoi |
 | `public/sw.js` | Les fichiers de l'application, publics | Sans objet | Jusqu'à la version suivante |
+
+Si le réseau tombe pendant l'ouverture elle-même, l'application n'est pas encore là pour le dire : un court programme écrit dans chaque page le fait à sa place, puis relit les fichiers perdus (`app/rescue.js`).
 
 Une écriture faite sans réseau suit ce chemin :
 
@@ -114,7 +123,7 @@ flowchart TD
 | KV | Non | Sa lecture peut avoir une minute de retard : mauvais pour une session ou un droit retiré |
 | Queues, Durable Objects | Non | Aucun travail ne dure assez pour en avoir besoin |
 
-Arwetowa n'envoie pas de notification : un rappel se met dans l'agenda du téléphone, qui sonne (`app/reminder.ts`).
+Un rappel ne passe pas par une notification : il se met dans l'agenda du téléphone, qui sonne (`app/reminder.ts`). Les notifications annoncent une nouvelle, sans nom ni fiche (`lib/push.ts`), et restent fermées sans leur clé. Les autres services extérieurs suivent la même règle : `app/services.ts` les liste, et le README dit ce que chacun demande.
 
 ## Ce qui protège les données
 

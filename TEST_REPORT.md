@@ -102,7 +102,7 @@ Les tests appellent les vrais services du serveur, avec une base en mémoire con
 | Services extérieurs, avec des prestataires simulés | `outside`, `platform`, `calls`, `visio`, `domains`, `bells`, `push`, `reading`, `proposal`, `prices` | `services`, `electronique`, `tournee`, `prix`, `visio`, `domaine`, `notifications`, `lecture`, `lignes` |
 | Accès d'un autre logiciel | `keys` | `acces` |
 | Codes-barres, visages et plaques lus sur l'appareil | `barcode`, `spotting` | `codes`, `reperage` |
-| Ce qui part dès l'ouverture | `load` | `ouverture` |
+| Ce qui part dès l'ouverture, et un réseau qui tombe à ce moment-là | `load` | `ouverture`, `lent`, `essai:safari` |
 
 ## Ce que les contrôles ont trouvé pendant la phase 1
 

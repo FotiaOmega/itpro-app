@@ -8,7 +8,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 **À décider.**
 
-- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-155.
+- Les décisions « À valider » de `docs/decisions.md`, jusqu'à D-156.
 - Le prix de chaque extension (une personne, 10 Go, des textes, des SMS, des minutes), la remise à l'année et les quotas de chaque formule. Rien n'est proposé à la place.
 - Les services extérieurs à ouvrir en premier. Le README, « Les services extérieurs », donne ce que chacun demande.
 - Le SIREN à écrire dans les textes juridiques : celui du site et celui des documents d'ITPRO68 ne sont pas les mêmes.
@@ -61,7 +61,7 @@ Les lots 1 à 6 sont sur `main` depuis le 31 décembre 2026, et un envoi sur `ma
 | Sites des entreprises | Écrits au lot 20. Avant de les ouvrir aux moteurs de recherche : l'avis d'un avocat sur les avis en ligne et l'entraide, puis le réglage `REFERENCEMENT` sur la vraie adresse. Le nom de domaine à l'entreprise est écrit et fermé (D-149) : il attend la vraie adresse de l'application et une option de Cloudflare |
 | Facture électronique | Le choix d'une plateforme agréée. Obligation d'émettre au 1er septembre 2027 pour les petites entreprises |
 | SMS après un appel manqué | Un prestataire payant, et les règles sur la prospection |
-| Estimation des cotisations | Un risque élevé de chiffre faux. Un simple rappel de date serait plus sûr |
+| Estimation des cotisations | Faite au lot 17, avec les taux officiels de 2026 (D-105). Ceux de 2027 sont à relire sur une page officielle, puis un expert-comptable doit voir le calcul |
 | Paiement en ligne des clients | Écrit et fermé (D-136). Il manque le prestataire, un compte par artisan, et l'avis d'un avocat sur la somme bloquée et sur le paiement en trois ou quatre fois |
 | Offre payante | Écrite et fermée, extensions comprises (D-097, D-098, D-150). Il manque la remise à l'année, le prix des extensions, les quotas, les conditions de vente, l'assurance et un compte Stripe |
 | Magasins d'applications | Des comptes développeur payants |
