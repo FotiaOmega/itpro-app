@@ -305,7 +305,10 @@ function useTarget(ids:readonly string[],beat:string,asked=false){
   const watch=new MutationObserver(place),screen=window.visualViewport;
   watch.observe(document.body,{childList:true,subtree:true});
   screen?.addEventListener('resize',show);
-  return ()=>{watch.disconnect();screen?.removeEventListener('resize',show);window.clearTimeout(timer);spot.current?.removeAttribute('data-pointed');spot.current=null};
+  // Sur un téléphone lent, le texte de la consigne arrive après elle : elle grandit, et couvrirait la commande qu'elle montre.
+  const bar=document.querySelector('.help-bar'),grown=bar&&typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!writing()?.matches(written))show()}):null;
+  if(bar)grown?.observe(bar);
+  return ()=>{watch.disconnect();grown?.disconnect();screen?.removeEventListener('resize',show);window.clearTimeout(timer);spot.current?.removeAttribute('data-pointed');spot.current=null};
  },[names,beat]);
  return [found,()=>{pressed.current=true}] as const
 }

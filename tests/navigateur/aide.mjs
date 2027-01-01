@@ -3,7 +3,7 @@
 // Un Chromium aux dimensions d'un téléphone n'est pas un vrai téléphone : le clavier qui s'ouvre et la voix y sont imités.
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {arrived,followGuide,journey,legal,nextGesture,observe,post,startCompany,until} from './outils.mjs';
+import {arrived,followGuide,inSight,journey,legal,nextGesture,observe,post,startCompany,until} from './outils.mjs';
 
 const person=(name='Mme Test',more={})=>({id:randomUUID(),rev:0,kind:'person',name,phone:'06 00 00 00 01',email:'test@exemple.fr',plan:'Particulier',street:'2 rue du Test',city:'68000 Colmar',notes:'',...more});
 const visit=(clientId,date,more={})=>({id:randomUUID(),rev:0,kind:'visit',clientId,service:'custom',label:'Pose d’essai',date,time:'09:00',minutes:60,state:'fini',place:'onsite',price:50000,travel:0,parts:0,work:'',signature:'',signer:'',...more});
@@ -327,6 +327,15 @@ const scenes={
     check(await dialog.getByLabel('Nom ou raison sociale').inputValue()==='Mme Panne'&&!await bar.count()&&!await page.locator('[inert]').count(),'l’aide plante : elle se ferme et le dit, la saisie est intacte');
     await capture('panne');await press('Enregistrer',dialog);await until(()=>all('person').length===1,'la fiche enregistrée');
     check(all('person')[0].name==='Mme Panne','et la fiche s’enregistre comme d’habitude');
+  },
+  // Un téléphone lent : le texte de la consigne arrive après elle. Elle grandit alors, et ne doit pas couvrir la commande qu'elle montre.
+  async lent(site,{seat,check}){
+    const {page,press,panel,dialog,bar,help}=await seat('Plombier');
+    await page.locator('.mobile-top').getByRole('button',{name:'Plus d’options'}).click();await page.getByRole('button',{name:'Réglages',exact:true}).last().click();await page.getByRole('button',{name:'Métier et modules'}).click();await dialog.waitFor();
+    await page.evaluate(()=>{const real=window.setTimeout.bind(window);window.setTimeout=(run,wait,...rest)=>real(run,wait===undefined?400:wait,...rest)});
+    await help();await press('Chercher autre chose',panel);await panel.locator('input[type=search]').fill('Enregistrer mes modules');await panel.locator('.actionrows button',{hasText:'Enregistrer mes modules'}).first().click();await press('Montre-moi',panel);
+    await bar.getByText(/C’est ici/).waitFor();await page.waitForTimeout(600);const now=await page.evaluate(inSight);
+    check(now.mark==='modules.save'&&now.seen,'une consigne qui arrive tard ne couvre pas la commande qu’elle montre');
   },
   // « J'ai appuyé deux fois » : le second appui ne saute pas une consigne et ne touche jamais la fiche dessous.
   async double(site,{seat,check}){

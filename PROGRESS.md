@@ -605,5 +605,6 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Au moindre doute, rien ne change** : un format inconnu, un fichier abîmé, un navigateur trop ancien ou vingt secondes sans avancer, et la vidéo part comme avant, avec la limite de 40 Mo.
 - **Migrations 0006 à 0015** : `tests/upgrade.mjs` remplit une base arrêtée à 0005, puis les passe. Aucune ligne ne change, la base obtenue est la même qu'une neuve, et l'artisan se reconnecte et retrouve tout.
 - **Facture traduite** : l'attestation de TVA réduite s'y lit aussi en allemand ou en anglais, puisque le client la signe.
+- **Aide, « Montre-moi »** : sur un téléphone lent, le texte de la consigne arrivait après elle et couvrait le bas de la commande montrée. Elle la dégage maintenant quand elle grandit. C'est ce défaut qui faisait échouer l'essai « tour » une fois sur deux.
 - **Essais du navigateur** : un essai terminé ne reste plus bloqué quand Chromium refuse de s'éteindre.
 
