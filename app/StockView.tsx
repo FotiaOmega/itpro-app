@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
-import {Scale,ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,MapPinned,PackageCheck,Plus,Printer,QrCode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
+import {Scale,ArrowLeftRight,Ban,Boxes,Check,ClipboardCheck,FileDown,MapPinned,PackageCheck,Plus,Printer,QrCode,Send,ShoppingCart,Store,Truck} from 'lucide-react';
 import {Compose} from './Compose';
 import {newRow,orderStates} from './kinds';
 import {cap,euros,pretty,shift,shortDate,type Visit} from './model';
@@ -12,7 +12,7 @@ import {Empty,LogoImage,Long,Notice,SearchBox,Sheet,useJob,useModules,useRole,us
 const number=(text:string)=>text.trim()?Number(text.replace(',','.').replace(/\s/g,'')):0,good=(n:number)=>Number.isFinite(n)&&n>=0&&n<=99999&&Math.round(n*100)/100===n;
 const text=(n:number)=>String(n).replace('.',','),blank='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
 // Où vont ou d'où viennent les pièces. Le dépôt est toujours là, sans fiche à créer.
-function SpotSelect({help,label,value,set}:{help:string;label:string;value:string;set:(id:string)=>void}){
+export function SpotSelect({help,label,value,set}:{help:string;label:string;value:string;set:(id:string)=>void}){
  const {rows}=useWork();
  return <label data-help={help}>{label}<select value={value} onChange={e=>set(e.target.value)}><option value="">Dépôt</option>{rows.more.spot.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
 }
@@ -29,6 +29,7 @@ export function Stock(){
  <section className="card pad"><h2>Gérer</h2>{reads('order')&&<div className="totals two" data-help="stock.worth">{may('books')&&<div><small>Valeur du stock</small><b>{euros(worth(rows))}</b></div>}<div><small>Commandes en cours</small><b>{coming}</b></div></div>}
   <div className="actionrows">{reads('order')&&<button data-help="orders.open" onClick={()=>show({type:'orders'})}><span className="tile"><ShoppingCart/></span>Commandes</button>}
    {can('move')&&<button data-help="count.open" onClick={()=>show({type:'count'})}><span className="tile"><ClipboardCheck/></span>Faire l’inventaire</button>}
+   {can('item')&&may('money')&&<button data-help="stock.import" onClick={()=>show({type:'stocklist'})}><span className="tile"><FileDown/></span>Importer un tableau</button>}
    <button data-help="stock.suppliers" onClick={()=>show({type:'list',kind:'supplier'})}><span className="tile"><Store/></span>Fournisseurs</button>
    <button data-help="stock.spots" onClick={()=>show({type:'list',kind:'spot'})}><span className="tile"><MapPinned/></span>Lieux de stock</button>
    <button data-help="stock.labels" onClick={()=>show({type:'labels'})}><span className="tile"><QrCode/></span>Étiquettes</button>

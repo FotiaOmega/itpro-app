@@ -52,7 +52,7 @@ const MissionSheet=later(()=>import('./MissionView').then(m=>m.MissionSheet)),Jo
 const AddonSheet=later(()=>import('./AddonView').then(m=>m.AddonSheet)),JobExtras=later(()=>import('./AddonView').then(m=>m.JobExtras));
 const RecordForm=later(()=>import('./Records').then(m=>m.RecordForm)),RecordCard=later(()=>import('./Records').then(m=>m.RecordCard));
 const StagesSheet=later(()=>import('./DealsView').then(m=>m.StagesSheet)),DormantSheet=later(()=>import('./DealsView').then(m=>m.DormantSheet)),SilentSheet=later(()=>import('./DealsView').then(m=>m.SilentSheet)),TwinsSheet=later(()=>import('./DealsView').then(m=>m.TwinsSheet)),ClientFollow=later(()=>import('./DealsView').then(m=>m.ClientFollow));
-const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet));
+const KindSheet=later(()=>import('./Records').then(m=>m.KindSheet)),OrdersSheet=later(()=>import('./StockView').then(m=>m.OrdersSheet)),CountSheet=later(()=>import('./StockView').then(m=>m.CountSheet)),LabelsSheet=later(()=>import('./StockView').then(m=>m.LabelsSheet)),StocklistSheet=later(()=>import('./StocklistView').then(m=>m.StocklistSheet));
 const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),PlaceSheet=later(()=>import('./StockView').then(m=>m.PlaceSheet)),TransferSheet=later(()=>import('./StockView').then(m=>m.TransferSheet)),VisitKit=later(()=>import('./StockView').then(m=>m.VisitKit));
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
@@ -176,6 +176,7 @@ function Chosen({panel}:{panel:Panel}){
   case 'orders':return <OrdersSheet/>;
   case 'count':return <CountSheet/>;
   case 'labels':return <LabelsSheet/>;
+  case 'stocklist':return <StocklistSheet/>;
   case 'receive':return <ReceiveSheet key={panel.id} id={panel.id}/>;
   case 'place':return <PlaceSheet key={panel.id} id={panel.id}/>;
   case 'transfer':return <TransferSheet key={panel.id} id={panel.id}/>;

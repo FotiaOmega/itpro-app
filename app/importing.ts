@@ -122,7 +122,7 @@ export function cells(text:string,sign:string){
 }
 type Kind='id'|'skip'|'email'|'phone'|'siret'|'vat'|'street'|'more'|'full'|'zip'|'city'|'country'|'civil'|'name'|'first'|'last'|'legal'|'company'|'type'|'note'|'';
 // « CodePostal », « code_postal » et « Tel1 » se lisent comme « code postal » et « tel 1 ».
-const plain=(s:string)=>s.slice(0,80).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2').replace(/(\p{L})(\d)/gu,'$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+export const plain=(s:string)=>s.slice(0,80).replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2').replace(/(\p{L})(\d)/gu,'$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 // Les titres de colonnes d'un tableur français, de Google Contacts et d'Outlook. L'ordre compte : « Adresse e-mail » est un e-mail.
 // Vide : une colonne que la fiche n'a pas, et que l'aperçu nomme. « skip » : un titre technique, qui n'apprend rien.
 const columns:[Kind,RegExp][]=[

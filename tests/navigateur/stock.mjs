@@ -4,7 +4,7 @@ import {customer,dayOf,job,journey,post,put,spill,startCompany,turnOn} from './o
 await journey({accounts:['telephone@exemple.fr','ordinateur@exemple.fr']},async site=>{
   const {check,sqlite}=site;
   await Promise.all(['telephone','ordinateur'].map(async size=>{
-    const email=size+'@exemple.fr',about=size+' : ',small=size==='telephone',{page,open,capture}=await site.visitor(email,{size,name:'stock'}),main=page.getByRole('main'),dialog=page.locator('dialog[open]:not(.help-panel)');
+    const email=size+'@exemple.fr',about=size+' : ',small=size==='telephone',{page,open,capture}=await site.visitor(email,{size,name:'stock',expected:/ERR_FAILED/}),main=page.getByRole('main'),dialog=page.locator('dialog[open]:not(.help-panel)');
     const says=async(place=dialog)=>(await place.innerText()).replace(/\s+/g,' '),press=name=>dialog.getByRole('button',{name,exact:true}).click(),box=name=>dialog.getByLabel(name,{exact:true}),choose=(name,label)=>dialog.getByRole('combobox',{name,exact:true}).selectOption({label}),shut=()=>dialog.locator('.sheet-head').getByRole('button',{name:'Fermer'}).click();
     const fits=async label=>{if(!small)return;const wrong=await spill(page);check(!wrong.length,about+label+' tient sur un petit téléphone'+(wrong.length?' : '+wrong.join(', '):''));await page.setViewportSize({width:390,height:844})};
     const kept=kind=>sqlite.prepare("SELECT r.payload FROM records r JOIN members m ON m.company=r.owner JOIN accounts a ON a.id=m.account WHERE r.kind=? AND a.email=?").all(kind,email).map(row=>JSON.parse(row.payload));
@@ -33,6 +33,16 @@ await journey({accounts:['telephone@exemple.fr','ordinateur@exemple.fr']},async 
     // Tout ou rien, avec la vraie base : la deuxième ligne vise un article absent.
     const [item]=kept('item'),line=id=>({id:crypto.randomUUID(),rev:0,kind:'move',itemId:id,why:'plus',qty:5,date:dayOf(0),spotId:'',visitId:'',cost:0,notes:''}),before=kept('move').length,refused=await post(page,'/api/records',{rows:[line(item.id),line(crypto.randomUUID())]});
     check(refused.status===409&&kept('move').length===before,about+'un envoi groupé refusé n’écrit rien, pas même la bonne ligne');
-    await main.getByRole('button',{name:'Étiquettes'}).click();await dialog.locator('.tag .logo').waitFor();check(/MT-7/.test(await says()),about+'l’étiquette porte la référence');await fits('les étiquettes');
+    await main.getByRole('button',{name:'Étiquettes'}).click();await dialog.locator('.tag .logo').waitFor();check(/MT-7/.test(await says()),about+'l’étiquette porte la référence');await fits('les étiquettes');await shut();
+    // Un tableau de 90 articles, dont un déjà là et un prix illisible. Le réseau tombe après le premier envoi, puis l'import reprend sans doublon.
+    await main.getByRole('button',{name:'Importer un tableau'}).click();await fits('le choix du tableau');
+    const table='Désignation;Référence;Fournisseur;Quantité;Prix d’achat\nMitigeur;mt-7;Négoce du Rhin;1;45\n'+Array.from({length:89},(_,i)=>'Raccord '+(i+1)+';RC-'+(i+1)+';'+(i%2?'négoce du rhin':'Cuivres SA')+';'+(i+1)+';'+(i?'1,10':'douze')).join('\n');
+    await dialog.locator('input[type=file]').setInputFiles({name:'articles.csv',mimeType:'text/csv',buffer:Buffer.from(table)});await dialog.getByRole('button',{name:'Ajouter 89 articles'}).waitFor();
+    const seen=await says();check(/Nouveaux · 89 Déjà là · 1/.test(seen)&&/Un article a une case illisible/.test(seen)&&/Prix d’achat : douze/.test(seen),about+'l’aperçu sépare ce qui est déjà là et dit ce qui ne se lit pas');await fits('l’aperçu');await capture('import');
+    const had=[kept('item').length,kept('supplier').length];let calls=0;await page.route('**/api/records',route=>route.request().method()==='POST'&&++calls===2?route.abort():route.fallback());
+    await press('Ajouter 89 articles');await dialog.getByText(/^Import interrompu/).waitFor();const some=kept('item').length;check(some>had[0]&&some<had[0]+89,about+'la coupure laisse un envoi entier, pas le suivant');
+    await press('Continuer');await page.getByText('89 articles ajoutés').waitFor();await page.unroute('**/api/records');
+    check(kept('item').length===had[0]+89&&kept('supplier').length===had[1]+1&&kept('move').filter(m=>/reprise d’un tableau/.test(m.notes)).length===89,about+'chaque article, sa quantité et le nouveau fournisseur sont là une seule fois');
+    await main.getByRole('searchbox').fill('RC-50');check(/Raccord 50.* 50$/.test((await main.getByRole('button',{name:/^Raccord 50/}).innerText()).replace(/\s+/g,' ')),about+'la quantité de départ se lit sur la page');
   }));
 });

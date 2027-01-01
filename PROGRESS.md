@@ -33,6 +33,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 25 | Vérification de la phase 2 : chaque écran, petits téléphones, accessibilité, poids | Fait |
 | 26 | Texte agrandi jusqu'au double sur un téléphone | Fait |
 | 27 | Sous-traitance du bâtiment sans TVA (autoliquidation) | Fait. Attend l'avis d'un expert-comptable |
+| 28 | Import des articles du stock | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -559,3 +560,19 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 **Résultats des tests.** 11 tests nouveaux. Dix-huit fautes introduites exprès : une passait, le test est complété. Treize factures relues par l'outil indépendant, sans erreur, dont une de sous-traitance.
 
 **Problèmes restants.** Un expert-comptable doit relire la mention (`docs/juridique/questions.md`). La règle a été relue le 1er janvier 2027 dans des extraits de BOFiP : les pages entières n'étaient pas joignables d'ici. Un travail réglé sans devis ni facture demande encore un taux de TVA : il faut faire la facture d'abord.
+
+## Lot 28 : import des articles du stock
+
+**Travail terminé.** Un artisan ajoute d'un coup les articles de son tableur, au lieu de les taper un par un.
+
+**Modifications réalisées.**
+
+- **Lecture** : un fichier CSV, lu sur l'appareil. Nom, référence, code-barres, fournisseur, unité, prix d'achat et de vente, quantité, seuil et quantité souhaitée se reconnaissent à leur titre.
+- **Rien ne se devine** : un prix illisible, une unité inconnue, une colonne « Prix » sans précision ou un code-barres abîmé par le tableur (« 3,24506E+12 ») laissent la case vide. Leur texte va dans les notes, et l'aperçu le dit.
+- **Doublons** : même code, même référence ou même nom qu'un article déjà là. Ils ne sont pas cochés.
+- **Envoi** : par paquets entiers. Si le réseau tombe, « Continuer » ajoute ce qui manque, sans doublon.
+- **Quantité de départ** : notée comme une correction. Elle ne compte ni comme une dépense, ni dans le prix moyen payé.
+
+**Résultats des tests.** 9 tests nouveaux. Treize fautes introduites exprès : six passaient, les tests sont complétés, toutes sont attrapées. L'essai `stock` importe 90 articles sur téléphone et sur ordinateur, avec une coupure de réseau au milieu.
+
+**Problèmes restants.** Essayé avec des tableaux écrits pour l'essai, pas avec l'export d'un vrai fournisseur. Un classeur Excel (`.xlsx`) doit d'abord être enregistré au format CSV.
