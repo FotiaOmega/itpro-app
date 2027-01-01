@@ -47,6 +47,7 @@ Trois points s'ajoutent à cette liste :
 | Émission des factures électroniques et transmission des données à l'administration | 1er septembre 2027 | **Préparé** (D-143) : Factur-X, totaux par jour, encaissements, lecture des factures reçues. L'envoi direct à une plateforme est écrit selon la norme commune, et fermé. **Pour Guillaume** : choisir une plateforme agréée avant l'été 2027, puis l'essayer dans son bac à sable |
 | Plusieurs personnes par entreprise, avec des droits et un journal | Aucune | **Fait** au lot 18 : invitations, cinq rôles, permissions, absences, heures et agences |
 | SMS, texte proposé, lettre recommandée électronique, publication Google, trajet raccourci, prix d'achat comparés | Aucune | **Écrits et essayés avec des prestataires simulés, fermés** (D-142, D-145). **Pour Guillaume** : choisir lesquels ouvrir, puis suivre le README, « Les services extérieurs » |
+| Accès pour un autre logiciel, et planning dans un agenda | Aucune | **Fait** (D-146). Reste à l'essayer avec un vrai Google Agenda, un iPhone et un outil comme n8n |
 | SMS après un appel manqué | Aucune | Prévu. Les règles sur les données et sur la prospection restent à étudier |
 | Estimation des cotisations | Faite, avec les taux de 2026 | Relire les taux de 2027 sur une page officielle, puis changer `official` dans `app/pay.ts` |
 | Photos de chantier | Aucune | **Écrites, fermées** (D-092) : il manque leur rangement chez Cloudflare. **Pour Guillaume** : dire oui, puis suivre le README, « Ouvrir les photos » |

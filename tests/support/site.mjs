@@ -23,6 +23,8 @@ import {tagRequest} from '../../lib/tag-service.ts';
 import {addonRequest} from '../../lib/addon-service.ts';
 import {shareRequest} from '../../lib/share-service.ts';
 import {outsideRequest} from '../../lib/outside-service.ts';
+import {keysRequest} from '../../lib/key-service.ts';
+import {feedRequest,openRequest} from '../../lib/open-data.ts';
 import {publicPage} from '../../lib/public-page.ts';
 import {current} from '../../app/agreement.ts';
 
@@ -67,6 +69,10 @@ export function openSite(allowed){
     '/api/addon':request=>addonRequest(request,identity(request),db,{cashier:site.cashier,post:site.post,store:site.store,pace:site.pace,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
     // Les services extérieurs : aucun, comme en ligne aujourd'hui. « site.services » en donne de faux.
     '/api/outside':request=>outsideRequest(request,identity(request),db,{services:site.services,offers:site.offers,now:site.now?.(),pace:site.pace}),
+    // Les accès donnés à un autre logiciel, puis ce qu'il lit ou dépose avec eux, sans session.
+    '/api/keys':request=>keysRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
+    '/api/v1/':request=>openRequest(request,db,{pace:site.pace,post:site.post,offers:site.offers,now:site.now?.(),background:work=>waits.push(work)}),
+    '/api/agenda/':request=>feedRequest(request,db,{pace:site.pace,offers:site.offers,now:site.now?.()}),
     '/api/plan/hook':request=>planNews(request,db,{till:site.till,now:site.now?.()}),
     '/api/logout':request=>signOut(request,{db}),
     '/api/company':request=>companyRequest(request,identity(request),db,{offers:site.offers,now:site.now?.()}),
@@ -81,7 +87,7 @@ export function openSite(allowed){
     const cookies=new Map();
     return async(path,{headers,...options}={})=>{
       const url=new URL(path,'https://arwetowa.test');
-      const response=await routes[url.pathname](new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
+      const response=await (routes[url.pathname]??routes[url.pathname.replace(/[^/]+$/,'')])(new Request(url,{...options,headers:{'Sec-Fetch-Site':'same-origin',
         Cookie:[...cookies].map(pair=>pair.join('=')).join('; '),...headers}}));
       // Ce qui part après la réponse, comme un e-mail : le test lit l'état une fois tout fini.
       await Promise.all(waits.splice(0));

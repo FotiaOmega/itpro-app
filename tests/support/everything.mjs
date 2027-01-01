@@ -45,6 +45,8 @@ import {FlowBox,LetterNews,Registered,ServicesSheet,Suggest} from '../../app/Out
 import {ReceivedSheet} from '../../app/EinvoiceView.tsx';
 import {TourSheet} from '../../app/TourView.tsx';
 import {CompareSheet} from '../../app/PricesView.tsx';
+import {KeysSheet} from '../../app/KeysView.tsx';
+import {scopes} from '../../app/keys.ts';
 import {RecordCard} from '../../app/Records.tsx';
 import {RelaySheet} from '../../app/NetworkView.tsx';
 import {newSite} from '../../app/site.ts';
@@ -417,6 +419,11 @@ function invoices(plain){
     ...[null,'envoi','doute','attente','ok','erreur'].map(state=>render(chosen,{book:free,services:{facture:0},panel:{type:'document',bill:free.docs[0]},view:()=>el('div',null,el(Dialogs,{panel:{type:'document',bill:free.docs[0]}}),el(FlowBox,{b:free.docs[0],first:{flow:state&&{state,at:Date.parse(day),note:state==='erreur'?'Le format du fichier est refusé.':''}}}))})),...[[],[{id:'in-1',name:'FA-77.pdf',at:day+'T08:00:00Z'},{id:'in-2',name:'',at:''}]].map(arrived=>render(chosen,{book:free,services:{facture:0},panel:{type:'received'},view:()=>el(ReceivedSheet,{arrived})})),
     shows(read),shows({...read,due:'',tax:0,net:12000,lines:[]}),shows(read,{entries:[...rows,noted]}),shows({...read,buyer:{name:'Une autre',siren:'999999999'}}),shows({...read,credit:true}),shows({...read,currency:'CHF'})];
 }
+// Les accès d'un autre logiciel : aucun, plusieurs, un à couper, la création pour chaque usage, l'accès tout neuf, et la formule qui ne les a pas.
+function outlets(firm){
+  const now=Date.now(),pro=rightsOf({plan:'pro',cycle:'month',status:'active',until:Infinity,ending:false,next:'',promo:'',extras:{}},0,{...selling,open:true}),line=(id,scope,more={})=>({id:id.repeat(64),label:scopes[scope].name,scope,who:'',full:false,hint:'aB3_',made:now,used:0,...more}),some=[line('a','read',{used:now}),line('b','add'),line('c','agenda',{who:crew[1].id,full:true})],draw=(props,more={})=>render(firm,{panel:{type:'keys'},view:()=>el(KeysSheet,props),...more}),key='arw_'+'a1B2'.repeat(8);
+  return [render(firm,{page:'settings'}),render(firm,{panel:{type:'keys'}}),draw({first:[]}),draw({first:some}),draw({first:some},{team:crew}),draw({first:Array.from({length:10},(_,i)=>line(String(i),'add'))}),...Object.keys(scopes).map(making=>draw({first:[],making})),draw({first:[],making:'agenda'},{team:crew}),...Object.keys(scopes).map(scope=>draw({first:[],made:{key,scope}})),draw({first:some},{rights:pro})];
+}
 // Les prix d'achat comparés : avant de participer, sans prix à comparer, tous normaux, puis un article payé trop cher. Et une facture dont un article est en stock.
 function compared(firm){
   const services={prix:0},item={...samples.item,id:crypto.randomUUID(),label:'Robinet',ref:'ROB-12'},buy={...newRow('move',{itemId:item.id,why:'achat',qty:2,cost:1300,date:day}),rev:1},entries=[client,item,buy],draw=(who,first,more={})=>render(who,{entries,services,panel:{type:'compare'},view:()=>el(CompareSheet,{first}),...more}),joined={...firm,compare:true},seen=price=>({joined:true,list:[{item:item.id,price,zone:'68'}]});
@@ -466,7 +473,7 @@ export function everything(trade){
     ...quotes.flatMap(q=>[{type:'quote',id:q.id},{type:'agreement',id:q.id},{type:'message',id:q.id},{type:'estimate',row:q}]).map(panel=>render(firm,{panel,...estimates})),
     ...[0,1,2].map(tab=>render(firm,{page:'estimates',tab,...estimates})),render(firm,{...estimates}),render(firm,{panel:{type:'search'},...estimates}),render(firm,{panel:{type:'contact',id:client.id},...estimates}),
     ...['detail','visit'].map(type=>render(firm,{panel:type==='detail'?{type,id:job.id}:{type,row:job},...estimates})),
-    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
+    ...bills,...deposits(firm),...rebates(firm),...security(firm),...plans(firm),...added(firm),...spoken(firm),...together(firm),...guests(firm),...sites(firm),...papers(firm),...warranties(firm),...addons(firm),...payments(firm),...rushes(firm),...arrivals(firm),...missions(firm),...disputes(firm),...estates(firm),...followedOnes(firm),...tickets(firm),...outside(firm),...invoices(firm),...tours(firm),...compared(firm),...outlets(firm),...pictures(firm),...offline(firm),render(firm,{page:'billing',book:invoiced}),render(firm,{panel:{type:'document',bill},book:invoiced}),
     html(el(ModuleChoice,{trade,active:modules.map(m=>m.id),choose(){}})),
     ...['email','code'].map(step=>html(el(Login,{step,go(){},async enter(){}}))),render(firm,{view:()=>el(ImportPreview,{file:opened,back(){}})}),
     ...['home','rates','finance'].map(page=>space(trade,{page})),space(trade,{page:'finance',tab:2}),lesson(trade),

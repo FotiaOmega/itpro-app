@@ -124,6 +124,18 @@ Une entreprise publie une page, et des gens sans compte y laissent une demande. 
 | Travail confié | Le confrère reçoit l'adresse, la date, le travail à faire, le matériel, et les photos et plans choisis. Le nom et le téléphone du client partent seulement si l'artisan coche la case. Aucun prix. Le lien de travail confié se ferme 7 jours après la date prévue. La réponse, les photos et le compte rendu du confrère sont gardés avec le travail |
 | Qui les reçoit | L'entreprise, le confrère qui prend un chantier ou à qui un travail est confié. Cloudflare (hébergement, Turnstile), Brevo (accusés de réception, retraits, parrainage) |
 
+### Les accès donnés à un autre logiciel
+
+L'administrateur d'une entreprise relie un tableau de bord, un formulaire ou l'agenda d'un téléphone (`app/keys.ts`). C'est elle qui choisit ce logiciel, et elle en répond : rien ne lui est transmis sans cet accès.
+
+| Point | Réponse |
+| --- | --- |
+| Données gardées | Le nom de l'accès, ce qu'il permet, son empreinte, ses quatre derniers signes, le jour de sa création et le dernier jour où il a servi. Jamais l'accès lui-même |
+| Données qui sortent | « Lire » : clients, travaux, devis et factures, avec la liste exacte des champs dans `app/keys.ts` (`outline`). Ni note, ni compte rendu, ni signature, ni prix d'achat. « Planning » : les heures seulement, sauf si l'administrateur coche le nom, le téléphone et l'adresse. « Ajouter » : rien |
+| Limites | Un accès de 192 bits par usage, dix par entreprise, 60 demandes par minute, 100 dépôts par jour. Coupé à tout moment, et avec le compte |
+| Qui les reçoit | Le logiciel choisi par l'entreprise. Cloudflare (hébergement) |
+| Durée | Jusqu'à ce qu'il soit coupé. Il ne part pas dans les copies de secours |
+
 ### L'arrivée en direct
 
 « En route » donne au client un lien avec l'heure prévue. La position ne s'y ajoute qu'après deux choix : celui de l'entreprise, puis celui de la personne au volant, à chaque trajet. Le détail des obligations est dans [arrivee.md](arrivee.md).

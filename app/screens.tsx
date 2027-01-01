@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {FileDown,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {KeyRound,FileDown,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -330,6 +330,7 @@ function Settings(){
   <div className="actionrows">
   {may('plan')&&<Choice help="plan.open" icon={<BadgeCheck/>} act={()=>show({type:'plan'})}>Mon abonnement</Choice>}
   {services&&may('plan')&&<Choice help="services.open" icon={<Plug/>} act={()=>show({type:'services'})}>Services reliés</Choice>}
+  {may('backup')&&<Choice help="keys.open" icon={<KeyRound/>} act={()=>show({type:'keys'})}>Autres logiciels et agendas</Choice>}
   <Choice help="widgets.open" icon={<LayoutGrid/>} act={()=>show({type:'widgets'})}>Choisir ce que montre mon accueil</Choice>
   <Choice help="security.open" icon={<ShieldCheck/>} act={()=>show({type:'security'})}>Sécurité de mon compte</Choice>
   <Choice help="nav.sync" icon={<RefreshCw/>} act={reload}>Actualiser les données</Choice>

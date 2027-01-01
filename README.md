@@ -389,6 +389,10 @@ Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
 3. Son quota s'écrit dans `QUOTAS`, et `ready` devient vrai pour sa fonction dans `app/plans.ts`.
 4. La clé se pose avec `npx wrangler secret put`, jamais dans un fichier.
 
+## Relier un autre logiciel
+
+L'administrateur d'une entreprise crée un accès dans « Réglages », « Autres logiciels et agendas » (D-146). Le mode d'emploi pour la personne qui s'en sert est dans [docs/api.md](docs/api.md). Rien n'est à régler chez Cloudflare, sauf la limite de 60 demandes par minute, déjà écrite dans `wrangler.jsonc` (`LIMITE_ACCES`).
+
 ## La facture électronique
 
 Les dates et les règles sont dans `app/einvoice.ts`, avec leurs sources : réception obligatoire depuis le 1er septembre 2026, envoi à partir du 1er septembre 2027 pour une petite entreprise. Arwetowa n'est pas une plateforme agréée. Aujourd'hui :

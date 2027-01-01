@@ -213,7 +213,7 @@ const post=kind('post',{
 // Aucun module : une demande reçue se voit toujours, même si l'espace client est coupé depuis.
 export const abouts={message:'Message',rdv:'Demande de rendez-vous',retractation:'Rétractation',accord:'Devis signé',refus:'Devis refusé',besoin:'Nouvelle demande',document:'Document déposé'} as const;
 // Par où une nouvelle demande est arrivée. Vide : l'espace client, où l'on sait déjà qui écrit.
-export const vias={'':'Son espace',site:'Ton site',carte:'Ta carte de visite',parrain:'Un parrainage',confrere:'Un confrère'} as const;
+export const vias={'':'Son espace',site:'Ton site',carte:'Ta carte de visite',parrain:'Un parrainage',confrere:'Un confrère',logiciel:'Un autre logiciel',appel:'Ta secrétaire téléphonique'} as const;
 export const parts={'':'Peu importe',am:'Le matin',pm:'L’après-midi'} as const;
 const ask=kind('ask',{
  one:'demande',the:'la demande',of:'de la demande',many:'demandes',e:'e',module:null,feature:'core',access:'office',apart:true,fades:true,settles:['done'],

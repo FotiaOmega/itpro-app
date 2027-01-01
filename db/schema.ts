@@ -206,6 +206,20 @@ export const links = sqliteTable('links', {
   at: integer('at').notNull()
 }, table => [primaryKey({columns: [table.company, table.service]})]);
 
+// Un accès donné à un autre logiciel (« app/keys.ts »). « id » : l'empreinte de l'accès, jamais l'accès. « scope » : la seule chose qu'il ouvre. « hint » : ses quatre derniers signes.
+// « who » et « whole » ne servent qu'à l'agenda : les travaux d'une seule personne, et avec le nom et l'adresse des clients.
+export const keys = sqliteTable('keys', {
+  id: text('id').primaryKey(),
+  company: text('company').notNull().references(() => companies.id),
+  label: text('label').notNull(),
+  scope: text('scope').notNull(),
+  who: text('who').notNull().default(''),
+  whole: integer('whole').notNull().default(0),
+  hint: text('hint').notNull(),
+  made: integer('made').notNull(),
+  used: integer('used').notNull().default(0)
+}, table => [index('keys_by_company').on(table.company)]);
+
 // L'envoi d'une facture ou d'un avoir à la plateforme agréée de l'entreprise (« lib/flows.ts »). Une ligne par document : il ne part jamais deux fois.
 // « flow » : son numéro chez elle. « envoi » et « doute » : sa réponse n'est pas encore connue.
 export const flows = sqliteTable('flows', {

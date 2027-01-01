@@ -54,7 +54,7 @@ export const features={
  permissions:{name:'Droits choisis personne par personne',plan:'entreprise',ready:true},
  routes:{name:'Ordre de la tournée',plan:'entreprise',ready:false},
  branches:{name:'Plusieurs agences',plan:'entreprise',ready:true},
- api:{name:'Accès pour tes autres logiciels',plan:'entreprise',ready:false},
+ api:{name:'Accès pour tes autres logiciels, et planning dans ton agenda',plan:'entreprise',ready:true},
  phone:{name:'Secrétaire téléphonique',plan:'entreprise',ready:false}
 } as const satisfies Record<string,{name:string;plan:PlanId;ready:boolean}>;
 export type FeatureId=keyof typeof features;

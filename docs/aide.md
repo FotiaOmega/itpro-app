@@ -104,11 +104,11 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**199 écrans**, **1196 explications** (1168 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**200 écrans**, **1209 explications** (1181 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **138 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **139 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1702 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1052 boutons, liens et cases dans 85 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1717 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1066 boutons, liens et cases dans 86 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
@@ -123,7 +123,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La page « Matériel » | 6 | 6 |  | `quotidien` | vérifié |
 | Tes devis | 5 | 5 | `send`, `agree`, `collect`, `again` |  | vérifié |
 | Ton catalogue | 8 | 6 | `prices` |  | partiel |
-| Tes réglages | 22 | 16 | `backup`, `install` | `masque` | partiel |
+| Tes réglages | 23 | 16 | `backup`, `install` | `masque` | partiel |
 | Ajouter une fiche | 8 | 7 | `person`, `visit`, `quote`, `task` | `exercice`, `clavier`, `petit` | partiel |
 | Chercher dans tes fiches | 9 | 10 |  | `quotidien` | vérifié |
 | Ton menu | 25 | 9 |  | `quotidien` | partiel |
@@ -247,6 +247,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | La facture électronique | 17 | 0 |  |  | à tester |
 | Une facture reçue | 8 | 0 |  |  | à tester |
 | Le trajet de ta journée | 5 | 0 |  |  | à tester |
+| Relier un autre logiciel | 14 | 0 |  |  | à tester |
 | Tes prix d’achat comparés | 5 | 0 |  |  | à tester |
 | Les services reliés | 4 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
@@ -513,6 +514,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **La facture électronique** | Dois-je choisir une plateforme agréée ?<br>Quand devrai-je envoyer des factures électroniques ?<br>Que dois-je déclarer pour mes clients particuliers ? | Note ta plateforme agréée, puis complète les clients professionnels sans SIRET. |
 | **Une facture reçue** | Comment ajouter la facture d’un fournisseur ?<br>Quel fichier donner pour une facture reçue ? | Choisis le fichier, compare avec la facture, puis prépare la dépense. |
 | **Le trajet de ta journée** | Dans quel ordre voir mes clients ?<br>Comment garder un rendez-vous à l’heure promise ? | Coche les heures promises, puis regarde l’ordre proposé. |
+| **Relier un autre logiciel** | Comment voir mon planning dans Google Agenda ?<br>Un autre logiciel peut-il changer mes fiches ?<br>Comment voir mon planning dans l’agenda de mon téléphone ? | Donne un nom à l’accès, puis garde-le : il ne se montre qu’une fois. |
 | **Tes prix d’achat comparés** | Est-ce que je paie mes pièces trop cher ?<br>Que deviennent mes prix si je participe ? | Accepte de participer, puis regarde les articles payés plus cher que d’habitude. |
 | **Les services reliés** | Combien de SMS me reste-t-il ?<br>Où trouver mon numéro de compte ? | Regarde ce qui est branché, et recopie ton numéro de compte si une case le demande. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |

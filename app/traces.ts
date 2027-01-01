@@ -16,6 +16,8 @@ export const traces={
  role:'Rôle ou permissions modifiés',
  portalLink:'Accès donné à un client',
  portalCut:'Accès d’un client coupé',
+ keyMade:'Accès donné à un autre logiciel',
+ keyCut:'Accès d’un logiciel coupé',
  siteOn:'Site ou carte publiés',
  siteOff:'Site et carte fermés',
  reviewHidden:'Avis d’un client retiré',
