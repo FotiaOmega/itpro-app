@@ -1,6 +1,6 @@
 // La double vérification, de son activation à la connexion suivante, puis l'activité du compte.
 import {createHash,randomBytes} from 'node:crypto';
-import {journey,observe,phoneCode,startCompany} from './outils.mjs';
+import {earlierCode,journey,observe,phoneCode,startCompany} from './outils.mjs';
 
 const digest=text=>createHash('sha256').update(text).digest('hex'),email='lea@exemple.fr';
 await journey({},async site=>{
@@ -21,7 +21,7 @@ await journey({},async site=>{
     check(true,'un mauvais code n’active rien');
     // Le code juste, puis le suivant pour la connexion : le même ne sert jamais deux fois.
     const code=shift=>phoneCode(secret,shift);
-    await field.fill(await code(-1));await field.press('Enter');
+    await field.fill(await earlierCode(secret));await field.press('Enter');
     await dialog.locator('.spare-codes li').first().waitFor();
     const spares=await dialog.locator('.spare-codes li').allTextContents();
     check(spares.length===8,'huit codes de secours, une seule fois');

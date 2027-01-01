@@ -104,13 +104,13 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**205 écrans**, **1250 explications** (1221 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
+**206 écrans**, **1262 explications** (1233 attachées à une commande ou à une zone, 29 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **50 vérifiés**, **155 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **50 vérifiés**, **156 partiels**, **0 à tester**, **0 manquant**. S’y ajoutent 21 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1779 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1108 boutons, liens et cases dans 93 fichiers, tous reliés.
-- **Vu dans le navigateur** : 1778 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1085 explications, et il entoure la bonne commande. Les 84 autres attendent un prestataire ou un geste : leur propre essai les a montrées.
-- **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1794 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1121 boutons, liens et cases dans 94 fichiers, tous reliés.
+- **Vu dans le navigateur** : 1785 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour 1091 explications, et il entoure la bonne commande. Les 89 autres attendent un prestataire ou un geste : leur propre essai les a montrées.
+- **Joué jusqu’au bout** : 22 guides, l’entraînement et 17 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
@@ -143,14 +143,14 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Ton agenda | 7 | 8 | `diary` |  | vérifié |
 | Noter un rappel | 13 | 13 | `task` |  | vérifié |
 | Confirmer une suppression | 3 | 3 |  | `quotidien` | vérifié |
-| Faire un devis | 37 | 39 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
+| Faire un devis | 39 | 41 | `quote`, `again` | `exercice`, `argent`, `petit` | partiel |
 | Des travaux en plus | 18 | 14 |  |  | partiel |
 | Ton devis | 28 | 29 | `quote`, `send`, `agree`, `collect`, `again` | `exercice`, `petit` | partiel |
 | L’accord de ton client | 12 | 13 | `agree` |  | partiel |
 | Encaisser un acompte | 10 | 10 | `collect` |  | vérifié |
 | Corriger un acompte | 6 | 6 | `correct` |  | vérifié |
 | Tes informations légales | 16 | 19 | `bill`, `quote`, `issuer` | `corrections` | vérifié |
-| Un brouillon de facture | 17 | 18 | `bill` | `argent` | vérifié |
+| Un brouillon de facture | 20 | 20 | `bill` | `argent` | vérifié |
 | La facture à relire | 7 | 7 | `bill` | `argent` | vérifié |
 | Une facture émise | 20 | 19 | `bill`, `rebate`, `collect`, `correct` | `argent`, `corrections` | partiel |
 | Baisser une facture | 6 | 6 | `rebate` |  | vérifié |
@@ -164,7 +164,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes prix | 4 | 4 | `prices` |  | vérifié |
 | Le prix du déplacement | 3 | 3 |  | `reglages` | vérifié |
 | Ton entreprise | 8 | 9 |  | `reglages` | vérifié |
-| Ton métier et tes modules | 4 | 4 |  | `reglages` | vérifié |
+| Ton métier et tes modules | 4 | 4 |  | `lent`, `reglages` | vérifié |
 | Faire une sauvegarde | 4 | 5 | `backup` |  | vérifié |
 | Retrouver des fiches | 4 | 8 |  | `reglages` | vérifié |
 | Emporter tes fiches | 2 | 3 |  | `reglages` | vérifié |
@@ -238,7 +238,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes prospects oubliés | 2 | 2 |  |  | partiel |
 | Tes clients à recontacter | 11 | 3 |  |  | partiel |
 | Tes fiches en double | 2 | 2 |  |  | partiel |
-| La page « Stock » | 11 | 20 |  |  | partiel |
+| La page « Stock » | 12 | 21 |  |  | partiel |
 | La page « Chargement » | 3 | 12 |  |  | partiel |
 | La page « Outillage » | 5 | 14 |  |  | partiel |
 | La page « Carnet de bord » | 4 | 13 |  |  | partiel |
@@ -305,6 +305,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Tes fiches | 5 | 4 |  |  | partiel |
 | Tes commandes | 4 | 4 |  |  | partiel |
 | Ton inventaire | 4 | 4 |  |  | partiel |
+| Importer des articles | 9 | 2 |  |  | partiel |
 | Tes étiquettes | 2 | 2 |  |  | partiel |
 | Recevoir une commande | 5 | 5 |  |  | partiel |
 | Les pièces posées | 5 | 5 |  |  | partiel |
@@ -578,6 +579,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Tes fiches** | Comment corriger cette fiche ?<br>Est-ce que ma fiche est enregistrée ? | Touche une fiche, ou le bouton du haut pour en ajouter une. |
 | **Tes commandes** | Comment ajouter une commande ?<br>Comment commander tout ce qui manque ? | Touche une commande pour l’envoyer ou la recevoir. |
 | **Ton inventaire** | Mon stock est faux, comment le corriger ?<br>Pourquoi le disponible est plus petit que le stock ? | Écris les quantités que tu vois, s’il y a des articles, puis enregistre. |
+| **Importer des articles** | Comment préparer mon tableau d’articles ?<br>Pourquoi certains articles ne sont pas cochés ?<br>Où vont les quantités du tableau ? | Choisis ton fichier CSV, vérifie la liste, puis ajoute. |
 | **Tes étiquettes** | Comment scanner un code-barres ?<br>Comment ajouter un article ? | Vérifie l’aperçu, puis imprime s’il y a des étiquettes. |
 | **Recevoir une commande** | Où sont mes commandes aux fournisseurs ?<br>Mon stock est faux, comment le corriger ? | Corrige les quantités, choisis où ranger, puis enregistre. |
 | **Les pièces posées** | Comment sortir du stock ce que j’ai posé ?<br>Mon stock est faux, comment le corriger ? | Corrige les quantités, choisis d’où viennent les pièces, puis enregistre. |

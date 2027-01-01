@@ -358,6 +358,11 @@ export async function journey(options,steps){
   finally{await site.close()}
 }
 // Le code qu'une application de codes afficherait sur le téléphone. « shift » : trente secondes plus tôt ou plus tard.
+// Le code d'avant se refuse dès la demi-minute suivante : trop près de la fin, l'essai attend qu'elle commence. Sinon, il échouerait une fois sur vingt.
+export async function earlierCode(secret){
+  const left=30_000-Date.now()%30_000;if(left<10_000)await new Promise(done=>setTimeout(done,left+300));
+  return phoneCode(secret,-1);
+}
 export function phoneCode(secret,shift=0){
   let bits='';for(const c of secret)bits+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0');
   const step=Buffer.alloc(8);step.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30_000)+shift));

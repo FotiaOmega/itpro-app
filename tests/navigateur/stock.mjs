@@ -1,4 +1,5 @@
 // Le stock, d'un matin à l'autre : un article, une livraison incomplète, un camion chargé, des pièces posées, un inventaire. Et une panne au milieu d'un envoi groupé.
+import {newRow} from '../../app/kinds.ts';
 import {customer,dayOf,job,journey,post,put,spill,startCompany,turnOn} from './outils.mjs';
 
 await journey({accounts:['telephone@exemple.fr','ordinateur@exemple.fr']},async site=>{
@@ -35,14 +36,16 @@ await journey({accounts:['telephone@exemple.fr','ordinateur@exemple.fr']},async 
     check(refused.status===409&&kept('move').length===before,about+'un envoi groupé refusé n’écrit rien, pas même la bonne ligne');
     await main.getByRole('button',{name:'Étiquettes'}).click();await dialog.locator('.tag .logo').waitFor();check(/MT-7/.test(await says()),about+'l’étiquette porte la référence');await fits('les étiquettes');await shut();
     // Un tableau de 90 articles, dont un déjà là et un prix illisible. Le réseau tombe après le premier envoi, puis l'import reprend sans doublon.
+    // Les quantités vont dans le lieu choisi, ici le camion.
+    const van=newRow('spot',{label:'Camion'});await put(page,van);await page.reload();await main.waitFor();await open('Stock');
     await main.getByRole('button',{name:'Importer un tableau'}).click();await fits('le choix du tableau');
     const table='Désignation;Référence;Fournisseur;Quantité;Prix d’achat\nMitigeur;mt-7;Négoce du Rhin;1;45\n'+Array.from({length:89},(_,i)=>'Raccord '+(i+1)+';RC-'+(i+1)+';'+(i%2?'négoce du rhin':'Cuivres SA')+';'+(i+1)+';'+(i?'1,10':'douze')).join('\n');
     await dialog.locator('input[type=file]').setInputFiles({name:'articles.csv',mimeType:'text/csv',buffer:Buffer.from(table)});await dialog.getByRole('button',{name:'Ajouter 89 articles'}).waitFor();
-    const seen=await says();check(/Nouveaux · 89 Déjà là · 1/.test(seen)&&/Un article a une case illisible/.test(seen)&&/Prix d’achat : douze/.test(seen),about+'l’aperçu sépare ce qui est déjà là et dit ce qui ne se lit pas');await fits('l’aperçu');await capture('import');
+    const seen=await says();check(/Nouveaux · 89 Déjà là · 1/.test(seen)&&/Un article a une case illisible/.test(seen)&&/Prix d’achat : douze/.test(seen),about+'l’aperçu sépare ce qui est déjà là et dit ce qui ne se lit pas');await choose('Où sont ces pièces\u00a0?','Camion');await fits('l’aperçu');await capture('import');
     const had=[kept('item').length,kept('supplier').length];let calls=0;await page.route('**/api/records',route=>route.request().method()==='POST'&&++calls===2?route.abort():route.fallback());
     await press('Ajouter 89 articles');await dialog.getByText(/^Import interrompu/).waitFor();const some=kept('item').length;check(some>had[0]&&some<had[0]+89,about+'la coupure laisse un envoi entier, pas le suivant');
     await press('Continuer');await page.getByText('89 articles ajoutés').waitFor();await page.unroute('**/api/records');
-    check(kept('item').length===had[0]+89&&kept('supplier').length===had[1]+1&&kept('move').filter(m=>/reprise d’un tableau/.test(m.notes)).length===89,about+'chaque article, sa quantité et le nouveau fournisseur sont là une seule fois');
+    check(kept('item').length===had[0]+89&&kept('supplier').length===had[1]+1&&kept('move').filter(m=>/reprise d’un tableau/.test(m.notes)&&m.spotId===van.id).length===89,about+'chaque article, sa quantité dans le camion et le nouveau fournisseur sont là une seule fois');
     await main.getByRole('searchbox').fill('RC-50');check(/Raccord 50.* 50$/.test((await main.getByRole('button',{name:/^Raccord 50/}).innerText()).replace(/\s+/g,' ')),about+'la quantité de départ se lit sur la page');
   }));
 });

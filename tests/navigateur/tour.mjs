@@ -2,7 +2,7 @@
 // Les écrans de tous les jours s'ouvrent par de vrais gestes. Tous les autres viennent des scènes de « everything.mjs », posées dans la vraie application :
 // un écran nouveau y entre tout seul. Un écran jamais vu, une commande sans explication ou une explication vide fait échouer le tour.
 // Les nombres observés vont dans « outputs/navigateur/aide-tour.json » : le tableau de « docs/aide.md » en vient.
-import {inSight,journey,legal,met,observe,phoneCode,post,snap,startCompany} from './outils.mjs';
+import {earlierCode,inSight,journey,legal,met,observe,phoneCode,post,snap,startCompany} from './outils.mjs';
 import {casting,nameOf,stage} from './scenes.mjs';
 import {current} from '../../app/agreement.ts';
 import {suggestions} from '../../app/company.ts';
@@ -77,7 +77,7 @@ const cases=[
   },...set('restore.open'),dialog=>give('essai.arwetowa',copy,'application/octet-stream')(dialog),secret,'restore.check',wait('restore.add')]],
   ['handover',[...set('handover.open'),'handover.make',wait('handover.download')]],['closing',set('closing.open')],['security',[...set('security.open'),wait('security.start')]],['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link')]],
   // Le code se calcule ici comme sur un téléphone. « -1 » : le même ne sert pas deux fois, le suivant arrête la protection.
-  ['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link'),async dialog=>{secretKey=(await dialog.locator('.secret').textContent()).replaceAll(' ','');await write('Code à 6 chiffres affiché par l’application',await phoneCode(secretKey,-1))(dialog)},'security.confirm',wait('security.done')]],
+  ['security',[...set('security.open'),wait('security.start'),'security.start',wait('security.link'),async dialog=>{secretKey=(await dialog.locator('.secret').textContent()).replaceAll(' ','');await write('Code à 6 chiffres affiché par l’application',await earlierCode(secretKey))(dialog)},'security.confirm',wait('security.done')]],
   ['security',[...set('security.open'),wait('security.stop')]],
   ['security',[...set('security.open'),wait('security.stop'),'security.stop',wait('security.end')]],
   ['settings',[...set('security.open'),wait('security.stop'),'security.stop',async dialog=>write('Code de ton application, ou code de secours',await phoneCode(secretKey,1))(dialog),'security.end',wait('security.start'),'sheet.close']],
