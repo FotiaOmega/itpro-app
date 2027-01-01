@@ -22,7 +22,7 @@ Arwetowa est un outil de gestion pour artisans et indépendants. Chaque entrepri
 | Vérifier que les tests attrapent les pannes | `node tests/support/fautes.mjs liste.json` |
 | Changer la base | modifier `db/schema.ts`, puis `npm run db:generate` et `npm run db:local` |
 
-GitHub relance les types, les tests, la construction, une mise en ligne simulée et l'audit à chaque envoi. `@cloudflare/vite-plugin` et `wrangler` se mettent à jour ensemble : l'un écrit la configuration que l'autre relit. `npm run lint` ne signale rien : garde-le ainsi.
+GitHub relance les types, les tests, la construction, une mise en ligne simulée et l'audit pour une demande de fusion et pour `main`, pas pour un envoi sur une autre branche : lance-les toi-même. `@cloudflare/vite-plugin` et `wrangler` se mettent à jour ensemble : l'un écrit la configuration que l'autre relit. `npm run lint` ne signale rien : garde-le ainsi.
 
 ## Comment l'application est faite
 
@@ -194,7 +194,7 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 - Le code est en anglais. Les commentaires, les messages d'envoi et la documentation sont en français.
 - Les règles d'un sujet sont dans `closing.ts`, ses écrans dans `ClosingView.tsx`. Deux fichiers ne portent jamais le même nom à une majuscule près : Windows et Mac les confondent. `tests/name.mjs` le vérifie.
 - Champs d'au moins `1rem`, sinon l'iPhone zoome. Contour visible au clavier. Toute erreur est dans un `role="alert"`. `tests/ergonomics.mjs` le vérifie.
-- Un écran nouveau a sa scène dans `everything()` (`tests/support/everything.mjs`), à heure fixe. Elle suffit pour que `npm run essai` le regarde à 320 px et avec un texte agrandi (`etroit.mjs`), ouvre chacune de ses explications (`tour.mjs`) et contrôle son accessibilité en clair et en sombre (`accessibilite.mjs`). Une rangée trop étroite passe à la ligne, elle ne coupe aucun mot.
+- Un écran nouveau a sa scène dans `everything()` (`tests/support/everything.mjs`), à heure fixe. Elle suffit pour que `npm run essai` le regarde à 320 px et avec un texte agrandi (`etroit.mjs`, jusqu'au double), ouvre chacune de ses explications (`tour.mjs`) et contrôle son accessibilité en clair et en sombre (`accessibilite.mjs`). Une rangée trop étroite passe à la ligne, elle ne coupe aucun mot. Une largeur qui contient du texte s'écrit en `rem` ou en `em`, jamais en `px`.
 - Styles écrits à la main dans `app/globals.css` et `app/manager.css`. Ceux des pages sans compte sont dans `app/public.css`. Toute couleur, ombre ou arrondi vient de `app/tokens.css`, et les teintes d'entreprise de `app/tints.css`, les seuls fichiers qui en écrivent, en clair et en sombre : `tests/design.mjs` vérifie les noms et les contrastes. Ce qui s'imprime ou se signe porte la classe `paper`, claire dans les deux thèmes.
 - Interdits, repris des règles d'itpro68.com : flèches et points décoratifs, petit titre au-dessus du titre, fond crème, halo, bordure gauche colorée, blocs identiques par réflexe, animation au défilement, chiffre inventé.
 

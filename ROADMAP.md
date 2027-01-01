@@ -78,6 +78,5 @@ Les questions précises sont dans `docs/juridique/questions.md`.
 
 - Charger les anciennes années à la demande, quand une entreprise dépasse une dizaine de milliers de fiches.
 - Alléger le JavaScript de l'ouverture (380 Ko compressés, 300 à la fin de la phase 1). Séparer l'écran de connexion a été essayé et ralentissait l'artisan déjà connecté. Les règles des modules et les listes des métiers en sont la plus grosse part nouvelle.
-- Un texte agrandi de moitié ou plus dans le navigateur du téléphone : quelques mots dépassent de leur bouton. À un quart en plus, tout tient.
 - Un essai avec un vrai lecteur d'écran, VoiceOver et TalkBack, et un essai dans Firefox.
 - Trois métiers relus par des artisans : les prestations proposées n'ont encore été relues par aucun.

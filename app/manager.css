@@ -307,7 +307,7 @@ dialog.privacy-gate.roomy{width:min(94vw,430px);max-height:94dvh;text-align:left
 details.withdrawal>div{padding:0 14px 14px;font-size:.875rem}
 .withdrawal p{margin-block:9px}
 .bill-paper~.stack .link{min-height:44px}
-.quote-line .timecell{min-width:72px;white-space:nowrap}
+.quote-line .timecell{min-width:4.5rem;white-space:nowrap}
 .tear-off{margin-top:20px;padding-top:16px;border-top:1.5px dashed var(--field)}
 .attachment{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--stroke)}
 .attachment small{display:block;margin-top:10px}
@@ -725,3 +725,30 @@ fieldset.plain,.crew-field{display:grid;gap:14px;border:0;padding:0;margin:0;min
 .tour small{display:block;color:var(--muted)}
 .tour .check{flex:0 0 auto;display:flex;align-items:center;gap:9px;min-height:44px;font-size:.92rem}
 .tour .check input{width:24px;height:24px;margin:0;accent-color:var(--primary)}
+/* Un texte agrandi de moitié, jusqu'au double, sur un téléphone : la limite suit la taille du texte. Un bouton passe à la ligne entre deux mots, jamais au milieu.
+   Les mots rangés dans une largeur fixe (barre du bas, jours, nom de l'application) s'arrêtent de grandir à ce que cette largeur permet. */
+@media(max-width:17em){
+ .btn,.iconbtn,.badge{white-space:normal;text-align:center;line-height:1.25}
+ .btn{flex-shrink:1;max-width:100%;padding-block:10px}
+ .btn.compact{padding-block:8px}
+ .tabs,.tools,.contacts,.vline,.clientline,.dueline,.rate,.device-actions,.values>div{flex-wrap:wrap}
+ :is(.vline,.clientline,.dueline,.rate)>.grow{min-width:min(100%,6.6em)}
+ .tabs button,.choices button,.form .choices button{flex:1 1 auto;padding-inline:8px}
+ .tools .btn,.tools .link,.contacts .btn{flex:1 1 auto;min-width:min-content}
+ .brand{font-size:min(1.11rem,5.6vw)}
+ .mobile-nav .slot button{font-size:min(.76rem,3.5vw)}
+ .day span{font-size:min(.775rem,3.6vw)}
+ .day b{font-size:min(1rem,5vw)}
+ .measures{flex-direction:column}
+ .measures button{flex-direction:row;justify-content:space-between;padding:10px 12px}
+ .measures button+button{border-left:0;border-top:1px solid var(--stroke)}
+ .shortcuts{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr))}
+ .slots-grid{grid-template-columns:repeat(auto-fit,minmax(3.6em,1fr))}
+ .bill-stats{grid-template-columns:minmax(0,1fr)}
+ .bill-stats button+button{border-left:0;border-top:1px solid var(--stroke)}
+ .mobile-top:has(.off) .brand>span{display:none}
+ .plain,.versions{font-size:min(.92rem,5vw)}
+ .week-hours small,.week-hours b{font-size:min(.8rem,3.6vw)}
+ .tints{grid-template-columns:minmax(0,1fr)}
+ .form label{overflow-wrap:anywhere}
+}

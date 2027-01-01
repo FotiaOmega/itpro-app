@@ -1,6 +1,6 @@
 # Avancement
 
-Phase 1 sur 3, lots 1 à 12 : architecture, stabilité, sécurité, design et hors connexion. Phase 2 sur 3, à partir du lot 13 : fonctions métier, commerciales et abonnements. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
+Phase 1 sur 3, lots 1 à 12 : architecture, stabilité, sécurité, design et hors connexion. Phase 2 sur 3, lots 13 à 25 : fonctions métier, commerciales et abonnements. Phase 3 sur 3, à partir du lot 26 : ce que le projet notait « à construire » ou « pas encore », sans clé, sans argent et sans mise en ligne, en attendant la demande de Guillaume. Ce fichier est mis à jour à la fin de chaque lot. Jusqu'au 31 décembre 2026, le projet était découpé en six phases : les lots 1 à 7 suivent la première demande, les lots 8 et suivants la seconde.
 
 Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 1 à 6 dans `main` le 31 décembre 2026 (demande n° 7). Les lots suivants sont venus après, sur la même branche : ils ne sont pas dans `main`.
 
@@ -31,6 +31,7 @@ Branche de travail : `claude/nice-fermi-hmqj8s`. Guillaume a fusionné les lots 
 | 23 | Syndics et mairies, trois langues, champs par métier | Fait. Les traductions et le papier de prise en charge attendent une relecture |
 | 24 | Services extérieurs, facture électronique, tournée, prix des fournisseurs, API, visio et nom de domaine | Fait. Les treize services extérieurs sont écrits et essayés, fermés |
 | 25 | Vérification de la phase 2 : chaque écran, petits téléphones, accessibilité, poids | Fait |
+| 26 | Texte agrandi jusqu'au double sur un téléphone | Fait |
 
 ## État de départ, le 30 décembre 2026
 
@@ -526,3 +527,18 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 ## Entre la phase 2 et la phase 3, le 1er janvier 2027
 
 - **SIREN de l'éditeur** : Guillaume confirme le numéro déjà écrit dans `app/publisher.ts`, le même que sur itpro68.com. Rien ne change dans l'application. Le dépôt `itpro68-skills` et la synthèse du Guichet unique du 23 août 2026 portent un autre numéro. Le répertoire Sirene n'a pas pu être consulté d'ici : un avis de situation de l'Insee reste à relire.
+
+## Lot 26 : texte agrandi jusqu'au double
+
+**Travail terminé.** Sur un téléphone dont le texte est agrandi de moitié, puis doublé, tous les écrans se lisent : plus aucun mot coupé, plus rien qui dépasse. C'est ce que demandent les règles d'accessibilité (RGAA 10.4).
+
+**Modifications réalisées.**
+
+- **Styles** : au-delà d'un texte agrandi de moitié, un bouton passe à la ligne entre deux mots, les onglets, les chiffres et les raccourcis se rangent les uns sous les autres, et le montant d'une ligne passe dessous quand la place manque (`app/manager.css`).
+- **Limite assumée** : la barre du bas, les jours du planning, le nom de l'application et les tableaux de chiffres s'arrêtent de grandir à ce que la largeur du téléphone permet.
+- **L'heure d'une ligne** avait une largeur fixe : elle recouvrait le nom du client dès que le texte grandissait. À la taille ordinaire, une date longue (« 11 août ») en sortait déjà un peu.
+- **L'essai `etroit`** regarde deux tailles de plus, contrôle aussi l'heure des lignes et refuse un mot coupé au milieu.
+
+**Résultats des tests.** 28 280 écrans dessinés, à sept réglages : aucun problème. Avant la correction, l'essai relevait 1 664 défauts avec un texte agrandi de moitié ou doublé.
+
+**Problèmes restants.** Essayé dans Chromium seulement, sur un téléphone de 390 px. Sur un écran de 320 px avec un texte doublé, rien n'est vérifié.

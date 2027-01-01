@@ -131,7 +131,7 @@ main{margin-left:var(--side);min-height:100dvh}
 .vline{gap:15px;min-height:78px}
 .vline small,.clientline small,.dueline small{font-size:.855rem;margin-top:4px}
 .vline b,.clientline b,.dueline b{letter-spacing:-.021em;font-size:.975rem;font-weight:630}
-.timecell{min-width:54px;font-variant-numeric:tabular-nums}
+.timecell{min-width:3.4rem;font-variant-numeric:tabular-nums}
 .timecell b{font-size:1rem}
 .stripe{width:3.5px;height:38px;flex-shrink:0;border-radius:5px;background:var(--plan-fill)}
 .fini .stripe{background:var(--ok-fill)}
@@ -358,7 +358,7 @@ h2{font-size:1.135rem}
 .vline{gap:9px;padding:13px 0;min-height:72px}
 .vline small,.clientline small,.timecell small{font-size:.8rem;margin-top:3px}
 .vline b,.clientline b,.dueline b{font-size:.913rem}
-.timecell{min-width:43px;max-width:51px}
+.timecell{min-width:2.7rem;max-width:3.6rem}
 .stripe{width:3px;height:35px}
 .badge{font-size:.755rem;padding:5px 7px;border-radius:8px;align-self:center}
 .badge svg{display:none}
