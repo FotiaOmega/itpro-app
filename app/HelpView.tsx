@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type MouseEvent,type ReactNode} from 'react';
-import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
+import {ChevronDown,ChevronRight,CircleQuestionMark,Compass,Eye,Footprints,LifeBuoy,Mail,Pause,Play,Search,Square,TextCursorInput,Volume2,X} from 'lucide-react';
 import {useHelp,type Aid} from './assist';
 import {begin,fill,kindOf,moduleState,onward,openedIn,previous,progress,resume,screenOf,searcher,settle,shut,startsHere,targetsOf,told,type Aim,type Look,type Move,type Next,type Scene,type Sight,type Topic} from './help';
 import {library,moments,topics,type TopicId} from './helpTexts';
@@ -60,6 +60,11 @@ const stateOf=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'|'service
 const allowed=(scene:Scene,topic:Pick<Topic,'module'|'photos'|'cashier'|'service'|'serviced'>|undefined,id:string)=>!topic||stateOf(scene,topic,id)==='on';
 const refused='Ton rôle n’ouvre pas cette partie. Demande à l’administrateur de ton entreprise.';
 
+// Écrire à l'éditeur, avec le nom de l'écran où l'artisan s'est arrêté. Rien avant d'avoir un espace, ni pendant l'entraînement.
+function Reach(){
+ const {scene,say,follow}=useAid(),{work}=scene;
+ return work&&!work.closed&&!scene.asked&&!work.training&&scene.panel?.type!=='reach'?<Row icon={<Mail/>} act={()=>follow({open:{type:'reach',about:say(told(screens[screenOf(scene)].title,scene))}})}>Écrire à l’assistance</Row>:null
+}
 // Une ligne qui mène à une autre réponse.
 function Row({icon,children,note,act,help}:{icon:ReactNode;children:ReactNode;note?:string;act:()=>void;help?:string}){
  return <button type="button" onClick={act} data-help={help}><span className="tile">{icon}</span><span className="grow">{children}{note&&<small>{note}</small>}</span><ChevronRight size={17}/></button>
@@ -148,7 +153,7 @@ function Find(){
   <SearchBox value={query} set={set} placeholder="Ex. on me doit de l’argent"/>
   <div role="status">{typed&&(found.length?found.length+(found.length>1?' réponses':' réponse'):'Je n’ai pas trouvé de réponse sûre. Essaie un autre mot, ou reviens aux questions de cet écran.')}</div>
   {typed&&found.length>0&&<div className="actionrows">{found.map(id=><Row key={id} icon={<CircleQuestionMark/>} act={()=>push(moment(id)?{view:id}:{view:'topic',id})}>{say(moment(id)?moments[id].title:list[id].ask??list[id].title)}</Row>)}</div>}
-  {typed&&!found.length&&<button type="button" className="btn outline full" onClick={back}>Revenir aux questions de cet écran</button>}</>
+  {typed&&!found.length&&<><div className="actionrows"><Reach/></div><button type="button" className="btn outline full" onClick={back}>Revenir aux questions de cet écran</button></>}</>
 }
 const useBack=()=>{const all=useAid();return {...all,back:()=>all.set(old=>({looks:old.looks.length>1?old.looks.slice(0,-1):[{view:'main'}]}))}};
 function Doubt(){
@@ -159,6 +164,7 @@ function Doubt(){
   <Row icon={<CircleQuestionMark/>} act={()=>push({view:'mistake'})}>J’ai fait une erreur</Row>
   {!!screen.acts?.length&&<Row icon={<CircleQuestionMark/>} act={()=>push({view:'after'})}>Que va-t-il se passer&nbsp;?</Row>}
   {(aid.running||aid.paused)&&<Row icon={<Footprints/>} note={say(guides[(aid.running??aid.paused)!.id].title)} act={()=>set(old=>({looks:[],running:old.running??resume(old.paused!),paused:null}))}>Reprendre mon guide</Row>}
+  <Reach/>
  </div>
 }
 function Lost(){

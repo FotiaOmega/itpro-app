@@ -233,4 +233,12 @@ const plan={
  'plan.retry':{title:'Relire mon abonnement',short:'Demande de nouveau les informations au serveur.',target:''}
 } satisfies Record<string,Topic>;
 
-export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare};
+// Écrire à l'éditeur. Le message part de la messagerie de l'artisan.
+const reach={
+ 'reach.open':{title:'Écrire à l’assistance',ask:'À qui poser une question sur Arwetowa ?',says:['contact','parler à quelqu’un','bug','signaler un problème','support','assistance','hotline'],short:'Prépare un message pour la personne qui fait Arwetowa. Il part de ta messagerie, et la réponse arrive dans ta boîte.',how:'Dans l’aide, touche « Je suis bloqué ou perdu » : le nom de l’écran s’ajoute alors tout seul.',at:{page:'settings'}},
+ 'reach.text':{title:'Ta question ou ton problème',ask:'Que faut-il écrire à l’assistance ?',short:'Ce que tu voulais faire, ce que tu as touché, et le message affiché.',example:'J’ai voulu envoyer un devis, et le PDF reste blanc.',fix:'N’écris ni le nom d’un client, ni un code, ni un mot de passe. Personne ne te les demandera.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.facts':{title:'Ajouté à ton message',ask:'Qu’est-ce qui part avec mon message ?',short:'Le nom de ton entreprise, ta formule, l’écran où tu étais et le genre d’appareil. Aucune fiche, et aucun client.',how:'Tu peux enlever ces lignes dans ta messagerie, avant l’envoi.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.mail':{title:'Ouvrir ma messagerie',short:'Prépare l’e-mail, avec l’adresse et l’objet déjà écrits. Tu l’envoies toi-même.',then:'La réponse arrive dans ta boîte, comme un autre e-mail.',fix:'Rien ne s’ouvre ? Touche « Copier le message », puis colle-le dans un nouvel e-mail.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']},
+ 'reach.copy':{title:'Copier le message',short:'Copie l’objet et le texte, pour les coller dans une messagerie ouverte ailleurs.',when:'Quand tu as écrit quelques mots.',at:{page:'settings'},trail:['reach.open']}
+} satisfies Record<string,Topic>;
+export const settingsTopics={...plan,...access,...setup,...company,...copies,...security,...leaving,...contacts,...rare,...reach};

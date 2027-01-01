@@ -56,7 +56,10 @@ export const features={
  routes:{name:'Ordre de la tournée',plan:'entreprise',ready:false},
  branches:{name:'Plusieurs agences',plan:'entreprise',ready:true},
  api:{name:'Accès pour tes autres logiciels, et planning dans ton agenda',plan:'entreprise',ready:true},
- phone:{name:'Secrétaire téléphonique',plan:'entreprise',ready:false}
+ phone:{name:'Secrétaire téléphonique',plan:'entreprise',ready:false},
+ drafting:{name:'Lignes d’un devis proposées depuis ta description, avec tes prix',plan:'entreprise',ready:false},
+ // L'objet du message le dit (« support.ts »). Aucun délai n'est promis : c'est à l'éditeur de répondre d'abord à ceux-là.
+ priority:{name:'Assistance prioritaire\u00a0: tes messages passent avant les autres',plan:'entreprise',ready:true}
 } as const satisfies Record<string,{name:string;plan:PlanId;ready:boolean}>;
 export type FeatureId=keyof typeof features;
 export const featureIds=Object.keys(features) as FeatureId[];
@@ -86,16 +89,16 @@ export const betaStorage=2;
 export type Offers={open:boolean;trialPlan:PlanId;trialDays:number;freeMonths:number;lateDays:number;prices:Partial<Record<ExtraId,number>>;quotas:Partial<Record<PlanId,Partial<Record<Counter,number>>>>};
 export const offers:Offers={open:false,trialPlan:'pro',trialDays:14,freeMonths:0,lateDays:7,prices:{},quotas:{}};
 // Une adresse d'essai peut les ouvrir sans toucher au code. Ce réglage n'encaisse rien : le paiement a le sien (« lib/till.ts »).
-// « QUOTAS », par exemple « sms=50,ai=100 » : ce que chaque formule qui contient la fonction peut consommer par mois. Sans lui, un quota non décidé reste à zéro, et la fonction fermée.
+// « QUOTAS », par exemple « sms=50,ai=100/400 » : ce que chaque formule qui contient la fonction peut consommer par mois, et après la barre ce qu'a la formule Entreprise. Sans lui, un quota non décidé reste à zéro, et la fonction fermée.
 const counters:Record<Counter,FeatureId>={ai:'ai',sms:'sms',phone:'phone'};
-const pairs=(text:string,known:object)=>Object.fromEntries(text.split(',').map(part=>part.trim().split('=')).filter(([name,count])=>Object.hasOwn(known,name)&&/^\d{1,6}$/.test(count??'')).map(([name,count])=>[name,Number(count)]));
+const pairs=(text:string,known:object,form=/^\d{1,6}$/)=>text.split(',').map(part=>part.trim().split('=')).filter(([name,count])=>Object.hasOwn(known,name)&&form.test(count??''));
 function quotasOf(text=''):Offers['quotas']{
- const chosen=pairs(text,counters);
- return Object.fromEntries(planIds.map(plan=>[plan,Object.fromEntries(Object.entries(chosen).filter(([name])=>featuresOf(plan).has(counters[name as Counter])))]));
+ const chosen=pairs(text,counters,/^\d{1,6}(\/\d{1,6})?$/);
+ return Object.fromEntries(planIds.map(plan=>[plan,Object.fromEntries(chosen.filter(([name])=>featuresOf(plan).has(counters[name as Counter])).map(([name,count])=>{const [usual,top=usual]=count.split('/');return [name,Number(plan==='entreprise'?top:usual)]}))]));
 }
 // « EXTENSIONS », par exemple « user=900,storage=500 » : le prix d'un mois de chaque lot, en centimes hors taxes. Un prix à zéro n'en est pas un.
 export const offersFor=(env:{ABONNEMENTS?:string;QUOTAS?:string;EXTENSIONS?:string}):Offers=>env.ABONNEMENTS==='ouverts'||env.QUOTAS||env.EXTENSIONS
- ?{...offers,open:env.ABONNEMENTS==='ouverts',quotas:quotasOf(env.QUOTAS),prices:Object.fromEntries(Object.entries(pairs(env.EXTENSIONS??'',extras)).filter(([,price])=>price>0))}:offers;
+ ?{...offers,open:env.ABONNEMENTS==='ouverts',quotas:quotasOf(env.QUOTAS),prices:Object.fromEntries(pairs(env.EXTENSIONS??'',extras).map(([name,price])=>[name,Number(price)] as const).filter(([,price])=>price>0))}:offers;
 // Ce qui peut s'ajouter à une formule, avec son prix d'un mois.
 export const soldWith=(plan:PlanId,{prices}:Pick<Offers,'prices'>=offers):Offers['prices']=>Object.fromEntries(extraIds.flatMap(id=>{
  const {feature,price}=extras[id],cost=prices[id]??price;

@@ -24,8 +24,8 @@ test('Un prestataire ouvert est nommé le même jour dans la page « Confidentia
 });
 
 test('Les prestataires simulés ne répondent que sur un ordinateur de développement, jamais à une vraie adresse',()=>{
-  const env={SIMULATIONS:'sms, lettre,texte,google,facture,carte,prix,appel,visio,domaine,lecture,inconnu'};
-  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['appel','carte','domaine','facture','google','lecture','lettre','prix','sms','texte','visio']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
+  const env={SIMULATIONS:'sms, lettre,texte,google,facture,carte,prix,appel,visio,domaine,lecture,devis,inconnu'};
+  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['appel','carte','devis','domaine','facture','google','lecture','lettre','prix','sms','texte','visio']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
   for(const service of Object.values(servicesFor(env,local)))assert.equal(service.by,'simulation');
 });
 

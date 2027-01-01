@@ -53,7 +53,8 @@ function localBase(folder){
   const place=join(folder,'v3/d1/miniflare-D1DatabaseObject');
   const file=existsSync(place)&&readdirSync(place).find(name=>/^[0-9a-f]{64}\.sqlite$/.test(name));
   if(!file)throw Error('Base locale absente. Lance « npm run db:local ».');
-  return new DatabaseSync(join(place,file),{timeout:5000});
+  // Une écriture de l'essai ferme la base un court instant, et le serveur répond alors 503 : sans attendre le disque, cet instant ne se voit plus.
+  const base=new DatabaseSync(join(place,file),{timeout:5000});base.exec('PRAGMA synchronous=OFF');return base;
 }
 // Une base vide et les deux comptes d'essai invités, dans un dossier temporaire.
 // Une clé d'essai, connue de tous. Elle ouvre la double vérification de cette base jetable, et rien d'autre.

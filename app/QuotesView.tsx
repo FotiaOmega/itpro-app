@@ -1,7 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {Ban,Building2,CalendarPlus,CalendarX2,Check,ChevronDown,ChevronRight,Copy,CreditCard,FileText,Info,Mail,MessageSquareText,PenLine,RotateCcw,SquarePen,Trash2} from 'lucide-react';
-import {Avatar,PlaceOptions,Sheet,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
+import {Avatar,PlaceOptions,Sheet,useAim,useIssuer,useJob,useLogo,useModules,useRole,useWork,type Panel} from './ui';
 import {useReader} from './useMessage';
 import {ClientField,useClient} from './ClientField';
 import {EstateField} from './EstateField';
@@ -9,8 +9,9 @@ import {cleaned,kmIn,objectText,specText} from './followed';
 import {ThingField,useThing} from './ThingField';
 import {later} from './later';
 import {retold} from './retell';
-import {complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
+import {addLine,blank,complete,firstLabel,readLine,sharedRate,typedLine,written,type EditLine} from './drafting';
 import {Submit,SignaturePad,centsText,inkProblem,nextField} from './forms';
+import {maxLines} from './lines';
 import {EnclosedPDF} from './Enclosed';
 import {LineEditor} from './paper';
 import {QuoteSheet} from './sheets';
@@ -64,7 +65,7 @@ export function QuoteLine({q}:{q:Quote}){
   <div className="moneyend"><b>{euros(quoteTotal(q))}</b><small>{next}</small></div>
  </button>
 }
-const TongueBox=later(()=>import('./TongueView').then(m=>m.TongueBox)),TonguePaper=later(()=>import('./TongueView').then(m=>m.TonguePaper));
+const ProposeLines=later(()=>import('./ProposalView').then(m=>m.ProposeLines)),TongueBox=later(()=>import('./TongueView').then(m=>m.TongueBox)),TonguePaper=later(()=>import('./TongueView').then(m=>m.TonguePaper));
 const typed=(cents:number)=>cents?centsText(cents):'';
 export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const {rows,getPerson,show,company,day,book=emptyBook()}=useWork(),has=useModules();
@@ -74,7 +75,7 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  const [q,setQ]=useState(row),[lines,setLines]=useState(()=>row.lines.map(l=>typedLine(l,taxed)));
  // « null » : l'artisan n'a rien choisi, le formulaire de rétractation suit le client et le lieu.
  const [chosen,setChosen]=useState<Quote['withdrawal']|null>(row.rev||copy?row.withdrawal:row.withdrawal||null);
- const [fee,setFee]=useState(typed(row.fee)),[err,setErr]=useState('');
+ const [fee,setFee]=useState(typed(row.fee)),[err,setErr]=useState(''),{box,aim}=useAim<HTMLFormElement>();
  const update=(next:Partial<Quote>)=>{setQ(prev=>({...prev,...next}));setErr('')};
  const edit=(next:EditLine[])=>{setLines(next);setErr('')};
  const client=useClient(q.clientId,clientId=>{update({clientId});setChosen(old=>old||null)}),pro=client.who.plan==='Professionnel';
@@ -95,6 +96,12 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
  function pick(s:Service,next:EditLine[]){
   if((!first||first===tripLabel)&&q.place===row.place)move(s.place,next);else edit(next);
  }
+ // Plusieurs lignes d'un coup, proposées par l'assistant : le curseur va au premier prix à écrire.
+ function join(more:EditLine[],service?:Service){
+  const next=more.reduce((all,line)=>addLine(all,line),lines),bare=more.find(l=>!l.unit);
+  aim(bare?'#line-'+bare.id+' [data-price]':'#bill-lines');
+  if(service)pick(service,next);else edit(next);
+ }
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const kept=written(lines),wrong=kept.find(l=>!complete(l));
@@ -111,12 +118,13 @@ export function QuoteForm({row,copy=false}:{row:Quote;copy?:boolean}){
   qty:readLine(lines[0]).qty||0,unit:readLine(lines[0]).unit||0,timing:!!q.timing.trim(),waste:q.waste?q.waste===row.waste&&!row.rev?'old':'own':'',deposit:q.deposit});
  const facts=[!extra&&placeName(q.place,company.trade),q.until&&'valable jusqu’au '+pretty(q.until),q.deposit>0&&'acompte '+q.deposit+'\u00a0%',q.address&&'autre adresse',fee.trim()&&'devis payant',q.note&&'note'].filter(Boolean).join(' · ');
  return <Sheet title={q.urgent?'Dépannage urgent':extra?'Travaux en plus':row.rev?'Modifier le devis':'Nouveau devis'} back={row.rev?()=>show({type:'quote',id:row.id}):on?()=>show({type:'detail',id:on.id}):undefined} wide>
- <form onSubmit={submit} onKeyDown={nextField} className="form">
+ <form onSubmit={submit} onKeyDown={nextField} className="form" ref={box}>
   {copy&&<div className="info"><Info/><span>Nouveau devis aux mêmes prix. Vérifie les lignes et la date de validité. L’ancien devis ne change pas.</span></div>}
   {extra?<p className="info"><Info/><span>{'S’ajoute à «\u00a0'+(on?.label??'')+'\u00a0», chez '+(getPerson(row.clientId)?.name??'ton client')+'. Le prix du travail suit dès son accord.'}</span></p>:<ClientField client={client}/>}
   {!extra&&<ThingField thing={thing} help="quote.device"/>}
   {!extra&&thing.thing&&thing.strict&&<label data-help="quote.km">Kilométrage au compteur<input inputMode="numeric" maxLength={11} value={km} onChange={e=>{setKm(e.target.value);setErr('')}}/>{!km.trim()&&<small>{'La loi le demande sur le devis et la facture d’une réparation.'+(typeof seen==='number'?' Dernier relevé\u00a0: '+specText('km',seen)+'.':'')}</small>}</label>}
   <LineEditor lines={lines} edit={edit} taxed={taxed} catalogue={{services:has('rates')?company.services:[],pick}} rated={rate=>{if(site)update({housing:reducedRates([{rate}]).length>0})}}/>
+  <ProposeLines taxed={taxed} rate={sharedRate(lines,taxed?2000:0)} room={maxLines-lines.filter(l=>!blank(l)).length} add={join}/>
   {site&&reduced&&<label className="check" data-help="quote.housing"><input type="checkbox" checked={q.housing} onChange={e=>update({housing:e.target.checked})}/>Logement achevé depuis plus de deux ans. Le devis porte alors l’attestation que ton client signe pour la TVA réduite.</label>}
   <label data-help="quote.label">Objet du devis<input maxLength={120} enterKeyHint="next" value={q.label} placeholder={'Vide\u00a0: '+(first||'nom de la première ligne')} onChange={e=>update({label:e.target.value})}/></label>
   <label data-help="quote.timing">Délai ou date de réalisation<input maxLength={160} enterKeyHint="next" value={q.timing} placeholder="Ex. 3 jours, à partir du 12 janvier" onChange={e=>update({timing:e.target.value})}/></label>

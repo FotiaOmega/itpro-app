@@ -116,6 +116,10 @@ Next 16 servi par `vinext` sur Cloudflare Workers, avec une base D1 (SQLite). Dr
 
 **Ticket lu en photo.** `paperOf()` (`app/reading.ts`) contrôle chaque case rendue par l'assistant : une case douteuse reste vide. `rowFrom()` prépare la fiche, et le formulaire habituel l'enregistre : rien ne s'écrit sans que l'artisan relise. La photo n'est gardée nulle part.
 
+**Lignes proposées.** `app/proposal.ts` : l'assistant reçoit les noms du catalogue, jamais un prix, et `proposedLines()` prend celui du catalogue au moment d'ajouter. Une ligne sans prix reste à écrire.
+
+**Écrire à l'assistance.** `supportMail()` (`app/support.ts`) prépare un e-mail que l'artisan envoie lui-même. Ce qui s'y ajoute s'affiche avant : jamais une fiche, ni un client.
+
 **Trajet.** `app/tour.ts` compare les ordres d'une journée à vol d'oiseau, mais n'affiche que des kilomètres et des minutes venus d'un vrai itinéraire (`lib/map.ts`) : aucune vitesse n'y est inventée. `findPlaces()` n'envoie que la rue, le code postal et la ville.
 
 **Indice des prix.** `app/prices.ts` contient les règles, `lib/price-service.ts` le calcul de nuit et la lecture. La table `prices` ne garde que le résultat : jamais un nom, un nombre d'entreprises ou un prix seul. `keyOf()` dit quand deux articles sont le même. Une entreprise n'y entre que si `company.compare` est vrai. `toStock()` (`app/received.ts`) prépare les entrées en stock d'une facture reçue.

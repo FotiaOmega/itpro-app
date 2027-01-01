@@ -59,6 +59,7 @@ const ReceiveSheet=later(()=>import('./StockView').then(m=>m.ReceiveSheet)),Plac
 const PaySheet=later(()=>import('./ProfitView').then(m=>m.PaySheet)),JobTime=later(()=>import('./ProfitView').then(m=>m.JobTime));
 const ForecastSheet=later(()=>import('./TreasuryView').then(m=>m.ForecastSheet)),BankSheet=later(()=>import('./TreasuryView').then(m=>m.BankSheet)),AccountsSheet=later(()=>import('./TreasuryView').then(m=>m.AccountsSheet));
 const ReadingSheet=later(()=>import('./ReadingView').then(m=>m.ReadingSheet));
+const SupportSheet=later(()=>import('./SupportView').then(m=>m.SupportSheet));
 const DomainSheet=later(()=>import('./DomainView').then(m=>m.DomainSheet));
 const KeysSheet=later(()=>import('./KeysView').then(m=>m.KeysSheet));
 const CompareSheet=later(()=>import('./PricesView').then(m=>m.CompareSheet));
@@ -132,6 +133,7 @@ export function Dialogs({panel}:{panel:Panel}){
   case 'compare':return <CompareSheet/>;
   case 'keys':return <KeysSheet/>;
   case 'domain':return <DomainSheet/>;
+  case 'reach':return <SupportSheet about={panel.about}/>;
   case 'scan':return <ReadingSheet vehicleId={panel.vehicleId}/>;
   case 'tour':return <TourSheet key={panel.date+panel.who} date={panel.date} who={panel.who}/>;
   case 'received':return <ReceivedSheet/>;

@@ -85,6 +85,8 @@ export type Panel=
  |{type:'sitepart',part:SitePart}|{type:'askreview'|'promo'|'tag'|'addon'|'tongue'|'notice'|'dossier'|'errand'|'arrival'|'visio'|'paylink'|'chorus',id:string}|{type:'relay',id:string,ask?:string}|{type:'tour',date:string,who:string}
  // Un ticket à lire en photo, pour ce véhicule s'il est donné.
  |{type:'scan',vehicleId?:string}
+ // Un message à l'éditeur, avec l'écran d'où il part.
+ |{type:'reach',about?:string}
  |{type:Plain};
 // « tab » ouvre directement un onglet des Finances ou des Devis.
 export type View={month?:string,tab:number};

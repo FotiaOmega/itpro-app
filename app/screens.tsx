@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo,type ReactNode} from 'react';
-import {KeyRound,FileDown,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
+import {KeyRound,FileDown,Mail,Plug,Languages,BadgeCheck,Building2,IdCard,MapPin,LockKeyhole,LogOut,FolderDown,FolderOpen,MonitorX,ArrowDownLeft,ArrowUpRight,CalendarCheck2,CalendarDays,ChevronLeft,ChevronRight,ChevronDown,Plus,FileUp,Clock3,Receipt,ListOrdered,Download,FileText,Wallet,ShieldCheck,RefreshCw,SlidersHorizontal,UserX,PenLine,Play,UsersRound,SearchX,Landmark,CalendarOff,LayoutGrid,Navigation} from 'lucide-react';
 import {LeaveButton} from './SharingBar';
 import {CalendarExport,Suggestions} from './Diary';
 import {MonthCalendar} from './operations';
@@ -357,6 +357,7 @@ function Settings(){
  <h3>Confidentialité</h3><p>Quand tu reviens dans l’application après l’avoir mise en arrière-plan, elle vérifie ta session avant de réafficher les fiches. Sans réseau, elle montre ce que tu as choisi de garder sur cet appareil&nbsp;: ta journée, ou toutes tes fiches. Tout s’efface quand tu te déconnectes&nbsp;: fais-le sur un appareil partagé.</p>
  <h3>Fonctionnement</h3><p>Sans réseau, tu peux lire ta journée et terminer {job.a}. Si tu gardes toutes tes fiches ici, tu peux aussi les lire et les modifier. {may('books')&&'Un accord signé, une facture et un règlement demandent toujours du réseau. '} L’application recharge les fiches à la réouverture et toutes les minutes lorsque tu ne remplis pas un formulaire.</p>
  {may('books')&&<p>Les règlements sont saisis manuellement. Les messages sont des brouillons à envoyer toi-même. Le site ne débite aucune carte. Les devis et les rapports ne sont pas des factures.</p>}
+ <h3>Une question, un problème</h3><button className="btn outline full" data-help="reach.open" onClick={()=>show({type:'reach'})}><Mail/>Écrire à l’assistance</button>
  <h3>Textes juridiques</h3><LegalLinks/>{may('agree')&&<AgreementLine/>}
  <p className="muted">Arwetowa · Version 0.1, en construction{may('books')&&<><br/>{'Journal des règlements · Version '+journalVersion}</>}</p></section></div>
 }
