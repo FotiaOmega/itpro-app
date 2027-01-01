@@ -104,18 +104,18 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 
 <!-- couverture : écrit par tests/support/tableau.mjs -->
 
-**197 écrans**, **1185 explications** (1157 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
+**198 écrans**, **1191 explications** (1163 attachées à une commande ou à une zone, 28 pour répondre à une question) et **23 guides**.
 
-Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **136 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
+Écrans avec leur aide : **34 vérifiés**, **27 partiels**, **137 à tester**, **0 manquant**. S’y ajoutent 20 pages sans bouton « Aide », par choix.
 
-- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1688 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1043 boutons, liens et cases dans 83 fichiers, tous reliés.
+- **Relié automatiquement** : sans navigateur, les tests dessinent chaque écran et y trouvent 1695 zones ou commandes, toutes avec leur explication. Ils lisent aussi le code : 1047 boutons, liens et cases dans 84 fichiers, tous reliés.
 - **Vu dans le navigateur** : 608 zones ou commandes, dont l’explication a été ouverte à sa place. Certaines n’existent que là, comme le bouton d’un PDF une fois prêt. « Montre-moi » a été essayé pour chacune des 419 explications attachées, et il entoure la bonne commande.
 - **Joué jusqu’au bout** : 22 guides, l’entraînement et 16 scènes.
 
 | Écran | Reliées automatiquement | Vues dans le navigateur | Guides joués | Scènes jouées | État |
 | --- | --- | --- | --- | --- | --- |
 | L’accueil | 57 | 34 | `person`, `visit`, `quote`, `move`, `finish` | `exercice`, `argent`, `masque`, `voix`, et 4 autres | partiel |
-| Ton planning | 14 | 15 | `diary` |  | partiel |
+| Ton planning | 16 | 15 | `diary` |  | partiel |
 | Tes clients | 6 | 5 | `import` |  | partiel |
 | Tes finances | 15 | 11 | `due`, `pay`, `expense`, `task` | `argent` | partiel |
 | Tes factures | 12 | 11 | `bill`, `rebate`, `issuer` | `argent` | partiel |
@@ -246,6 +246,7 @@ Ces tableaux sont écrits par un script, à partir de ce que les essais ont vu. 
 | Régler l’estimation | 8 | 0 |  |  | à tester |
 | La facture électronique | 17 | 0 |  |  | à tester |
 | Une facture reçue | 7 | 0 |  |  | à tester |
+| Le trajet de ta journée | 5 | 0 |  |  | à tester |
 | Les services reliés | 4 | 0 |  |  | à tester |
 | La page « Contrats » | 3 | 0 |  |  | à tester |
 | La page « SAV » | 3 | 0 |  |  | à tester |
@@ -510,6 +511,7 @@ Quand un écran change avec la fiche, le tableau en montre un exemple.
 | **Régler l’estimation** | Quel taux de cotisations dois-je mettre ?<br>Comment est calculé mon vrai salaire net ? | Choisis ton statut, vérifie le pourcentage, puis enregistre. |
 | **La facture électronique** | Dois-je choisir une plateforme agréée ?<br>Quand devrai-je envoyer des factures électroniques ?<br>Que dois-je déclarer pour mes clients particuliers ? | Note ta plateforme agréée, puis complète les clients professionnels sans SIRET. |
 | **Une facture reçue** | Comment ajouter la facture d’un fournisseur ?<br>Quel fichier donner pour une facture reçue ? | Choisis le fichier, compare avec la facture, puis prépare la dépense. |
+| **Le trajet de ta journée** | Dans quel ordre voir mes clients ?<br>Comment garder un rendez-vous à l’heure promise ? | Coche les heures promises, puis regarde l’ordre proposé. |
 | **Les services reliés** | Combien de SMS me reste-t-il ?<br>Où trouver mon numéro de compte ? | Regarde ce qui est branché, et recopie ton numéro de compte si une case le demande. |
 | **La page « Contrats »** | Comment ajouter un contrat ?<br>Combien me rapportent mes contrats ?<br>Comment facturer un contrat tous les mois ? | Touche un contrat pour planifier son passage, ou le bouton du haut pour en ajouter un. |
 | **La page « SAV »** | Comment noter une panne signalée par un client ?<br>Comment fermer un ticket ?<br>Comment passer d’un ticket à une intervention ? | Touche un ticket pour t’en occuper, ou le bouton du haut pour en noter un. |

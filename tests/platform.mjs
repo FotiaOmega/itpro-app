@@ -48,10 +48,12 @@ async function ready(more={}){
   return {...me,me,sent,box,ask,space,v,bill,link:()=>ask({do:'relier',service:'facture',account:'org-7'})};
 }
 test('Une facture émise part une seule fois, avec son contenu exact, et son état se relit',async()=>{
-  const {ask,sent,box,bill,link}=await ready();assert.equal((await ask({do:'facture',bill:bill.number})).status,422,'le compte de l’entreprise manque');assert.equal((await link()).status,200);assert.deepEqual((await ask({do:'etat',bill:bill.number})).flow,null);
+  const {ask,sent,box,bill,link,site}=await ready();assert.equal((await ask({do:'facture',bill:bill.number})).status,422,'le compte de l’entreprise manque');assert.equal((await link()).status,200);assert.deepEqual((await ask({do:'etat',bill:bill.number})).flow,null);
   const done=await ask({do:'facture',bill:bill.number});assert.equal(done.status,200,done.message);assert.equal(done.flow.state,'attente');assert.equal(sent.length,1);assert.equal(sent[0].account,'org-7');assert.equal(sent[0].xml,facturxXml(bill));assert.equal(sent[0].rule,'B2C');assert.match(sent[0].ref,new RegExp('^[0-9a-f]{12}-'+bill.number+'$'));
   const again=await ask({do:'facture',bill:bill.number});assert.equal(again.status,409);assert.equal(sent.length,1);
-  box.states['flux-1']={state:'ok',note:''};assert.equal((await ask({do:'etat',bill:bill.number})).flow.state,'ok');assert.equal((await ask({do:'facture',bill:'F-999999'})).status,404);
+  // Trop de demandes : la plateforme n'est pas interrogée. Relire un état déjà connu reste permis.
+  const limit=site.pace;site.pace={limit:async()=>({success:false})};assert.equal((await ask({do:'etat',bill:bill.number})).status,429);site.pace=limit;
+  box.states['flux-1']={state:'ok',note:''};assert.equal((await ask({do:'etat',bill:bill.number})).flow.state,'ok');site.pace={limit:async()=>({success:false})};assert.equal((await ask({do:'etat',bill:bill.number})).flow.state,'ok');site.pace=limit;assert.equal((await ask({do:'facture',bill:'F-999999'})).status,404);
 });
 test('Un refus net se corrige et se renvoie. Un silence ne se renvoie pas à l’aveugle : il se vérifie d’abord',async()=>{
   const {ask,sent,box,bill,link}=await ready();await link();box.mode='plateforme_422';assert.equal((await ask({do:'facture',bill:bill.number})).status,503);assert.equal((await ask({do:'etat',bill:bill.number})).flow,null,'rien n’est parti');

@@ -34,6 +34,7 @@ import {useWide} from './useWide';
 import {useClock} from './useClock';
 
 const Pipeline=later(()=>import('./DealsView').then(m=>m.Pipeline)),Stock=later(()=>import('./StockView').then(m=>m.Stock)),Loading=later(()=>import('./StockView').then(m=>m.Loading));
+const DayTour=later(()=>import('./TourView').then(m=>m.DayTour));
 const DisputesPanel=later(()=>import('./DisputeView').then(m=>m.DisputesPanel)),EstatesPanel=later(()=>import('./EstatesView').then(m=>m.EstatesPanel));
 const SitePanel=later(()=>import('./SiteView').then(m=>m.SitePanel)),CardPanel=later(()=>import('./CardView').then(m=>m.CardPanel)),NetworkPanel=later(()=>import('./NetworkView').then(m=>m.NetworkPanel)),PapersPanel=later(()=>import('./PapersView').then(m=>m.PapersPanel));
 const Tools=later(()=>import('./ToolsView').then(m=>m.Tools)),Fleet=later(()=>import('./FleetView').then(m=>m.Fleet)),RecordLine=later(()=>import('./Records').then(m=>m.RecordLine));
@@ -196,6 +197,7 @@ function Calendar({monthly=false,who=''}:{monthly?:boolean;who?:string}){
   {!monthly&&<div className="inline-reminders" data-help="task.line">{rows.tasks.filter(t=>!t.completed&&t.date===date&&!above.includes(t)).map(t=><button key={t.id} onClick={()=>show({type:'task',row:t})}><Clock3 size={16}/>{t.label}</button>)}</div>}
   {crew&&rows.more.leave.filter(l=>awayOn(rows,l.who,date)===l).map(l=><p key={l.id} className="hint"><CalendarOff size={15}/>{' Absence\u00a0: '+mateName(l.who,team,former)}</p>)}
   {visits.map(v=><VisitLine key={v.id} v={v}/>)}
+  {page==='calendar'&&<DayTour visits={visits} date={date} who={who}/>}
   {!visits.length&&<Empty title={day===date?job.none+' aujourd’hui':'Aucun rendez-vous ce jour'}>{open&&<button className="link" data-help="new.visit" onClick={()=>show({type:'visit',row:visitFor(company,date)})}>Planifier {job.a}</button>}</Empty>}
  </>
 }

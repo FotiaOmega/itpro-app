@@ -479,3 +479,4 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Facture électronique** (D-143) : un écran dit ce qui est déjà obligatoire, garde la plateforme choisie, montre les clients professionnels sans SIRET, et donne les totaux par jour des ventes et de l'argent reçu, au rythme de chaque régime de TVA.
 - **Facture reçue** : un PDF Factur-X ou un fichier XML se lit sur l'appareil, et la dépense est déjà remplie. Un doublon, un avoir ou la facture d'une autre entreprise se signalent.
 - **Envoi à une plateforme agréée**, d'après la norme AFNOR XP Z12-013 : écrit, essayé avec une plateforme simulée, fermé.
+- **Trajet de la journée** (D-144) : toutes les adresses du jour dans Google Maps, d'un geste. « Raccourcir le trajet », avec les cartes de l'IGN, propose un meilleur ordre autour des heures promises : écrit, essayé avec une carte simulée, fermé.

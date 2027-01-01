@@ -1,10 +1,13 @@
 import {z} from 'zod';
-import {today,type Person} from '../app/model';
+import {siteOf} from '../app/activity';
+import {postal} from '../app/facturx';
+import {today,type Person,type Quote,type Visit} from '../app/model';
 import type {Row} from '../app/kinds';
 import {lockOf,offers as usual,rightsOf,type Counter,type Offers,type Rights} from '../app/plans';
 import {may,mayWrite} from '../app/roles';
 import {linkedIds,serviceIds,services as known,type Opened,type ServiceId} from '../app/services';
 import {mobileOf,mostParts,plainSms,senderOf,smsParts} from '../app/sms';
+import {mostStops} from '../app/tour';
 import {factsOf,taskIds,tasks} from '../app/writing';
 import {stillOpen} from '../db/queries';
 import {admit,guarded,moved,sameSpace,type Identity} from './gate';
@@ -14,6 +17,7 @@ import {spend,unspend} from './plan-service';
 import {arrival,arrivals,billState,sendBill} from './flows';
 import {flowId} from './platform';
 import {closedAccount,error,hasty,notAllowed,reply,rushed} from './requests';
+import type {Address,Mapper} from './map';
 import type {Services} from './services';
 import {countVolume} from './volume';
 
@@ -33,10 +37,12 @@ const orders=z.discriminatedUnion('do',[
  z.object({do:z.literal('facture'),bill:z.string().min(1).max(36)}).strict(),
  z.object({do:z.literal('etat'),bill:z.string().min(1).max(36)}).strict(),
  z.object({do:z.literal('recues')}).strict(),
- z.object({do:z.literal('recue'),flow:z.string().regex(flowId)}).strict()
+ z.object({do:z.literal('recue'),flow:z.string().regex(flowId)}).strict(),
+ z.object({do:z.literal('lieux'),visits:z.array(id).min(1).max(mostStops)}).strict(),
+ z.object({do:z.literal('trajet'),points:z.array(z.tuple([z.number().min(-90).max(90),z.number().min(-180).max(180)])).min(2).max(mostStops+2)}).strict()
 ]);
 const shapes:Partial<Record<ServiceId,RegExp>>={google:/^accounts\/\d+\/locations\/\d+$/,lettre:/^\d{1,12}$/,facture:/^[\w.:-]{1,64}$/};
-const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture'} as const;
+const needs={sms:'sms',texte:'texte',google:'google',lettre:'lettre',suivi:'lettre',facture:'facture',etat:'facture',recues:'facture',recue:'facture',lieux:'carte',trajet:'carte'} as const;
 const closed=()=>error('Cette fonction n’est pas ouverte.',404);
 type Dispute=Row<'dispute'>;
 
@@ -63,9 +69,10 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   }
   const service=needs[order.do],rights=rightsOf(sub,now,offers),lock=lockOf(rights,known[service].feature);
   if(!services[service])return closed();
-  if(order.do==='sms'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'?!may(role,'money'):!office)return notAllowed();
+  if(order.do==='sms'||service==='carte'?!mayWrite(role,'visit'):order.do==='texte'?!mayWrite(role,'visit')&&!office:service==='facture'?!may(role,'money'):!office)return notAllowed();
   if(lock)return error(lock,402);
-  if(await rushed(pace,'outside:'+owner))return hasty();
+  const hurried=()=>rushed(pace,'outside:'+owner);
+  if(order.do!=='etat'&&await hurried())return hasty();
   const linked=async()=>(await db.prepare('SELECT account FROM links WHERE company=? AND service=?').bind(owner,service).first<{account:string}>())?.account;
   // Le quota se prend avant l'appel. Un refus net du prestataire le rend : rien n'est parti. Un silence ne le rend pas, car le message est peut-être passé.
   async function counted(kind:'sms'|'ai',count:number,most:number,many:string,run:()=>Promise<object>){
@@ -90,9 +97,11 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
    const {role:said,most}=tasks[order.task];
    return counted('ai',1,rights.limits.ai,'textes',async()=>({text:(await services.texte!.write({role:said+' '+most+' signes au plus.',facts:factsOf(order.facts),most})).slice(0,most*2)}));
   }
+  if(order.do==='trajet')return reply({legs:await services.carte!.legs(order.points)});
+  if(order.do==='lieux')return findPlaces(db,owner,order.visits,office?'':account,services.carte!);
   const own=await linked();
   if(!own)return error('Relie d’abord ton compte chez '+known[service].by+', dans «\u00a0Réglages\u00a0», «\u00a0Services reliés\u00a0».',422);
-  const at={db,owner,platform:services.facture!,account:own,now};
+  const at={db,owner,platform:services.facture!,account:own,now,hurried};
   if(order.do==='facture')return sendBill(at,order.bill);
   if(order.do==='etat')return billState(at,order.bill);
   if(order.do==='recues')return arrivals(at);
@@ -123,6 +132,14 @@ export function outsideRequest(request:Request,identity:Identity<User>,db:Db,{se
   if(!done){failed('lre_kept_late',Error('conflit'));await db.prepare("UPDATE records SET payload=json_set(payload,'$.lre',?,'$.tracking',?,'$.sent',?,'$.rev',revision+1),revision=revision+1 WHERE owner=? AND id=? AND kind='dispute'").bind(key,sent.tracking,day,owner,row.id).run()}
   return reply({row:done??JSON.parse((await db.prepare('SELECT payload FROM records WHERE owner=? AND id=?').bind(owner,row.id).first<{payload:string}>())?.payload??found.dispute)});
  });
+}
+// Où se trouvent les travaux d'une journée. Les adresses viennent de la base, sans le nom du client ni celui de l'immeuble.
+async function findPlaces(db:Db,owner:string,visits:string[],only:string,map:Mapper){
+ const marks=visits.map(()=>'?').join(),{results}=await db.prepare("SELECT v.payload AS visit,p.payload AS person,q.payload AS quote FROM records v LEFT JOIN records p ON p.owner=v.owner AND p.id=v.client AND p.kind='person' LEFT JOIN records q ON q.owner=v.owner AND q.id=json_extract(v.payload,'$.quote') AND q.kind='quote' WHERE v.owner=? AND v.kind='visit' AND v.id IN ("+marks+") AND (?='' OR EXISTS (SELECT 1 FROM json_each(v.payload,'$.who') w WHERE w.value=?))").bind(owner,...visits,only,only).all<{visit:string;person:string|null;quote:string|null}>();
+ const firm=await db.prepare("SELECT json_extract(payload,'$.address') AS address FROM companies WHERE id=?").bind(owner).first<{address:string|null}>(),part=(text:string):Address|null=>{const {code,city,lines}=postal(text);return code?{street:lines.at(-1)??'',code,city}:null};
+ const spots=results.map(r=>{const visit=JSON.parse(r.visit) as Visit;return {id:visit.id,address:part(siteOf(visit,r.quote?[JSON.parse(r.quote) as Quote]:[],r.person?JSON.parse(r.person) as Person:undefined).join('\n'))}}).sort((a,b)=>visits.indexOf(a.id)-visits.indexOf(b.id)),home=part(firm?.address??'');
+ const asked=[...spots.flatMap(s=>s.address?[s.address]:[]),...(home?[home]:[])],found=asked.length?await map.find(asked):[];let next=0;
+ return reply({places:Object.fromEntries(spots.map(s=>[s.id,s.address?found[next++]??null:null])),home:home?found[next]??null:null});
 }
 function pdfOf(file:string){
  try{const all=Uint8Array.from(atob(file.replace(/^data:/,'')),c=>c.charCodeAt(0));return all.length<=biggest&&String.fromCharCode(...all.slice(0,5))==='%PDF-'?all:null}catch{return null}

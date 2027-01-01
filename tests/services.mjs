@@ -4,10 +4,11 @@ import test from 'node:test';
 import {featuresOf,limitsOf,offers,offersFor,planIds} from '../app/plans.ts';
 import {declared,serviceIds,services} from '../app/services.ts';
 import {mobileOf,plainSms,senderOf,smsParts} from '../app/sms.ts';
+import {mapperOf} from '../lib/map.ts';
 import {ar24Signature,registrarOf,servicesFor,texterOf,wallOf,writerOf} from '../lib/services.ts';
 
 const local='http://localhost:5173/api/outside',online='https://arwetowa.test/api/outside';
-const keys={BREVO_API_KEY:'cle',SMS_OUVERT:'oui',AR24_JETON:'jeton',AR24_CLE:'secret',ANTHROPIC_CLE:'cle',GOOGLE_JETON:'jeton',PLATEFORME_URL:'https://api.plateforme.test',PLATEFORME_CONNEXION:'https://auth.plateforme.test',PLATEFORME_CLIENT:'a',PLATEFORME_SECRET:'b'};
+const keys={BREVO_API_KEY:'cle',SMS_OUVERT:'oui',AR24_JETON:'jeton',AR24_CLE:'secret',ANTHROPIC_CLE:'cle',GOOGLE_JETON:'jeton',PLATEFORME_URL:'https://api.plateforme.test',PLATEFORME_CONNEXION:'https://auth.plateforme.test',PLATEFORME_CLIENT:'a',PLATEFORME_SECRET:'b',CARTE:'oui'};
 // Un réseau de papier : il garde ce qui part, et rend la réponse choisie.
 function network(...answers){const sent=[];return {sent,call:async(url,init={})=>{sent.push({url:String(url),...init});const [status,body]=answers.shift()??[200,{}];return new Response(typeof body==='string'?body:JSON.stringify(body),{status})}}}
 
@@ -23,8 +24,8 @@ test('Un prestataire ouvert est nommé le même jour dans la page « Confidentia
 });
 
 test('Les prestataires simulés ne répondent que sur un ordinateur de développement, jamais à une vraie adresse',()=>{
-  const env={SIMULATIONS:'sms, lettre,texte,google,facture,inconnu'};
-  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['facture','google','lettre','sms','texte']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
+  const env={SIMULATIONS:'sms, lettre,texte,google,facture,carte,inconnu'};
+  assert.deepEqual(Object.keys(servicesFor(env,local)).sort(),['carte','facture','google','lettre','sms','texte']);assert.deepEqual(servicesFor(env,online),{});assert.deepEqual(servicesFor({SIMULATIONS:'sms'},'https://essai.itpro68.com/api/outside'),{},'l’adresse d’essai a de vrais visiteurs');
   for(const service of Object.values(servicesFor(env,local)))assert.equal(service.by,'simulation');
 });
 
@@ -84,4 +85,20 @@ test('Google reçoit un texte et une image publique, pour la fiche de cet artisa
   assert.equal(sent[0].url,'https://mybusiness.googleapis.com/v4/accounts/1/locations/2/localPosts');assert.deepEqual(JSON.parse(sent[0].body),{languageCode:'fr',summary:'Salle de bain refaite à Colmar',topicType:'STANDARD',media:[{mediaFormat:'PHOTO',sourceUrl:'https://arwetowa.test/i/1.jpg'}]});
   // Un chemin écrit à la main ne sort pas de l'adresse de Google.
   for(const account of ['../../evil','accounts/1','accounts/1/locations/2?x=1',''])await assert.rejects(wall.publish({account,text:'x'}),error=>error.message==='google_compte',account);
+});
+
+test('La carte reçoit une adresse sans nom, et ne se trompe pas de commune',async()=>{
+  const spot=(lng,lat,properties)=>[200,{features:[{geometry:{coordinates:[lng,lat]},properties}]}],{sent,call}=network(spot(7.3359,47.7508,{postcode:'68100',type:'housenumber',label:'3 Rue des Lilas 68100 Mulhouse'}),spot(2.35,48.85,{postcode:'75001',type:'street'}),spot(7.35,48.08,{postcode:'68000',type:'municipality'}),[200,{features:[]}],[200,{features:[{geometry:{coordinates:['x',1]},properties:{postcode:'68000'}}]}]),map=mapperOf({CARTE:'oui'},call);
+  const lilas={street:'3 rue des Lilas',code:'68100',city:'Mulhouse'};assert.deepEqual(await map.find([lilas]),[{at:[47.7508,7.3359],rough:false}]);const url=new URL(sent[0].url);assert.equal(url.origin+url.pathname,'https://data.geopf.fr/geocodage/search');assert.deepEqual([url.searchParams.get('q'),url.searchParams.get('postcode'),url.searchParams.get('limit'),url.searchParams.get('index')],['3 rue des Lilas 68100 Mulhouse','68100','1','address']);
+  // Une autre commune que celle écrite n'est pas une réponse. Le centre de la commune en est une, à peu près. Rien, c'est rien.
+  assert.deepEqual(await map.find([lilas]),[null]);assert.deepEqual(await map.find([{...lilas,code:'68000',city:'Colmar'}]),[{at:[48.08,7.35],rough:true}]);assert.deepEqual(await map.find([lilas]),[null]);assert.deepEqual(await map.find([{...lilas,code:'68000'}]),[null]);
+  assert.equal(mapperOf({}),null);
+});
+test('Le trajet passe par chaque client dans l’ordre, et rend les kilomètres et les minutes de chaque bout',async()=>{
+  const {sent,call}=network([200,{distance:30000,duration:40,portions:[{distance:10000,duration:15},{distance:20000,duration:25}]}],[200,{distance:5000,duration:6,portions:[{distance:5000,duration:6}]}],[200,{portions:[{distance:1}]}],[200,{portions:[{distance:1,duration:1}]}],[504,'panne']),map=mapperOf({CARTE:'oui'},call);
+  assert.deepEqual(await map.legs([[48.08,7.35],[47.75,7.34],[47.59,7.56]]),[{km:10,minutes:15},{km:20,minutes:25}]);const url=new URL(sent[0].url),ask=key=>url.searchParams.get(key);assert.equal(url.origin+url.pathname,'https://data.geopf.fr/navigation/itineraire');
+  assert.deepEqual([ask('resource'),ask('profile'),ask('optimization'),ask('start'),ask('intermediates'),ask('end'),ask('distanceUnit'),ask('timeUnit'),ask('getSteps'),ask('crs')],['bdtopo-osrm','car','fastest','7.35,48.08','7.34,47.75','7.56,47.59','meter','minute','false','EPSG:4326']);
+  await map.legs([[48.08,7.35],[47.75,7.34]]);assert.equal(new URL(sent[1].url).searchParams.get('intermediates'),null);
+  // Un trajet incomplet ne s'invente pas.
+  for(let i=0;i<2;i++)await assert.rejects(map.legs([[1,1],[2,2],[3,3]]),error=>error.message==='carte_trajet');await assert.rejects(map.legs([[1,1],[2,2]]),error=>error.message==='carte_504');
 });

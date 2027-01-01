@@ -5,12 +5,12 @@ import type {Person} from '../app/model';
 import {digest} from '../app/seal';
 import {failed} from './journal';
 import type {FlowState,Platform,Rule} from './platform';
-import {error,reply} from './requests';
+import {error,hasty,reply} from './requests';
 
 // L'envoi d'une facture à la plateforme agréée, et les factures qu'elle a reçues. La facture part telle qu'elle est en base : l'écran n'en donne que le numéro.
 // La place se réserve avant l'envoi, et un silence ne la rend pas : la facture est peut-être arrivée. « Où en est l'envoi » le vérifie, avec notre référence.
 type Db=Pick<D1Database,'prepare'>;
-type At={db:Db;owner:string;platform:Platform;account:string;now:number};
+type At={db:Db;owner:string;platform:Platform;account:string;now:number;hurried:()=>Promise<boolean>};
 type Flow={flow:string;state:'envoi'|'doute'|FlowState['state'];at:number;note:string};
 const rules:Record<Channel,Rule>={pro:'B2B',public:'B2G',etranger:'B2BInt',particulier:'B2C'},inFlight=120_000,recent=60*864e5;
 const referenceOf=async(owner:string,number:string)=>(await digest(owner)).slice(0,12)+'-'+number;
@@ -37,9 +37,11 @@ export async function sendBill({db,owner,platform,account,now}:At,number:string)
  }
  return shown(await rowOf(db,owner,number));
 }
-export async function billState({db,owner,platform,account,now}:At,number:string){
+export async function billState({db,owner,platform,account,now,hurried}:At,number:string){
  const row=await rowOf(db,owner,number);
  if(!row||row.state==='ok'||row.state==='erreur'||row.state==='envoi'&&now-row.at<inFlight)return shown(row);
+ // Relire une facture ne coûte rien. Interroger la plateforme compte dans la limite de débit.
+ if(await hurried())return hasty();
  let flow=row.flow;
  if(!flow){
   flow=await platform.find(account,await referenceOf(owner,number));

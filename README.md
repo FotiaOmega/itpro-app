@@ -361,12 +361,12 @@ Avant de l'ouvrir pour de vrai :
 
 ## Les services extérieurs
 
-Cinq services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
+Six services sont écrits et essayés avec un prestataire simulé, puis fermés : envoyer un SMS, proposer un texte, envoyer une lettre recommandée électronique, publier sur la fiche Google, remettre une facture à la plateforme agréée, raccourcir le trajet de la journée. Tant qu'aucun n'est branché, aucun écran n'en parle (D-142).
 
 Pour les essayer sur ton ordinateur, sans que rien ne parte, ajoute ces lignes dans `.dev.vars`, puis lance `npm run dev` :
 
 ```
-SIMULATIONS=sms,lettre,texte,google,facture
+SIMULATIONS=sms,lettre,texte,google,facture,carte
 QUOTAS=sms=50,ai=100
 ```
 
@@ -380,6 +380,7 @@ QUOTAS=sms=50,ai=100
 | Publication | Google | `GOOGLE_JETON` | L'accès de Google aux fiches d'établissement, accordé sur demande. Le jeton de chaque artisan reste à écrire |
 
 | Facture électronique | La plateforme agréée choisie, par la norme AFNOR XP Z12-013 | `PLATEFORME_URL`, `PLATEFORME_CONNEXION`, `PLATEFORME_CLIENT`, `PLATEFORME_SECRET` | Un contrat avec une plateforme de la [liste officielle](https://www.impots.gouv.fr/je-consulte-la-liste-des-plateformes-agreees), et un essai dans son bac à sable |
+| Trajet de la journée | IGN, par la Géoplateforme, service public | `CARTE=oui`, sans clé | Dire dans les textes juridiques que les adresses des clients y passent, sans leur nom |
 
 Un vrai prestataire ne s'ouvre pas avec sa seule clé. Dans cet ordre :
 

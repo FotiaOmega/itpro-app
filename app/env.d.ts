@@ -36,6 +36,8 @@ declare namespace Cloudflare {
     PLATEFORME_CONNEXION?: string
     PLATEFORME_CLIENT?: string
     PLATEFORME_SECRET?: string
+    // « oui » : les adresses et les itinéraires de l'IGN, pour l'ordre de la tournée. Aucune clé.
+    CARTE?: string
   }
 }
 // Une feuille de style lue comme du texte, pour l'écrire dans une page publique.
