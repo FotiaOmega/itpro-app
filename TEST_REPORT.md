@@ -1,6 +1,45 @@
 # Rapport de tests
 
-Phases 1 et 2 sur 3, sur la branche `claude/nice-fermi-hmqj8s`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+Phases 1, 2 et début de la phase 3, sur la branche `claude/nice-fermi-hmqj8s`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+
+## Phase 3, première partie, le 1er janvier 2027 (lots 26 à 30)
+
+| Contrôle | Commande | Résultat |
+| --- | --- | --- |
+| Tests | `npm test` | 1 274, avec Node 22 et Node 24 : 1 270 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : leur code n'a pas changé depuis le lot 12 |
+| Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler |
+| Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies. Le programme pèse 1 775 Ko compressés |
+| Essais dans Chromium, téléphone, tablette et ordinateur | ceux de `npm run essai`, lancés un par un | 55 sur 55, 3 232 vérifications. Ceux que les derniers changements touchent ont été relancés sur le code final |
+| Petits écrans et texte agrandi jusqu'au double | `etroit.mjs` | 28 560 écrans dessinés, à sept réglages et pour trois métiers : aucun mot coupé, rien ne dépasse |
+| Chaque écran et chaque explication | `tour.mjs` | 206 écrans sur 206. « Montre-moi » essayé pour 1 091 explications |
+| Accessibilité, par axe-core | `accessibilite.mjs` | 281 écrans ou états, en clair et en sombre : aucun défaut |
+| Moteur de Safari, sous Linux | `npm run essai:safari` | Réussi, 19 vérifications |
+| Connexion : code reçu, vingt demandes d'affilée | `npm run essai:connexion`, première partie | Réussie, 7 vérifications |
+| Migrations 0006 à 0015 sur une base déjà remplie | `tests/upgrade.mjs` | Aucune ligne changée, la même base qu'une neuve, et l'artisan se reconnecte |
+| Copie de secours et restauration, avec le vrai Wrangler | `npm run essai:copie` | 8 sur 8 |
+| Factures, relues par un outil indépendant | `npm run essai:facture` | 13 sur 13, dont une sous-traitance sans TVA |
+| Vidéos allégées, relues par ffmpeg | une fois, à la main | 97 Mo à 6,6 Mo, et 61 Mo en 4K à 2,6 Mo. Son identique, durée et sens gardés |
+| Fautes introduites exprès, lots 27 à 30 | `node tests/support/fautes.mjs` | 75. Quinze passaient d'abord : quatorze sont maintenant attrapées. La dernière n'a pas d'effet, une seconde barrière l'arrête |
+| Vulnérabilités connues, dans ce qui est livré | `npm audit --omit=dev` | 0 |
+
+### Ce que cette vérification a trouvé
+
+Tout est corrigé, et un test ou un essai garde chaque cas.
+
+- **Des mots coupés avec un texte agrandi** de moitié ou du double : plus aucun.
+- **Une consigne d'aide qui cachait le bas du bouton montré**, sur un téléphone lent. L'essai « tour » échouait pour cela une fois sur deux.
+- **Deux dates différentes pour le même droit** : l'artisan lisait « au moins » et son client une date, sans les jours fériés d'Alsace et de Moselle.
+- **Une explication jamais vue** dans un navigateur, celle du lieu où ranger les articles importés.
+- **Deux essais qui échouaient au hasard** : un navigateur qui ne s'éteignait pas, et un code périmé quand la demi-minute changeait.
+
+### Pas vérifié
+
+Tout ce que dit la liste de la phase 2 plus bas reste vrai, sauf le texte agrandi. En plus :
+
+- **Une vidéo allégée sur un vrai téléphone** : essayée dans Chromium seulement. Le moteur de Safari installé ici n'a pas de codec vidéo, et une vidéo d'iPhone au format H.265 n'a pas pu être essayée : le navigateur d'essai ne sait pas la lire.
+- **Les règles de droit des lots 27 et 29** : relues dans des extraits officiels, pas dans les pages entières, que ce poste ne peut pas ouvrir.
+- **L'import d'articles** avec le tableau d'un vrai fournisseur.
+- **Les contrôles de GitHub** : ils ne partent que pour une demande de fusion ou pour `main`, donc jamais sur ces envois. Les mêmes commandes ont été lancées ici, sauf la recherche de secrets.
 
 ## Fin de la phase 2, le 1er janvier 2027 (lots 13 à 25)
 

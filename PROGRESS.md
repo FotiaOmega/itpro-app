@@ -608,3 +608,16 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Aide, « Montre-moi »** : sur un téléphone lent, le texte de la consigne arrivait après elle et couvrait le bas de la commande montrée. Elle la dégage maintenant quand elle grandit. C'est ce défaut qui faisait échouer l'essai « tour » une fois sur deux.
 - **Essais du navigateur** : un essai terminé ne reste plus bloqué quand Chromium refuse de s'éteindre.
 
+**Résultats des tests.** 6 tests nouveaux, et l'essai `videos` : une vidéo de 1 080 lignes et soixante images par seconde va jusqu'au fichier rangé, et se relit debout, avec ses couleurs et son son. Deux grosses vidéos faites par ffmpeg passent de 97 à 6,6 Mo et de 61 à 2,6 Mo. Vingt fautes introduites exprès : six passaient, cinq sont attrapées, la sixième n'a pas d'effet. Le contrôle de fin des lots 26 à 30 est dans `TEST_REPORT.md` : 1 274 tests et 55 essais, aucun échec.
+
+**Problèmes restants.** Aucun vrai téléphone n'a allégé de vidéo, et le format H.265 des iPhone n'a pas pu être essayé. Les documents restent fermés tant que le rangement R2 n'est pas ouvert (D-092).
+
+## Ce qui reste de la phase 3
+
+Tout ce qui pouvait se faire sans clé, sans argent et sans accord est fait. La suite attend Guillaume :
+
+1. Passer les migrations 0006 à 0015 sur la base d'essai, puis fusionner la branche dans `main` (README, « La version d'essai »).
+2. Dire ce que la phase 3 doit contenir : sa demande n'est pas encore arrivée.
+3. Valider ou refuser les décisions « À valider », jusqu'à D-159.
+
+Ensuite viennent une personne dans plusieurs entreprises, le jeton Google de chaque artisan et la preuve de son compte, avec une migration 0016.
