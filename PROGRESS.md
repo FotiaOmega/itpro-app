@@ -514,9 +514,10 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 - **Accessibilité** : 277 écrans ou états contrôlés en clair et en sombre. Un filtre blanc sur fond blanc est corrigé.
 - **Ouverture** : dix-sept écrans partaient pour rien, à cause d'une seule fonction. De 466 à 380 Ko, et un test surveille cette liste (`tests/load.mjs`).
 - **Réseau qui tombe pendant l'ouverture** : sur le moteur de Safari, un seul fichier perdu bloquait l'application sur « Ouverture de ton espace… », même rechargée. C'est un défaut connu de Safari (270357), que les écrans à la demande du lot 13 rendaient bien plus probable. La page le dit maintenant, et « Réessayer » la débloque. Une fenêtre dont le fichier tarde s'ouvre tout de suite, au lieu de ne rien montrer (`tests/navigateur/lent.mjs`).
-- **Essais et tests remis d'aplomb** : trois essais vieillis ou dépendants de la date, deux tests qui échouaient au hasard, et des scènes à heure fixe.
+- **Aide** : chacune des 1 250 explications a été vue dans un navigateur, sauf celles qui répondent à une question sans bouton. Six essais vont plus loin pour cela, dont l'étiquette de garantie scannée et le code donné de vive voix.
+- **Essais et tests remis d'aplomb** : trois essais vieillis ou dépendants de la date, trois qui échouaient au hasard, et des scènes à heure fixe.
 
-**Résultats des tests.** 1241 tests, avec Node 22 et Node 24, et à deux dates à risque. La suite complète des essais est à rejouer après la correction du réseau lent.
+**Résultats des tests.** 1242 tests, avec Node 22 et Node 24. Les 54 essais du navigateur passent, avec 3 203 vérifications, et 19 autres dans le moteur de Safari. Les dix migrations en attente ont été passées sur une base locale déjà remplie, arrêtée à 0005 comme celle de la version d'essai : aucune ligne perdue. La connexion avec la case Turnstile n'a pas pu être essayée d'ici.
 
 **Problèmes restants.** Aucun vrai appareil, aucun vrai prestataire, aucune migration de la phase 2 en ligne. Avec un texte agrandi de moitié sur un téléphone, quelques mots dépassent encore. L'ouverture pèse 80 Ko de plus qu'à la fin de la phase 1.
 

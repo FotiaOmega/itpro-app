@@ -1,8 +1,72 @@
 # Rapport de tests
 
-Phase 1 sur 3, sur la branche `claude/nice-fermi-hmqj8s`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+Phases 1 et 2 sur 3, sur la branche `claude/nice-fermi-hmqj8s`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
 
-## Fin de la phase, le 31 décembre 2026 (lots 7 à 12)
+## Fin de la phase 2, le 1er janvier 2027 (lots 13 à 25)
+
+| Contrôle | Commande | Résultat |
+| --- | --- | --- |
+| Tests | `npm test` | 1 242 sur 1 242, avec Node 22 et Node 24. Aussi, la veille, avec l'horloge avancée au 28 mars 2027 (changement d'heure) et au 29 février 2028 |
+| Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler |
+| Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies, pour la vraie version et pour l'essai. Le programme pèse 1 762 Ko compressés |
+| Essais dans Chromium, téléphone, tablette et ordinateur | `npm run essai` | 54 sur 54, 3 203 vérifications |
+| Petits écrans et texte agrandi | `etroit.mjs`, dans `npm run essai` | 4 040 écrans dessinés, à cinq largeurs : aucun mot coupé, rien ne dépasse |
+| Chaque écran et chaque explication | `tour.mjs`, dans `npm run essai` | 205 écrans sur 205. « Montre-moi » essayé pour 1 085 explications |
+| Accessibilité, par axe-core | `accessibilite.mjs`, dans `npm run essai` | 277 écrans ou états de plus que les 99 de la phase 1, en clair et en sombre : aucun défaut |
+| Moteur de Safari, sous Linux | `npm run essai:safari` | Réussi, 19 vérifications. Le parcours principal et les coupures de réseau, pas les modules de la phase 2 |
+| Réseau lent ou coupé pendant l'ouverture | `lent.mjs`, dans `npm run essai` | Réussi. Aussi, une fois, avec chacun des 45 fichiers de la page perdu à son tour : la page propose toujours une sortie, et elle marche |
+| Connexion : code reçu, vingt demandes d'affilée | `npm run essai:connexion`, première partie | Réussie, 7 vérifications |
+| Copie de secours et restauration, avec le vrai Wrangler | `npm run essai:copie` | 8 sur 8 |
+| Factures, relues par un outil indépendant | `npm run essai:facture` | 12 sur 12 |
+| Fautes introduites exprès, pendant toute la phase | `node tests/support/fautes.mjs` | 501. Les tests sont complétés à chaque fois. Huit restent : sans effet possible aujourd'hui, ou arrêtées par une seconde barrière |
+| Vulnérabilités connues, dans ce qui est livré | `npm audit --omit=dev` | 0 |
+| Secrets oubliés dans l'historique | gitleaks, sur les 68 envois de la branche | Aucun. Un exemple publié dans la RFC 8291 ressemble à une clé : `.gitleaksignore` l'écarte |
+
+### Ce que cette dernière vérification a trouvé
+
+Tout est corrigé, et un test ou un essai garde chaque cas.
+
+- **Une application bloquée, dans le moteur de Safari** : si le réseau tombait pendant l'ouverture, il gardait l'échec en mémoire. L'application restait sur « Ouverture de ton espace… », même rechargée. C'est un défaut connu de Safari ([270357](https://bugs.webkit.org/show_bug.cgi?id=270357)), signalé sur Safari 17 et corrigé par WebKit le 10 octobre 2026 : un téléphone pas mis à jour l'a toujours. Aucun vrai iPhone n'a pu le confirmer ici. Le chargement à la demande du lot 13 le rendait bien plus probable. La page relit maintenant ses fichiers avant de se recharger.
+- **Une fenêtre qui ne s'ouvrait pas** tant que son fichier n'était pas arrivé, sans rien dire. Elle s'ouvre tout de suite, et propose de réessayer si le fichier se perd.
+- **Une feuille de style perdue** laissait l'application sans habillage. Elle se redemande toute seule.
+- **Un filtre invisible** : sur la page Documents, « Rangement » était écrit en blanc sur fond blanc, en thème clair.
+- **Des mots coupés sur un petit téléphone** (320 px) : « Démarrer » à l'accueil, les onglets de l'équipe, « Intervention » sur la fiche d'un appareil.
+- **Des boutons sous « Aide »** sur ce même écran : « Démarrer », « Garder sur cet appareil » et « Contact juridique ».
+- **Une ouverture trop lourde** : une seule fonction mal rangée faisait partir dix-sept écrans pour rien. De 466 à 380 Ko.
+- **Huit explications jamais vues dans un navigateur** : six essais vont maintenant jusque-là, dont l'étiquette de garantie scannée par quelqu'un sans compte et l'accès à l'espace client avec un code donné de vive voix.
+- **Trois essais à remettre à jour** : celui des photos cherchait un ancien bouton, celui des guides ratait les premiers jours du mois, et le tour s'arrêtait aux écrans de la phase 1.
+- **Deux tests qui échouaient au hasard**, environ une fois sur cent : ils cherchaient un nombre dans une réponse qui contient un identifiant tiré au sort.
+- **Un essai qui échouait au hasard**, celui des notifications : le navigateur d'essai perd parfois une notification qu'il vient d'accepter, même avec un programme de deux lignes. L'essai regarde maintenant ce que notre programme demande, et ce que le navigateur répond.
+
+### Vitesse et mémoire
+
+Chromium, téléphone ralenti quatre fois, 2 600 fiches. Les deux versions mesurées l'une après l'autre sur la même machine, trois fois chacune, valeur du milieu.
+
+| Geste | Fin de la phase 1 | Fin de la phase 2 |
+| --- | --- | --- |
+| Ouvrir l'application | 443 ms | 505 ms |
+| Ouvrir Clients | 99 ms | 110 ms |
+| Ouvrir Finances | 127 ms | 134 ms |
+| Ouvrir Planning | 99 ms | 123 ms |
+| Mémoire à l'ouverture, puis après trente changements de page | 7,2 puis 8,3 Mo | 8,8 puis 11,5 Mo |
+| JavaScript au démarrage, compressé | 300 Ko | 380 Ko |
+| Base : tout lire, 3 000 fiches | 3 002 lignes | 3 004 lignes |
+| Base : relire sans changement | 1 ligne | 1 ligne |
+
+### Pas vérifié
+
+- **De vrais appareils** : aucun iPhone, iPad, Android, Mac ni PC. Le scanner, les notifications, la vidéo, la position en route et l'appareil photo n'ont tourné que dans Chromium. Firefox n'a pas pu être téléchargé ici.
+- **De vrais prestataires** : les treize services extérieurs, le paiement des clients et les abonnements n'ont parlé qu'à des prestataires simulés. Aucun SMS, aucune lettre, aucun appel, aucun argent n'est parti.
+- **La base en ligne** : les migrations 0006 à 0015 n'ont tourné qu'en local. Celle de la version d'essai s'arrête à 0005.
+- **La case Turnstile** : `challenges.cloudflare.com` n'est pas joignable d'ici. La seconde partie de `npm run essai:connexion` reste à lancer ailleurs.
+- **L'allemand et l'anglais** : aucun traducteur ne les a relus.
+- **Le droit** : aucun avocat ni expert-comptable n'a relu un texte, un devis, une facture ou une lettre.
+- **Les taux de 2027** : le 1er janvier, aucune page officielle ne les confirme encore. L'application garde ceux de 2026 et le dit à l'écran.
+- **Le format PDF/A-3 des factures** : les données sont contrôlées, pas l'enveloppe, faute de l'outil veraPDF.
+- **Un texte agrandi de moitié ou plus** sur un téléphone : quelques mots dépassent encore de leur bouton. À un quart en plus, tout tient.
+- **Beaucoup d'artisans en même temps** : aucun essai de charge.
+
+## Fin de la phase 1, le 31 décembre 2026 (lots 7 à 12)
 
 | Contrôle | Commande | Résultat |
 | --- | --- | --- |
