@@ -173,6 +173,9 @@ export const filled=({more,...rows}:Store)=>[...Object.values(rows),...Object.va
 // Le nom d'une fiche, quelle qu'elle soit.
 export const nameOf=(row:Entry)=>row.kind==='person'?row.name:isKind(row.kind)?titleOf(row as Extra):(row as Visit).label;
 export function total(v:Visit){return v.price+v.parts+v.travel}
+// Le plus grand numéro qu'un devis peut apporter lui-même, depuis une sauvegarde. Au-delà, le fichier a été modifié : le numéro suivant
+// finirait par dépasser la limite de la fiche, et ce devis ne s'enregistrerait plus.
+export const seqMost=999_999;
 export const quoteNumber=(q:Pick<Quote,'seq'>)=>q.seq?'D-'+String(q.seq).padStart(6,'0'):'';
 // Une recette compte le jour où l'argent est reçu. Une annulation ou un remboursement compte en moins.
 export function monthStats(s:Store,month:string){
