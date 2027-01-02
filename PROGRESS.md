@@ -630,7 +630,7 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Problèmes restants.** Aucun vrai téléphone n'a pris la photo d'une pièce : l'écart mesuré est juste sur un dessin, et dépend en vrai de la façon de tenir l'appareil. Aucun artisan n'a essayé les modèles.
 
-**Ce qui n'est pas repris.** L'autre logo et les noms techniques de la branche `renommage-arwetowa` (demande n° 6) : le logo est un choix de Guillaume, et les noms techniques restent ceux de D-078. TypeScript 7 et ESLint 10 (demande n° 5) : le premier retire le compilateur dont trois tests se servent, et les règles de lecture de React n'acceptent pas encore le second.
+**Ce qui n'est pas repris.** L'autre logo et les noms techniques de la branche `renommage-arwetowa` (demande n° 6) : le logo est un choix de Guillaume, et les noms techniques restent ceux de D-078. TypeScript 7 et ESLint 10 (demande n° 5) : le premier retire le compilateur dont les tests et les règles d'écriture se servent, et les règles de lecture de React n'acceptent pas encore le second.
 
 ## Ce qui reste de la phase 3
 
