@@ -12,27 +12,22 @@ Environ 106 000 contrôles tirés au hasard, toujours les mêmes pour une même 
 
 `securite.mjs` attaque aussi une fiche de chaque module, et `site.mjs` lit lui-même la liste des routes et des pages : un genre de fiche ou une route de plus y entrent tout seuls.
 
-## Résultat du 1er janvier 2027, après la phase 2
+## Résultat du 2 janvier 2027
 
-82 scénarios, 106 190 contrôles, 2 échecs connus avec la graine 1. Une seconde graine, sans `site.mjs`, en montre un de plus.
+82 scénarios, 106 190 contrôles, aucun échec avec la graine 1. Aucun non plus avec la graine 2, sans `site.mjs`.
 
-| Point | État |
-| --- | --- |
-| Un devis numéroté 999999999 bloque la modification du suivant. Il faut une demande fabriquée ou une sauvegarde modifiée, et seule l'entreprise qui le fait est touchée | **Reste**, sans gravité |
-| Un contact dont une seule note tient sur 100 000 lignes demande quatre à cinq secondes | **Reste**, sans gravité |
-| Après plusieurs avoirs partiels, quand il ne reste presque rien d'une facture, sa TVA restante peut valoir −0,01 € : 1 cas sur 2 000. Le total reste juste | **Reste**, sans gravité |
+Une chose est normale : sur une facture presque entièrement payée par des acomptes, la TVA du dernier centime peut valoir −0,01 €, dans 4 cas sur 2 000. Chaque ligne s'arrondit au centime, et le total reste juste.
 
-La TVA du dernier centime peut aussi valoir −0,01 € sur une facture presque entièrement payée par des acomptes : 4 cas sur 2 000. Chaque ligne s'arrondit au centime.
-
-## Premier résultat, le 28 décembre 2026
-
-79 scénarios, 90 399 contrôles. Le premier passage avait trouvé huit points. Six sont corrigés :
+## Ce que la campagne a fait corriger
 
 | Point | État |
 | --- | --- |
-| Un agenda « tous les 7 jours, le lundi » qui commence un autre jour figeait la page | Corrigé : la série est signalée |
-| Un client effacé restait dans son brouillon de facture | Corrigé (D-086) |
-| Aucune règle contre les scripts étrangers | Corrigé (`pagePolicy()`, `lib/private-response.ts`) |
-| Un compte pouvait remplir la base | Corrigé (D-087, D-091) |
-| Un taux de TVA dépassé d'un centime par plusieurs acomptes | Corrigé (D-088) |
-| PDF impossible avec Ł, ≤, une flèche ou une coche | Corrigé (D-089) |
+| Un agenda « tous les 7 jours, le lundi » qui commence un autre jour figeait la page | Corrigé en décembre 2026 : la série est signalée |
+| Un client effacé restait dans son brouillon de facture | Corrigé en décembre 2026 (D-086) |
+| Aucune règle contre les scripts étrangers | Corrigé en décembre 2026 (`pagePolicy()`, `lib/private-response.ts`) |
+| Un compte pouvait remplir la base | Corrigé en décembre 2026 (D-087, D-091) |
+| Un taux de TVA dépassé d'un centime par plusieurs acomptes | Corrigé en décembre 2026 (D-088) |
+| PDF impossible avec Ł, ≤, une flèche ou une coche | Corrigé en décembre 2026 (D-089) |
+| Un devis numéroté 999999999, venu d'une sauvegarde modifiée, bloquait la modification du suivant | Corrigé le 2 janvier 2027 (`seqMost`, `app/model.ts`) |
+| Un contact dont une note tient sur 200 000 lignes figeait la page douze secondes | Corrigé le 2 janvier 2027 : un dixième de seconde |
+| Après plusieurs avoirs partiels, une facture à quelques centimes avec une TVA négative | Corrigé le 2 janvier 2027 : cet avoir est refusé (D-163) |

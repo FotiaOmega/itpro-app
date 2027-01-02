@@ -1,6 +1,26 @@
 # Rapport de tests
 
-Phases 1, 2 et début de la phase 3, sur `main` depuis le 1er janvier 2027. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+Phases 1, 2 et début de la phase 3, sur `main`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
+
+## Lot 32, le 2 janvier 2027 (demande n° 11)
+
+| Contrôle | Commande | Résultat |
+| --- | --- | --- |
+| Tests | `npm test` | 1 300 : 1 296 réussis, aucun échec. Les 4 de la copie de nuit demandent PowerShell, absent ici : ils passent chez GitHub |
+| Les mêmes tests, à dix dates | `node tests/support/calendrier.mjs` | Aucun échec : 1 296 réussis à chaque date, du 2 janvier 2027 au 29 février 2028 |
+| Types et règles d'écriture du code | `npm run typecheck`, `npm run lint` | Rien à signaler, avec TypeScript 6.0.3 |
+| Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies, pour la vraie version et pour l'essai |
+| Essais du navigateur que ces corrections touchent | `avoir`, `import`, `solidite`, `devis`, `accord`, `relance` | 6 sur 6, 553 vérifications |
+| Campagne de tests de masse | `tests/campagne/LISEZ-MOI.md` | 82 scénarios, 106 190 contrôles, aucun échec. Aucun non plus avec d'autres cas au hasard |
+| Ancien et nouveau lecteur de contacts | comparés sur 60 000 fichiers tirés au hasard | Même résultat |
+| Fautes introduites exprès | `node tests/support/fautes.mjs` | 15. Une passait, un test l'attrape maintenant. Une autre ne change rien à l'écran : les lignes d'une photo seraient gardées, puis ignorées |
+| Vulnérabilités connues, dans ce qui est livré | `npm audit --omit=dev` | 0 |
+
+**Ce que cette vérification a trouvé.** Un test échouait chaque samedi et chaque dimanche : un délai de rétractation qui finit un week-end va jusqu'au lundi, et le test comptait quatorze jours tout juste. L'application, elle, avait raison.
+
+## Après la fusion du lot 31, le 1er janvier 2027
+
+Les contrôles de `main` ont réussi, et la version d'essai était en ligne une minute plus tard. Sur essai.itpro68.com, la connexion avec sa case Turnstile, la page de demande, l'espace client et la page « Confidentialité » répondent, et une adresse inconnue le dit. Ce qui demande un compte n'est toujours pas vérifié : la base d'essai n'a encore aucune entreprise.
 
 ## Lot 31, le 1er janvier 2027 (demande n° 9)
 

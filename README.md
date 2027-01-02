@@ -196,6 +196,8 @@ La copie de secours s'essaie avec `npm run essai:copie` : le vrai Wrangler rempl
 
 Avant une grosse mise en ligne, la campagne de masse tire au hasard environ 106 000 contrôles : calculs, serveur, attaques entre deux entreprises, PDF, pages et routes. Ses cinq commandes sont dans `tests/campagne/LISEZ-MOI.md`.
 
+Un test doit passer n'importe quel jour. `node tests/support/calendrier.mjs` les lance tous à dix dates : week-end, jour férié, changement d'heure, fin d'année et 29 février. Une demi-heure.
+
 ## La version d'essai
 
 Elle sert à essayer Arwetowa sur de vrais téléphones, à l'adresse essai.itpro68.com, avec de fausses fiches seulement. Elle a son programme chez Cloudflare (« burodepoche-essai »), sa base dans l'Union européenne, ses compteurs et ses clés. Elle ne partage rien avec le site itpro68.com, ni avec la future vraie version. Elle est décrite dans `env.essai` (`wrangler.jsonc`), et `tests/trial.mjs` la compare à la vraie.

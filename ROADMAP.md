@@ -35,7 +35,7 @@ La phase 2 a écrit les fonctions. Il reste à les ouvrir, et personne ne peut l
 
 ## À finir pour la version d'essai
 
-Les lots 1 à 31 sont sur `main` depuis le 1er janvier 2027, et un envoi sur `main` met la version d'essai en ligne. Les migrations, jusqu'à `0015_cloches`, sont passées sur sa base avec l'accord de Guillaume. Il reste, dans l'ordre :
+Les lots 1 à 32 sont sur `main` depuis le 2 janvier 2027, et un envoi sur `main` met la version d'essai en ligne. Les migrations, jusqu'à `0015_cloches`, sont passées sur sa base avec l'accord de Guillaume. Il reste, dans l'ordre :
 
 1. Poser le secret `CLE_DOUBLE_VERIFICATION` sur le programme d'essai, si la double vérification doit s'afficher. Sans lui, tout marche, sans cette option.
 2. Se connecter à la version d'essai : la case Turnstile s'y affiche, il reste à la cocher et à recevoir un code. Sa base ne contient encore aucune entreprise. `npm run essai:connexion` fait la même chose sur un ordinateur, depuis un réseau qui joint `challenges.cloudflare.com`.
