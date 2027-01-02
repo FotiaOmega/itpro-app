@@ -647,6 +647,8 @@ Tous les essais ont ensuite été relancés, avec les chiffres dans `TEST_REPORT
 
 **Résultats des tests.** 3 tests nouveaux, 1 300 en tout, et aucun échec à dix dates différentes. Les 6 essais du navigateur que ces corrections touchent passent. Quinze fautes introduites exprès : une passait, elle est maintenant attrapée, et une autre ne change rien à ce que l'artisan voit.
 
+**Mises à jour des outils**, le même jour (demande n° 12) : huit petites versions, dont Vite et Wrangler. Tous les essais du navigateur sont repassés dessus, et deux d'entre eux sont corrigés.
+
 **Anciennes branches.** Leur contenu utile est dans `main`. Deux choses n'ont pas été reprises, exprès : trois idées de « Mes outils » (D-160), et l'envoi d'un SMS par Twilio, écrit sur `trois-fonctions`. Les SMS, encore fermés, passeraient aujourd'hui par Brevo.
 
 **Problèmes restants.** Aucun défaut connu dans la campagne. Il manque toujours un vrai téléphone et un artisan.

@@ -2,6 +2,28 @@
 
 Phases 1, 2 et début de la phase 3, sur `main`. Chaque chiffre vient d'une commande lancée le jour indiqué. Ce qui n'a pas pu être vérifié est dit juste après.
 
+## Mises à jour des outils, le 2 janvier 2027 (demande n° 12)
+
+Huit petites mises à jour proposées par Dependabot : les icônes, Vite, Wrangler et l'outil qui chiffre les copies de secours, entre autres.
+
+| Contrôle | Commande | Résultat |
+| --- | --- | --- |
+| Tests | `npm test` | 1 300 chez GitHub, aucun échec |
+| Construction et mise en ligne simulée | `npm run build`, `npx wrangler deploy --dry-run` | Réussies, pour la vraie version et pour l'essai |
+| Essais du navigateur | `npm run essai` | 56 sur 56, 3 276 vérifications |
+| Moteur de Safari | `npm run essai:safari` | 19 vérifications, aucun échec |
+| Copies de secours, avec le vrai Wrangler | `npm run essai:copie` | 8 sur 8. Une copie fermée par l'ancienne version s'ouvre avec la nouvelle, et l'inverse |
+| Vulnérabilités connues, dans ce qui est livré | `npm audit --omit=dev` | 0 |
+
+**Ce que cette vérification a trouvé**, dans deux essais, pas dans l'application :
+
+- **Fermer un compte** : l'essai échouait quand le dernier jour tombe un 1er du mois. L'écran écrit « 1er février », l'essai attendait « 1 février ».
+- **Devis rapide** : sur un ordinateur chargé, l'essai attendait sans fin un dessin de la page déjà passé. Il le provoque maintenant lui-même. Avec la panne qu'il surveille remise exprès, l'ancien essai passait quand même, le nouveau l'attrape.
+
+## Après la fusion du lot 32, le 2 janvier 2027
+
+Les contrôles de `main` ont réussi, et la version d'essai était en ligne deux minutes plus tard. La connexion avec sa case Turnstile, la page de demande, l'espace client, la page « Confidentialité » et une adresse inconnue répondent comme prévu sur essai.itpro68.com.
+
 ## Lot 32, le 2 janvier 2027 (demande n° 11)
 
 | Contrôle | Commande | Résultat |
