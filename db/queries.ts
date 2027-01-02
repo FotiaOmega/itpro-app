@@ -1,5 +1,5 @@
 import {fading,isKind,kindOf,parentOf} from '../app/kinds';
-import type { Entry,Quote,Visit } from '../app/model';
+import {seqMost,type Entry,type Quote,type Visit} from '../app/model';
 
 type Part={sql:string;params:(string|number|null)[]};
 // Un compte fermé ne reçoit plus rien. La condition est dans chaque écriture : un autre appareil peut fermer le compte au même instant.
@@ -100,15 +100,15 @@ export function change(owner:string,r:Entry,remove:boolean,at=new Date().toISOSt
  const added=r.kind==='quote'?onJob(owner,r,adds):{sql:'',params:[]},same0=r.kind==='quote'&&r.rev?sameQuote(owner,r,value):{sql:'',params:[]};
  const origin=r.kind==='visit'?fromQuote(owner,r):{sql:same0.sql+added.sql,params:[...same0.params,...added.params]};
  // La base donne le numéro d'un nouveau devis pendant qu'elle l'écrit. Un devis restauré garde le sien s'il est libre.
- // Un devis déjà signé ne change pas de numéro : il est refusé si le sien est pris.
+ // Un devis déjà signé ne change pas de numéro : il est refusé si le sien est pris, ou démesuré.
  // Le numéro ne passe jamais par un paramètre écrit dans le JSON : SQLite le noterait « 12.0 » et la fiche figée ne se reconnaîtrait plus.
  if(r.rev===0&&r.kind==='quote'){
-  const taken="EXISTS (SELECT 1 FROM records q WHERE q.owner=? AND q.kind='quote' AND json_extract(q.payload,'$.seq')=?)";
+  const taken="EXISTS (SELECT 1 FROM records q WHERE q.owner=? AND q.kind='quote' AND json_extract(q.payload,'$.seq')=?)",given=r.seq>seqMost?0:r.seq;
   return {
    sql:"INSERT INTO records (owner,id,kind,client,revision,payload) SELECT ?,?,'quote',?,1,CASE WHEN ?=0 OR "+taken+
     " THEN json_set(?,'$.seq',(SELECT COALESCE(MAX(json_extract(q.payload,'$.seq')),0)+1 FROM records q WHERE q.owner=? AND q.kind='quote')) ELSE ? END WHERE "+parent+origin.sql+
-    " AND (?='' OR NOT "+taken+') ON CONFLICT(owner,id) DO NOTHING RETURNING payload',
-   params:[owner,r.id,client,r.seq,owner,r.seq,value,owner,value,...family,...origin.params,r.accepted,owner,r.seq]
+    " AND (?='' OR ?>0 AND NOT "+taken+') ON CONFLICT(owner,id) DO NOTHING RETURNING payload',
+   params:[owner,r.id,client,given,owner,given,value,owner,value,...family,...origin.params,r.accepted,given,owner,given]
   };
  }
  if(r.rev===0)return {

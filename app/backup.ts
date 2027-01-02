@@ -3,7 +3,7 @@ import {companySchema,type Company} from './company';
 import {bookSchema,reversedBills,type Book} from './invoicing';
 import {logosSchema,type Logos} from './logo';
 import {isKind,kindIds,noMore,parentOf} from './kinds';
-import {recordSchema, type Entry, type Store} from './model';
+import {recordSchema,seqMost,type Entry,type Store} from './model';
 import {paymentSchema,type Payment} from './payments';
 
 // « erased » vient du registre du serveur et ne va jamais dans le fichier.
@@ -122,13 +122,13 @@ export function restorePlan(backup:Snapshot,current:Snapshot) {
   const blocked=new Set<string>();
   // La date de restauration d'un devis signé n'en change pas le contenu.
   const withoutRev=(r:Entry)=>JSON.stringify({...recordSchema.parse(r),rev:0,...(r.kind==='quote'&&r.proof?{proof:{...r.proof,restored:''}}:{})});
-  // Un devis n'a qu'un travail en cours, et un devis signé garde son numéro. S'ils sont déjà pris, le serveur refuserait
+  // Un devis n'a qu'un travail en cours, et un devis signé garde son numéro. S'ils sont déjà pris, ou si ce numéro est démesuré, le serveur refuserait
   // la fiche et la restauration s'arrêterait au milieu.
   const running=(row:Entry)=>row.kind==='visit'&&row.state!=='annule'?row.quote:undefined;
   const planned=new Set([...existing.values()].map(running).filter(Boolean));
   const numbers=new Set(current.rows.quotes.map(q=>q.seq));
   const refused=(row:Entry)=>isKind(row.kind)?blocked.has(parentOf(row)?.id??''):'clientId' in row&&(blocked.has(row.clientId)||
-    (row.kind==='quote'&&(!!row.accepted&&numbers.has(row.seq)||!!row.job&&blocked.has(row.job)))||
+    (row.kind==='quote'&&(!!row.accepted&&(numbers.has(row.seq)||row.seq>seqMost)||!!row.job&&blocked.has(row.job)))||
     (row.kind==='visit'&&!!row.quote&&(blocked.has(row.quote)||planned.has(running(row)))));
   const erased=new Set(current.erased);
   const pending:(Entry|Payment)[]=[],conflicts:(Entry|Payment)[]=[];

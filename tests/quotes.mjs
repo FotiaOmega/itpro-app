@@ -8,7 +8,7 @@ import {pdfText} from './support/pdf.mjs';
 import {openSite} from './support/site.mjs';
 import {arrange,newPerson,newVisit,quoteNumber,recordSchema,shift,today} from '../app/model.ts';
 import {newCompany,newService} from '../app/company.ts';
-import {accept,depositOf,jobFrom,newQuote,quoteMessage,filterQuotes,quoteState,quoteTerms,quoteTotal,repeatQuote,signedText,usualWithdrawal,withdrawalAdvice} from '../app/quotes.ts';
+import {accept,depositOf,jobFrom,newQuote,quoteMessage,filterQuotes,quoteState,quoteTerms,quoteTotal,repeatQuote,rightsEnd,signedText,usualWithdrawal,withdrawalAdvice} from '../app/quotes.ts';
 import {makeQuotePDF} from '../app/quotePdf.ts';
 import {openPaper} from '../app/pdfKit.ts';
 import {emptyBook,issueProblem,makeInvoice,newDraft,terms} from '../app/invoicing.ts';
@@ -90,6 +90,8 @@ test('Un devis restauré garde son numéro. Un numéro n’est jamais donné deu
   // Le numéro est pris : un devis en attente reçoit le suivant, un devis signé ne peut pas changer de numéro.
   assert.equal((await me.write(pending({seq:7}))).row.seq,9);
   assert.equal((await me.write(proven(pending({seq:7,...signed})))).status,409);
+  // Un numéro démesuré ne vient que d'une sauvegarde modifiée. Un devis signé ne peut pas en changer : il est refusé.
+  assert.equal((await me.write(proven(pending({seq:999_999_999,...signed})))).status,409);
   const kept=await me.write(proven(pending({seq:12,...signed})));
   assert.equal(kept.row.seq,12);
   // Restauré avec son numéro, un devis signé vit comme les autres : le client peut renoncer, et le suivant prend la suite.
@@ -249,6 +251,9 @@ test('Une restauration garde le devis actuel et ne remet pas un second travail �
   // Après une perte de données, un nouveau devis a repris le numéro 1 : le devis signé ne peut pas changer le sien.
   const lost=restorePlan(old,file([kept(client),kept(pending({seq:1}))]));
   assert.deepEqual([lost.conflicts.map(r=>r.id),lost.pending.map(r=>r.id)],[[agreed.id,job.id],[note.id]]);
+  // Un numéro démesuré vient d'un fichier modifié. Le serveur le refuserait aussi : il est annoncé, et le reste revient.
+  const huge=restorePlan(file([kept(client),{...agreed,seq:999_999_999},job,note]),file([kept(client)]));
+  assert.deepEqual([huge.conflicts.map(r=>r.id),huge.pending.map(r=>r.id)],[[agreed.id,job.id],[note.id]]);
 });
 
 // Un fichier fait par la version d'avant les devis, écrit ici avec le format 1 : en-tête, sel, vecteur, puis données chiffrées.
@@ -572,8 +577,10 @@ test('Après l’accord d’un particulier, l’artisan lit les vraies dates : j
 test('Planifier avant la fin du délai : l’artisan est prévenu, sans être bloqué',()=>{
   const agreed=more=>kept({...pending({seq:3,withdrawal:'services'}),...signed,...more});
   const plan=(q,date)=>shown({panel:{type:'visit',row:jobFrom(q,date)},rows:[q],company:{...firm,services:[newService()].map(s=>({...s,label:'Recherche de fuite'}))}});
-  assert.match(plan(agreed(),shift(day,14)),/Ton client peut changer d’avis jusqu’au/);
-  assert.doesNotMatch(plan(agreed(),shift(day,15)),/changer d’avis/);
+  // Quatorze jours, ou plus si le dernier tombe un week-end ou un jour férié : la limite dépend du jour où ce test tourne.
+  const end=rightsEnd(day,agreed());assert.ok(end>=shift(day,14));
+  assert.match(plan(agreed(),end),/Ton client peut changer d’avis jusqu’au/);
+  assert.doesNotMatch(plan(agreed(),shift(end,1)),/changer d’avis/);
   assert.doesNotMatch(plan(agreed({early:true}),day),/changer d’avis/);
   assert.doesNotMatch(plan(yes,day),/changer d’avis/);
   // Les lignes viennent du devis : le catalogue ne doit pas pouvoir les remplacer d'un geste.

@@ -205,18 +205,27 @@ function table(text:string){
 
 const heavy=/^(?:[\w-]+\.)?(?:photo|logo|sound|key)\b/i,printable=/^[^:]*quoted-printable[^:]*:/i;
 // Les lignes de chaque fiche, une par information. Une fiche coupée par la fin du fichier est laissée de côté.
+// Une information tient parfois sur des milliers de lignes : ses morceaux se recollent une seule fois, à la fin. Recollés à chaque ligne,
+// tout le texte serait recopié à chaque fois. « head » : son début, jusqu'à ses deux-points. Lui seul dit ce qu'elle contient.
+type Piece={head:string;parts:string[]};
+const headMost=2000;
+function add(p:Piece,more:string){
+ if(!more)return;
+ if(p.head.length<headMost&&!p.head.includes(':'))p.head=(p.head+more).slice(0,headMost);
+ p.parts.push(more);
+}
 function cards(text:string){
  const list:string[][]=[];
- let current:string[]|null=null;
+ let current:Piece[]|null=null;
  for(const line of text.replace(/\r\n?/g,'\n').split('\n')){
-  const last=current?.at(-1);
+  const last=current?.at(-1),end=last?.parts.at(-1)??'';
   if(/^begin:vcard\s*$/i.test(line))current=[];
-  else if(/^end:vcard\s*$/i.test(line)){if(current)list.push(current);current=null}
+  else if(/^end:vcard\s*$/i.test(line)){if(current)list.push(current.map(p=>p.parts.join('')));current=null}
   else if(!current)continue;
-  else if(last!==undefined&&last.endsWith('=')&&printable.test(last))current[current.length-1]=last.slice(0,-1)+line;
+  else if(last&&end.endsWith('=')&&printable.test(last.head)){last.parts.pop();add(last,end.slice(0,-1));add(last,line)}
   // La photo est le plus gros du fichier, et ne sert à rien ici : ses lignes ne sont pas gardées.
-  else if(last!==undefined&&/^[ \t]/.test(line)){if(!heavy.test(last))current[current.length-1]=last+line.slice(1)}
-  else current.push(line);
+  else if(last&&/^[ \t]/.test(line)){if(!heavy.test(last.head))add(last,line.slice(1))}
+  else current.push({head:line.slice(0,headMost),parts:[line]});
  }
  return list;
 }

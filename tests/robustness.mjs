@@ -4,7 +4,9 @@ import {spawnSync} from 'node:child_process';
 import {bench,client,credit,day,firm,invoice,seller,shop,vat,work} from './support/shop.mjs';
 
 import {newPerson} from '../app/model.ts';
-import {billTotal,newDraft,nextSeq,prepaid} from '../app/invoicing.ts';
+import {readContacts} from '../app/importing.ts';
+import {billTotal,makeInvoice,newDraft,nextSeq,prepaid} from '../app/invoicing.ts';
+import {makeRebate,rebateProblem} from '../app/rebate.ts';
 import {accept,jobFrom,newQuote,quoteTotal} from '../app/quotes.ts';
 import {deducted,depositLines} from '../app/deposits.ts';
 import {sums} from '../app/lines.ts';
@@ -170,4 +172,40 @@ test('Une facture suit la même règle que le devis',async t=>{
   const me=await shop(),v=work({id:crypto.randomUUID()});await me.write(v);
   const bill=await invoice(me,{...v,rev:1},{lines:[{label:'Raccord ⅜ → ½',qty:1,unit:7500,rate:0}]});
   assert.ok((await completeText(await makePDF(bill))).includes('Raccord ⅜ → ½'));
+});
+
+// Les trois défauts que la campagne laissait de côté, corrigés en janvier 2027.
+
+test('Un numéro de devis démesuré ne bloque pas le devis suivant',async()=>{
+  const me=await shop(),quote=more=>({...newQuote(firm,day,client.id,seller),label:'Salle de bain',lines:[{label:'Pose',qty:1,unit:100,rate:0}],...more});
+  // Ce numéro ne peut venir que d'une sauvegarde modifiée : il compte comme absent, et la base donne le suivant.
+  for(const seq of [999_999_999,1_000_000]){const odd=await me.write(quote({seq}));assert.equal(odd.status,200);assert.ok(odd.row.seq<10,'numéro '+odd.row.seq)}
+  const next=await me.write(quote());assert.equal(next.row.seq,3);
+  assert.equal((await me.write({...next.row,label:'Salle de bain et cuisine'})).status,200,'il se corrige encore');
+  // Le plus grand numéro à six chiffres est un vrai numéro, et sa suite aussi.
+  assert.equal((await me.write(quote({seq:999_999}))).row.seq,999_999);
+  const after=await me.write(quote());assert.equal(after.row.seq,1_000_000);assert.equal((await me.write({...after.row,label:'Cuisine'})).status,200);
+});
+
+test('Une note de deux cent mille lignes dans un contact se lit sans figer la page',()=>{
+  const many=200_000,read=text=>{const start=performance.now(),{found}=readContacts(new TextEncoder().encode(text),[]);return {ms:performance.now()-start,note:JSON.stringify(found)}};
+  const cases={'lignes coupées':'NOTE:début\n'+' abc\n'.repeat(many)+' fin','vieux téléphone':'NOTE;ENCODING=QUOTED-PRINTABLE:d=C3=A9but=\n'+'abc=\n'.repeat(many)+'fin'};
+  for(const [name,note] of Object.entries(cases)){
+    const {ms,note:seen}=read('BEGIN:VCARD\nFN:Camille\n'+note+'\nTEL:0600000001\nEND:VCARD');
+    assert.ok(ms<3000,name+' : '+Math.round(ms)+' ms');assert.match(seen,/débutabcabc/);assert.match(seen,/06/,'la suite de la fiche se lit');
+  }
+  // Le nom d'une information peut lui-même être coupé en deux : la suite reste celle d'un vieux téléphone.
+  assert.match(read('BEGIN:VCARD\nFN:Camille\nNOTE;ENCODING=QUOTED-PRINTABLE;\n CHARSET=UTF-8:d=C3=A9=\nbut\nEND:VCARD').note,/début/);
+});
+
+test('Un avoir partiel ne laisse jamais une facture à quelques centimes, avec une TVA négative',()=>{
+  const bill=unit=>makeInvoice(vat,{...newDraft(work({price:unit,travel:0}),client,vat,day),rev:1,lines:[{label:'Pose',qty:1,unit,rate:2000}]},day,day,1);
+  // 50 € en trois avoirs de 16,66 € : chacun arrondit sa TVA, et il resterait 0,03 € hors taxes et −0,01 € de TVA.
+  for(const [unit,each] of [[5000,1666],[10000,3333]]){
+    const b=bill(unit),docs=[b],ask=amount=>rebateProblem(b,docs,[{rate:2000,amount}]).replaceAll('\u00a0',' '),give=amount=>docs.unshift(makeRebate(b,docs,[{rate:2000,amount}],{day,seq:docs.length+1,after:0,reason:'Geste'}));
+    for(let i=0;i<2;i++){assert.equal(ask(each),'');give(each)}
+    assert.match(ask(each),/^Il ne resterait que 0,0\d € de cette facture\. Enlève un peu moins, ou utilise « Annuler par avoir intégral »\.$/);
+    assert.equal(ask(each-100),'','un euro de moins passe');give(each-100);
+    assert.ok(docs[0].left.net>0&&docs[0].left.tax>0);
+  }
 });
