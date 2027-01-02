@@ -15,8 +15,10 @@ await journey({accounts},async site=>{
   // La page se redessine à l'instant où l'artisan choisit : le message « Enregistré », par exemple, s'efface. Le clavier va quand même où il faut.
   async function redrawn(){
     const {page}=await site.visitor('redessin@exemple.fr',{size:'telephone'}),dialog=page.getByRole('dialog'),press=name=>dialog.getByRole('button',{name,exact:true}).click();
+    // Quatre secondes après l'ouverture, la page se redessine : un réseau lent se signale à ce moment-là. L'essai garde cette minuterie et la lance lui-même.
+    // Laissée à elle-même, elle passait parfois trop tôt sur un ordinateur chargé, et l'essai attendait sans fin un dessin déjà fait.
     // React prévient cet outil juste après un dessin, avant ce que ce dessin doit encore faire.
-    await page.addInitScript(()=>{window.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,checkDCE(){},inject:()=>1,onCommitFiberUnmount(){},onPostCommitFiberRoot(){},onCommitFiberRoot(){
+    await page.addInitScript(()=>{const wait=window.setTimeout;window.setTimeout=(run,ms,...rest)=>ms===4000&&!window.redraw?(window.redraw=run,0):wait(run,ms,...rest);window.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,checkDCE(){},inject:()=>1,onCommitFiberUnmount(){},onPostCommitFiberRoot(){},onCommitFiberRoot(){
       const act=window.during;if(!act)return;
       window.during=null;for(const end=performance.now()+20;performance.now()<end;);queueMicrotask(act);
     }}});
@@ -26,7 +28,7 @@ await journey({accounts},async site=>{
     const label=await page.evaluate(()=>new Promise(done=>{window.during=()=>{
       const list=document.querySelector('[aria-label="Ajouter depuis le catalogue"]');list.selectedIndex=2;list.dispatchEvent(new Event('change',{bubbles:true}));
       setTimeout(()=>done(document.activeElement.closest('label')?.firstChild.textContent),200);
-    }}));
+    };setTimeout(window.redraw??(()=>done('aucun dessin')))}));
     check(label==='Prix (€)','la page se redessine au même instant : le clavier va quand même au prix ('+(label??'nulle part')+')');
   }
   await Promise.all([redrawn(),...trades.flatMap(({trade,vat,lines,visit},i)=>['telephone','ordinateur'].map(async size=>{

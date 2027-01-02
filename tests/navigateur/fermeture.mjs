@@ -30,7 +30,8 @@ for(const size of process.argv[2]?[process.argv[2]]:Object.keys(sizes)){
     // Léa a une cliente, un travail terminé et un règlement.
     await startCompany(site,page);
     const day=await page.evaluate(()=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date()));
-    const later=days=>new Date(Date.parse(day+'T12:00Z')+days*86_400_000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    // L'écran écrit « 1er » le premier jour du mois.
+    const later=days=>new Date(Date.parse(day+'T12:00Z')+days*86_400_000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).replace(/^1 /,'1er ');
     const client=person('Camille Durand'),job={id:randomUUID(),rev:0,kind:'visit',clientId:client.id,service:'custom',label:'Remplacement du chauffe-eau',date:day,time:'09:00',minutes:60,state:'fini',place:'onsite',price:10000,travel:2000,parts:0,work:'',signature:'',signer:''};
     const codes=[await post(page,'/api/records',{row:client,remove:false}),await post(page,'/api/records',{row:job,remove:false}),
       await post(page,'/api/records',{payment:{action:'take',seq:1,target:job.id,rev:1,day,method:'Carte',amount:12000,rate:0}})];
